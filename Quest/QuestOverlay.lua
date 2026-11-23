@@ -9,16 +9,26 @@
 --            rows), which is what Carbonite draws too. Neighbouring
 --            strips are joined, and lone spawn points (its "32" rows)
 --            get a small round patch.
---   steps    a quest whose objectives - or one objective - are found in
---            separate places (Kodo Roundup: tame a kodo in one spot,
---            lead it to another) gets a numbered badge on each area,
---            "1", "2" per objective and "1a", "1b" for one objective in
---            several places, and a dotted line in the quest's colour
---            joining its areas, so they read as one quest.
+--   steps    a quest whose objectives are found in separate places gets
+--            a numbered badge on each area ("1", "2" per objective) and
+--            a dotted line in the quest's colour from one objective's
+--            area to the next's. One objective found in several places
+--            (mobs that spawn, a drop found, in a few spots) is not a
+--            step and gets neither (2026-11-20) - except the quests
+--            QuestData.StepQuests names, whose one objective is two
+--            places in turn (Kodo Roundup: "1a", "1b"). See AddSteps.
 --   drops    the same shading, in orange, over the places an item that
 --            starts a quest drops (QuestPins.lua's "dropped item" pins).
 --   patrols  a bright line along the path a wandering quest giver or
 --            turn-in NPC walks (Quest/Data/QuestDBRules.lua's Patrols).
+--   routes   2026-11-19: an escort's way (or the walk of a target that
+--            wanders), drawn as that quest's objective: the patrols'
+--            neon line (user: "i dont want the dotted line for the
+--            escort path") - red-orange for an escort, cyan for a walk -
+--            straight from start to
+--            destination where the path isn't known, and a patch where an
+--            escort ends (Catalog:GetRoute); numbered spots where mobs
+--            jump the escort (2026-11-20).
 --
 -- Where areas overlap, the smaller one is drawn over the larger, so a
 -- small area inside a big one stays visible. Everything here is drawn
@@ -46,8 +56,12 @@ local FOCUS_ALPHA = 0.5     -- areas of the quest hovered in the quest list
 local DIM_ALPHA = 0.06      -- every other area meanwhile
 local DROP_COLOR = { 1, 0.6, 0.2 }
 local PATROL_COLOR = { 0.2, 1, 1 }
+-- 2026-11-19 (user: "a neon redish orange color for escorts so its
+-- different from the wandering npcs").
+local ESCORT_COLOR = { 1, 0.3, 0.08 }
 local REBUILD_EVERY = 2     -- seconds; pickup pins can change without an event
 local HOVER_EVERY = 0.05
+local LINE_HOVER_PX = 8     -- a route line answers the cursor this close (screen pixels; its glow is 6 wide)
 
 -- In percent of the zone's width.
 local POINT_RADIUS = 0.9    -- patch around a lone spawn point
@@ -248,13 +262,115 @@ local function pathWorld(path)
     return world
 end
 
+-- A point's disc patch (a pin's size), as shapes.
+local function pointShapes(mapId, x, y)
+    local unit = zoneUnit(mapId)
+    local wx, wy = AzerothAtlas.Map:GetWorldPos(mapId, x, y)
+    local flat = {}
+    if unit and wx then addDisc(flat, wx, wy, POINT_RADIUS * unit) end
+    return (#flat > 0) and cluster(mergeColumns(flat), CLUSTER_GAP * unit) or {}
+end
+
+-- The patch where an escort ends (the last point of a route path).
+local function routeEndShapes(path)
+    if not path.endShapes then
+        path.endShapes = pointShapes(path.mapId, path[path.n * 2 - 1], path[path.n * 2])
+    end
+    return path.endShapes
+end
+
+---------------------------------------------------------------------------------------
+-- Steps: badges and dotted lines
+--
+-- 2026-11-20 (user: "we only want to use the dotted line for quest where
+-- you have to do something at one location then go to a second location
+-- and do something else" - not for mobs that spawn, or a drop that is
+-- found, in several places). One objective in several places is one thing
+-- to do: no line, no badge. Different objectives in different places are
+-- steps: each objective's areas get its number, and a dotted line joins
+-- one objective to the next where they lie apart (the nearest two of
+-- their areas; none where they touch or overlap - the same camp).
+-- QuestData.StepQuests (QuestDBManual.lua) marks the few quests whose one
+-- objective really is two places in turn (Kodo Roundup: tame a kodo in
+-- one spot, lead it to another): their parts are joined, "1a" -> "1b".
+---------------------------------------------------------------------------------------
+
+local StepQuests = (AzerothAtlas.QuestData or {}).StepQuests or {}
+
+-- Gap between two shapes' bounding boxes (0 when they touch or overlap).
+local function boundsGap(s1, s2)
+    local dx = max(0, max(s1.bx1, s2.bx1) - min(s1.bx2, s2.bx2))
+    local dy = max(0, max(s1.by1, s2.by1) - min(s1.by2, s2.by2))
+    return sqrt(dx * dx + dy * dy)
+end
+
+-- The closest pair of areas between two lists, and their distance.
+local function closestPair(list1, list2)
+    local bestA, bestB, bestD
+    for _, a in ipairs(list1) do
+        for _, o in ipairs(list2) do
+            local d = (a.shape.ax - o.shape.ax) ^ 2 + (a.shape.ay - o.shape.ay) ^ 2
+            if not bestD or d < bestD then bestA, bestB, bestD = a, o, d end
+        end
+    end
+    return bestA, bestB
+end
+
+-- mine: the quest's areas (objIndex, part set). Fills in badges and adds
+-- the dotted lines to links.
+function Overlay:AddSteps(questID, mine, links, r, g, b)
+    if #mine < 2 then return end
+    local byObj, order = {}, {}
+    for _, a in ipairs(mine) do
+        local list = byObj[a.objIndex]
+        if not list then
+            list = {}
+            byObj[a.objIndex] = list
+            order[#order + 1] = a.objIndex
+        end
+        list[#list + 1] = a
+    end
+    table.sort(order)
+    local function link(a, o)
+        links[#links + 1] = { o.shape.ax, o.shape.ay, a.shape.ax, a.shape.ay, r, g, b, questID }
+    end
+
+    if #order >= 2 then
+        for _, a in ipairs(mine) do a.badge = tostring(a.objIndex) end
+        for k = 2, #order do
+            local a, o = closestPair(byObj[order[k]], byObj[order[k - 1]])
+            if a and boundsGap(a.shape, o.shape) > 0 then link(a, o) end
+        end
+    end
+    if StepQuests[questID] then
+        for _, idx in ipairs(order) do
+            local list = byObj[idx]
+            if #list > 1 then
+                for _, a in ipairs(list) do
+                    a.badge = tostring(idx) .. (a.part and string.char(96 + min(a.part, 26)) or "")
+                end
+                -- Join each part to the nearest part already joined.
+                local joined = { list[1] }
+                for k = 2, #list do
+                    local a = list[k]
+                    local _, best = closestPair({ a }, joined)
+                    link(a, best)
+                    joined[#joined + 1] = a
+                end
+            end
+        end
+    end
+end
+
 ---------------------------------------------------------------------------------------
 -- What to show
 ---------------------------------------------------------------------------------------
 
 -- self.Areas: { {shape=, r=, g=, b=, questID=, objIndex=, badge=, drop=, slot=}, ... }
 -- self.Links: { {x1, y1, x2, y2, r, g, b}, ... }   dotted step lines
--- self.Lines: { {x1, y1, x2, y2}, ... }            patrol paths
+-- self.Lines: { {x1, y1, x2, y2 [, r, g, b, questID, route]}, ... }   patrol
+--             paths, and quests' routes (questID: faded when another is
+--             focused; route: the tooltip when the line is hovered)
 function Overlay:Rebuild(engine)
     local areas, links, lines = {}, {}, {}
     self.Areas, self.Links, self.Lines = areas, links, lines
@@ -314,24 +430,52 @@ function Overlay:Rebuild(engine)
                         end
                     end
                 end
-                -- Badges and joining lines only where there is more than
-                -- one area to tell apart.
-                if #mine > 1 then
+                -- Its route, while the objective it belongs to is open.
+                local route = Catalog:GetRoute(q.questID)
+                local ro = route and q.objectives[route.obj]
+                if route and not (ro and ro.finished) then
+                    local hasArea = false
                     for _, a in ipairs(mine) do
-                        a.badge = tostring(a.objIndex) .. (a.part and string.char(96 + min(a.part, 26)) or "")
+                        if a.objIndex == route.obj then hasArea = true break end
                     end
-                    -- Join each area to the nearest one already joined.
-                    local joined = { mine[1] }
-                    for k = 2, #mine do
-                        local a, best, bestD = mine[k], nil, nil
-                        for _, o in ipairs(joined) do
-                            local d = (a.shape.ax - o.shape.ax) ^ 2 + (a.shape.ay - o.shape.ay) ^ 2
-                            if not bestD or d < bestD then best, bestD = o, d end
+                    -- Escorts (and caravans) in neon red-orange; a
+                    -- target's walk in the patrols' cyan.
+                    local lc = (route.kind == "escort" or route.kind == "caravan") and ESCORT_COLOR or PATROL_COLOR
+                    for _, path in ipairs(route.paths) do
+                        if Catalog:GetContinent(path.mapId) == cont then
+                            local w = pathWorld(path)
+                            for i = 1, #w - 3, 2 do
+                                if #lines < MAX_SEGMENTS then
+                                    lines[#lines + 1] = { w[i], w[i + 1], w[i + 2], w[i + 3], lc[1], lc[2], lc[3], q.questID, route }
+                                end
+                            end
+                            -- Where the escort ends, when no area says so already.
+                            if route.kind == "escort" and not hasArea then
+                                for _, shape in ipairs(routeEndShapes(path)) do
+                                    areas[#areas + 1] = {
+                                        shape = shape, r = r, g = g, b = b, questID = q.questID,
+                                        objIndex = route.obj, route = route,
+                                    }
+                                end
+                            end
                         end
-                        links[#links + 1] = { best.shape.ax, best.shape.ay, a.shape.ax, a.shape.ay, r, g, b, q.questID }
-                        joined[#joined + 1] = a
+                    end
+                    -- 2026-11-20: where mobs jump the escort, numbered in
+                    -- the order it meets them, in the line's red-orange.
+                    for k, p in ipairs(route.ambush or {}) do
+                        if Catalog:GetContinent(p.mapId) == cont then
+                            p.shapes = p.shapes or pointShapes(p.mapId, p.x, p.y)
+                            for _, shape in ipairs(p.shapes) do
+                                areas[#areas + 1] = {
+                                    shape = shape, r = lc[1], g = lc[2], b = lc[3], questID = q.questID,
+                                    objIndex = route.obj, ambush = k, ambushOf = #route.ambush,
+                                    badge = tostring(k),
+                                }
+                            end
+                        end
                     end
                 end
+                self:AddSteps(q.questID, mine, links, r, g, b)
             end
         end
     end
@@ -587,17 +731,20 @@ function Overlay:Draw(engine)
                 if canLine then
                     -- A wide faint line under a thin bright one: neon.
                     glow = newLine(f, "OVERLAY", 2, 6)
-                    glow:SetColorTexture(cr, cg, cb, 0.22)
                     core = newLine(f, "OVERLAY", 3, 2)
-                    core:SetColorTexture(cr, cg, cb, 0.95)
                 else
                     -- No line objects on this client: a dot per waypoint.
                     core = f:CreateTexture(nil, "OVERLAY")
-                    core:SetColorTexture(cr, cg, cb, 0.95)
                     core:SetSize(3, 3)
                 end
                 f.cores[used], f.glows[used] = core, glow
             end
+            -- Patrols in cyan, escorts red-orange; a quest's route fades
+            -- while another quest is hovered in the quest list.
+            local lr, lg, lb = l[5] or cr, l[6] or cg, l[7] or cb
+            local dim = focus and l[8] and l[8] ~= focus
+            core:SetColorTexture(lr, lg, lb, dim and 0.2 or 0.95)
+            if glow then glow:SetColorTexture(lr, lg, lb, dim and 0.05 or 0.22) end
             if canLine then
                 glow:SetStartPoint("TOPLEFT", f, x1, -y1)
                 glow:SetEndPoint("TOPLEFT", f, x2, -y2)
@@ -655,6 +802,27 @@ function Overlay:AreasAt(engine)
         end
     end
     if hits then table.sort(hits, function(a, b) return a.shape.size < b.shape.size end) end
+    -- 2026-11-20 (user: "If we hover over the line can we have it tell us
+    -- this is jomjoms path"): a quest's route line within a few pixels of
+    -- the cursor - one per quest, before the areas.
+    local reach = LINE_HOVER_PX / engine.ScaleDraw
+    local seen
+    for _, l in ipairs(self.Lines or {}) do
+        local route = l[9]
+        if route and not (seen and seen[l[8]]) then
+            local x1, y1, x2, y2 = l[1], l[2], l[3], l[4]
+            local dx, dy = x2 - x1, y2 - y1
+            local len2 = dx * dx + dy * dy
+            local t = len2 > 0 and math.max(0, math.min(1, ((wx - x1) * dx + (wy - y1) * dy) / len2)) or 0
+            local px, py = x1 + t * dx - wx, y1 + t * dy - wy
+            if px * px + py * py <= reach * reach then
+                seen = seen or {}
+                seen[l[8]] = true
+                hits = hits or {}
+                table.insert(hits, 1, { line = true, route = route, questID = l[8], r = l[5], g = l[6], b = l[7] })
+            end
+        end
+    end
     return hits
 end
 
@@ -685,6 +853,7 @@ function Overlay:UpdateHover(engine, now)
     local parts = {}
     for _, a in ipairs(hits) do
         parts[#parts + 1] = tostring(a.questID or (a.drop and a.drop.itemId)) .. ":" .. tostring(a.objIndex)
+            .. (a.ambush and ("!" .. a.ambush) or "") .. (a.line and "~" or "")
     end
     local key = table.concat(parts, ",") .. ":" .. (Q.State.Serial or 0)
     if owned and key == self.HoverKey then return end
@@ -697,7 +866,27 @@ function Overlay:UpdateHover(engine, now)
         first = false
     end
     for _, a in ipairs(hits) do
-        if a.drop then
+        if a.line then
+            -- A route line: whose way it is.
+            -- 2026-11-20 (user: "hover the line and be told its the escort
+            -- path"): what the line is first, then whose and which quest.
+            local route, who = a.route, a.route.who
+            local what = (route.kind == "patrol" and "Patrol path")
+                or (route.kind == "caravan" and "Caravan route") or "Escort path"
+            head(hex(a.r, a.g, a.b) .. what .. (who and (": " .. who) or "") .. "|r", 1, 1, 1)
+            local q = Q.State:GetQuest(a.questID)
+            if q then GameTooltip:AddLine("  " .. q.title, 1, 1, 1) end
+            seen[a.questID] = true
+            local how
+            if route.kind == "patrol" then
+                how = "The way it walks - catch it along here."
+            elseif route.approx then
+                how = "Straight from the start to the end - the way it walks isn't known yet."
+            else
+                how = (who or "The escort") .. " walks this way - stay close."
+            end
+            GameTooltip:AddLine("  " .. how, 0.7, 0.7, 0.7, true)
+        elseif a.drop then
             local id = "drop:" .. a.drop.itemId
             if not seen[id] then
                 seen[id] = true
@@ -716,8 +905,18 @@ function Overlay:UpdateHover(engine, now)
                 end
                 local o = q.objectives[a.objIndex]
                 local text = (o and o.text ~= "" and o.text) or ("Objective " .. a.objIndex)
-                if a.badge then text = "[" .. a.badge .. "] " .. text end
+                if a.badge and not a.ambush then text = "[" .. a.badge .. "] " .. text end
                 GameTooltip:AddLine("  " .. text, 1, 1, 1, true)
+                if a.ambush then
+                    GameTooltip:AddLine(("  Ambush %d of %d: mobs jump the escort here - be ready."):format(a.ambush, a.ambushOf),
+                        a.r, a.g, a.b, true)
+                end
+                if a.route and not seen["route:" .. a.questID] then
+                    seen["route:" .. a.questID] = true
+                    GameTooltip:AddLine(a.route.approx
+                        and "  The escort ends here. The line runs straight from the start - the way it walks isn't known yet."
+                        or "  The escort ends here. The line is the way it walks.", 0.7, 0.7, 0.7, true)
+                end
             end
         end
     end

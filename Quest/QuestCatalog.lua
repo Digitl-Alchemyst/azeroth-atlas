@@ -63,6 +63,15 @@ local Names = QuestData.Names or {}
 local Prev = QuestData.Prev or {}
 local RequiredClasses = QuestData.RequiredClasses or {}
 local StartAlts = QuestData.StartAlts or {}
+-- 2026-11-19: escort routes (QuestDBRoutes.lua, generated) and hand-traced
+-- ones (QuestDBManual.lua's ManualRoutes, which win).
+local RouteData = QuestData.Routes or {}
+for questID, route in pairs(QuestData.ManualRoutes or {}) do RouteData[questID] = route end
+-- 2026-11-19: more givers from QuestDBManual.lua's ManualStartAlts, added
+-- to the generated ones.
+for questID, packed in pairs(QuestData.ManualStartAlts or {}) do
+    StartAlts[questID] = StartAlts[questID] and (StartAlts[questID] .. ";" .. packed) or packed
+end
 local EndAlts = QuestData.EndAlts or {}
 local Instances = QuestData.Instances or {}
 local ObjectiveDungeons = QuestData.ObjectiveDungeons or {}
@@ -165,6 +174,12 @@ end
 
 function Catalog:FinishLoad()
     self:ApplyManual()
+    -- 2026-11-22: what has been recorded while questing (QuestCollector.lua),
+    -- before Learned, which only fills what is still missing.
+    if Q.Collector then
+        local ok, err = pcall(Q.Collector.ApplyAll, Q.Collector)
+        if not ok then Q.Core.log:error("collected quest data failed to apply: %s", tostring(err)) end
+    end
     self:ApplyLearned()
     self:BuildGiverIndex()
     self.Loading = false
@@ -232,6 +247,15 @@ function Catalog:ApplyManual()
         local row = self.Quests[questID]
         if row and not hasPosition(row.End) then row.End = se end
     end
+    -- 2026-11-20: a pickup the row places wrongly (checked in game) -
+    -- replaced, unlike ManualStart (Venom Bottles' table, Hinterlands).
+    for questID, se in pairs(QuestData.ManualStartOverride or EMPTY) do
+        local row = self.Quests[questID]
+        if row then
+            row.Start = se
+            row._startDungeons = nil
+        end
+    end
     -- 2026-11-18: unlike Start / End, these replace what the row has.
     for questID, objs in pairs(ManualObjectives) do
         local row = self.Quests[questID]
@@ -259,10 +283,15 @@ end
 -- item or no one).
 local function talkingTo()
     local guid = UnitGUID("npc")
-    if type(guid) ~= "string" then return nil end
+    -- 2026-11-22: the game can hand back a "secret" GUID / name (error
+    -- log: "string conversion on a secret string value" here); nothing
+    -- to learn from those.
+    if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return nil end
     local kind, _, _, _, _, id = strsplit("-", guid)
     if kind ~= "Creature" then return nil end
-    return tonumber(id), UnitName("npc")
+    local name = UnitName("npc")
+    if issecretvalue and issecretvalue(name) then name = nil end
+    return tonumber(id), name
 end
 
 function Catalog:LearnPosition(questID, useEnd)
@@ -356,14 +385,21 @@ end
 -- are keyed by instance id; the classic ones by their first map's
 -- uiMapID (Wailing Caverns: instance 43, key 279) - found through the
 -- room data's map list (Map/Data/DungeonRoomData.lua). 2026-11-16.
+-- 2026-11-20 (user: "there are 2 uldaman dungeons listed one is actually
+-- blackrock depths"): the room data's map list is asked first. An
+-- instance id can equal another dungeon's key - Blackrock Depths is
+-- instance 230, and 230 is also Uldaman's first map, Uldaman's key - so
+-- `Instances[id]` alone named BRD "Uldaman" (in the big map's dungeon
+-- list, and for "already inside it" in routing).
 function Catalog:InstanceKey(id)
     if not id then return nil end
-    if Instances[id] then return id end
     local data = AzerothAtlas.DungeonRoomData
     local maps = data and data.ClientFloors and data.ClientFloors[id]
     for _, mapId in ipairs(maps or {}) do
         if Instances[mapId] then return mapId end
     end
+    if maps and maps[1] then return nil end
+    if Instances[id] then return id end
     return nil
 end
 
@@ -381,6 +417,45 @@ function Catalog:GetInstanceEntrance(zone)
     local wx, wy = Map:GetWorldPos(owner, tonumber(x), tonumber(y))
     if not wx then return nil end
     return name, owner, wx, wy
+end
+
+-- 2026-11-22 (user: "uldaman has a second portal a back entrance"). Every
+-- way into an instance: { { name, owner, wx, wy }, ... } - the main
+-- entrance first, then QuestDBManual's ExtraEntrances. Empty if unknown.
+local entranceLists = {}
+function Catalog:GetInstanceEntrances(zone)
+    local list = zone and entranceLists[zone]
+    if list then return list end
+    list = {}
+    local name, owner, wx, wy = self:GetInstanceEntrance(zone)
+    if wx then list[1] = { name, owner, wx, wy } end
+    local extra = zone and QuestData.ExtraEntrances and QuestData.ExtraEntrances[zone]
+    for _, packed in ipairs(extra or EMPTY) do
+        local label, o, x, y = strsplit("|", packed)
+        o = tonumber(o)
+        local ex, ey = Map:GetWorldPos(o, tonumber(x), tonumber(y))
+        if ex then list[#list + 1] = { label, o, ex, ey } end
+    end
+    if zone and wx then entranceLists[zone] = list end
+    return list
+end
+
+-- The way into an instance nearest a world point (any entrance when no
+-- point is given, or none is on its continent): name, owner, wx, wy.
+function Catalog:GetNearestInstanceEntrance(zone, px, py, cont)
+    local list = self:GetInstanceEntrances(zone)
+    local best, bestD
+    if px and py then
+        for _, e in ipairs(list) do
+            if not cont or self:GetContinent(e[2]) == cont then
+                local d = (e[3] - px) ^ 2 + (e[4] - py) ^ 2
+                if not bestD or d < bestD then best, bestD = e, d end
+            end
+        end
+    end
+    best = best or list[1]
+    if not best then return nil end
+    return best[1], best[2], best[3], best[4]
 end
 
 ---------------------------------------------------------------------------------------
@@ -447,6 +522,51 @@ function Catalog:GetEndpoints(questID, useEnd)
         if entry ~= primary then list[#list + 1] = entry end
     end
     return #list > 0 and list or nil
+end
+
+-- A quest's route (2026-11-19): the way an escort walks, or the walk of a
+-- target that wanders. { kind = "escort" | "caravan" | "patrol", obj = objective
+-- index, approx = true when it's only start -> destination, paths = {
+-- { mapId=, n=, x, y, ... }, ... }, ambush = { { mapId=, x=, y= }, ... }
+-- (2026-11-20: where mobs jump the escort, in the order it meets them),
+-- who = who walks it (for the line's tooltip) }
+-- or nil.
+local routes = {}
+function Catalog:GetRoute(questID)
+    local route = routes[questID]
+    if route == nil then
+        route = false
+        local d = RouteData[questID]
+        if type(d) == "table" and type(d[3]) == "string" then
+            route = { kind = d[1] or "escort", obj = tonumber(d[2]) or 1, approx = d.approx and true or nil, paths = {},
+                      who = type(d.who) == "string" and d.who or nil }
+            for part in d[3]:gmatch("[^|]+") do
+                local mapId, points = part:match("^(%d+):(.*)$")
+                if mapId then
+                    local path = { mapId = tonumber(mapId), n = 0 }
+                    for x, y in points:gmatch("([%d.]+),([%d.]+)") do
+                        path[#path + 1], path[#path + 2] = tonumber(x), tonumber(y)
+                        path.n = path.n + 1
+                    end
+                    if path.n >= 2 then route.paths[#route.paths + 1] = path end
+                end
+            end
+            if type(d.ambush) == "string" then
+                for part in d.ambush:gmatch("[^|]+") do
+                    local mapId, points = part:match("^(%d+):(.*)$")
+                    if mapId then
+                        for x, y in points:gmatch("([%d.]+),([%d.]+)") do
+                            route.ambush = route.ambush or {}
+                            route.ambush[#route.ambush + 1] = { mapId = tonumber(mapId), x = tonumber(x), y = tonumber(y) }
+                        end
+                    end
+                end
+            end
+            if #route.paths == 0 then route = false end
+        end
+        routes[questID] = route
+    end
+    return route or nil
 end
 
 -- Appends id to list unless it is already there; creates the list.
@@ -602,13 +722,17 @@ function Catalog:GetObjectiveGeo(questID, objIndex)
     return geo
 end
 
--- Number of objective slots the database has for a quest.
+-- Number of objective slots the database has for a quest: the highest
+-- one with data (2026-11-20: a hand-placed objective 2 with no objective 1,
+-- It Takes Guts' mushrooms, counted 0 when this stopped at the first gap).
 function Catalog:GetNumObjectives(questID)
     local row = self.Quests[questID]
     local objs = row and row.Objectives
     if not objs then return 0 end
     local n = 0
-    while objs[n + 1] do n = n + 1 end
+    for index in pairs(objs) do
+        if type(index) == "number" and index > n then n = index end
+    end
     return n
 end
 
@@ -893,7 +1017,62 @@ function Catalog:ObjectiveNote(questID, text)
     return nil
 end
 
+-- 2026-11-20: the quest's first `hold` note, for a quest whose log lists
+-- no objectives (QuestRouting.lua holds it the same way). nil if none.
+function Catalog:QuestHoldNote(questID)
+    if not questID then return nil end
+    for _, n in ipairs(objectiveNotes(questID)) do
+        if n.hold then return n end
+    end
+    return nil
+end
+
 -- " (craft or AH)" for an objective line, or "".
+-- 2026-11-22 (user: "on the quest tracker can you include the drop rate
+-- for quest items that drop from mobs (#%) after the item name in a
+-- different color"). An objective line with its item's drop rate put
+-- right after the item's name ("Undamaged Venom Sac (10%): 3/10"), or
+-- the line unchanged when there's no rate. Rates: QuestDBDropRates.lua
+-- (QuestieDB's Wowhead drop tables, median over the mobs that drop it).
+local DROP_COLOR = "|cffff9933"
+local dropCache = {}
+-- 2026-11-22 (user: "if the drop rate is 100% like boss drop items and
+-- stuff and unique ones dont show the drop rate %"): a sure drop says
+-- nothing worth reading, so no rate is shown for it (shipped or recorded).
+local SURE_DROP = 99.5
+local function sureDrop(rate)
+    local n = tonumber((tostring(rate):gsub("^~", "")))
+    return n ~= nil and n >= SURE_DROP
+end
+function Catalog:WithDropRate(questID, text)
+    if type(text) ~= "string" or text == "" then return text end
+    local list = dropCache[questID]
+    if list == nil then
+        list = false
+        local packed = QuestData.DropRates and QuestData.DropRates[questID]
+        if packed then
+            list = {}
+            for name, rate in packed:gmatch("([^=;]+)=([^;]+)") do list[#list + 1] = { name, rate } end
+        end
+        dropCache[questID] = list
+    end
+    for _, e in ipairs(list or EMPTY) do
+        local s, en = text:find(e[1], 1, true)
+        if s then
+            if sureDrop(e[2]) then return text end
+            return text:sub(1, en) .. " " .. DROP_COLOR .. "(" .. e[2] .. "%)|r" .. text:sub(en + 1)
+        end
+    end
+    -- 2026-11-22: no shipped rate - the one recorded while questing
+    -- (QuestCollector.lua), marked "~".
+    local rate, at, en
+    if Q.Collector then rate, at, en = Q.Collector:DropRateFor(questID, text) end
+    if rate and not sureDrop(rate) then
+        return text:sub(1, en) .. " " .. DROP_COLOR .. "(" .. rate .. "%)|r" .. text:sub(en + 1)
+    end
+    return text
+end
+
 function Catalog:ObjectiveTag(questID, text)
     local n = self:ObjectiveNote(questID, text)
     return n and (" |cff66ccff(%s)|r"):format(n.note) or ""
@@ -935,11 +1114,62 @@ end
 -- through the prerequisites (Prev), forward through the header's next
 -- quest. Cached; a loop in the data can't run away (50 steps at most).
 local chainCache = {}
+
+-- 2026-11-19: hand-written chains (QuestDBManual.lua's ManualChains) come
+-- first - the generated links miss most of WoW Forever's new chains
+-- (Encroaching Twilight showed no part). A quest in two chains keeps the
+-- first one's numbers.
+local manualChain
+local function manualChainPart(questID)
+    if not manualChain then
+        manualChain = {}
+        for _, chain in ipairs(QuestData.ManualChains or EMPTY) do
+            local steps = chain.steps or EMPTY
+            for part, step in ipairs(steps) do
+                local ids = type(step) == "table" and step or { step }
+                for _, id in ipairs(ids) do
+                    -- { part, total, chain } - the chain for GetChainDungeon.
+                    if not manualChain[id] then manualChain[id] = { part, #steps, chain } end
+                end
+            end
+        end
+    end
+    return manualChain[questID]
+end
+
+-- 2026-11-19 (user: "a lot of the riverglades quest that are part of
+-- chains are not being flagged"): Tools/gen_quest_chains.py's chains from
+-- QuestieDB's links (QuestDBChains.lua), counted per faction: "part/total",
+-- or "A part/total|H part/total" where the factions' branches differ, an
+-- "A" / "H" alone meaning one faction only.
+local ChainData = QuestData.Chains or {}
+local ChainNext = QuestData.ChainNext or {}
+local function generatedChainPart(questID)
+    local v = ChainData[questID]
+    if not v then return nil end
+    local horde = UnitFactionGroup and UnitFactionGroup("player") == "Horde"
+    local want = horde and "H" or "A"
+    for side, part, total in v:gmatch("([AH]?)(%d+)/(%d+)") do
+        if side == "" or side == want then return tonumber(part), tonumber(total) end
+    end
+    return nil
+end
+
 function Catalog:GetChainPart(questID)
     local hit = chainCache[questID]
     if hit ~= nil then
         if hit == false then return nil end
         return hit[1], hit[2]
+    end
+    local manual = manualChainPart(questID)
+    if manual then
+        chainCache[questID] = manual
+        return manual[1], manual[2]
+    end
+    if ChainData[questID] then
+        local part, total = generatedChainPart(questID)
+        chainCache[questID] = part and { part, total } or false
+        return part, total
     end
     local before, id, seen = 0, questID, { [questID] = true }
     while Prev[id] and not seen[Prev[id]] and before < 50 do
@@ -964,4 +1194,126 @@ function Catalog:GetChainPart(questID)
     end
     chainCache[questID] = { before + 1, total }
     return before + 1, total
+end
+
+-- 2026-11-19 (user: "flag them as dungeon chains and the dungeon they go
+-- to, treat all dungeon quests like this so they are easy to visually pick
+-- out"). The dungeon a quest is done in: instance id, name - or nil. Found
+-- from QuestDBManual's QuestDungeons, objectives inside an instance
+-- (ObjectiveDungeons, or an objective row on the instance's own map), and
+-- a pick-up or turn-in inside one.
+local function instanceName(id)
+    local packed = id and Instances[id]
+    return packed and (strsplit("|", packed)) or nil
+end
+
+-- 2026-11-22 (user: the dungeon flag "shows different for different quest
+-- on different loads"). Two causes, both fixed: answers were cached from
+-- the first time a quest was drawn - often before the catalog had finished
+-- loading - and kept for the session; and a quest with objectives in
+-- several dungeons took whichever pairs() met first, which isn't the same
+-- every load. Now nothing is cached until the catalog is ready, the caches
+-- are emptied whenever it changes (QUEST_CATALOG_READY), and objectives
+-- are looked at in index order.
+local questDungeonCache, chainDungeonCache = {}, {}
+EventBus:Subscribe("QUEST_CATALOG_READY", function()
+    for k in pairs(questDungeonCache) do questDungeonCache[k] = nil end
+    for k in pairs(chainDungeonCache) do chainDungeonCache[k] = nil end
+end)
+
+local function sortedIndexes(t)
+    local list = {}
+    for index in pairs(t or EMPTY) do
+        if type(index) == "number" then list[#list + 1] = index end
+    end
+    table.sort(list)
+    return list
+end
+
+function Catalog:GetQuestDungeon(questID)
+    local hit = questDungeonCache[questID]
+    if hit == nil then
+        local found
+        local inside = QuestDungeons[questID]
+        if inside then found = tonumber(tostring(inside):match("%d+")) end
+        local row = self.Quests[questID]
+        if not found and row then
+            local byIndex = objectiveDungeons(questID, row) or EMPTY
+            for _, index in ipairs(sortedIndexes(byIndex)) do
+                local list = byIndex[index]
+                if list[1] then found = list[1]; break end
+            end
+        end
+        if not found and row and type(row.Objectives) == "table" then
+            for _, index in ipairs(sortedIndexes(row.Objectives)) do
+                local geo = self:GetObjectiveGeo(questID, index)
+                if geo and geo.dungeons and geo.dungeons[1] then found = geo.dungeons[1]; break end
+            end
+        end
+        if not found and row then
+            local ends = self:GetEndpointDungeons(questID, true) or self:GetEndpointDungeons(questID, false)
+            found = ends and ends[1]
+        end
+        if found and not Instances[found] then found = nil end
+        hit = found or false
+        if self.Ready then questDungeonCache[questID] = hit end
+    end
+    if not hit then return nil end
+    return hit, instanceName(hit)
+end
+
+-- The dungeon a quest's chain leads to, for a quest that isn't done in it
+-- itself: instance id, name - or nil. The first dungeon quest further on
+-- in its chain: QuestDBManual's ManualChains, else the rows' next quests.
+function Catalog:GetChainDungeon(questID)
+    local hit = chainDungeonCache[questID]
+    if hit == nil then
+        hit = false
+        if not self:GetQuestDungeon(questID) then
+            local manual = manualChainPart(questID)
+            if manual then
+                local steps = manual[3].steps or EMPTY
+                for part = manual[1] + 1, #steps do
+                    local step = steps[part]
+                    for _, id in ipairs(type(step) == "table" and step or { step }) do
+                        local d = self:GetQuestDungeon(id)
+                        if d then hit = d; break end
+                    end
+                    if hit then break end
+                end
+            elseif ChainNext[questID] then
+                -- The quests the chain leads on to, nearest first, on this
+                -- faction's side (QuestDBChains.lua's ChainNext).
+                local faction = UnitFactionGroup and UnitFactionGroup("player")
+                local queue, seen, head = { questID }, { [questID] = true }, 1
+                while queue[head] and head <= 200 and not hit do
+                    for id in (ChainNext[queue[head]] or ""):gmatch("%d+") do
+                        id = tonumber(id)
+                        local h = not seen[id] and self:GetHeader(id)
+                        if h and not ((h.side == 1 and faction == "Horde") or (h.side == 2 and faction == "Alliance")) then
+                            seen[id] = true
+                            local d = self:GetQuestDungeon(id)
+                            if d then hit = d; break end
+                            queue[#queue + 1] = id
+                        end
+                    end
+                    head = head + 1
+                end
+            else
+                local id, seen, n = questID, { [questID] = true }, 0
+                while n < 50 do
+                    local h = self:GetHeader(id)
+                    local nextId = h and h.nextId
+                    if not nextId or nextId == 0 or seen[nextId] or not self.Quests[nextId] then break end
+                    id, n = nextId, n + 1
+                    seen[id] = true
+                    local d = self:GetQuestDungeon(id)
+                    if d then hit = d; break end
+                end
+            end
+        end
+        if self.Ready then chainDungeonCache[questID] = hit end
+    end
+    if not hit then return nil end
+    return hit, instanceName(hit)
 end

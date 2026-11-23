@@ -94,6 +94,8 @@ function SuperTrack:Sync()
     if not Q.Core:Opt("SuperTrackSync") then return end
     local target = Q.Routing and Q.Routing.Target
     local questID = target and target.kind == "quest" and target.questID or 0
+    -- Not a quest the game knows you have (QuestDebug.lua).
+    if questID ~= 0 and Q.Debug and Q.Debug:IsSimulated(questID) then questID = 0 end
     if questID == self.LastSynced then return end
     self.LastSynced = questID
     self:SetQuest(questID)

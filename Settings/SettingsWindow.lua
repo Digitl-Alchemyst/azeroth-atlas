@@ -428,7 +428,7 @@ local function buildMap(panel)
     y = addHeader(content, y, "In combat")
     for _, o in ipairs({
         { key = "CombatShrinkMap",      label = "Big map drops to the small map when combat starts" },
-        { key = "CombatCloseQuestList", label = "Quest list closes when combat starts" },
+        { key = "CombatCloseQuestList", label = "Quest Journal closes when combat starts" },
         { key = "CombatRestore",        label = "Put them back the way they were when combat ends" },
     }) do
         local key = o.key
@@ -486,7 +486,7 @@ local function buildMap(panel)
             if MinimapWindow and MinimapWindow.FollowCB then MinimapWindow.FollowCB:SetChecked(value) end
         end)
     y = y - 26
-    addCheckbox(content, y, "M: map size, L: quest list (Alt+M / Alt+L: Blizzard's)",
+    addCheckbox(content, y, "M: map size, L: Quest Journal (Alt+M / Alt+L: Blizzard's)",
         function() return minimapDB().OverrideMLKeys ~= false end,
         function(value)
             minimapDB().OverrideMLKeys = value
@@ -621,10 +621,16 @@ local function buildQuests(panel)
 
     -- 2026-11-18 (user request, from Carbonite): quest IDs, chain parts.
     y = y - 10
-    y = addHeader(content, y, "Quest list and tracker")
+    y = addHeader(content, y, "Quest Journal and Quest Tracker")
     addCheckbox(content, y, "Show which part of a chain a quest is (part 2/4)",
         function() return Core:Opt("ListShowChain") ~= false end,
         function(value) Core:SetOpt("ListShowChain", value) end)
+    y = y - 26
+    -- 2026-11-19: the chains leading to a dungeon (2026-11-22: dungeon
+    -- quests themselves are no longer flagged).
+    addCheckbox(content, y, "Flag quest chains that lead to a dungeon",
+        function() return Core:Opt("ListShowDungeon") ~= false end,
+        function(value) Core:SetOpt("ListShowDungeon", value) end)
     y = y - 26
     addCheckbox(content, y, "Show quest IDs",
         function() return Core:Opt("ListShowIDs") == true end,
@@ -700,7 +706,7 @@ local function buildQuests(panel)
     -- 2026-11-18 (user request, from Carbonite): Quest/QuestDetails.lua.
     y = y - 10
     y = addHeader(content, y, "Quest text")
-    addCheckbox(content, y, "Show quest text in a panel beside the list",
+    addCheckbox(content, y, "Show quest text in a panel beside the Quest Journal",
         function() return Core:Opt("ListTextSide") ~= false end,
         function(value) Core:SetOpt("ListTextSide", value) end)
     y = y - 26
@@ -750,6 +756,7 @@ local function buildQuests(panel)
         function(v) Core:SetOpt("DetailsScale", v) end, "%.2f")
     y = y - 46
 
+
     y = y - 8
     local trackAll = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     trackAll:SetSize(150, 22)
@@ -763,7 +770,7 @@ local function buildQuests(panel)
     local list = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     list:SetSize(150, 22)
     list:SetPoint("TOPLEFT", 162, y)
-    list:SetText("Open the quest list")
+    list:SetText("Open the Quest Journal")
     list:SetScript("OnClick", function()
         local List = AzerothAtlas.Modules.Quest.List
         if List then List:Toggle() end
@@ -1018,6 +1025,226 @@ end
 
 ---------------------------------------------------------------------------------------
 
+
+---------------------------------------------------------------------------------------
+-- Debug tab (2026-11-22, user: "put buttons for this in a new tab in
+-- settings ... also add a button to enable a new quest debug mode").
+-- Quest debug mode (Quest/QuestDebug.lua), recorded quest data
+-- (Quest/QuestCollector.lua), and the look-ups /aatlas collect and
+-- /aatlas quest dump do - their results go to chat.
+---------------------------------------------------------------------------------------
+
+local function buildDebug(panel)
+    local scroll = Widget.CreateScrollFrame(panel, "AzerothAtlasDebugOptionsScroll")
+    scroll:SetPoint("TOPLEFT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
+    local content = scroll.ScrollChild
+    content:SetWidth(340)
+
+    local QM = AzerothAtlas.Modules.Quest
+    local Core = QM and QM.Core
+    if not Core then
+        local msg = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        msg:SetPoint("TOPLEFT", 8, -10)
+        msg:SetText("The quest module failed to load.")
+        content:SetHeight(40)
+        return
+    end
+    local Debug, Collector = QM.Debug, QM.Collector
+    local refreshers = {}
+    local function refreshAll()
+        for _, fn in ipairs(refreshers) do fn() end
+    end
+
+    local function button(x, y, w, label, onClick, tip)
+        local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+        b:SetSize(w, 22)
+        b:SetPoint("TOPLEFT", x, y)
+        b:SetText(label)
+        b:SetScript("OnClick", onClick)
+        if tip then
+            b:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:SetText(label)
+                GameTooltip:AddLine(tip, 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
+        return b
+    end
+    local function text(y, str, font)
+        local fs = content:CreateFontString(nil, "OVERLAY", font or "GameFontDisableSmall")
+        fs:SetPoint("TOPLEFT", 8, y)
+        fs:SetWidth(330)
+        fs:SetJustifyH("LEFT")
+        fs:SetText(str or "")
+        return fs
+    end
+
+    local y = -6
+    -- Quest debug mode ------------------------------------------------------------
+    if Debug then
+        y = addHeader(content, y, "Quest debug mode")
+        text(y, "The Quest Journal shows every quest in the database by zone or dungeon, by level, chains"
+            .. " together. Tick quests to see the map, tracker and arrow as if you had them - quests you've"
+            .. " done or never had. Nothing is sent to the game or your group.")
+        y = y - 44
+        local toggle = button(4, y, 200, "", function() Debug:Toggle() end)
+        local list = button(208, y, 128, "Open Quest Journal", function()
+            if QM.List then
+                local win = QM.List:Create()
+                if not win:IsShown() then QM.List:Toggle() end
+            end
+        end)
+        y = y - 26
+        local clear = button(4, y, 200, "", function() Debug:ClearAll() end,
+            "Every simulated quest off. Debug mode stays as it is.")
+        refreshers[#refreshers + 1] = function()
+            toggle:SetText(Debug:IsOn() and "Turn debug mode off" or "Turn debug mode on")
+            local n = Debug:NumTicked()
+            clear:SetText(("Clear simulated quests (%d)"):format(n))
+            clear:SetEnabled(n > 0)
+        end
+        y = y - 34
+    end
+
+    -- Look up one quest -----------------------------------------------------------
+    y = addHeader(content, y, "Look up a quest")
+    local label = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", 8, y - 5)
+    label:SetText("Quest ID")
+    local box = CreateFrame("EditBox", "AzerothAtlasDebugQuestID", content, "InputBoxTemplate")
+    box:SetSize(90, 20)
+    box:SetPoint("TOPLEFT", 70, y - 1)
+    box:SetAutoFocus(false)
+    box:SetNumeric(true)
+    box:SetMaxLetters(7)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    button(168, y, 168, "Use the routed quest", function()
+        local t = QM.Routing and QM.Routing.Target
+        if t and t.questID then box:SetText(tostring(t.questID)) end
+    end, "The quest the arrow is pointing you to.")
+    y = y - 28
+    local function questID()
+        local id = tonumber(box:GetText() or "")
+        if not id then
+            local t = QM.Routing and QM.Routing.Target
+            id = t and t.questID
+            if id then box:SetText(tostring(id)) end
+        end
+        if not id then Core.Say("type a quest ID first") end
+        return id
+    end
+    button(4, y, 164, "Recorded data", function()
+        local id = questID()
+        if id and Collector then Collector:Slash("quest " .. id) end
+    end, "What was recorded while questing for this quest: givers, turn-ins, objective spots, drop rates. (/aatlas collect quest)")
+    button(172, y, 164, "Database vs. live", function()
+        local id = questID()
+        if id then Core:DumpQuest(id) end
+    end, "What the addon's data and the game each say about this quest, and recorded data. (/aatlas quest dump)")
+    y = y - 26
+    if Debug then
+        button(4, y, 164, "Simulate it", function()
+            local id = questID()
+            if not id then return end
+            if not (QM.Catalog and QM.Catalog:GetHeader(id)) then
+                Core.Say("quest %d isn't in the database", id)
+                return
+            end
+            if not Debug:IsOn() then Debug:SetOn(true) end
+            Debug:SetSimulated(id, true)
+            Core.Say("simulating quest %d: %s", id, QM.Catalog:GetName(id) or "?")
+        end, "Turns debug mode on and puts this quest on the map and tracker as if you had it.")
+        button(172, y, 164, "Route to it", function()
+            local id = questID()
+            if id and QM.Routing then QM.Routing:SetManualQuest(id) end
+        end, "Points the arrow at it - for a quest in your log or simulated.")
+        y = y - 26
+    end
+    text(y - 2, "Results go to the chat window.")
+    y = y - 22
+
+    -- Recorded quest data (moved from the Quests tab) -------------------------------
+    if Collector then
+        y = y - 6
+        y = addHeader(content, y, "Recorded quest data")
+        addCheckbox(content, y, "Record quest data as you play (givers, objective spots, drop rates)",
+            function() return Core:Opt("CollectData") ~= false end,
+            function(value) Core:SetOpt("CollectData", value) end)
+        y = y - 26
+        addCheckbox(content, y, "Use what was recorded on the map, arrow and tracker",
+            function() return Core:Opt("UseCollected") ~= false end,
+            function(value) Core:SetOpt("UseCollected", value) end)
+        y = y - 28
+        local status = text(y, "", "GameFontHighlightSmall")
+        y = y - 44
+        button(4, y, 164, "Show in chat", function() Collector:Slash("status") end,
+            "What has been recorded, and how many quests it improved. (/aatlas collect)")
+        local clear = button(172, y, 164, "Clear recorded data", nil)
+        local armed = false
+        local function refresh()
+            status:SetText("Recorded by every character: " .. Collector:StatusText()
+                .. ". Quests improved on the map: " .. Collector:Improved() .. ".")
+            armed = false
+            clear:SetText("Clear recorded data")
+        end
+        refreshers[#refreshers + 1] = refresh
+        clear:SetScript("OnClick", function()
+            if not armed then
+                armed = true
+                clear:SetText("Click again to clear")
+                return
+            end
+            Collector:Clear()
+            refresh()
+        end)
+        clear:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Forget all recorded quest data")
+            GameTooltip:AddLine("Every character's. The addon's own quest data stays.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        clear:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        y = y - 30
+        -- 2026-11-22 (user: "a button ... export it in a nice neat format ...
+        -- create the file or files then give us the location"): Quest/QuestExport.lua.
+        local Export = QM.Export
+        if Export then
+            button(4, y, 332, "Export recorded data to a file", function()
+                Export:Run()
+                refreshAll()
+            end, "Writes everything recorded, laid out to read, to a file of its own. The game only writes files"
+                .. " when the UI reloads, so it offers to reload. The file's location is shown here and in chat.")
+            y = y - 26
+            local where = text(y, "", "GameFontHighlightSmall")
+            refreshers[#refreshers + 1] = function()
+                local last = Export:Last()
+                local pending = AzerothAtlas.db and AzerothAtlas.db.global.ExportPending
+                if pending then
+                    where:SetText("|cffffd100Ready - written at the next reload or logout, to:|r\n" .. Export:Path(pending.file))
+                elseif last then
+                    where:SetText(("|cffffd100Last export (%s):|r\n%s"):format(
+                        date("%Y-%m-%d %H:%M", last.when or 0), Export:Path(last.file)))
+                else
+                    where:SetText("Exports go to " .. Export:Path() .. ". Send that file, or run"
+                        .. " Tools/import_collected.py on it.")
+                end
+            end
+            y = y - 50
+        end
+    end
+
+    content:SetHeight(-y + 20)
+    panel:SetScript("OnShow", refreshAll)
+    refreshAll()
+    AzerothAtlas.Core.EventBus:Subscribe("QUEST_DEBUG_CHANGED", function()
+        if panel:IsShown() then refreshAll() end
+    end)
+end
+
 local function create()
     if win then return win end
 
@@ -1049,7 +1276,13 @@ local function create()
     mapPanel:SetPoint("TOPLEFT", 0, -30)
     mapPanel:SetPoint("BOTTOMRIGHT", 0, 0)
 
-    local panels = { general = generalPanel, map = mapPanel, quests = questsPanel, style = stylePanel }
+    -- 2026-11-22: the Debug tab (buildDebug).
+    local debugPanel = CreateFrame("Frame", nil, win.content)
+    debugPanel:SetPoint("TOPLEFT", 0, -30)
+    debugPanel:SetPoint("BOTTOMRIGHT", 0, 0)
+
+    local panels = { general = generalPanel, map = mapPanel, quests = questsPanel, style = stylePanel,
+        debug = debugPanel }
 
     local tabBar = AzerothAtlas.UI.TabBar:New{
         parent = win.content,
@@ -1061,6 +1294,7 @@ local function create()
             { id = "map",     label = "Map" },
             { id = "quests",  label = "Quests" },
             { id = "style",   label = "Style" },
+            { id = "debug",   label = "Debug" },
         },
         selected = "general",
         onSelect = function(_, id)
@@ -1072,11 +1306,13 @@ local function create()
     stylePanel:Hide()
     questsPanel:Hide()
     mapPanel:Hide()
+    debugPanel:Hide()
 
     buildGeneral(generalPanel)
     buildMap(mapPanel)
     buildQuests(questsPanel)
     buildStyle(stylePanel)
+    buildDebug(debugPanel)
 
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent, { point = "CENTER", relPoint = "CENTER", x = 0, y = 0 })
 

@@ -24,10 +24,19 @@
          pick a quest up, items that start quests, patrol paths, quest
          items. Plain strings, parsed on demand by QuestRules.lua. -->
     <Script file="Data\QuestDBRules.lua" />
+    <!-- 2026-11-19: escort routes (Tools/gen_escort_routes.py). -->
+    <Script file="Data\QuestDBRoutes.lua" />
+    <!-- 2026-11-19: chains from QuestieDB's links (Tools/gen_quest_chains.py). -->
+    <Script file="Data\QuestDBChains.lua" />
+    <!-- 2026-11-22: objective items' drop rates (Tools/gen_drop_rates.py). -->
+    <Script file="Data\QuestDBDropRates.lua" />
     <!-- Hand-maintained, not generated: dungeon and giver/turn-in
          positions for this server's newest quests (The Drowned City),
          which the generated data above has no location for. -->
     <Script file="Data\QuestDBManual.lua" />
+    <!-- 2026-11-22: quest data recorded by players while questing, merged by
+         Tools\import_collected.py. Applied by QuestCollector.lua. -->
+    <Script file="Data\QuestDBCollected.lua" />
 
     <!-- Order matters below: each file reads the ones above it at file
          scope. QuestApi (no dependencies) -> Quest (the module shell,
@@ -39,6 +48,13 @@
     <Script file="QuestCatalog.lua" />
     <Script file="QuestRules.lua" />
     <Script file="QuestState.lua" />
+    <!-- 2026-11-22: records quest data as you play and applies it to the catalog. -->
+    <Script file="QuestCollector.lua" />
+    <!-- 2026-11-22: quest debug mode - browse by zone, simulate quests. -->
+    <Script file="QuestDebug.lua" />
+    <!-- 2026-11-22: exporting the recorded data to a file (needs the
+         AzerothAtlas_Export companion for a file of its own). -->
+    <Script file="QuestExport.lua" />
     <Script file="QuestParty.lua" />
     <Script file="QuestRouting.lua" />
     <Script file="SuperTrack.lua" />

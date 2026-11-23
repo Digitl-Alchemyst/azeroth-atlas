@@ -9,4 +9,6 @@
     <Script file="Module.lua" />
     <Script file="SavedVariables.lua" />
     <Script file="SlashCommands.lua" />
+    <!-- 2026-11-20: warnings and errors kept in the saved variables. -->
+    <Script file="ErrorLog.lua" />
 </Ui>

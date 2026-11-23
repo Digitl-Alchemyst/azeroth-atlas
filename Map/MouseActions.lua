@@ -62,7 +62,7 @@ MouseActions.ACTIONS = {
         local w = M().MinimapWindow
         if w then w:ToggleMapSize() end
     end },
-    { id = "questlist", label = "Open the quest list", run = function()
+    { id = "questlist", label = "Open the Quest Journal", run = function()
         local w = M().MinimapWindow
         if w then w:ToggleQuestList() end
     end },

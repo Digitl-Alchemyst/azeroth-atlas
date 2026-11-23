@@ -266,6 +266,11 @@ events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 events:RegisterEvent("UNIT_SPELLCAST_FAILED")
 events:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
 events:SetScript("OnEvent", function(_, event, unit, a2, a3, a4)
+    -- 2026-11-22: "secret" values can't be compared or used as keys (error
+    -- log: "attempt to compare local 'a2' (a secret string value)").
+    if issecretvalue and (issecretvalue(unit) or issecretvalue(a2) or issecretvalue(a3) or issecretvalue(a4)) then
+        return
+    end
     if unit ~= "player" then return end
     if event == "UNIT_SPELLCAST_SENT" then
         -- (unit, target, castGUID, spellID)

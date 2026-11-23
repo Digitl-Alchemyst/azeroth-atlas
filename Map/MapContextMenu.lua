@@ -122,6 +122,10 @@ MapContextMenu.SLIDERS = {
     -- Icons
     { col = 2, key = "PoiOpacity", field = "PoiOpacity", label = "Map icons",
       min = 0, max = 1, step = 0.05, default = 1 },
+    -- 2026-11-22 (user): size of the same icons - dungeon entrances,
+    -- mailboxes, innkeepers, flight masters, boats and the rest.
+    { col = 2, key = "PoiIconScale", field = "PoiIconScale", label = "Map icon size",
+      min = 0.5, max = 3, step = 0.1, default = 1 },
     { col = 2, key = "QuestIconOpacity", field = "QuestIconOpacity", label = "Quest icons",
       min = 0, max = 1, step = 0.05, default = 1 },
     { col = 2, key = "GatherIconOpacity", field = "GatherOpacity", label = "Gathering icons",
@@ -130,6 +134,15 @@ MapContextMenu.SLIDERS = {
       min = 0.5, max = 3, step = 0.1, default = 1 },
     { col = 2, key = "GatherBackdropOpacity", field = "GatherBackdropOpacity", label = "Gathering backdrop",
       min = 0, max = 1, step = 0.05, default = 0.7 },
+    -- 2026-11-22 (user: "allow for adjusting icon sizes on the right click
+    -- menu for dungeons, boss size and other icons should be separate").
+    -- Map/DungeonPins.lua: bosses (portrait, dragon, quest ring) vs every
+    -- other dungeon pin (entrance, level arrows, quest givers, objectives,
+    -- you); room shading keeps its size.
+    { col = 2, key = "DungeonBossScale", field = "DungeonBossScale", label = "Dungeon boss size",
+      min = 0.5, max = 3, step = 0.1, default = 1 },
+    { col = 2, key = "DungeonIconScale", field = "DungeonIconScale", label = "Dungeon icon size",
+      min = 0.5, max = 3, step = 0.1, default = 1 },
 }
 
 function MapContextMenu.SliderValue(def)

@@ -498,10 +498,11 @@ end
 -- marker at OVERLAY_STRATA above everything the map draws. Cheap
 -- (string compares) and called every engine tick, since setting a
 -- parent's strata resets its children's.
--- The dungeon level bar (see Open): shown in every dungeon (with its
--- arrows greyed out when there is only one level, so it's clear there
--- is nothing to flip to - user feedback 2026-11-16), hidden elsewhere.
--- "Level name  2/3", with a green > on the level you are on.
+-- The dungeon level bar (see Open): shown in a dungeon with more than one
+-- level, hidden elsewhere. "Level name  2/3".
+-- 2026-11-22 (user: "if a dungeon only has 1 level / map hide the level
+-- selector"): no bar for a one-level dungeon - replaces 2026-11-16's
+-- "show it with its arrows greyed out".
 function MinimapWindow:UpdateLevelBar()
     local bar = self.LevelBar
     if not bar then return end
@@ -509,7 +510,7 @@ function MinimapWindow:UpdateLevelBar()
     if not E or not E.GetViewFloorIndex then return end
     local i = E:GetViewFloorIndex()
     local floors = E.DungeonFloors
-    if not i or not floors or #floors < 1 then
+    if not i or not floors or #floors < 2 then
         if bar:IsShown() then bar:Hide() end
         return
     end
@@ -596,7 +597,7 @@ _G.AzerothAtlas_ToggleMapSize = function() MinimapWindow:ToggleMapSize() end
 _G.AzerothAtlas_ToggleQuestList = function() MinimapWindow:ToggleQuestList() end
 _G.BINDING_HEADER_AZEROTHATLAS = _G.BINDING_HEADER_AZEROTHATLAS or "Azeroth Atlas"
 _G.BINDING_NAME_AZEROTHATLAS_TOGGLEMAP = "Toggle map size (small / big)"
-_G.BINDING_NAME_AZEROTHATLAS_QUESTLIST = "Toggle quest list"
+_G.BINDING_NAME_AZEROTHATLAS_QUESTLIST = "Toggle Quest Journal"
 
 local keyOwner = CreateFrame("Frame", "AzerothAtlasKeyOwner", UIParent)
 keyOwner:RegisterEvent("PLAYER_REGEN_ENABLED")

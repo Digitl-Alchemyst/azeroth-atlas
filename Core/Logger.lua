@@ -34,6 +34,16 @@ local LEVEL_PREFIX = {
 local ADDON_PREFIX = "|cffc0c0ff[AzerothAtlas]|r "
 
 local function emit(level, tag, fmt, ...)
+    -- 2026-11-20: warnings and errors are also kept (Core/ErrorLog.lua),
+    -- whatever the chat level.
+    if level >= LEVEL.WARN and level ~= LEVEL.OFF then
+        local ErrorLog = AzerothAtlas.Core.ErrorLog
+        if ErrorLog then
+            local ok, msg = pcall(string.format, fmt, ...)
+            pcall(ErrorLog.Add, ErrorLog, level == LEVEL.ERROR and "error" or "warn", tag,
+                ok and msg or tostring(fmt))
+        end
+    end
     if level < Logger.minLevel then return end
     local ok, msg = pcall(string.format, fmt, ...)
     if not ok then msg = tostring(fmt) end

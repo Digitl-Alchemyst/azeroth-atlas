@@ -3205,7 +3205,7 @@ QuestData.EndAlts = {
 -- entrance sits on its outdoor zone (0-100 zone percent).
 QuestData.Instances = {
 [213]="Ragefire Chasm|1454|53.2|48.7",
-[219]="Zul'Farrak|1446|39.2|21.4",
+[219]="Zul'Farrak|1446|38.7|20.1",
 [220]="The Temple of Atal'Hakkar|1435|69.83|54.14",
 [225]="The Stockade|1453|51.4|68.3",
 [226]="Gnomeregan|1426|24.38|39.8",

@@ -46,6 +46,8 @@ local FOOTER_H = 14
 local ZONE_GAP = 2
 local CONTENT_TOP = 28      -- SmallWindow.lua: content starts this far below the window's top
 local COLLAPSED_H = 32      -- window height when rolled up: the title bar and its border
+local CHROME_H = 36         -- title bar above the content and border below it
+local TRACKER_LEVEL = 10    -- frame level in HIGH
 local REFRESH_EVERY = 2     -- seconds between distance/order refreshes
 
 local floor = math.floor
@@ -121,6 +123,8 @@ local function rowOnEnter(row)
         GameTooltip:AddLine(("%s quest - shared with you; it may not be completable as your class"):format(other),
             1, 0.4, 0.4, true)
     end
+    -- 2026-11-19: dungeon quest / chain to a dungeon (QuestList.lua).
+    if Q.List and Q.List.AddDungeonTooltip then Q.List.AddDungeonTooltip(q.questID) end
     for _, o in ipairs(q.objectives) do
         if o.text ~= "" then
             if o.finished then
@@ -247,7 +251,16 @@ function Tracker:Render()
     local quests = State:GetWatchedQuests()
     local total = #quests
 
-    win:SetTitle(total > 0 and ("Quests (%d)"):format(total) or "Quests")
+    -- 2026-11-22: say so when debug mode's simulated quests are in the list.
+    local simulated = 0
+    for _, q in ipairs(quests) do
+        if q.simulated then simulated = simulated + 1 end
+    end
+    if simulated > 0 then
+        win:SetTitle(("Quest Tracker (%d, |cffff9933%d debug|r)"):format(total, simulated))
+    else
+        win:SetTitle(total > 0 and ("Quest Tracker (%d)"):format(total) or "Quest Tracker")
+    end
     self:UpdateAutoButton()
     if Core:Opt("TrackerCollapsed") then
         for n = 1, #self.Rows do self.Rows[n]:Hide() end
@@ -258,7 +271,9 @@ function Tracker:Render()
     -- From the window's own explicit size, not content:GetWidth(): a
     -- frame sized purely by anchors hasn't always resolved its rect yet.
     local width = win:GetWidth() - 16
-    local height = win:GetHeight() - 36
+    -- The height the player set; the quests fill it and the rest fold
+    -- into "+N more" - they never resize the window.
+    local height = win:GetHeight() - CHROME_H
 
     local info = (Routing and Routing.QuestInfo) or {}
     sortByDistance(quests, info)
@@ -318,6 +333,7 @@ function Tracker:Render()
                 if Q.List and Q.List.TitleExtras then
                     title = title .. Q.List.TitleExtras(questID, q)
                 end
+                if q.simulated then title = title .. " |cffff9933(debug)|r" end
                 if q.isFailed then
                     title = title .. " |cffff4040(Failed)|r"
                 elseif q.ready then
@@ -354,8 +370,11 @@ function Tracker:Render()
                             local orow = self:AcquireRow(used)
                             orow.kind, orow.questID, orow.restores, orow.zone = "objective", questID, nil, nil
                             local tag = (not o.finished and Q.Catalog) and Q.Catalog:ObjectiveTag(questID, o.text) or ""
+                            -- 2026-11-22: the item's drop rate after its name.
+                            local line = (not o.finished and Q.Catalog and Q.Catalog.WithDropRate)
+                                and Q.Catalog:WithDropRate(questID, o.text) or o.text
                             y = y + placeRow(orow, content, y, width, OBJECTIVE_INDENT,
-                                GameFontHighlightSmall, o.text .. tag, nil) + ROW_GAP
+                                GameFontHighlightSmall, line .. tag, nil) + ROW_GAP
                             if o.finished then
                                 orow.text:SetTextColor(0.5, 0.7, 0.5)
                             else
@@ -502,10 +521,14 @@ function Tracker:Create()
 
     local win = AzerothAtlas.UI.Window:Create{
         name = "AzerothAtlasQuestTracker",
-        title = "Quests",
+        title = "Quest Tracker",
         width = 250,
         height = 300,
-        strata = "LOW",
+        -- 2026-11-19 (user: "vuhdu is rendering on top of the tracker"):
+        -- was LOW, under the raid frames. MEDIUM raised high in it wasn't
+        -- enough (VuhDo still drew over it), so HIGH: over raid and unit
+        -- frames, under the map (DIALOG) and the quest list above it.
+        strata = "HIGH",
         dbAnchor = anchor,
         dbSize = Core:ProfileTable("TrackerSize"),
         resizable = true,
@@ -516,22 +539,31 @@ function Tracker:Create()
         onClose = function() Core:SetOpt("TrackerShown", false) end,
     }
     self.Win = win
+    -- Clear of HIGH's bottom levels; its children move up with it.
+    win:SetFrameLevel(TRACKER_LEVEL)
 
     AzerothAtlas.UI.Mixins.Resizable.RestoreSize(win)
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent)
 
-    -- Title bar, right to left: close, Auto, List, roll up.
+    -- Title bar, right to left: close, Auto, Journal, roll up.
     self.AutoBut = titleButton(win, -26, 34, "Auto", "Auto-track",
         "On: the arrow follows whichever tracked quest is closest. Off: it only follows a quest you click.",
         function() Core:SetOpt("AutoTrack", not Core:Opt("AutoTrack")) end)
-    local listBut = titleButton(win, -62, 26, "List", "Quest list",
+    local listBut = titleButton(win, -62, 44, "Journal", "Quest Journal",
         "Every quest in your log by zone, with tracking on or off for each one or for a whole zone.",
         function() if Q.List then Q.List:Toggle() end end)
     listBut.text:SetTextColor(0.8, 0.8, 0.8)
-    self.FoldBut = titleButton(win, -90, 16, "-", "Roll up",
+    self.FoldBut = titleButton(win, -108, 16, "-", "Roll up",
         "Roll the tracker up to its title bar, or back down.",
         function() Core:SetOpt("TrackerCollapsed", not Core:Opt("TrackerCollapsed")) end)
     self.FoldBut.text:SetTextColor(0.8, 0.8, 0.8)
+    -- The longer "Quest Tracker (12)" title stops short of the buttons on a
+    -- narrow tracker instead of running under them.
+    if win.titleText then
+        win.titleText:SetPoint("RIGHT", self.FoldBut, "LEFT", -4, 0)
+        win.titleText:SetJustifyH("LEFT")
+        if win.titleText.SetWordWrap then win.titleText:SetWordWrap(false) end
+    end
 
     local elapsedTotal = 0
     win:SetScript("OnUpdate", function(_, elapsed)

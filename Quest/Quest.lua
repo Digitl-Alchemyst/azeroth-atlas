@@ -38,7 +38,12 @@ local DEFAULTS = {
     HideBlizzTracker = true,    -- replace Blizzard's tracker with ours
     TrackerShown = true,
     TrackerLocked = false,
-    TrackerMaxQuests = 12,      -- rows beyond this fold into "+N more"
+    -- 2026-11-19 (user: "support as many quest as we can make the window
+    -- tall with out over flowing"): was 12; now more than a log holds, so
+    -- only the window's height - always the one the player set, never
+    -- changed by the quests ("it should always stop at the window size we
+    -- set") - limits the tracker.
+    TrackerMaxQuests = 50,      -- rows beyond this fold into "+N more"
     AutoTrack = true,           -- route to the closest tracked quest
     ArrowShown = true,
     ArrowLocked = false,
@@ -58,6 +63,10 @@ local DEFAULTS = {
     TrackerGroupByZone = true,  -- zone / dungeon headings on the tracker
     TrackerCollapsed = false,   -- tracker rolled up to its title bar
     TrackerItemButtons = true,  -- usable quest items beside the tracker
+    -- 2026-11-22: QuestCollector.lua - record quest data as you play, and
+    -- use what was recorded on the map and tracker.
+    CollectData = true,
+    UseCollected = true,
 }
 
 local Core = Module:New("Quest", {
@@ -200,7 +209,7 @@ function Core:SafeRegisterEvent(frame, event)
 end
 
 local STARTUP = {
-    "Catalog", "Rules", "State", "TrackerHider", "Routing", "SuperTrack", "Pins", "Overlay",
+    "Catalog", "Rules", "State", "Collector", "Debug", "Export", "TrackerHider", "Routing", "SuperTrack", "Pins", "Overlay",
     "Items", "Tracker", "List", "Details", "Notify", "Tooltips", "HUD",
 }
 
@@ -301,8 +310,7 @@ function Core:DumpQuest(questID)
                     wx and ("%.1f, %.1f"):format(wx, wy) or "(not on a known continent)")
             end
         end
-        local n = 0
-        while row.Objectives and row.Objectives[n + 1] do n = n + 1 end
+        local n = Catalog:GetNumObjectives(questID)
         for i = 1, n do
             local geo = Catalog:GetObjectiveGeo(questID, i)
             local clusters = Catalog:GetObjectiveClusters(questID, i)
@@ -329,6 +337,8 @@ function Core:DumpQuest(questID)
             dungeonList(Catalog:GetEndpointDungeons(questID, false), " inside %s", " outdoors or unknown"),
             dungeonList(Catalog:GetEndpointDungeons(questID, true), " inside %s", " outdoors or unknown"))
     end
+
+    if Q.Collector then Q.Collector:DumpQuest(questID, say) end
 
     local q = State and State:GetQuest(questID)
     if q then
@@ -368,7 +378,7 @@ function Core:Slash(rest)
     elseif cmd == "blizz" then
         self:SetOpt("HideBlizzTracker", not self:Opt("HideBlizzTracker"))
         say("Blizzard quest tracker %s", self:Opt("HideBlizzTracker") and "hidden" or "shown")
-    elseif cmd == "list" then
+    elseif cmd == "journal" or cmd == "list" then
         if Q.List then Q.List:Toggle() end
     elseif cmd == "key" then
         if Q.Items then Q.Items:SlashKey(arg) end
@@ -409,6 +419,10 @@ function Core:Slash(rest)
                 say("manual route cleared")
             end
         end
+    elseif cmd == "debug" then
+        if Q.Debug then
+            say("quest debug mode %s", onOff(Q.Debug:Toggle()))
+        end
     elseif cmd == "dump" then
         local id = tonumber(arg)
         if not id and Q.Routing and Q.Routing.Target then id = Q.Routing.Target.questID end
@@ -420,12 +434,13 @@ function Core:Slash(rest)
     else
         say("/aatlas quest - status")
         say("/aatlas quest tracker | arrow | auto | blizz - toggle that piece")
-        say("/aatlas quest list - the full quest list window")
+        say("/aatlas quest journal - the Quest Journal (/aatlas quest list works too)")
         say("/aatlas quest key <KEY> - bind \"use the nearest quest item\" (no key: show it)")
         say("/aatlas quest areas | patrols - toggle shaded quest areas / patrol paths")
         say("/aatlas quest hide <questID> | unhide <questID|all> - quests kept off the map")
         say("/aatlas quest trackall - put every quest back on the tracker")
         say("/aatlas quest route <questID> - route to a quest (no id: clear)")
         say("/aatlas quest dump <questID> - database vs. live data for one quest")
+        say("/aatlas quest debug - quest debug mode: browse quests by zone, simulate having them")
     end
 end

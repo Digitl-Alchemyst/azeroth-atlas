@@ -2090,12 +2090,14 @@ end
 -- FDJ.DUNGEON_MAPS holds every Forever dungeon's level art (with more
 -- levels than Leatrix - The Drowned City's Atal'Byzal, Blackmaw Hold's
 -- six) plus boss, entrance and level-exit positions on that art
--- (DungeonPins.lua draws those). Read live from the addon, so its
--- updates arrive here without copying anything. Only dungeons whose
+-- (DungeonPins.lua draws those). 2026-11-19 (user: "we dont want to rely
+-- on any other addons"): read from our snapshot of it
+-- (Map/Data/DungeonJournalData.lua, art in Gfx/Dungeons/FDJ/ - see
+-- Map/DungeonJournalSnapshot.lua), not from the addon. Only dungeons whose
 -- every level is its own texture are taken; the classic ones FDJ draws
 -- from the client's own tiles come from the client here too.
 function MinimapEngine:GetFDJDungeon(instanceID)
-    local fdj = _G.FDJ or _G.ForeverDungeonJournal_NS
+    local fdj = AzerothAtlas.DungeonJournal
     if type(fdj) ~= "table" or type(fdj.DUNGEON_MAPS) ~= "table" then return nil end
     local name = instanceID and type(fdj.INSTANCE_ID_TO_DUNGEON) == "table"
         and fdj.INSTANCE_ID_TO_DUNGEON[instanceID]
@@ -2117,7 +2119,7 @@ end
 -- Monastery: Library" are entries of their own): data, level, entry name.
 local fdjByClientMap = {}
 function MinimapEngine:GetFDJForClientMap(mapId)
-    local fdj = _G.FDJ or _G.ForeverDungeonJournal_NS
+    local fdj = AzerothAtlas.DungeonJournal
     if type(fdj) ~= "table" or type(fdj.DUNGEON_MAPS) ~= "table" or not mapId then return nil end
     local hit = fdjByClientMap[mapId]
     if hit == nil then
@@ -2257,6 +2259,18 @@ function MinimapEngine:BuildDungeonFloors(instanceID, playerMap)
                 -- know the level by this id.
                 local data, level, fdjName = self:GetFDJForClientMap(id)
                 local f = data and data.floors[level]
+                -- 2026-11-20 (user: "Zul furak the map is not rendering the
+                -- boss pins do render"): FDJ keys Zul'Farrak's level by its
+                -- picture, not by the game's map (219), and the game has no
+                -- old map tiles for ZF - so it fell to tiles that aren't
+                -- there. A dungeon FDJ draws wholly from its own pictures,
+                -- with as many levels as the game's maps: its picture.
+                if not f then
+                    local own, ownName = self:GetFDJDungeon(instanceID)
+                    if own and #own.floors == #listed then
+                        data, level, fdjName, f = own, i, ownName, own.floors[i]
+                    end
+                end
                 local spec
                 if f and type(f.texture) == "string" then
                     spec = fdjSpec(fdjName, level, f)
@@ -2330,7 +2344,6 @@ function MinimapEngine:ResolveDungeonMap(rawMap)
     if not readable(best) then best = nil end
     local playerMap = (best and isDungeonMapType(best)) and best or nil
     local key = tostring(instanceID) .. ":" .. tostring(playerMap)
-        .. ((_G.FDJ or _G.ForeverDungeonJournal_NS) and ":fdj" or "")
     if key ~= self.DungeonKey then
         local oldFloor, oldInstance = self.PlayerFloor, self.DungeonInstance
         self.DungeonKey, self.DungeonInstance = key, instanceID
@@ -2414,7 +2427,14 @@ function MinimapEngine:SetViewFloor(i)
     local _, x, y, zw, zh = self:GetWorldZoneInfo(DUNGEON_CONT, mapId)
     local ZoomController = AzerothAtlas.Modules.Map.ZoomController
     if ZoomController and x and zw > 0 and self.MapW and self.MapH then
-        if i or self.PlyrPosUnknown then
+        -- 2026-11-20 (user: Maraudon / Uldaman "switching back from 2 to 1
+        -- results in the map not rendering"): back on the player's own
+        -- level (i nil - level 1, while browsing a dungeon from outside or
+        -- when the game named no level) the view went to the player's
+        -- position, which is somewhere else in the world: an empty view.
+        -- Centre on the player only when they really are on this level.
+        local onLevel = self.PlayerFloor ~= nil and not self:IsBrowsing()
+        if i or self.PlyrPosUnknown or not onLevel then
             ZoomController:Move(x + zw / 2, y + zh / 2, min(self.MapW / zw, self.MapH / zh) * .9, 10)
         elseif self.PlyrX then
             ZoomController:Move(self.PlyrX, self.PlyrY, nil, 10)
@@ -4426,7 +4446,9 @@ function MinimapEngine:UpdateServiceIcons()
         end
         frm.svcLabel = pt.label
         frm.svcPt = pt
-        local size = pt.size or SERVICE_ICON_SIZE
+        -- 2026-11-22 (user: "on our right click menu lets get main map
+        -- icon size adjuster"): MapContextMenu's "Map icon size".
+        local size = (pt.size or SERVICE_ICON_SIZE) * (self.PoiIconScale or 1)
         if self:ClipFrameW(frm, pt.x, pt.y, size, size, pt.rot) then
             frm:SetFrameLevel(level)
             frm:SetAlpha(self.PoiOpacity or 1)      -- 2026-11-18: a slider
@@ -5816,7 +5838,7 @@ function MinimapEngine:GetBrowseDungeons()
     local Instances = AzerothAtlas.QuestData and AzerothAtlas.QuestData.Instances or {}
     local Catalog = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Catalog
     local rooms = AzerothAtlas.DungeonRoomData or {}
-    local fdjNames = _G.FDJ and _G.FDJ.INSTANCE_ID_TO_DUNGEON or {}
+    local fdjNames = AzerothAtlas.DungeonJournal and AzerothAtlas.DungeonJournal.INSTANCE_ID_TO_DUNGEON or {}
     local function nameOf(id)
         local key = Catalog and Catalog.InstanceKey and Catalog:InstanceKey(id)
         local packed = key and Instances[key]
@@ -6545,7 +6567,13 @@ function MinimapEngine:GetDeathEntrance()
     local Catalog = Quest and Quest.Catalog
     if not Catalog or not Catalog.GetInstanceEntrance then return nil end
     local key = Catalog.InstanceKey and Catalog:InstanceKey(t.id) or t.id
-    local name, owner, wx, wy = Catalog:GetInstanceEntrance(key)
+    -- The nearest way back in (2026-11-22: Uldaman's back entrance).
+    local name, owner, wx, wy
+    if Catalog.GetNearestInstanceEntrance then
+        name, owner, wx, wy = Catalog:GetNearestInstanceEntrance(key, self.PlyrX, self.PlyrY, self.Cont)
+    else
+        name, owner, wx, wy = Catalog:GetInstanceEntrance(key)
+    end
     if not wx or self:FindContinent(owner) ~= self.Cont then return nil end
     return wx, wy, (name or t.name or "Dungeon") .. " entrance"
 end
@@ -6557,7 +6585,9 @@ end
 -- instance: lead to the nearest entrance on this continent.
 -- Entrances per continent are built once.
 function MinimapEngine:GetNearestEntrance()
-    if IsInInstance() or not self.PlyrX then return nil end
+    -- 2026-11-19: no continent yet on a fresh load-in as a ghost ("table
+    -- index is nil" on the cache below) - try again on a later tick.
+    if IsInInstance() or not self.PlyrX or not self.Cont then return nil end
     local Quest = AzerothAtlas.Modules.Quest
     local Catalog = Quest and Quest.Catalog
     local all = AzerothAtlas.QuestData and AzerothAtlas.QuestData.Instances
@@ -6567,9 +6597,15 @@ function MinimapEngine:GetNearestEntrance()
     if not list then
         list = {}
         for id in pairs(all) do
-            local name, owner, wx, wy = Catalog:GetInstanceEntrance(id)
-            if wx and self:FindContinent(owner) == self.Cont then
-                list[#list + 1] = { wx = wx, wy = wy, name = name }
+            local ways = Catalog.GetInstanceEntrances and Catalog:GetInstanceEntrances(id)
+            if not ways then
+                local name, owner, wx, wy = Catalog:GetInstanceEntrance(id)
+                ways = wx and { { name, owner, wx, wy } } or {}
+            end
+            for _, e in ipairs(ways) do
+                if self:FindContinent(e[2]) == self.Cont then
+                    list[#list + 1] = { wx = e[3], wy = e[4], name = e[1] }
+                end
             end
         end
         self.EntranceCache[self.Cont] = list

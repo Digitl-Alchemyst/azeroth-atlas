@@ -75,6 +75,8 @@ ENTRANCE_FIXES.update({
     300: ("50.9", "92.9"),   # Razorfen Downs
     337: ("53.9", "17.6"),   # Zul'Gurub
     435: ("85.1", "31.4"),   # Scarlet Monastery
+    # 2026-11-22: user standing on the portal (Zones.lua: 39.2, 21.4).
+    219: ("38.7", "20.1"),   # Zul'Farrak
 })
 
 # Blackrock Mountain's four instances are listed under Burning Steppes in

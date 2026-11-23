@@ -305,7 +305,7 @@ function BigMap:Attach(window, win, content)
         local FilterMenu = AzerothAtlas.Modules.Map.FilterMenu
         if FilterMenu then FilterMenu:Toggle(b, true) end
     end)
-    self.QuestBut = add("Quests", "Pop the quest list out beside the map. Click again to put it away.",
+    self.QuestBut = add("Quests", "Pop the Quest Journal out beside the map. Click again to put it away.",
         function() self:ToggleQuests() end)
     local w = 0
     for _, child in ipairs({ bar:GetChildren() }) do w = w + child:GetWidth() + 3 end
@@ -424,7 +424,7 @@ function BigMap:Update()
             self.AppliedTheme = sig
             closeMenu()
             local ok, err = pcall(T.Apply, T, self, id)
-            if not ok then print("|cffff6060Azeroth Atlas|r map theme: " .. tostring(err)) end
+            if not ok then AzerothAtlas.Core.Logger:Get("Map"):error("map theme: %s", tostring(err)) end
         end
         if id ~= 0 then T:Tick(self) end
     end

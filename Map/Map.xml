@@ -91,7 +91,13 @@
     <!-- 2026-11-17: Leatrix Maps' dungeon pins (entrances, level arrows,
          bosses with portrait display IDs), generated data. -->
     <Script file="Data\LeatrixDungeonPins.lua" />
+    <!-- 2026-11-19: our snapshot of Forever Dungeon Journal's maps and pins. -->
+    <Script file="Data\DungeonJournalData.lua" />
+    <!-- 2026-11-22: FDJ's pre-baked boss portraits (Gfx/Dungeons/FDJ/Portraits). -->
+    <Script file="Data\BakedPortraits.lua" />
     <Script file="DungeonPins.lua" />
+    <!-- 2026-11-19: /aatlas fdjsnapshot - the Dungeon Journal snapshot. -->
+    <Script file="DungeonJournalSnapshot.lua" />
     <Script file="MinimapDock.lua" />
     <Script file="MapContextMenu.lua" />
     <Script file="FilterMenu.lua" />

@@ -143,8 +143,12 @@ local function LiveQuestPos(questID, playerMapId)
         return hit.mapID, hit.x, hit.y
     end
 
-    local mapID, x, y = Api:GetNextWaypoint(questID)
-    if not mapID and playerMapId then
+    -- 2026-11-20 (user: A Conqueror's Crown "routes me back to desolace"
+    -- in the Badlands, where its marker shows on the map): the quest's
+    -- marker on the map the player is on comes first; the game's
+    -- next-waypoint, which points across zones, only when there is none.
+    local mapID, x, y
+    if playerMapId then
         local list = Api:GetQuestsOnMap(playerMapId)
         if list then
             for _, e in ipairs(list) do
@@ -155,6 +159,7 @@ local function LiveQuestPos(questID, playerMapId)
             end
         end
     end
+    if not mapID then mapID, x, y = Api:GetNextWaypoint(questID) end
 
     if not hit then
         hit = {}
@@ -204,6 +209,27 @@ local function nearAny(points, x, y, cont)
     return false
 end
 
+-- True when a live point sits on one of the quest's pickup or turn-in
+-- points (2026-11-20): for a quest held by an objective note, a marker
+-- there says nothing about where the thing is.
+local function NearEndpoint(questID, res)
+    return nearAny(endpointPoints(questID, false), res.x, res.y, res.cont)
+        or nearAny(endpointPoints(questID, true), res.x, res.y, res.cont)
+end
+
+-- The game's marker for a quest on one given map, as a target, or nil.
+local function MarkerOnMap(questID, mapId)
+    local list = mapId and Api:GetQuestsOnMap(mapId)
+    for _, e in ipairs(list or {}) do
+        if e.questID == questID and type(e.x) == "number" and type(e.y) == "number" then
+            local cont = Catalog:GetContinent(mapId)
+            local wx, wy = Map:GetWorldPos(mapId, e.x * 100, e.y * 100)
+            if cont and wx then return { mId = mapId, cont = cont, x = wx, y = wy, source = "live" } end
+        end
+    end
+    return nil
+end
+
 local function PointsBackAtGiver(questID, res)
     local starts = endpointPoints(questID, false)
     if not nearAny(starts, res.x, res.y, res.cont) then return false end
@@ -234,9 +260,10 @@ local function EntranceTarget(dungeons, px, py, cont)
         end
     end
     local res, bestD
+    -- Every way in (2026-11-22: Uldaman's back entrance), the nearest wins.
     for i = 1, #dungeons do
-        local name, owner, wx, wy = Catalog:GetInstanceEntrance(dungeons[i])
-        if wx then
+        for _, e in ipairs(Catalog:GetInstanceEntrances(dungeons[i])) do
+            local name, owner, wx, wy = e[1], e[2], e[3], e[4]
             local ownerCont = Catalog:GetContinent(owner)
             local d = (ownerCont == cont) and ((wx - px) ^ 2 + (wy - py) ^ 2) or huge
             if not bestD or d < bestD then
@@ -361,11 +388,26 @@ local function ResolveQuest(q, px, py, cont, playerMapId)
     -- somewhere no data places (Catalog:ObjectiveNote "hold") - means
     -- there is nothing at the quest giver yet. No destination, rather
     -- than "go back to the giver"; Blizzard's POI points there too.
+    -- 2026-11-20: unless the game's marker is somewhere else - then it
+    -- marks the thing (A Conqueror's Crown: the crypt in the Badlands). A
+    -- note can name the zone to look for that marker in (`map`), and holds
+    -- a quest whose log lists no objectives at all (that quest's only line
+    -- is its description, so no objective text could match).
+    local hold
     for _, o in ipairs(q.objectives) do
         if not o.finished then
             local note = Catalog:ObjectiveNote(questID, o.text)
-            if note and note.hold then return nil end
+            if note and note.hold then hold = note break end
         end
+    end
+    if not hold and #q.objectives == 0 then hold = Catalog:QuestHoldNote(questID) end
+    if hold then
+        local live = LiveTarget(questID, playerMapId)
+        if (not live or NearEndpoint(questID, live)) and hold.map then
+            live = MarkerOnMap(questID, hold.map)
+        end
+        if live and not NearEndpoint(questID, live) then return live, 0 end
+        return nil
     end
 
     local res = LiveTarget(questID, playerMapId)

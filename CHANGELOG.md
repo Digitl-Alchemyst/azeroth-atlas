@@ -1,9 +1,510 @@
 # Changelog
 
-All notable changes to Azeroth Atlas are logged here. Format is loose
-(this is a solo/small-team addon project, not a public release train)
-but entries are dated and grouped by area so the history stays
-readable.
+All notable changes to Azeroth Atlas are logged here, newest first. Work
+in progress goes under **Unreleased** until a version ships; it then gets
+that version's number and date. Within a version, entries are dated and
+grouped by area.
+
+## Unreleased
+
+- **2026-11-22: "Zul Farrak quest hover.gif"** in Screenshots: the nine
+  shots in Screenshots/gif, 1.5 seconds each, lined up to a common crop
+  so the frames don't jump, for the CurseForge page.
+
+- **2026-11-22: resizing the Quest Tracker / Journal no longer jumps.**
+  User: "sometimes when i grab on the size jumps and the window gets a
+  little buggy after that other times the experience is smooth". The
+  corner grip used the game's StartSizing, which snaps the window's
+  corner to the cursor - grabbed anywhere but the grip's very corner,
+  the window jumped up to 20 pixels and then trailed the cursor at that
+  offset. UI/Mixins/Resizable.lua now sizes the window itself: the
+  corner moves exactly as far as the cursor does, within the size
+  limits and the screen edge (the window is kept on screen, so the game
+  would shove it otherwise). The window's position is saved at the end
+  of a resize too, so it reopens where it was left.
+
+- **2026-11-22: "Map icon size" slider** on the map's right-click menu
+  (and Settings > Map), 50-300%: dungeon entrances, mailboxes,
+  innkeepers, flight masters, boats and the other map icons
+  (`PoiIconScale`, beside the "Map icons" opacity slider).
+- **2026-11-22: Zul'Farrak's entrance in Tanaris moved to the portal,
+  38.7, 20.1** (user standing on it; Zones.lua had 39.2, 21.4). Map
+  icon (GuideDungeonEntrance.lua), routing (QuestDBExtras.lua) and the
+  generator's ENTRANCE_FIXES, so a re-run keeps it.
+
+- **2026-11-22: hovering one objective in the Quest Journal lights up only
+  its spot.** User, The Prophecy of Mosh'aru: the quest name should light
+  both tablets at both bosses, one objective only its own boss / item.
+  Journal objective rows pass their index (`Pins:SetFocus(questID,
+  objIndex)`, `Pins.FocusObjective` = "questID:index"); dungeon pins carry
+  `objKeys` beside `questIDs` - bosses, loot spots (the objective naming
+  the item), quest rooms and areas. A hover-only area (Troll Temper)
+  shows for its own objective's row too. An objective with nothing on the
+  level lights nothing up.
+
+- **2026-11-22: no level selector in a one-level dungeon.** User: "if a
+  dungeon only has 1 level / map hide the level selector". Replaces the
+  2026-11-16 behaviour of showing it with both arrows greyed out.
+
+- **2026-11-22: party members' progress in the quest tooltip.** User:
+  "when we hover a quest it shows other party members on it, lets also
+  show their progress there". Under "Also on this quest", each name now
+  has their progress: "Ready to turn in", the count for a one-objective
+  quest ("3/5"), or a line per objective. The game tells addons nobody
+  else's counts, so Azeroth Atlas users share theirs over the group
+  channel (new "P" message beside the "Q" quest list, sent a second
+  after the log changes, only when it changed; older versions ignore
+  it). A member without this version shows "progress unknown".
+
+- **2026-11-22: no drop rate on sure drops.** User: "if the drop rate is
+  100% like boss drop items and stuff and unique ones dont show the drop
+  rate %". The Quest Tracker leaves the "(100%)" off (Tiara of the Deep,
+  Divino-matic Rod, Gahz'rilla's Electrified Scale); rates below 100%
+  still show. Applies to recorded rates too.
+
+- **2026-11-22: hovering a quest in the Quest Journal lights it up on the
+  dungeon map.** User: "hover a quest and highlight it on the map even if
+  its on a boss icon". Its pins - bosses it needs, givers and turn-ins,
+  loot spots, quest rooms - grow and pulse over a glow; everything else
+  on the level fades back (you and your group stay). Only when the quest
+  has something on the level you're looking at.
+- **2026-11-22: Zul'Farrak's drop quests get areas.** User: "the troll
+  tempers come from trolls everywhere ... flash an overlay that covers
+  most of the dungeon", scarabs "should be just one room". New
+  `QuestData.DungeonObjectiveAreas` (QuestDBManual.lua), for dungeons
+  with no rooms in our data: an ellipse in the quest's colour. Troll
+  Temper's covers most of ZF and shows only while the quest is hovered;
+  Scarab Shells' sits on Theka the Martyr's room and always shows while
+  unfinished, pulsing when hovered.
+- **2026-11-22: Zul'Farrak's entrance pin moved to 56.5, 90.0** (user;
+  Leatrix had it at 55.2, 88.0). `ENTRANCE_MOVED` in DungeonPins.lua.
+  First try moved only Leatrix's pin, but ZF is drawn from Forever
+  Dungeon Journal's own picture, so FDJ's entrance (same spot) is the one
+  shown; `ENTRANCE_MOVED` now takes FDJ dungeon names too.
+
+- **2026-11-22: dungeon map pins no longer stack; separate size sliders
+  for bosses and other dungeon icons.** User, Zul'Farrak next to Leatrix
+  Maps: "several things stack up", "allow for adjusting icon sizes on the
+  right click menu for dungeons, boss size and other icons should be
+  separate". Leatrix's pins put Ruuzlu on Chief Ukorz and Gahz'rilla on
+  Hydromancer Velratha, so we drew one portrait where Leatrix shows two.
+  Pins that overlap on screen are now spread side by side round their
+  spot (rows of up to 4), measured in screen pixels so they rejoin their
+  own spots as you zoom in; a boss's dragon and quest ring move with it.
+  You and your group are never moved. New sliders on the map's
+  right-click menu (and Settings > Map): "Dungeon boss size" (portrait,
+  dragon, quest ring) and "Dungeon icon size" (entrance, level arrows,
+  quest givers, objectives, you), 50-300%. Room shading keeps its size.
+
+- **2026-11-22: a "Tracker" button on the Quest Journal.** User: "give the
+  journal a button to open the tracker". In the journal's title bar beside
+  the close button, matching the tracker's "Journal" button: opens the
+  Quest Tracker (unrolling it if it was rolled up), or closes it if it's
+  open. Gold while the tracker is up, grey when it isn't. Long journal
+  titles now stop short of it.
+
+- **2026-11-22: the quest list is now the Quest Journal; the tracker is the
+  Quest Tracker.** User's naming from here on. Window titles ("Quest
+  Journal", "Quest Journal - Party", "Quest Journal - Debug: zone", "Quest
+  Tracker (N)"), the tracker's "Journal" button, Settings labels, the key
+  binding, the map's Quests button tooltip, mouse actions and chat help.
+  `/aatlas quest journal` added; `/aatlas quest list` still works. Files,
+  frames and saved settings keep their old names, so window positions and
+  options carry over. The tracker's title now stops short of its buttons
+  when the tracker is narrow.
+- **2026-11-22: dungeon quests are no longer flagged.** User: "no dont use
+  this get rid of it, its also buggy and shows different for different
+  quest on different loads". The key before the title and the orange
+  `[Dungeon]` after it are gone from the Quest Journal, the Quest Tracker
+  and the quest text panel. Dungeon quests already have their own section;
+  the few done outside their dungeon will get notes (QuestDBManual's
+  ObjectiveNotes). The dungeon icon plus chain icon after the title, for a
+  chain that leads to a dungeon, stays. Setting renamed "Flag quest chains
+  that lead to a dungeon".
+  - **Why it varied between loads** (fixed for the chain flag, which uses
+    the same check): `Catalog:GetQuestDungeon` / `GetChainDungeon` cached
+    their answer from the first time a quest was drawn - often before the
+    catalog had finished loading - for the whole session, and a quest with
+    objectives in several dungeons took whichever `pairs()` met first. Now
+    nothing is cached until the catalog is ready, the caches empty whenever
+    it changes (QUEST_CATALOG_READY), and objectives go in index order.
+
+- **2026-11-22: export the recorded quest data to a file.** User: a
+  Settings button that exports it in a neat format for improving the
+  addon, creates the file and says where it is. Settings > Debug,
+  "Export recorded data to a file" (or `/aatlas export`). Addons can't
+  write files - only their SavedVariables, which the game writes when the
+  UI reloads or you log out - so the button prepares the export, offers to
+  reload, and then says where the file is (in chat, and under the button):
+  `World of Warcraft\_forever_\WTF\Account\<account>\SavedVariables\AzerothAtlas_Export.lua`.
+  - **A file of its own**: new load-on-demand companion addon
+    `AzerothAtlas_Export` (repo: `Companion/AzerothAtlas_Export/`, shipped
+    as a second folder), whose only SavedVariable holds the export - none
+    of your settings. Without it the export goes into `AzerothAtlas.lua`.
+  - **Laid out to read** (`Quest/QuestExport.lua`): a summary, then every
+    quest by id - name, whether the database has it, who gave and took it
+    and where ("Deputy Willem (npc 823) - Elwynn Forest 48.2, 42.9 - seen
+    2"), each objective's busiest spots by zone, what caused the ticks,
+    dungeons - and every item's drop rate per mob. `raw` holds the exact
+    data for `Tools/import_collected.py`, which now reads export files too.
+  - Each player's recorded data now carries a random id, so importing
+    their file again (live or export) replaces their data instead of
+    counting it twice.
+  - New files need a full game restart, and the companion folder installed
+    next to `AzerothAtlas`.
+
+- **2026-11-22: quest debug mode, and a Debug tab in Settings.** New file
+  `Quest/QuestDebug.lua` needs a full game restart.
+  - **Debug mode.** User: pick a zone or dungeon from a drop-down, see
+    every quest there sorted by level and grouped by chain, and tick quests
+    on to put the map and tracker in the state they'd be in if you had them
+    - for quests you've done or never had. While it's on, the quest list
+    browses the database instead of your log: a two-step region > zone
+    menu, "My side / All sides", "Clear", "Exit", and the search box (or a
+    quest ID) narrows it. Each ticked quest joins the live quest list as a
+    simulated quest (`Debug:Inject`, from `State:Scan`), so the tracker,
+    pins, shaded areas, dungeon pins and arrow all show it. Right-click:
+    objectives done, to see the turn-in. Shift-click: route to it. Hovering
+    shows what the data has for the quest: giver, turn-in, each objective's
+    location count, and recorded data. The tracker marks them "(debug)".
+    Kept out of party sharing, Blizzard's super-tracking, quest sounds and
+    progress messages, quest data recording, and the menu's share /
+    abandon (it offers "stop simulating" instead). `/aatlas quest debug`.
+  - **Settings > Debug** (new tab): debug mode on / off, open the quest
+    list, clear simulated quests; look up a quest by ID (or the routed
+    one), with buttons for its recorded data (`/aatlas collect quest`), the
+    database vs. live dump (`/aatlas quest dump`), simulate it, and route
+    to it. The recorded quest data controls moved here from the Quests tab,
+    with a "Show in chat" button (`/aatlas collect`).
+  - Fixed: "Use what was recorded" didn't re-apply until a reload (the
+    option-change handler read the event name as the option).
+  - Offline tests: `Tools/tests/debug.lua`.
+
+- **2026-11-22: quest data recorded as you play.** User: collect data on
+  the quests a player is doing and use it to refine our own data: where
+  items are collected, quest mobs, drop rates, quest givers. New files
+  (`Quest/QuestCollector.lua`, `Quest/Data/QuestDBCollected.lua`) need a
+  full game restart, not a `/reload`.
+  - **What's recorded** (account-wide, `AzerothAtlasDB.global.QuestCollect`,
+    no character names): every quest giver and turn-in you talk to, and
+    where it stands; where each objective tick happens (3/10 -> 4/10), what
+    caused it (the looted corpse or object, the mob you killed), and the
+    dungeon, if you're in one; drop rates, from the corpses you loot while
+    an item objective is unfinished; and the name and level of quests the
+    database doesn't have.
+  - **What it changes, right away**: missing givers and turn-ins get
+    filled in; a giver seen well away from every known position becomes an
+    extra pickup spot; objectives with no location get the spots recorded
+    for them, and spots far from the data's become extra areas; dungeon
+    objectives get their dungeon; the tracker's drop rate falls back to ours
+    ("~25%") when Wowhead has none; quests no source has get a row.
+  - **Folding it into the addon**: new `Tools/import_collected.py` merges
+    any number of SavedVariables files (this PC's accounts, plus files
+    testers send) into `Quest/Data/QuestDBCollected.lua`, which ships and
+    is applied the same way, and writes `Docs/CollectedReport.md`, a review
+    list of what the recordings say about the shipped data. It reads those
+    files as data and never runs them.
+  - **Controls**: Settings > Quests > "Quest data" (record on / off, use on
+    the map on / off, counts, clear); `/aatlas collect` (status, `on`,
+    `off`, `use`, `quest <id>`, `clear yes`); `/aatlas quest dump <id>` now
+    lists what was recorded. Offline tests: `Tools/tests/collector.lua`.
+
+- **2026-11-22: tracker drop rates; Riverglades, Hinterlands, Krol'dok,
+  Uldaman and Badlands fixes.** New files (`Quest/Data/QuestDBDropRates.lua`,
+  `Map/Data/BakedPortraits.lua`, the portrait TGAs) need a full game
+  restart, not a `/reload`.
+  - **Bring Me His Head / Death to the Executioner (Riverglades).** User:
+    each target spawns at one spot and stays there. Kilgar is now one
+    point at 26.0, 44.0 (both factions' Bring Me His Head, 94768 / 94890)
+    and Executioner Mog at 29.9, 41.7 (Death to the Executioner, 95433),
+    replacing areas spread over the whole ogre camp
+    (`QuestDBManual.lua` `ManualObjectives`).
+  - **Drop rates on the tracker.** User: show a quest item's drop rate
+    after its name, in another colour. "Undamaged Venom Sac (10%): 3/10",
+    the rate in orange, on unfinished objectives. Rates are Wowhead's,
+    from QuestieDB's Forever drop tables, the median over the mobs that
+    drop the item; 1,322 quests have one. New `Tools/gen_drop_rates.py`
+    -> `Quest/Data/QuestDBDropRates.lua`, `Catalog:WithDropRate`.
+    Forever's new quests (Riverglades, its dungeons) have no drop data
+    anywhere, so they show none.
+  - **Undamaged Venom Sac (2934, The Hinterlands).** User: a spot at
+    24.8, 65.2 has no spiders. The data had one stray cell there, apart
+    from the real area (28-35, 62-75); it's dropped (`ManualObjectives`).
+  - **Boss portraits.** User: Zalfan Moonshadow showed a skull, and
+    Nar'gurk's pin was "messed up". The pins added by hand had no
+    portrait; Zalfan and Tunk now carry their display ids (FDJ 2.1.1).
+    Nar'gurk's portrait was the game's live render, which garbled him
+    (grey shapes, a black notch, a dark square round the pin - user
+    screenshot). Pins now use Forever Dungeon Journal's pre-baked
+    portraits where one exists: 284 of the 340 bosses we pin, 64 px
+    TGAs in `Gfx/Dungeons/FDJ/Portraits/` (5.7 MB), listed in the
+    generated `Map/Data/BakedPortraits.lua` (new
+    `Tools/import_fdj_portraits.py`). The rest still use the live render.
+  - **Nar'gurk moved** to FDJ 2.1.1's spot (0.381, 0.526); our snapshot
+    had the old one.
+  - **Where you are in Krol'dok.** User: the map never shows which room
+    you're in. The game names no rooms there (every spot is "Krol'dok
+    Stronghold") and gives no position, so there is nothing exact to
+    show. New fallback for any dungeon level with no named room: the
+    green "you" marker sits on the last boss or quest mob you saw (its
+    nameplate, your target or mouseover, or its encounter starting),
+    shaded round it, with how long ago. Forgotten after 15 minutes.
+  - **Uldaman gem spots.** User: the Topaz and Ruby weren't marked. The
+    data had them (Ruby: Shadowforge Cache; Topaz: Conspicuous Urn;
+    Sapphire: Grimlok; Power Source: Archaedas - QuestieDB), but a loot
+    spot was only a faint disc and a small ring next to the big gold
+    boss pins. Loot spots now show the item's own icon at boss size,
+    ringed in the quest's colour. Tested for both factions' quests
+    (2201, 2339).
+  - **Uldaman's back entrance** (Badlands 67.8, 44.2). New
+    `QuestData.ExtraEntrances` and `Catalog:GetInstanceEntrances` /
+    `GetNearestInstanceEntrance`. Routing heads for the nearer entrance,
+    quest pins for objectives inside show at both, the ghost trail after
+    a death leads to the nearer one, and the map's entrance icons
+    include it.
+  - **Badlands Reagent Run II (2203 / 2501) item button.** The tracker's
+    button now follows your bags: the Thaumaturgy Vessel Lockbox
+    ("Open it for 3 Empty Thaumaturgy Vessels") until it's opened, then
+    the Empty Thaumaturgy Vessel ("Use it on a Scorched Guardian").
+    New `QuestData.ManualQuestItems`: a quest's items in the order they
+    are used, each with an optional tooltip line. Items that are opened
+    rather than used (lockboxes) now count for any quest's button.
+  - **Error log.** Two errors of ours from "secret" values in the saved
+    log: learning an NPC's position from a secret GUID
+    (`QuestCatalog.lua` `talkingTo`) and the gathering recorder comparing
+    a secret target name (`GatherRecorder.lua`). Both now skip secret
+    values.
+  - **Tests:** 251 checks pass (`python Tools/tests/run.py`), 27 of them
+    new: the Riverglades points, the Venom Sac cell gone, the drop rate
+    after the item name (and no change without one), both Uldaman
+    entrances and routing to the nearer, Horde gem spots and icons,
+    portraits, Nar'gurk's spot, the "near" marker. `Tools/tests/run.py`
+    loads the two new data files. Not yet checked in game.
+
+- **2026-11-20: Tunk and Krol'dok Moulding (Krol'dok Stronghold).** User:
+  Tunk drops Krol'dok Moulding, which starts a quest - flag him on the map
+  and say so.
+  - Tunk (NPC 259256) has a pin on the stronghold's map at his forge
+    east of War Handler Ashka (Forever Dungeon Journal 2.1.1, 20 Nov,
+    newer than our snapshot). His tooltip always says he drops the
+    moulding, which starts a quest (then Key Ingredients), and that
+    everyone in the group can loot it.
+  - While your faction's Krol'dok Moulding (94973 Horde, 94980 Alliance)
+    can still be taken, his pin turns gold and lists it
+    (`Map/DungeonPins.lua` `startsFor`). Any extra pin can now name
+    the quests its drop starts.
+  - Neither quest had a pickup in any data, so the map never offered
+    them. Their Start is now Tunk inside the stronghold
+    (`QuestDBManual.lua` `ManualStart`). The Riverglades entrance pin
+    lists your faction's one as "Picked up inside the dungeon", and the
+    quest list flags it as a dungeon quest.
+  - Zalfan Moonshadow (Vengeance of the Highborne), from the same
+    Journal update, has a pin too: up the ramp toward Nar'gurk, where he
+    paths. His quest's "not placed yet" note is replaced.
+  - Not changed: that Journal update also moves Nar'gurk to (0.381,
+    0.526). Our snapshot still has him at (0.411, 0.579); re-run
+    `/aatlas fdjsnapshot` with the Journal installed to pick that up.
+- **2026-11-20: saved error log.** User: "do you have any logging? Can you
+  resolve any errors in logs that are outstanding?"
+  - There was nothing to resolve. The Logger only wrote to chat, the game
+    keeps no Lua error log (its `Logs` folder has none), and the saved
+    variables held no errors. So errors seen in play were lost at the
+    next reload.
+  - New `Core/ErrorLog.lua` keeps them in `AzerothAtlasDB.global.ErrorLog`:
+    - every Logger warning and error, whatever the chat level (all the
+      pcall-guarded draw steps log there);
+    - Lua errors raised in this addon's own files, through the game's
+      error handler, which then passes them on unchanged to the handler
+      that was there before (the default popup, or BugSack).
+  - Repeats are counted with their first and last time and the version.
+    The log holds 100 entries at most.
+  - `/aatlas errors` lists the newest 20; `/aatlas errors clear` empties
+    the log.
+  - The three spots that printed errors straight to chat (map theme,
+    dungeon map pins, dungeon pin art) now go through the Logger, so
+    they are kept too.
+- **Tests:** `Tools/tests/` gains `errorlog.lua` and checks for Tunk,
+  Zalfan and the moulding pickup. 124 checks and 99 files pass (`python
+  Tools/tests/run.py`). Not yet checked in game.
+
+## 1.0.1 — 2026-11-20
+
+Version 1.0.1: the `.toc`'s `## Version:` and the in-game version
+string (`Core/Bootstrap.lua`, was still "0.1.0-dev").
+
+### Quest map
+
+- **Dotted lines only join steps.** A quest whose one objective is found
+  in several places (mobs that spawn in a few spots, a drop found in
+  several) no longer gets dotted lines or "1a / 1b" badges: it's one
+  thing to do. The line now runs from one objective's area to the next
+  objective's, where they lie apart: do something here, then go there
+  and do something else. Areas that touch or overlap (two objectives in
+  one camp) get no line. Objectives are still numbered "1", "2" when a
+  quest has more than one. `QuestData.StepQuests` (QuestDBManual.lua)
+  can still mark a quest whose one objective is two places in turn.
+  (`QuestOverlay.lua` `AddSteps`.)
+- **Escort path on hover.** Hovering an escort's line now opens with
+  "Escort path: Jom-jom" (or "Patrol path", "Caravan route"), then the
+  quest and how the escort walks. The line answers from 8px away (was
+  6px), a little wider than its 6px glow. Checked in a test harness: a
+  hit on the line, and nothing 60px away.
+
+### Quests
+
+- **Gahz'rilla (Wizzle Brassbolts, Shimmering Flats) and Tiara of the
+  Deep (Tabetha, Dustwallow Marsh) now show.** Both were hidden until you
+  had done their optional breadcrumbs (The Brassbolts Brothers,
+  Tabetha's Task). The cause: for a quest with no pickup rule the map
+  fell back to Carbonite's "previous quest" link, which names a
+  breadcrumb as if it were required. QuestieDB lists every quest we
+  have, and no rule there means no requirement, so that fallback is now
+  only used for the 10 quests QuestieDB doesn't know. 47 quests were
+  hidden this way (35 behind a breadcrumb), all checked against
+  QuestieDB. Hardened Shells, Wizzle's other quest, is still hidden as
+  low level unless "Show low-level quests" is on. (`QuestRules.lua`.)
+- **The Monster Surfaces (Riverglades)** is now one spot, 74.6, 72.2, not
+  the whole chain of murloc islands: use the Big Ball o' Bait on the
+  fresh wreckage floating in the water there to call up the sea monster.
+  The tracker says so too.
+- **A Conqueror's Crown (Warug, Desolace):** the arrow sent you back to
+  Desolace even in the Badlands, where the helm's marker shows on the
+  map. Now:
+  - the quest's marker on the map you're on comes before the game's
+    cross-zone waypoint;
+  - a quest held by a note is held even when its log lists no
+    objectives;
+  - a held quest takes the game's marker when it isn't on the giver or
+    turn-in;
+  - the note names the Badlands, so the arrow finds the crypt from
+    anywhere in the Eastern Kingdoms.
+  (`QuestRouting.lua`.)
+- **WANTED: Andre Firebeard and WANTED: Caliph Scorpidsting** now show
+  on Steamwheedle Port's Wanted Poster (66.8, 22.3), not just
+  Gadgetzan's.
+- **Khan Shaka (Warug):** the map offered it at Friendly with Gizmo for
+  Warug done, but the game didn't. Wowhead Forever lists no prerequisite
+  for it, and every quest Forever added after Warug's needs Honored, so
+  it now needs **Honored** with the Magram (plus Gizmo for Warug, as
+  before). This is inferred, not confirmed. If Warug still doesn't offer
+  it at Honored, the lock is part of the chain instead.
+- **Mountain of Bones (Gently Cursed Bones) and Outcast Necromancers
+  (Orgrul, Desolace)** now shade the area they're done in, not a single
+  point. The bones drop from the Undead Ravagers and the necromancers
+  stand among them (QuestieDB spawns, 1% cells).
+- **The Big Payback (Stranglethorn):** the Venture Co. Agent is only in
+  the house at 42.4, 20.4. The quest now points there, not at the whole
+  camp.
+- **Venom Bottles (Hinterlands, Horde)** is picked up at the bottles on
+  the table at 31, 57, not classic's 23.5, 58.8. Its chain is now flagged
+  as leading to Zul'Farrak (The Spider God is read inside ZF). New
+  `ManualStartOverride` table for pickups the data places wrongly.
+
+### Dungeon maps
+
+- **Switching level 2 back to level 1 showed nothing** (Maraudon,
+  Uldaman, any multi-level dungeon you browse from outside). Going back
+  to "your" level centred the view on your own position, somewhere else
+  in the world. The view now fits the level unless you're really on it.
+  (`MinimapEngine:SetViewFloor`.)
+- **Zul'Farrak's map didn't draw** (its boss pins did). The game has no
+  old map tiles for ZF, and the Journal's picture of it was never
+  reached. Now a dungeon the Journal draws from its own pictures uses
+  them. Five bosses the ZF quests need were missing from that map and
+  are added: Theka the Martyr, Sergeant Bly, Hydromancer Velratha, Ruuzlu
+  and Nekrum Gutchewer, at Leatrix's positions. ZF's three rares show
+  silver.
+- **"Uldaman" was listed twice; one was Blackrock Depths.** BRD's
+  instance id (230) is also Uldaman's map id, which the dungeon lookup
+  confused. That also made routing think you were in Uldaman while you
+  were in BRD, and sent a BRD corpse run to Uldaman's entrance. Fixed in
+  `Catalog:InstanceKey`.
+- **Where each quest is done, for Uldaman, Zul'Farrak, Maraudon and
+  Krol'dok Stronghold.** Boss quests use the gold ring on the boss pin,
+  as before. Boss drops are from QuestieDB and other spots from the
+  Journal's notes:
+  - Uldaman: Grimlok (sapphire), Archaedas (power source), Ironaya (the
+    Obsidian Sentinel past her).
+  - Zul'Farrak: Velratha (Tiara, second tablet), Bly (Divino-matic Rod),
+    Theka (first tablet, the Spider God's name), Nekrum (medallion),
+    Zum'rah (Farraki Papyrus from his graveyard).
+  - Maraudon: Noxxion (Celebrian Rod), Vyletongue (Celebrian Diamond),
+    Celebras (the Scepter).
+  - Krol'dok: Nar'gurk (both Tomes), Zarmok (Cultist Ears, Twilight
+    Bangles).
+
+  Pick-ups, loot and places to explore away from a boss now shade that
+  spot in the quest's colour, with a ring that names the quest and the
+  thing: Uldaman's Shadowforge Cache (ruby), Conspicuous Urn (topaz),
+  Tablet of Will and the Hidden Chamber. This works in every dungeon
+  the Journal has such spots for (BRD, Stratholme, Scarlet Monastery,
+  Dire Maul and more). Each spot goes once its objective is done. In
+  Maraudon, Earth Song Falls is shaded for Rot and Regret's Vial of
+  Earth Song Water.
+
+  Things found all over the dungeon, or outside the instance, get a note
+  in the tracker and quest list instead:
+  - Troll Temper, Scarab Shells (ZF);
+  - Theradric Crystal Carvings, Shadowshard Fragments, Noxxious Scions
+    (Maraudon);
+  - Power Stones, the Shattered Necklace (Uldaman);
+  - Cultist Ears, Twilight Bangles (Krol'dok);
+  - Uldaman's urns, Magenta Caps, the Tablet of Ryun'eh and the two
+    family chests, which are in the caves outside the portal.
+
+  An'she's Radiance (Maraudon) and Zalfan Moonshadow (Krol'dok) are
+  noted as not placed yet: no data has them.
+
+### Tests
+
+New offline harness, `Tools/tests/` (`pip install lupa`, then
+`python Tools/tests/run.py`): the addon's real quest and map files loaded
+into Lua 5.1 (WoW's version) on stubbed game APIs. 104 checks pass: 52
+quest, 20 dungeon-map and 32 dungeon-pin. Against the 1.0.0 files the same
+tests fail for each bug fixed here: breadcrumbs, the blank level 1, ZF's
+missing art, and the two Uldamans. All 98 Lua files pass a Lua 5.1
+syntax check. Not yet checked in game.
+
+## 1.0.0 — 2026-11-20
+
+First official release. Everything below shipped in it.
+
+- **2026-11-19 / 2026-11-20: work that went into the release without its
+  own entry.**
+  - **Escort routes.** Escort quests draw the escort's way as a neon
+    red-orange line while the quest is in the log:
+    - from the classic server scripts' walks
+      (`Tools/import_escort_paths.py`, `Tools/escort_paths.json`), else
+      QuestieDB's event points, else a straight start-to-end line marked
+      approximate (`Tools/gen_escort_routes.py` →
+      `Quest/Data/QuestDBRoutes.lua`);
+    - hand-traced ones in `QuestDBManual.lua` `ManualRoutes`, which win;
+    - a patch where the escort ends, numbered ambush spots where mobs
+      jump it, and a tooltip on the line.
+    - Wandering targets (Komuk, Drop the Hammer) draw their walk in the
+      patrols' cyan.
+  - **Quest chains from QuestieDB's links** (`Tools/gen_quest_chains.py`
+    → `QuestDBChains.lua`), per faction, for the tracker and list's
+    "part 2/4".
+  - **Dungeon flags in the quest list and tracker.** Dungeon quests get
+    the dungeon key and name. Quests whose chain leads to a dungeon get
+    the dungeon and chain icons (`Gfx/QuestChain.tga`). Settings >
+    Quests can turn this off.
+  - **Forever Dungeon Journal snapshot.** Its maps, pins and art are
+    copied into the addon (`Map/Data/DungeonJournalData.lua`,
+    `Gfx/Dungeons/`, `/aatlas fdjsnapshot`), so nothing depends on that
+    addon.
+  - **Riverglades:**
+    - Jom-jom's Escape: the route, three ambushes, and no lock.
+    - It Takes Guts: the mushrooms in Jom-jom's cave, and the entrails
+      noted as from beasts all over.
+    - Biting the Hand part 2 is an escort.
+    - Step One: Rock: second giver and lock.
+  - **Tracker:**
+    - on the HIGH strata, over raid frames;
+    - fills the height you set, the rest folding into "+N more";
+    - item buttons go with it.
+  - Logo (`Docs/Logo/`) and the CurseForge listing (`Docs/CurseForge.md`).
 
 - **2026-11-19: renamed to Azeroth Atlas.** The release name. Formerly
   "Alchemy GPS"; every name in the addon moved with it:
@@ -954,9 +1455,9 @@ readable.
     dated history, so a past-tense "updated `STATUS.md`'s build-order
     table" is accurate history, not a dangling live pointer.
 
-## Unreleased — 2026-11-10
+### Build-order work, 2026-11-10
 
-### Map window
+#### Map window
 - Removed a leftover solid dark placeholder texture on the window's
   content frame (`MinimapWindow.lua`). It was a stand-in for the real
   world-art canvas from before build-order step 8 landed, never
@@ -1253,7 +1754,7 @@ readable.
   data sources disagree on what the numbers mean and conflating them
   would silently reintroduce this exact bug later.
 
-### Right-click brightness menu (new: `MapContextMenu.lua`)
+#### Right-click brightness menu (new: `MapContextMenu.lua`)
 - Added a small right-click popup on the map window with a tile-map
   brightness slider, built on plain frame primitives rather than
   porting Carbonite's full menu system.
@@ -1276,7 +1777,7 @@ readable.
   to the frame's own `:IsMouseOver()` method, which doesn't depend on
   that global.
 
-### Minimap icon dock (`MinimapDock.lua`)
+#### Minimap icon dock (`MinimapDock.lua`)
 - Fixed real addon/Blizzard minimap buttons being swept up as fake
   icons, or missed entirely:
   - The generic "anything anchored to Minimap" scan matched real
@@ -1318,7 +1819,7 @@ readable.
     `GameTimeFrame`/`TimeManagerClockButton`, can be one of this
     server's lazily-created elements not yet present at addon load.
 
-### Known open item
+#### Known open item
 - A "large number of AddOn errors" popup was seen once with this
   menu open on screen; cause not yet confirmed. Deferred at the time —
   revisit with `/console scriptErrors 1` set and the exact error text
@@ -1386,7 +1887,7 @@ readable.
     of confirmed-real Carbonite logic or a small, clearly-marked new
     addition — not yet live-tested as a whole.
 
-### Build-order step 10 follow-up, 2026-11-11: live-tested working + menu restyle.
+#### Build-order step 10 follow-up, 2026-11-11: live-tested working + menu restyle.
 
 - **Live-tested, confirmed correct** — the goto/ant-trail feature above
   works as built: trail arrows point the right way (the unconfirmed
@@ -1416,7 +1917,7 @@ readable.
   height grew from 220×320 to 220×310 to re-fit (shorter overall once
   the old 22px-tall buttons were replaced by 16px-tall rows).
 
-### Build-order step 10, second follow-up, 2026-11-11: corpse recovery.
+#### Build-order step 10, second follow-up, 2026-11-11: corpse recovery.
 
 User request: "when the user is dead the ant trails should also lead
 to the players body and put the grave icon on their body." Read real
@@ -1483,7 +1984,7 @@ same time, matching upstream.
 - **Not yet live-tested** (requires an actual in-game death to check)
   — added to `Phase9-IconsAndUI.md`'s "still needs confirming" list.
 
-### Build-order step 10, third follow-up, 2026-11-11: #yd label on the grave icon.
+#### Build-order step 10, third follow-up, 2026-11-11: #yd label on the grave icon.
 
 User asked for the same live distance label over the grave marker that
 the goto dot already has. Real Carbonite's own corpse-tracking has no
@@ -1497,7 +1998,7 @@ dot itself. Renamed `GOTO_YARDS_PER_WORLDUNIT` → `YARDS_PER_WORLDUNIT`
 since it's now a second consumer of the same constant, same reasoning
 as the earlier `TRAIL_ARROW_*` rename.
 
-### Build-order step 10, fourth follow-up, 2026-11-11: grave icon texcoord fix.
+#### Build-order step 10, fourth follow-up, 2026-11-11: grave icon texcoord fix.
 
 User reported live: the grave icon rendered squished, with the Arathi
 Basin Lumber Mill flag icon visible underneath it — real Carbonite's
@@ -1516,7 +2017,7 @@ both this client and Carbonite's own math already agree on).
 0.00390625/0.0703125` to `0.5/0.5625/0/0.0625`. Not yet re-confirmed
 live as of this writing — flagged accordingly.
 
-### Build-order step 10, fifth follow-up, 2026-11-11: grave icon texcoord fix, take two.
+#### Build-order step 10, fifth follow-up, 2026-11-11: grave icon texcoord fix, take two.
 
 The fourth follow-up's fix was ALSO wrong — user reported live it now
 showed a captured-objective flag plus an uncaptured Lumber Mill icon,
@@ -1540,7 +2041,7 @@ independently re-confirmed live on this specific server as of this
 writing (its exact client build relative to the live-retail source
 used here is an open variable) — flagged accordingly, same as before.
 
-### Build-order step 11, 2026-11-11: Spirit Healer icons.
+#### Build-order step 11, 2026-11-11: Spirit Healer icons.
 
 Explicit user request: "add icons for the spirit healers too, leatrix
 has this so you can see how they get the data." Checked Carbonite
@@ -1586,7 +2087,7 @@ Wired as a new `SpiritHealer` entry in `MinimapEngine.lua`'s
 `SetFilterOn`'s persistence/instant-refresh logic are fully generic
 over `SERVICE_ICON_TEX`'s keys already, so zero other code changed.
 
-### Build-order step 12, 2026-11-11: hover tooltips on every service icon.
+#### Build-order step 12, 2026-11-11: hover tooltips on every service icon.
 
 Explicit user request: "all of these things on our map, spirit healer,
 zone transitions areas inn keeper flight master mailbox anything i
@@ -1641,7 +2142,7 @@ per-point name wherever the underlying data actually has one.
 
 Not yet live-tested for any of the eight categories.
 
-### Build-order step 12, follow-up, 2026-11-11: zone-transition destination names + innkeeper location.
+#### Build-order step 12, follow-up, 2026-11-11: zone-transition destination names + innkeeper location.
 
 Explicit user request, two parts:
 
@@ -1708,7 +2209,7 @@ already doing the chosen thing.
 
 Not yet live-tested for the zone-transition/innkeeper changes.
 
-### Build-order step 12, fourth follow-up, 2026-11-11: Innkeeper label reverted back to generic.
+#### Build-order step 12, fourth follow-up, 2026-11-11: Innkeeper label reverted back to generic.
 
 Same-day reversal, explicit user request: "just call the innkeeper
 innkeeper, not the name - we will just have the name of the place be
@@ -1721,7 +2222,7 @@ name now (`node.name`, unchanged throughout this whole stretch).
 `Map/Data/ZoneNames.lua` is untouched - still needed by
 `GuideZoneTransition.lua`'s own destination-name resolution.
 
-### Build-order step 13, 2026-11-11: Style settings tab - swappable art from Leatrix_Maps + Carbonite.
+#### Build-order step 13, 2026-11-11: Style settings tab - swappable art from Leatrix_Maps + Carbonite.
 
 Explicit user request: "comb leatrix for art assets like its icons,
 add them to our addon, give me a tab in the settings menu and the
@@ -1843,7 +2344,7 @@ checked on every edited file, no in-game verification yet (switching
 all 12 skins, all three texture categories, confirming persistence
 across `/reload`).
 
-### Build-order step 13, same-day fix, 2026-11-11: Window Skin change left the minimap window a stuck opaque white box.
+#### Build-order step 13, same-day fix, 2026-11-11: Window Skin change left the minimap window a stuck opaque white box.
 
 Reported live, with a screenshot: after this build step shipped, the
 minimap window's map content disappeared, replaced by a plain white
@@ -1885,7 +2386,7 @@ should; it only covered one. Deployed and verified byte-identical -
 turned out NOT to be the actual cause of the reported bug (see
 immediately below) but is a real fix in its own right, left in place.
 
-### Build-order step 13, second same-day fix, 2026-11-11: the ACTUAL cause of the stuck white box - `AzerothAtlas.db` didn't exist yet when `Skin:Init()` ran.
+#### Build-order step 13, second same-day fix, 2026-11-11: the ACTUAL cause of the stuck white box - `AzerothAtlas.db` didn't exist yet when `Skin:Init()` ran.
 
 The first fix above didn't resolve it - user reported the white box
 still appeared after a plain `/reload`, never having touched the Style
@@ -1951,7 +2452,7 @@ a second theory blind - this project's own established pattern from
 the GatherMate2 taint-popup saga, applied successfully again here.
 Deployed; awaiting live re-confirmation.
 
-### Build-order step 14, 2026-11-11: Leatrix_Maps' full icon set + a Player Marker category.
+#### Build-order step 14, 2026-11-11: Leatrix_Maps' full icon set + a Player Marker category.
 
 Same-day follow-up to step 13's Style tab. User's request: "scrape all
 of the leatrix icons... and be able to swap those out, lets get some
@@ -2071,7 +2572,7 @@ consumer, including a totally different file's preview rendering, call
 through it rather than re-deriving the same three-way branch per call
 site.
 
-### Build-order step 15, 2026-11-11: Mailbox's "black box" icon, and missing Auctioneer icons.
+#### Build-order step 15, 2026-11-11: Mailbox's "black box" icon, and missing Auctioneer icons.
 
 Same-day follow-up. User: "on the actual [map] the mail icon has a
 black box and background with a border can we get rid of that and
@@ -2137,7 +2638,7 @@ complaint later (all three already have real Leatrix_Maps atlas
 alternatives in the Style tab from build-order step 14, so that's the
 immediate next step if so, not another guess).
 
-## Build-order step 16, 2026-11-11: gathering-node duplicates fixed, active-node detection research started
+### Build-order step 16, 2026-11-11: gathering-node duplicates fixed, active-node detection research started
 
 User's request (verbatim): "some nodes are rendering twice so can you
 do a check like maybe check for a node of the same type within 5-10
@@ -2232,7 +2733,7 @@ way in is reading the real Minimap's own blip rendering, which needs a
 live, in-game, grouped-dump comparison before writing any detection
 code, not another blind guess.
 
-### Step 16 follow-up, same day: `scanblips` result explained, pivoted to a diff-based child-frame scan
+#### Step 16 follow-up, same day: `scanblips` result explained, pivoted to a diff-based child-frame scan
 
 First live run of `/aatlas scanblips` came back `regions=0, children=493`
 (then `499` moments later), `Minimap:IsShown()=true IsVisible()=false`,
@@ -2278,7 +2779,7 @@ cause here was simpler (wrong API for this client's blip
 implementation) and sitting in this same file's own prior comment the
 whole time.
 
-### Step 16, final round same day: live-tested, confirmed dead end for Minimap-scanning
+#### Step 16, final round same day: live-tested, confirmed dead end for Minimap-scanning
 
 Two more live rounds, each ruling out a specific confound before
 reaching a real conclusion:
@@ -2350,7 +2851,7 @@ asking whether a genuinely different, adjacent feature (here: depletion-
 tracking instead of live-presence) is worth pursuing instead - not
 silently downgrading scope or quietly letting the request drop.
 
-## Build-order step 17, 2026-11-11: surfacing native blips by reviving a scoped-down live-widget patch
+### Build-order step 17, 2026-11-11: surfacing native blips by reviving a scoped-down live-widget patch
 
 Direct follow-up, same day. User supplied outside research (FarmHud's
 own `.toc`/GitHub) proposing a different angle entirely: since the
@@ -2449,7 +2950,7 @@ safe (here: "removal was tested, didn't fix the thing it was blamed
 for" - a materially different risk posture than "removed and never
 re-examined").
 
-## Build-order step 17, live-tested follow-up, same day: zoom sync, the native zoom-in limit, and cleanup
+### Build-order step 17, live-tested follow-up, same day: zoom sync, the native zoom-in limit, and cleanup
 
 First live test came back fast: no taint popup (clean through toggling
 tracking, opening/closing the map, combat in/out), and the native
@@ -2521,7 +3022,7 @@ internal state too, rather than adding print-spam - the user was
 already watching that exact panel and could read the new values
 immediately without being told where to look.
 
-## Build-order step 17, second live-tested follow-up, same day: a third-party addon button was riding along
+### Build-order step 17, second live-tested follow-up, same day: a third-party addon button was riding along
 
 Next test pass: quest arrow confirmed gone. Two new things reported -
 (1) "one addon icon shows briefly in the bottom left corner" of the
@@ -2559,7 +3060,7 @@ already treat that exact frame as a stable anchor (minimap buttons are
 the classic case) - check `GetChildren()` for third-party passengers,
 not just for the thing you're trying to read/manipulate yourself.
 
-## Build-order step 17, third live-tested follow-up, same day: the one-time hide wasn't enough
+### Build-order step 17, third live-tested follow-up, same day: the one-time hide wasn't enough
 
 Confirmed live - both issues still occurred after the previous fix.
 Two gaps in that attempt: (1) it only checked DIRECT children of
@@ -2590,7 +3091,7 @@ once at the state transition - the first attempt at this exact fix
 assumed a one-time hide would stick, and live testing proved it
 doesn't for this class of addon behavior.
 
-## Build-order step 17, fourth live-tested follow-up, same day: regions, not just frames
+### Build-order step 17, fourth live-tested follow-up, same day: regions, not just frames
 
 Confirmed live - the flashing icon is gone (previous fix worked), but
 a faint dark square stayed behind in its place. Gap: `GetChildren()`
@@ -2612,7 +3113,7 @@ Regions (Texture/FontString/Line) are separate APIs
 silently miss bare decorative textures that aren't wrapped in their
 own frame.
 
-## Build-order step 17, fifth follow-up, same day: stopped guessing, added a diagnostic instead
+### Build-order step 17, fifth follow-up, same day: stopped guessing, added a diagnostic instead
 
 Confirmed live again - the dark square is STILL there after the
 regions fix, faint. Two blind guesses in a row (frames, then regions)
@@ -2631,7 +3132,7 @@ to a diagnostic dump instead of a third guess - this project already
 had the exact describe/recurse logic built (step 16's
 `DescribeMinimapChild`) and reusing it here cost almost nothing.
 
-## Build-order step 17, oversize+clip: the native zoom ceiling, solved
+### Build-order step 17, oversize+clip: the native zoom ceiling, solved
 
 User confirmed the ceiling (dot vanishing when zoomed in close to a
 node) reproduces in real play, not just in debug numbers, and asked
@@ -2670,7 +3171,7 @@ user's own movable window) is the general pattern - reparenting into
 someone else's draggable/resizable frame is what caused problems here
 before, a purpose-built container sidesteps that entirely.
 
-## Build-order step 17, oversize+clip REVERTED, same day: SetClipsChildren doesn't actually clip on this client
+### Build-order step 17, oversize+clip REVERTED, same day: SetClipsChildren doesn't actually clip on this client
 
 Confirmed live, immediately - `SetClipsChildren` exists as a callable
 method on this client but doesn't actually clip anything. The widget
@@ -2707,7 +3208,7 @@ this server's client build may predate or diverge from the behavior
 assumed. A capability probe needs a real behavioral check (or a live
 test) when the API is this consequential, not just an existence check.
 
-## Build-order step 17, `/aatlas mmpassengers` follow-up, same day: filtered to shown-only
+### Build-order step 17, `/aatlas mmpassengers` follow-up, same day: filtered to shown-only
 
 First run came back with **2045 total descendants** (mostly Questie's
 own per-quest pin frames, parented directly onto `Minimap` - a real,
@@ -2725,7 +3226,7 @@ passenger population (Questie's per-quest Minimap pins here), an
 unconditional walk needs a relevance filter before the user can act on
 it, not just before/after the fact.
 
-## Build-order step 17, sixth follow-up, same day: the square wasn't a hide failure, it was a hide-then-re-show race
+### Build-order step 17, sixth follow-up, same day: the square wasn't a hide failure, it was a hide-then-re-show race
 
 `/aatlas mmpassengers` (filtered) found the real culprit: a 177x177
 anonymous frame at offset 0,0 (roughly the size of the whole patch,
@@ -2765,7 +3266,7 @@ detection - the fix is reacting to the event that causes the problem
 carry scripts (plain Regions) - those still need either a tighter
 poll or hiding via a scriptable ancestor.
 
-## Build-order step 17, seventh follow-up, same day: the faint square wasn't a passenger at all
+### Build-order step 17, seventh follow-up, same day: the faint square wasn't a passenger at all
 
 User re-ran `/aatlas mmpassengers` right after the OnShow-hook fix and a
 fresh `/reload`, with the square confirmed still visible and tied to
@@ -2805,7 +3306,7 @@ straight at native/baked rendering instead - exactly the category
 step 16 already established can't be read OR, it turns out, safely
 unmasked past Blizzard's own intended crop.
 
-## Build-order step 17, eighth follow-up, same day: a physical border, not another mask guess
+### Build-order step 17, eighth follow-up, same day: a physical border, not another mask guess
 
 The round mask (previous follow-up) didn't remove the artifact, just
 changed its shape - square corners became a thinner ring right at the
@@ -2878,7 +3379,7 @@ stacked blocks, one of them describing the reverted square-mask
 behavior as if still current) into one accurate one. No behavior
 change - everything removed was already inert, just still present.
 
-## Build-order step 17, radar sweep, same day: reframing the edge artifact as a design choice
+### Build-order step 17, radar sweep, same day: reframing the edge artifact as a design choice
 
 User's own idea, after accepting the ring artifact as a cosmetic
 limit: instead of fighting Blizzard's native rendering again, give the
@@ -3088,7 +3589,7 @@ picked independently) - the gap at the outer edge is
 `radius * angleBetweenSegments(radians)`, and that needs to stay below
 the segment's own thickness or neighboring spokes visibly separate.
 
-## Build-order step 18 (2026-11-11): map layering fix - Terrain Texture and Art Map layers given explicit, non-colliding frame levels
+### Build-order step 18 (2026-11-11): map layering fix - Terrain Texture and Art Map layers given explicit, non-colliding frame levels
 
 User reported (via three reference screenshots at different zoom/pan
 positions around Thousand Needles) that the terrain tiles and the
@@ -3247,7 +3748,7 @@ sparse icons becomes immediately, unmistakably visible - don't assume
 "icons already use a higher offset and nothing broke" means a layer
 ordering is actually safe.
 
-## Build-order step 19 (2026-11-11): Terrain layer dynamic coverage radius + geometric fade
+### Build-order step 19 (2026-11-11): Terrain layer dynamic coverage radius + geometric fade
 
 User reported (via ten screenshots at varying zoom/pan/window size
 around Thousand Needles) that the Terrain Texture layer's tiles "cut
@@ -3376,7 +3877,7 @@ here the user wanted manual control instead of automatic behavior for
 a layer they're actively iterating on, which only came up once they
 saw the auto-fade live.
 
-## Build-order step 20 (2026-11-11): Art Map continent-level stitching
+### Build-order step 20 (2026-11-11): Art Map continent-level stitching
 
 **Report**: "we are only loading one [zone] at a time and its the
 fully blank version... we want the fully filled in versions of each
@@ -3478,7 +3979,7 @@ texture-assignment half of this feature was never in the branch itself
 in either source, and would have been missed by only un-deadening the
 existing code path.
 
-## Build-order step 21 (2026-11-11): Zone "revealed" overlay art
+### Build-order step 21 (2026-11-11): Zone "revealed" overlay art
 
 **User feedback that triggered this**: live-testing step 20's
 continent backdrop (screenshot `WoWScrnShot_111126_203300.jpg`,
@@ -3614,7 +4115,7 @@ that a literal-pattern grep couldn't see) - all three were caught by
 re-reading the real source/data directly during implementation rather
 than trusting the plan's own summary of it.
 
-### Same-day follow-up: disable per-region unexplored dimming
+#### Same-day follow-up: disable per-region unexplored dimming
 
 User live-tested across zoom tiers: far-out correctly showed the
 continent backdrop, but mid-range zone/overlay art rendered every
@@ -3653,7 +4154,7 @@ manual brightness only) generalizes to this layer too - an auto-dim
 tied to a condition this server can't reliably report is worse than no
 dimming at all.
 
-### Same-day second follow-up: still "100% unexplored" after the SHOW_UNEXPLORED fix, added temporary diagnostics
+#### Same-day second follow-up: still "100% unexplored" after the SHOW_UNEXPLORED fix, added temporary diagnostics
 
 User reloaded and re-tested - still reported the overlay art looking
 "100% unexplored." Re-read real Carbonite's `UpdateOverlay` in full
@@ -3683,7 +4184,7 @@ real cause is confirmed and fixed, not a permanent feature like
 byte-identical; paren/brace-balance checked. Waiting on the next
 live-test's chat log output before making another code change.
 
-### Same-day third follow-up: real root cause found - wrong data file ported entirely
+#### Same-day third follow-up: real root cause found - wrong data file ported entirely
 
 User reloaded with `/aatlas dbgoverlay` on, zoomed to mid-range on
 Hillsbrad Foothills, and shared the chat log:
@@ -3775,7 +4276,7 @@ art actually rendering. User's own words: *"solid check point the
 current zone is rendering discovered mapping now we jsut need to stich
 and show all zones like that."*
 
-### Same-day fourth follow-up: draw every zone on the continent, not just recently-visited ones
+#### Same-day fourth follow-up: draw every zone on the continent, not just recently-visited ones
 
 User's actual goal was never real Carbonite's default behavior (draw
 the current zone bright, plus a FIFO of up to 3 recently-*visited*
@@ -3823,7 +4324,7 @@ forward: does this mechanic gate on real exploration/visit state, and
 if so, does the user actually want that gate, or did they ask for
 "revealed"/"all shown" from the start?
 
-### Same-day fifth follow-up: split the continent backdrop into its own "Base" layer, with its own toggle
+#### Same-day fifth follow-up: split the continent backdrop into its own "Base" layer, with its own toggle
 
 User, after confirming all-zones stitching worked: *"now can we move
 the continent to its own layer call it base give it a toggle box too
@@ -3875,7 +4376,7 @@ own branch of that same function, rather than gating the whole
 function from the outside - the latter is what caused Base to be
 inseparable from Art Map in the first place.
 
-### Same-day sixth follow-up: "Art Map" redefined as the Overlay layer; old flat zone-tile backdrop removed
+#### Same-day sixth follow-up: "Art Map" redefined as the Overlay layer; old flat zone-tile backdrop removed
 
 User's own words: *"layer 1* art map is what layer zone overlay (layer
 3) should be the zone overlay is what i am calling the art map so move
@@ -3980,7 +4481,7 @@ because it's the only file with that logical name, when a
 server/build-specific override can live inlined inside a completely
 different file instead.
 
-### Same-day seventh follow-up: full 5-layer rework (Base/Art Map/Terrain each get their own level; Service Layer collapsed; Radar Layer moved above it)
+#### Same-day seventh follow-up: full 5-layer rework (Base/Art Map/Terrain each get their own level; Service Layer collapsed; Radar Layer moved above it)
 
 The previous follow-up's flagged risk materialized: live screenshots
 (`WoWScrnShot_111126_231058/102/110/112.jpg`) showed part of Hillsbrad
@@ -4123,7 +4624,7 @@ fallback) surfaced a real second-order regression (chrome buttons)
 before it ever reached live testing - worth the extra read every time
 a strata value is about to change, not just frame levels.
 
-### Same-day eighth follow-up: Art Map toggle didn't hide Overlay, and froze its pan position instead
+#### Same-day eighth follow-up: Art Map toggle didn't hide Overlay, and froze its pan position instead
 
 Live-tested, user-reported: *"the zone overlay stiched map does not
 turn on and off with the art map toggle box how ever when i do turn it

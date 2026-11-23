@@ -44,12 +44,16 @@ local Map = AzerothAtlas.Map
 -- Crawler Forever agree - see ENTRANCE_FIXES in Tools/gen_quest_data.py.
 local RAW_INSTANCES = {
     { "Ragefire Chasm",               1454, 53.2, 48.7 },
-    { "Zul'Farrak",                   1446, 39.2,  21.4 },
+    -- 2026-11-22: the portal, where the user stood (was 39.2, 21.4).
+    { "Zul'Farrak",                   1446, 38.7,  20.1 },
     { "The Temple of Atal'Hakkar",    1435, 69.83, 54.14 },
     { "The Stockade",                 1453, 51.4,  68.3 },
     { "Gnomeregan",                   1426, 24.38, 39.8 },
     { "Blackfathom Deeps",            1440, 14.15, 13.9 },
     { "Uldaman",                      1418, 44.44, 12.19 },
+    -- 2026-11-22: the back entrance (user, in game). Also in
+    -- QuestDBManual.lua's ExtraEntrances, for routing.
+    { "Uldaman (back entrance)",      1418, 67.8,  44.2 },
     { "Dire Maul",                    1444, 62.0, 33.3 },
     { "Blackrock Depths",             1428, 32.5, 30.0 },
     { "Blackrock Spire",              1428, 36.5, 25.4 },

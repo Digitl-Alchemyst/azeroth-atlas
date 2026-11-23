@@ -32,6 +32,8 @@ local RuleData = QuestData.Rules or {}
 for questID, packed in pairs(QuestData.ManualRules or {}) do RuleData[questID] = packed end
 local StartItemData = QuestData.StartItems or {}
 local PatrolData = QuestData.Patrols or {}
+-- 2026-11-19: hand-drawn patrols (Quest/Data/QuestDBManual.lua) win too.
+for npcId, packed in pairs(QuestData.ManualPatrols or {}) do PatrolData[npcId] = packed end
 local QuestItemData = QuestData.QuestItems or {}
 local Prev = QuestData.Prev or {}
 
@@ -180,7 +182,16 @@ end
 -- "Already done" and "already in the log" are the caller's to check.
 function Rules:Check(questID, level)
     local r = rule(questID)
-    if not r or r.unknown then
+    -- 2026-11-20 (user: Gahz'rilla at Wizzle Brassbolts and Tiara of the
+    -- Deep at Tabetha never showed): no rule means QuestieDB knows the
+    -- quest and asks nothing of it - Tools/gen_quest_rules.py writes a
+    -- rule for every quest we have a row for, "?" for the ones QuestieDB
+    -- lacks. Carbonite's QuestPrev is only for those: for the rest it
+    -- named an optional breadcrumb as a prerequisite (The Brassbolts
+    -- Brothers, Tabetha's Task - 35 quests) or a link QuestieDB doesn't
+    -- have (12 more, all checked), so they were hidden until it was done.
+    if not r then return true end
+    if r.unknown then
         local prev = Prev[questID]
         if prev and not done(prev) then return false, "needs quest " .. prev end
         return true

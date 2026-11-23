@@ -240,6 +240,18 @@ function Menu:Open(questID, opts)
         Links:InsertInChat(questID)
     end }
     items[#items + 1] = { "Copy Wowhead link", function() Links:CopyWowhead(questID) end }
+    -- 2026-11-22: a debug mode quest (QuestDebug.lua) isn't in the log.
+    if q.simulated and Q.Debug then
+        local ready = Q.Debug:IsReady(questID)
+        items[#items + 1] = { ready and "Debug: objectives not done" or "Debug: objectives done", function()
+            Q.Debug:SetReady(questID, not ready)
+        end }
+        items[#items + 1] = { "|cffff6060Debug: stop simulating|r", function()
+            Q.Debug:SetSimulated(questID, false)
+        end }
+        show(q.title .. " (debug)", items)
+        return
+    end
     local canShare = Api:CanShare(questID)
     items[#items + 1] = { IsInGroup() and "Share with group" or "Share with group (not in a group)",
         function() Api:Share(questID) end, not canShare }

@@ -87,6 +87,23 @@ local function itemCooldown(itemId)
     return call(fn, itemId)
 end
 
+-- 2026-11-22: whether an item in the bags opens (a lockbox, a crate) -
+-- right-clicking it loots it, but it has no "Use:" spell, so
+-- itemUsable says no.
+local function itemOpenable(itemId)
+    local C = _G.C_Container
+    if not (C and C.GetContainerNumSlots and C.GetContainerItemInfo) then return false end
+    for bag = 0, (_G.NUM_BAG_SLOTS or 4) do
+        for slot = 1, call(C.GetContainerNumSlots, bag) or 0 do
+            local info = call(C.GetContainerItemInfo, bag, slot)
+            if type(info) == "table" and info.itemID == itemId then
+                return info.hasLoot and true or false
+            end
+        end
+    end
+    return false
+end
+
 -- The item to use for a quest in the log, or nil.
 function Items:GetItem(q)
     local key = (Q.State.Serial or 0) .. ":" .. self.Serial
@@ -97,7 +114,25 @@ function Items:GetItem(q)
     if cached ~= nil then return cached or nil end
 
     local found = false
-    if _G.GetQuestLogSpecialItemInfo and q.logIndex and q.logIndex > 0 then
+    -- 2026-11-22 (user: Badlands Reagent Run II - "use the box to open for
+    -- 3 vessels then use the vessel on the dragons, both of these ...
+    -- should have the clickable item on tracker; monitor the inventory to
+    -- know which to use"). QuestDBManual's ManualQuestItems: the quest's
+    -- items in the order to use them, the first one in the bags wins, so
+    -- the button follows the bags (BAG_UPDATE) from step to step. Asked
+    -- before the client's own item, which can't know the steps.
+    local manual = AzerothAtlas.QuestData and AzerothAtlas.QuestData.ManualQuestItems
+    manual = manual and manual[q.questID]
+    if manual and not q.ready then
+        for _, e in ipairs(manual) do
+            local id = type(e) == "table" and e.item or e
+            if itemCount(id) > 0 and (type(e) == "table" and e.open or itemUsable(id) or itemOpenable(id)) then
+                found = id
+                break
+            end
+        end
+    end
+    if not found and _G.GetQuestLogSpecialItemInfo and q.logIndex and q.logIndex > 0 then
         -- link, icon, charges, showItemWhenComplete
         local ok, link, _, _, showWhenComplete = pcall(_G.GetQuestLogSpecialItemInfo, q.logIndex)
         local id = ok and type(link) == "string" and tonumber(link:match("item:(%d+)"))
@@ -105,7 +140,7 @@ function Items:GetItem(q)
     end
     if not found and not q.ready and Q.Rules then
         for _, id in ipairs(Q.Rules:GetQuestItems(q.questID) or {}) do
-            if itemCount(id) > 0 and itemUsable(id) then
+            if itemCount(id) > 0 and (itemUsable(id) or itemOpenable(id)) then
                 found = id
                 break
             end
@@ -150,6 +185,13 @@ local function buttonOnEnter(btn)
     end
     local q = btn.questID and Q.State:GetQuest(btn.questID)
     if q then GameTooltip:AddLine(q.title, 1, 0.82, 0.2) end
+    -- ManualQuestItems' word on this step ("Open it for 3 vessels").
+    local manual = AzerothAtlas.QuestData and AzerothAtlas.QuestData.ManualQuestItems
+    for _, e in ipairs(manual and btn.questID and manual[btn.questID] or {}) do
+        if type(e) == "table" and e.item == btn.itemId and e.tip then
+            GameTooltip:AddLine(e.tip, 0.4, 1, 0.4, true)
+        end
+    end
     local key = _G.GetBindingKey and _G.GetBindingKey(BINDING)
     GameTooltip:AddLine(key and ("Nearest quest's item: " .. key)
         or "Bind a key for the nearest quest's item in Key Bindings > Azeroth Atlas", 0.6, 0.6, 0.6, true)
@@ -159,7 +201,9 @@ end
 local function createButton(name)
     local btn = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
     btn:SetSize(SIZE, SIZE)
-    btn:SetFrameStrata("LOW")
+    -- With the tracker (HIGH, over raid frames - QuestTracker.lua).
+    btn:SetFrameStrata("HIGH")
+    btn:SetFrameLevel(20)
     -- Both, as Questie does on this client: which of the two the secure
     -- handler acts on depends on a client setting, and it only acts on one.
     btn:RegisterForClicks("AnyUp", "AnyDown")

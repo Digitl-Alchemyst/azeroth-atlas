@@ -514,14 +514,21 @@ function Pins:Collect(engine, pts)
             if dungeons then
                 placed = true
                 for id, lines in pairs(dungeons) do
-                    local name, owner, wx, wy = Catalog:GetInstanceEntrance(id)
-                    if wx and Catalog:GetContinent(owner) == cont then
-                        table.insert(lines, 1, { "Inside " .. name, 0.5, 0.75, 1 })
-                        pts[#pts + 1] = {
-                            x = wx, y = wy, role = "objective", iconSpec = objectiveSpec,
-                            size = OBJECTIVE_SIZE * scale, r = r, g = g, b = b,
-                            label = q.title, lines = lines, questID = questID,
-                        }
+                    -- At each way in (2026-11-22: Uldaman's back entrance).
+                    local first = true
+                    for _, e in ipairs(Catalog:GetInstanceEntrances(id)) do
+                        local name, owner, wx, wy = e[1], e[2], e[3], e[4]
+                        if Catalog:GetContinent(owner) == cont then
+                            if first then
+                                table.insert(lines, 1, { "Inside " .. name, 0.5, 0.75, 1 })
+                                first = false
+                            end
+                            pts[#pts + 1] = {
+                                x = wx, y = wy, role = "objective", iconSpec = objectiveSpec,
+                                size = OBJECTIVE_SIZE * scale, r = r, g = g, b = b,
+                                label = q.title, lines = lines, questID = questID,
+                            }
+                        end
                     end
                 end
             end
@@ -598,9 +605,13 @@ end
 
 -- Lights one quest up on the map (nil: back to normal). Called while the
 -- quest is hovered in the quest list.
-function Pins:SetFocus(questID)
-    if self.FocusQuest == questID then return end
-    self.FocusQuest = questID
+-- 2026-11-22: objIndex - one objective of it hovered: the dungeon map
+-- lights up only what that objective needs (FocusObjective
+-- "questID:index"; Map/DungeonPins.lua).
+function Pins:SetFocus(questID, objIndex)
+    local objective = questID and objIndex and (questID .. ":" .. objIndex) or nil
+    if self.FocusQuest == questID and self.FocusObjective == objective then return end
+    self.FocusQuest, self.FocusObjective = questID, objective
     local E = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.MinimapEngine
     if E and E.Frm and E.MapId then
         E:RefreshQuestIcons()

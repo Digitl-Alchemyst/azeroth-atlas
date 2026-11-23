@@ -150,6 +150,25 @@ local function roomShape(room, level)
     return u, v, r / MAP_W
 end
 
+-- 2026-11-20: the room of this dungeon whose boxes on `level` hold the
+-- point (u, v, 0-1 on the level's map): its centre and radius as
+-- roomShape gives them, and its name - or nil.
+function MinimapEngine:GetRoomShapeAt(level, u, v)
+    local list = self.DungeonInstance and ROOMS[self.DungeonInstance]
+    if not list or not u or not v then return nil end
+    for _, room in ipairs(list) do
+        for n = 2, #room do
+            local b = room[n]
+            if boxLevel(b) == level and math.abs(u - b[2]) * MAP_W <= b[4] / 2
+                and math.abs(v - b[3]) * MAP_H <= b[5] / 2 then
+                local cu, cv, r = roomShape(room, level)
+                if cu then return cu, cv, r, room[1] end
+            end
+        end
+    end
+    return nil
+end
+
 -- 2026-11-19 (user: Shady Saltseers - "since this quest is separate from
 -- the boss can we just show the area on the map like we do with other
 -- quests outside?"). A room shaded in the quest's colour for every
@@ -166,7 +185,7 @@ function MinimapEngine:GetQuestRoomPins(level, place, zw)
     local State, Pins = Quest and Quest.State, Quest and Quest.Pins
     if not defs or not State or not State.Quests then return pts end
     for _, q in ipairs(State.Quests) do
-        for _, o in ipairs(q.objectives or {}) do
+        for oi, o in ipairs(q.objectives or {}) do
             if not o.finished and type(o.text) == "string" and o.text ~= "" then
                 local text = o.text:lower()
                 for _, d in ipairs(defs) do
@@ -177,17 +196,20 @@ function MinimapEngine:GetQuestRoomPins(level, place, zw)
                         local wx, wy = place(u, v)
                         local cr, cg, cb = 1, 0.82, 0
                         if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(q.questID) end
+                        -- questIDs: lit up while the quest is hovered in the
+                        -- Quest Journal (DungeonPins.lua).
+                        local ids, keys = { [q.questID] = true }, { [q.questID .. ":" .. oi] = true }
                         pts[#pts + 1] = {
                             x = wx, y = wy, kind = "questroom", tex = GFX .. "IconCircleFade",
                             worldSize = 2 * r * zw, minSize = 28, r = cr, g = cg, b = cb, alpha = 0.5,
-                            title = q.title, under = true,
+                            title = q.title, under = true, questIDs = ids, objKeys = keys,
                         }
                         -- The disc lets clicks through to the map; this
                         -- ring in its middle carries the tooltip.
                         pts[#pts + 1] = {
                             x = wx, y = wy, kind = "questroomdot", tex = GFX .. "IconRing", size = 18,
                             r = cr, g = cg, b = cb, quest = true, title = q.title,
-                            lines = { o.text, d.text or room[1] },
+                            lines = { o.text, d.text or room[1] }, questIDs = ids, objKeys = keys,
                         }
                     end
                 end

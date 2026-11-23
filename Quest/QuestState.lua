@@ -99,6 +99,8 @@ local function copyObjectives(raw)
             finished = o.finished and true or false,
             numFulfilled = o.numFulfilled,
             numRequired = o.numRequired,
+            -- "monster" / "item" / "object" / "event" (QuestCollector.lua)
+            type = type(o.type) == "string" and o.type or nil,
         }
     end
     return out
@@ -176,6 +178,9 @@ function State:Scan()
         known[questID] = true
         q.group = (q.header and q.header ~= "" and q.header) or self.NO_GROUP
     end
+    -- 2026-11-22: quest debug mode's simulated quests (QuestDebug.lua),
+    -- after `known` - they're not in the log.
+    if Q.Debug then Q.Debug:Inject(quests, byId) end
 
     -- Untracked/collapsed flags for quests no longer in the log are
     -- just clutter in the saved file.
@@ -189,7 +194,7 @@ function State:Scan()
     local parts = {}
     for _, q in ipairs(quests) do
         parts[#parts + 1] = q.questID
-        parts[#parts + 1] = q.isComplete and "C" or (q.isFailed and "F" or "-")
+        parts[#parts + 1] = (q.isComplete and "C" or (q.isFailed and "F" or "-")) .. (q.simulated and "S" or "")
         parts[#parts + 1] = q.title
         parts[#parts + 1] = q.group
         for _, o in ipairs(q.objectives) do

@@ -79,9 +79,12 @@ local last
 local function snapshot()
     local snap = {}
     for _, q in ipairs(Q.State.Quests or {}) do
+      -- Debug mode's simulated quests (QuestDebug.lua) make no sound or message.
+      if not q.simulated then
         local objs = {}
         for i, o in ipairs(q.objectives or {}) do objs[i] = { text = o.text, finished = o.finished } end
         snap[q.questID] = { ready = q.ready and true or false, objectives = objs, title = q.title }
+      end
     end
     return snap
 end
@@ -126,7 +129,7 @@ function Notify:OnStateChanged()
 
     local completed = {}
     for _, q in ipairs(State.Quests) do
-        local old = before[q.questID]
+        local old = not q.simulated and before[q.questID]
         if old and q.ready and not old.ready then completed[#completed + 1] = q.questID end
     end
     if #completed > 0 then self:PlaySound() end

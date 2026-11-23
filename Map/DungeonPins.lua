@@ -112,7 +112,90 @@ local DUNGEON_RARES = {
               note = "Approximate: the flooded central ring, near the way down to the Primeval Elemental" },
         },
     },
+    -- 2026-11-20: FDJ's map of Zul'Farrak lists 8 of its bosses; the five
+    -- the quests need beside them (Theka's tablet and the Spider God's
+    -- name, Velratha's Tiara and tablet, Bly's rod, Nekrum's medallion)
+    -- were missing. Positions from Leatrix Maps' pins for ZF's map (219),
+    -- which share FDJ's frame - Antu'sul, Zum'rah and Gahz'rilla sit on
+    -- the same spot in both.
+    -- 2026-11-20: Krol'dok Stronghold's two quest mobs, positions from
+    -- Forever Dungeon Journal 2.1.1 (20 Nov 2026, newer than our snapshot):
+    -- Tunk, the ogre blacksmith at his forge east of War Handler Ashka,
+    -- drops the Krol'dok Moulding that starts Krol'dok Moulding (94973
+    -- Horde / 94980 Alliance), then Key Ingredients - everyone in the
+    -- group can loot it; Zalfan Moonshadow (Vengeance of the Highborne)
+    -- up the ramp toward Nar'gurk, where he paths.
+    -- 2026-11-22 (user: "valfan moonshadow is showing a skull on the map
+    -- instead of his portrait"): the added pins had no portrait to draw.
+    -- displayID from FDJ 2.1.1's Data/Bosses.lua (268423 -> 145448,
+    -- 259256 -> 144671); both have a baked picture (BakedPortraits.lua).
+    -- Same day: FDJ 2.1.1 also moved Nar'gurk to the spot its testers
+    -- marked ("move Nar'gurk to the green dot"; our snapshot predates it).
+    ["Krol'dok Stronghold"] = {
+        moved = { ["Nar'gurk"] = { x = 0.381, y = 0.526 } },
+        extra = {
+            { name = "Tunk", floor = 1, x = 0.691, y = 0.493, displayID = 144671,
+              item = "Krol'dok Moulding", starts = { 94973, 94980 },
+              note = "Drops Krol'dok Moulding, which starts a quest (then Key Ingredients) - everyone in the group can loot it" },
+            { name = "Zalfan Moonshadow", floor = 1, x = 0.430, y = 0.495, displayID = 145448,
+              note = "Paths up the ramp toward Nar'gurk - turn right going up" },
+        },
+    },
+    ["Zul'Farrak"] = {
+        rares = { ["Zerillis"] = true, ["Sandarr Dunereaver"] = true, ["Dustwraith"] = true },
+        extra = {
+            { name = "Theka the Martyr", floor = 1, x = 0.527, y = 0.261 },
+            { name = "Sergeant Bly", floor = 1, x = 0.255, y = 0.130 },
+            { name = "Hydromancer Velratha", floor = 1, x = 0.313, y = 0.408 },
+            { name = "Ruuzlu", floor = 1, x = 0.423, y = 0.333 },
+            { name = "Nekrum Gutchewer", floor = 1, x = 0.235, y = 0.183 },
+        },
+    },
 }
+
+-- 2026-11-22 (user: "for zf the entrance icon should sit on 56.5 90.0"):
+-- entrances moved off the data's spot, in the order the data lists them
+-- (0-1 on the level's map): Leatrix's by the game map of the level, Forever
+-- Dungeon Journal's by its dungeon name. Zul'Farrak is drawn from FDJ's
+-- own picture, so FDJ's entrance is the one shown (first fix moved only
+-- Leatrix's - user screenshot: still at 55.2, 88.0).
+local ENTRANCE_MOVED = {
+    [219] = { { 0.565, 0.900 } },              -- Zul'Farrak, Leatrix (55.2, 88.0)
+    ["Zul'Farrak"] = { { 0.565, 0.900 } },     -- Zul'Farrak, FDJ (55.2, 88.0)
+}
+
+-- 2026-11-22 (user: "when we have our map and quest journal open we want to
+-- hover a quest and highlight it on the map even if its on a boss icon").
+-- The quest hovered in the Quest Journal (Quest Pins:SetFocus): its pins
+-- grow and pulse over a glow, everything else on the level fades back.
+local FOCUS_SCALE = 1.35
+local FOCUS_GLOW = 2.2       -- the glow behind a hovered pin, times the pin
+local FOCUS_DIM = 0.35       -- alpha of the other pins meanwhile
+local PULSE_SPEED = 5        -- radians a second
+local NEVER_DIM = { you = true, member = true, room = true }
+
+-- The hovered quest, and the hovered objective ("questID:index", nil
+-- when the quest's own row is hovered).
+-- 2026-11-22 (user, The Prophecy of Mosh'aru: "hovering the quest name
+-- [should] highlight both items at both bosses ... hovering the
+-- individual [objective should] only highlight that boss/item"). Pins
+-- carry objKeys, the objectives they're for, beside questIDs.
+local function focusQuest()
+    local Quest = AzerothAtlas.Modules.Quest
+    local Pins = Quest and Quest.Pins
+    if not Pins then return nil end
+    return Pins.FocusQuest, Pins.FocusObjective
+end
+
+local function objKey(questID, index)
+    return questID .. ":" .. index
+end
+
+-- Whether a pin is for the hovered quest (and objective, when one is).
+local function isFocused(p, fq, fo)
+    if not (p.questIDs and p.questIDs[fq]) then return false end
+    return not fo or (p.objKeys and p.objKeys[fo]) and true or false
+end
 
 local texSpecs = {}   -- plain-texture specs for pins that only name a texture (room pins)
 local function specFor(pt)
@@ -125,23 +208,43 @@ local function specFor(pt)
     return s
 end
 
+-- 2026-11-19 (user: "we dont want to rely on any other addons"): FDJ's
+-- data comes from our snapshot of it (Map/Data/DungeonJournalData.lua),
+-- not from the addon. Its transitions carry their text already (label /
+-- tip) and its bosses the portrait FDJ drew (portrait = { d = display
+-- id } or { f = file }) - Map/DungeonJournalSnapshot.lua.
 local function fdj()
-    local t = _G.FDJ or _G.ForeverDungeonJournal_NS
+    local t = AzerothAtlas.DungeonJournal
     return type(t) == "table" and t or nil
 end
 
--- FDJ's own label for a transition ("Shark exit", "Swim down here").
-local function fdjText(key, ...)
-    local t = fdj()
-    if not key or not t then return nil end
-    local L = t.L
-    if type(L) == "function" then
-        local ok, s = pcall(L, key, ...)
-        if ok and type(s) == "string" and s ~= key then return s end
-    elseif type(L) == "table" and type(L[key]) == "string" then
-        return L[key]
+-- 2026-11-22: a portrait photographed in game (FDJ's baked pictures,
+-- Map/Data/BakedPortraits.lua) instead of the game's live render, which
+-- garbled Nar'gurk (user screenshot: grey shapes, a black notch, a dark
+-- square round the pin). True when drawn.
+local BAKED_PATH = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Dungeons\\FDJ\\Portraits\\"
+local function bakedPortrait(texture, displayID)
+    local baked = AzerothAtlas.BakedPortraits
+    if not displayID or type(baked) ~= "table" or not baked[displayID] then return false end
+    texture:SetTexture(BAKED_PATH .. displayID)
+    texture:SetTexCoord(0, 1, 0, 1)
+    return true
+end
+
+-- A boss's portrait from the snapshot onto a texture. True when drawn.
+local function snapshotPortrait(texture, rec)
+    local p = type(rec) == "table" and rec.portrait
+    if type(p) ~= "table" then return false end
+    if p.d and bakedPortrait(texture, p.d) then return true end
+    if p.d and SetPortraitTextureFromCreatureDisplayID then
+        texture:SetTexCoord(0, 1, 0, 1)
+        return (pcall(SetPortraitTextureFromCreatureDisplayID, texture, p.d))
+    elseif p.f then
+        texture:SetTexture(p.f)
+        texture:SetTexCoord(0, 1, 0, 1)
+        return true
     end
-    return nil
+    return false
 end
 
 -- "Oggleflint <Ragefire Chieftain>" -> "Oggleflint"; "Sneed's Shredder /
@@ -206,32 +309,37 @@ local function questNeeds(bosses, instanceID)
     local hints = instanceID and QD.DungeonObjectiveHints and QD.DungeonObjectiveHints[instanceID] or {}
     local needs = {}
     if not State or not State.Quests then return needs end
-    local function add(lname, line)
-        local list = needs[lname] or {}
+    -- list.q / list.o: the quest ids and objectives behind the lines (for
+    -- the journal's hover).
+    local function add(lname, line, qid, okey)
+        local list = needs[lname] or { q = {}, o = {} }
+        needs[lname] = list
+        if qid then list.q[qid] = true end
+        if okey then list.o[okey] = true end
         for _, l in ipairs(list) do
             if l == line then return end
         end
         list[#list + 1] = line
-        needs[lname] = list
     end
     for _, q in ipairs(State.Quests) do
-        local first
-        for _, o in ipairs(q.objectives or {}) do
+        local first, firstKey
+        for oi, o in ipairs(q.objectives or {}) do
             if not o.finished and o.text ~= "" then
-                first = first or o
+                local okey = objKey(q.questID, oi)
+                if not first then first, firstKey = o, okey end
                 local text = o.text:lower()
                 for _, b in ipairs(bosses) do
                     for _, n in ipairs(b.names) do
                         local lname = n:lower()
                         if text:find(lname, 1, true) or drops[q.questID] == n then
-                            add(lname, q.title .. ": " .. o.text)
+                            add(lname, q.title .. ": " .. o.text, q.questID, okey)
                         end
                     end
                 end
                 for _, h in ipairs(hints) do
                     if text:find(h.match, 1, true) then
-                        add(h.boss:lower(), q.title .. ": " .. o.text)
-                        add(h.boss:lower(), "|cffa0a0a0" .. h.text .. "|r")
+                        add(h.boss:lower(), q.title .. ": " .. o.text, q.questID, okey)
+                        add(h.boss:lower(), "|cffa0a0a0" .. h.text .. "|r", q.questID, okey)
                     end
                 end
             end
@@ -241,7 +349,7 @@ local function questNeeds(bosses, instanceID)
             for _, b in ipairs(bosses) do
                 for _, n in ipairs(b.names) do
                     local lname = n:lower()
-                    if jt:find(lname, 1, true) then add(lname, q.title .. ": " .. first.text) end
+                    if jt:find(lname, 1, true) then add(lname, q.title .. ": " .. first.text, q.questID, firstKey) end
                 end
             end
         end
@@ -249,16 +357,40 @@ local function questNeeds(bosses, instanceID)
     return needs
 end
 
+-- The tooltip lines for a boss, and the sets of quest ids and
+-- objectives behind them.
 local function needsFor(needs, b)
-    local all
+    local all, ids, keys
     for _, n in ipairs(b.names) do
         local list = needs[n:lower()]
         if list then
-            all = all or {}
+            all, ids, keys = all or {}, ids or {}, keys or {}
             for _, l in ipairs(list) do all[#all + 1] = l end
+            for id in pairs(list.q or {}) do ids[id] = true end
+            for k in pairs(list.o or {}) do keys[k] = true end
         end
     end
-    return all
+    return all, ids, keys
+end
+
+-- The objectives of a quest in the log a loot spot is for: those naming
+-- its item, else every unfinished one.
+local function spotObjectives(keys, inLog, itemName)
+    local item = type(itemName) == "string" and itemName:lower() or nil
+    local found = false
+    if item then
+        for oi, o in ipairs(inLog.objectives or {}) do
+            if type(o.text) == "string" and o.text:lower():find(item, 1, true) then
+                keys[objKey(inLog.questID, oi)] = true
+                found = true
+            end
+        end
+    end
+    if not found then
+        for oi, o in ipairs(inLog.objectives or {}) do
+            if not o.finished then keys[objKey(inLog.questID, oi)] = true end
+        end
+    end
 end
 
 -- Whether a quest could be picked up now (not done, not in the log, its
@@ -274,8 +406,75 @@ local function canPickUp(questID)
     return true
 end
 
+-- 2026-11-20 (user: "a mob called tunk drops Krol'dok moulding that starts
+-- a quest, flag tunk on the map"). Tooltip lines for the quests a mob's
+-- drop starts that this character could take now (not done, not in the
+-- log, its faction and prerequisites), or nil: the pin then turns gold.
+local function startsFor(questIDs, item)
+    local Quest = AzerothAtlas.Modules.Quest
+    local Catalog, State = Quest and Quest.Catalog, Quest and Quest.State
+    local _, class = UnitClass("player")
+    local opts = { faction = UnitFactionGroup("player"), class = class, level = UnitLevel("player") or 1,
+        showLowLevel = true, showEvents = true }
+    local lines
+    for _, id in ipairs(questIDs) do
+        local inLog = State and State.IsInLog and State:IsInLog(id)
+        local eligible = not (Catalog and Catalog.IsEligible) or Catalog:IsEligible(id, opts)
+        if not inLog and eligible and canPickUp(id) then
+            lines = lines or {}
+            local name = Catalog and Catalog.GetName and Catalog:GetName(id) or ("quest " .. id)
+            lines[#lines + 1] = "|cffffd100Drops " .. tostring(item or "an item") .. ":|r starts " .. name
+        end
+    end
+    return lines
+end
+
+-- 2026-11-20: whether FDJ's "loot" spot for a quest in the log still
+-- matters: the objective naming its item is unfinished (any unfinished
+-- objective when the spot names no item, or none matches).
+local function spotOpen(inLog, itemName)
+    local item = type(itemName) == "string" and itemName:lower() or nil
+    local any, named = false, nil
+    for _, o in ipairs(inLog.objectives or {}) do
+        local text = type(o.text) == "string" and o.text:lower() or ""
+        if item and text:find(item, 1, true) then named = not o.finished end
+        if not o.finished then any = true end
+    end
+    if named ~= nil then return named end
+    return any or #(inLog.objectives or {}) == 0
+end
+
 -- Quest givers and turn-ins inside the dungeon (FDJ.MAP_QUEST_PINS).
-local function questSpots(pts, fdjName, floor, place)
+-- 2026-11-20 (user: "if it happens separate from the boss like ... pick
+-- ups around the dungeon ... highlight the room and the quest"): FDJ's
+-- spots where something is looted, used or explored for a quest in the
+-- log too (Uldaman's Shadowforge Cache, Conspicuous Urn, Tablet of Will,
+-- the Hidden Chamber; BRD's Dark Coffer; ...) - the room round the spot
+-- shaded in the quest's colour (or a disc where no room is known), with
+-- a ring carrying the tooltip, as for QuestDBManual's objective rooms.
+local OBJECTIVE_ACTS = { loot = true, use = true, explore = true, kill = true }
+local SPOT_RADIUS = 0.035     -- of the map's width, where no room is known
+local ITEM_SPOT_SIZE = 24
+
+-- An item's icon as a pin spec (the icon's border cropped), or nil.
+local itemSpecs = {}
+local function itemIconSpec(itemID)
+    local spec = itemSpecs[itemID]
+    if not spec then
+        -- Not kept when the game has no icon yet (item not cached): asked
+        -- again on the next collect, half a second later.
+        local fn = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+        local ok, icon = false, nil
+        if type(fn) == "function" then ok, icon = pcall(fn, itemID) end
+        if ok and icon then
+            spec = { tex = icon, coords = { 0.08, 0.92, 0.08, 0.92 } }
+            itemSpecs[itemID] = spec
+        end
+    end
+    return spec
+end
+
+local function questSpots(pts, fdjName, floor, place, engine, level, zw)
     local t = fdj()
     local list = fdjName and t and type(t.MAP_QUEST_PINS) == "table" and t.MAP_QUEST_PINS[fdjName]
     if type(list) ~= "table" then return end
@@ -301,6 +500,9 @@ local function questSpots(pts, fdjName, floor, place)
     for _, g in ipairs(list) do
         if type(g) == "table" and (g.floor or 1) == floor and type(g.x) == "number" and type(g.y) == "number" then
             local lines, names, rank = {}, {}, 0     -- rank: 3 ready to hand in, 2 can pick up, 1 in progress
+            local giverIDs, objIDs, objKeys = {}, {}, {}   -- quest ids / objectives, for the journal's hover
+            local objLines, objQuest = {}, nil       -- loot / use / explore spots of quests in the log
+            local objItem                            -- the item looted there (its icon is the pin)
             for _, s in ipairs(type(g.spots) == "table" and g.spots or {}) do
                 local shown = false
                 for _, q in ipairs(type(s.quests) == "table" and s.quests or {}) do
@@ -308,18 +510,39 @@ local function questSpots(pts, fdjName, floor, place)
                     for _, a in ipairs(q.acts or {}) do acts[a] = true end
                     if acts.start and acts["end"] and endsElsewhere[q.id] then acts["end"] = nil end
                     local inLog = q.id and State and State.GetQuest and State:GetQuest(q.id)
-                    if inLog and acts["end"] then
+                    local objAct
+                    for a in pairs(acts) do
+                        if OBJECTIVE_ACTS[a] then objAct = a end
+                    end
+                    if inLog and objAct and not acts.start and not acts["end"] then
+                        if not inLog.ready and spotOpen(inLog, q.itemName) then
+                            local what = q.itemName or s.name
+                            local verb = (objAct == "explore" and "Explore here")
+                                or (objAct == "use" and ("Use: " .. tostring(what or "?")))
+                                or (objAct == "kill" and ("Kill: " .. tostring(what or "?")))
+                                or ("Loot: " .. tostring(what or "?")
+                                    .. ((s.name and q.itemName and s.name ~= q.itemName) and (" (" .. s.name .. ")") or ""))
+                            objLines[#objLines + 1] = (q.name or inLog.title or "?") .. ": " .. verb
+                            objQuest = objQuest or q.id
+                            if q.id then objIDs[q.id] = true end
+                            if inLog.questID then spotObjectives(objKeys, inLog, q.itemName) end
+                            if objAct == "loot" and type(q.item) == "number" then objItem = objItem or q.item end
+                        end
+                    elseif inLog and acts["end"] then
                         if inLog.ready then
                             lines[#lines + 1] = "|cff40ff40Turn in:|r " .. (q.name or inLog.title or "?")
                             rank = math.max(rank, 3)
+                            giverIDs[q.id] = true
                         else
                             lines[#lines + 1] = "|cffa0a0a0In progress:|r " .. (q.name or inLog.title or "?")
                             rank = math.max(rank, 1)
+                            giverIDs[q.id] = true
                         end
                         shown = true
                     elseif not inLog and acts.start and q.id and canPickUp(q.id) then
                         lines[#lines + 1] = "|cffffd100Pick up:|r " .. (q.name or "?")
                         rank = math.max(rank, 2)
+                        giverIDs[q.id] = true
                         shown = true
                     end
                 end
@@ -332,7 +555,204 @@ local function questSpots(pts, fdjName, floor, place)
                     iconSpec = StyleOptions:GetOption(rank == 2 and "QuestGiverIcon" or "QuestIcon"),
                     desat = rank == 1 or nil, r = 1, g = 1, b = 1,
                     title = table.concat(names, ", "), lines = lines, quest = true, plain = true,
+                    questIDs = giverIDs,
                 }
+            end
+            if objQuest then
+                local Pins = Quest and Quest.Pins
+                local cr, cg, cb = 1, 0.82, 0
+                if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(objQuest) end
+                local u, v, r, roomName
+                if engine and engine.GetRoomShapeAt then u, v, r, roomName = engine:GetRoomShapeAt(level, g.x, g.y) end
+                if not u then u, v, r = g.x, g.y, SPOT_RADIUS end
+                local dx, dy = place(u, v)
+                pts[#pts + 1] = {
+                    x = dx, y = dy, kind = "questroom", tex = GFX .. "IconCircleFade",
+                    worldSize = 2 * r * zw, minSize = 28, r = cr, g = cg, b = cb, alpha = 0.5,
+                    title = roomName or "Quest", under = true, questIDs = objIDs, objKeys = objKeys,
+                }
+                if roomName then objLines[#objLines + 1] = "|cffa0a0a0In " .. roomName .. "|r" end
+                local wx, wy = place(g.x, g.y)
+                -- 2026-11-22 (user: Uldaman's Find the Gems - "the topaz gem
+                -- is not marked on the map, ruby too"): a loot spot shows the
+                -- item itself, ringed in the quest's colour, as big as a
+                -- quest boss - the small ring alone was easy to miss next to
+                -- the gold boss pins for the sapphire and the power source.
+                local icon = objItem and itemIconSpec(objItem)
+                if icon then
+                    local dot = {
+                        x = wx, y = wy, kind = "questroomdot", iconSpec = icon, size = ITEM_SPOT_SIZE,
+                        r = 1, g = 1, b = 1, quest = true, title = "Quest objective", lines = objLines,
+                        questIDs = objIDs, objKeys = objKeys,
+                    }
+                    pts[#pts + 1] = dot
+                    pts[#pts + 1] = {
+                        x = wx, y = wy, kind = "ring", iconSpec = SPEC.ring, size = ITEM_SPOT_SIZE + RING_EXTRA,
+                        r = cr, g = cg, b = cb, nomouse = true, quest = true, anchor = dot,
+                    }
+                else
+                    pts[#pts + 1] = {
+                        x = wx, y = wy, kind = "questroomdot", tex = GFX .. "IconRing", size = 18,
+                        r = cr, g = cg, b = cb, quest = true, title = "Quest objective", lines = objLines,
+                        questIDs = objIDs, objKeys = objKeys,
+                    }
+                end
+            end
+        end
+    end
+end
+
+-- 2026-11-22 (user: "the addon is not showing which room the player is in
+-- inside of kroldok stronghold ... it only shows inside kroldok
+-- stronghold no matter where the player is"). Krol'dok's map has no
+-- rooms in any data, and the game names none: every spot inside is
+-- "Krol'dok Stronghold", and it gives no position (UnitPosition nil,
+-- no best map). So where no room is known, the pin falls back to the
+-- last boss or quest mob on this map that you saw up close - its
+-- nameplate showed, you targeted or moused over it, or its encounter
+-- began - shaded round its spot. Units whose names the game keeps
+-- secret are skipped.
+local NEAR_RADIUS = 0.05          -- of the map's width
+local NEAR_TTL = 15 * 60          -- seconds a sighting stays useful
+local sightings = { instance = nil, byName = {} }
+
+local function readable(v)
+    if issecretvalue and issecretvalue(v) then return false end
+    return v ~= nil
+end
+
+local function currentInstance()
+    if not (IsInInstance and IsInInstance()) then return nil end
+    return tonumber((select(8, GetInstanceInfo())))
+end
+
+local function noteSighting(name)
+    if not readable(name) or type(name) ~= "string" or name == "" then return end
+    local id = currentInstance()
+    if not id then return end
+    if sightings.instance ~= id then
+        sightings.instance, sightings.byName = id, {}
+    end
+    sightings.byName[name:lower()] = GetTime()
+end
+
+local function noteUnit(unit)
+    if not (UnitExists and UnitExists(unit)) then return end
+    local isPlayer = UnitIsPlayer and UnitIsPlayer(unit)
+    if not readable(isPlayer) or isPlayer then return end
+    noteSighting((UnitName(unit)))
+end
+
+do
+    local f = CreateFrame("Frame")
+    for _, e in ipairs({ "NAME_PLATE_UNIT_ADDED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT",
+                         "ENCOUNTER_START", "ENCOUNTER_END" }) do
+        pcall(f.RegisterEvent, f, e)
+    end
+    f:SetScript("OnEvent", function(_, event, arg1, arg2)
+        if event == "NAME_PLATE_UNIT_ADDED" then
+            pcall(noteUnit, arg1)
+        elseif event == "PLAYER_TARGET_CHANGED" then
+            pcall(noteUnit, "target")
+        elseif event == "UPDATE_MOUSEOVER_UNIT" then
+            pcall(noteUnit, "mouseover")
+        else
+            pcall(noteSighting, arg2)      -- encounterID, encounterName
+        end
+    end)
+end
+
+-- For tests and debugging: as if `name` had just been seen.
+function MinimapEngine:NoteDungeonSighting(name)
+    noteSighting(name)
+end
+
+-- Adds the "near" pins for the boss / quest mob in `blist` seen last, on
+-- the level of the dungeon you are in. Returns the ring (for centring) or
+-- nil.
+local function nearPins(pts, engine, blist, place, zw)
+    if not engine.PlyrPosUnknown or engine.BrowseInstance then return nil end
+    if not (engine.IsViewingPlayerFloor and engine:IsViewingPlayerFloor()) then return nil end
+    local id = currentInstance()
+    if not id or id ~= sightings.instance or id ~= engine.DungeonInstance then return nil end
+    local now = GetTime()
+    local best, bestT
+    for _, b in ipairs(blist) do
+        for _, n in ipairs(b.names or { b.name }) do
+            local t = sightings.byName[tostring(n):lower()]
+            if t and now - t <= NEAR_TTL and (not bestT or t > bestT) then best, bestT = b, t end
+        end
+    end
+    if not best then return nil end
+    local wx, wy = place(best.x, best.y)
+    local ago = math.floor((now - bestT) / 60 + 0.5)
+    local when = ago < 1 and "just now" or (ago .. " min ago")
+    pts[#pts + 1] = {
+        x = wx, y = wy, kind = "room", tex = GFX .. "IconCircleFade",
+        worldSize = 2 * NEAR_RADIUS * zw, minSize = 28, r = 0.3, g = 1, b = 0.3, alpha = 0.35,
+        title = "You are near " .. best.name, under = true,
+    }
+    local you = {
+        x = wx, y = wy, kind = "you", near = true, tex = GFX .. "IconRing", size = 22,
+        r = 0.3, g = 1, b = 0.3, title = "You (near " .. best.name .. ")",
+        lines = { "Seen " .. when .. ".",
+            "The game gives no position or room name here, so this is",
+            "the last boss or quest mob you saw (nameplate, target,",
+            "mouseover or its fight)." },
+    }
+    pts[#pts + 1] = you
+    return you
+end
+
+-- 2026-11-22 (user, Zul'Farrak: "the troll tempers come from trolls
+-- everywhere ... flash an overlay that covers most of the dungeon", "the
+-- scarabs are in a large area but not the whole dungeon"). Objectives found
+-- across an area of a dungeon our room data doesn't cover
+-- (QuestData.DungeonObjectiveAreas): an ellipse shaded in the quest's
+-- colour while the objective is unfinished. One marked `hover` covers most
+-- of the level, so it shows only while its quest is hovered in the Quest
+-- Journal - pulsing, like every hovered area. `maps`: the game map ids
+-- this level is drawn from.
+local function objectiveAreas(pts, engine, place, zw, zh, maps)
+    local QD = AzerothAtlas.QuestData or {}
+    local defs = engine.DungeonInstance and QD.DungeonObjectiveAreas and QD.DungeonObjectiveAreas[engine.DungeonInstance]
+    local Quest = AzerothAtlas.Modules.Quest
+    local State, Pins = Quest and Quest.State, Quest and Quest.Pins
+    if type(defs) ~= "table" or not State or not State.Quests then return end
+    local onLevel = {}
+    for i = 1, 4 do
+        if maps[i] then onLevel[maps[i]] = true end
+    end
+    local fq, fo = focusQuest()
+    for _, q in ipairs(State.Quests) do
+        for oi, o in ipairs(q.objectives or {}) do
+            if not o.finished and type(o.text) == "string" and o.text ~= "" then
+                local text = o.text:lower()
+                local okey = objKey(q.questID, oi)
+                for _, d in ipairs(defs) do
+                    if onLevel[d.map] and text:find(d.match, 1, true)
+                        and (not d.hover or (fq == q.questID and (not fo or fo == okey))) then
+                        local cr, cg, cb = 1, 0.82, 0
+                        if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(q.questID) end
+                        local ids, keys = { [q.questID] = true }, { [okey] = true }
+                        local wx, wy = place(d.x, d.y)
+                        pts[#pts + 1] = {
+                            x = wx, y = wy, kind = "questroom", tex = GFX .. "IconCircleFade",
+                            worldW = d.w * zw, worldH = d.h * zh, worldSize = d.w * zw, minSize = 28,
+                            r = cr, g = cg, b = cb, alpha = 0.5, title = q.title, under = true,
+                            questIDs = ids, objKeys = keys,
+                        }
+                        -- A hover-only area needs no tooltip: its quest is
+                        -- under the cursor in the journal already.
+                        if not d.hover then
+                            pts[#pts + 1] = {
+                                x = wx, y = wy, kind = "questroomdot", tex = GFX .. "IconRing", size = 18,
+                                r = cr, g = cg, b = cb, quest = true, title = q.title,
+                                lines = { o.text, d.text }, questIDs = ids, objKeys = keys,
+                            }
+                        end
+                    end
+                end
             end
         end
     end
@@ -372,9 +792,9 @@ local function collect(engine)
     -- 2026-11-17: FDJ's Razorfen Downs is the game's tiles, and FDJ's list
     -- there lacks Plaguemaw (the quilboar at the bonfire) - Leatrix has him.
     local all = AzerothAtlas.LeatrixDungeonPins
-    local lrows = not (spec and spec.path) and all
-        and (all[mapId] or (spec and spec.clientMap and all[spec.clientMap])
-            or (winfo.PosMap and all[winfo.PosMap]))
+    local lkey = all and ((all[mapId] and mapId) or (spec and spec.clientMap and all[spec.clientMap] and spec.clientMap)
+        or (winfo.PosMap and all[winfo.PosMap] and winfo.PosMap))
+    local lrows = not (spec and spec.path) and lkey and all[lkey]
 
     -- Bosses: { x, y, name, names, level, displayID, rare, fdjBoss }.
     local blist = {}
@@ -392,18 +812,21 @@ local function collect(engine)
         local extras = fdjName and DUNGEON_RARES[fdjName]
         local rares = extras and extras.rares or {}
         local have = {}
+        local moved = extras and extras.moved or {}
         for _, b in ipairs(type(data.bosses) == "table" and data.bosses or {}) do
             if (b.floor or 1) == floor and type(b.x) == "number" and type(b.y) == "number" then
                 local name, names = bossNames(b.name)
                 have[name] = true
-                blist[#blist + 1] = { x = b.x, y = b.y, name = name, names = names, fdjBoss = b,
+                local at = moved[name] or b
+                blist[#blist + 1] = { x = at.x, y = at.y, name = name, names = names, fdjBoss = b,
                     rare = rares[name] or nil }
             end
         end
         for _, e in ipairs(extras and extras.extra or {}) do
             if e.floor == floor and not have[e.name] then
                 blist[#blist + 1] = { x = e.x, y = e.y, name = e.name, names = { e.name },
-                    rare = rares[e.name] or nil, note = e.note }
+                    rare = rares[e.name] or nil, note = e.note, starts = e.starts, item = e.item,
+                    displayID = e.displayID }
             end
         end
     end
@@ -411,7 +834,15 @@ local function collect(engine)
     local needs = questNeeds(blist, engine.DungeonInstance)
     for _, b in ipairs(blist) do
         local wx, wy = place(b.x, b.y)
-        local need = needsFor(needs, b)
+        local need, needIDs, needKeys = needsFor(needs, b)
+        -- 2026-11-20: a mob whose drop starts a quest you can still take.
+        local starts = b.starts and startsFor(b.starts, b.item)
+        if starts then
+            local all = {}
+            for _, l in ipairs(need or {}) do all[#all + 1] = l end
+            for _, l in ipairs(starts) do all[#all + 1] = l end
+            need = all
+        end
         local size = need and QUEST_SIZE or BOSS_SIZE
         local lines = need
         if b.note then
@@ -419,28 +850,32 @@ local function collect(engine)
             for _, l in ipairs(need or {}) do lines[#lines + 1] = l end
             lines[#lines + 1] = "|cffa0a0a0" .. b.note .. "|r"
         end
-        pts[#pts + 1] = {
+        local bossPt = {
             x = wx, y = wy, kind = "boss", iconSpec = SPEC.boss, size = size,
             r = 1, g = need and 0.82 or 1, b = need and 0 or 1,
             title = b.name, names = b.names, lines = lines, quest = need and true or nil,
             boss = b.fdjBoss or { name = b.name }, fdjName = fdjName, displayID = b.displayID,
-            level = b.level, rare = b.rare, skullLevel = b.skullLevel,
+            level = b.level, rare = b.rare, skullLevel = b.skullLevel, questIDs = needIDs, objKeys = needKeys,
         }
+        pts[#pts + 1] = bossPt
         -- Gold dragon round a boss, silver round a rare, over the portrait
         -- (the frame's hole shows it), letting the mouse through to it.
+        -- The dragon and the quest ring go wherever the boss is drawn
+        -- (anchor: sized and moved with it).
         local dg = dragonFor(b.rare and "rare" or "boss")
         if dg then
             local s = size / DRAGON_PORTRAIT
+            bossPt.dragon = true
             pts[#pts + 1] = {
                 x = wx, y = wy, kind = "dragon", iconSpec = dg.spec,
                 w = dg.w * s, h = dg.h * s, ox = dg.ox * s, oy = dg.oy * s,
-                nomouse = true, levelUp = need and 2 or 1,
+                nomouse = true, levelUp = need and 2 or 1, anchor = bossPt,
             }
         end
         if need then
             pts[#pts + 1] = {
                 x = wx, y = wy, kind = "ring", iconSpec = SPEC.ring, size = size + RING_EXTRA,
-                r = 1, g = 0.82, b = 0, nomouse = true, quest = true,
+                r = 1, g = 0.82, b = 0, nomouse = true, quest = true, anchor = bossPt,
             }
         end
     end
@@ -463,7 +898,7 @@ local function collect(engine)
         for _, tr in ipairs(type(data.transitions) == "table" and data.transitions or {}) do
             if (tr.floor or 1) == floor and type(tr.x) == "number" and type(tr.y) == "number" and tr.to then
                 local wx, wy = place(tr.x, tr.y)
-                local label = fdjText(tr.labelKey, tr.to) or fdjText(tr.tipKey, tr.to)
+                local label = tr.label or tr.tip
                 local c = tr.color
                 pts[#pts + 1] = {
                     x = wx, y = wy, kind = "level", iconSpec = SPEC.level, size = LEVEL_SIZE,
@@ -480,9 +915,12 @@ local function collect(engine)
 
     -- Entrance(s): the game's Dungeon / Raid pin, as Leatrix draws it.
     if lrows then
+        local moved, n = ENTRANCE_MOVED[lkey] or {}, 0
         for _, r in ipairs(lrows) do
             if r[1] == "entrance" then
-                local wx, wy = place(r[2], r[3])
+                n = n + 1
+                local at = moved[n]
+                local wx, wy = place(at and at[1] or r[2], at and at[2] or r[3])
                 local raid = r[4] == "raid"
                 pts[#pts + 1] = {
                     x = wx, y = wy, kind = "entrance", iconSpec = raid and SPEC.raid or SPEC.entrance,
@@ -493,7 +931,8 @@ local function collect(engine)
     else
         local e = data.entrance
         if type(e) == "table" and (e.floor or 1) == floor and type(e.x) == "number" then
-            local wx, wy = place(e.x, e.y)
+            local at = fdjName and ENTRANCE_MOVED[fdjName] and ENTRANCE_MOVED[fdjName][1]
+            local wx, wy = place(at and at[1] or e.x, at and at[2] or e.y)
             pts[#pts + 1] = {
                 x = wx, y = wy, kind = "entrance", iconSpec = SPEC.entrance, size = ENTRANCE_SIZE,
                 r = 1, g = 1, b = 1, title = "Entrance",
@@ -502,11 +941,42 @@ local function collect(engine)
     end
 
     -- Quest givers and turn-ins inside.
-    questSpots(pts, fdjName, floor, place)
+    questSpots(pts, fdjName, floor, place, engine, level, zw)
 
     -- 2026-11-19: rooms a quest's objective is found in, shaded.
     if engine.GetQuestRoomPins then
         for _, p in ipairs(engine:GetQuestRoomPins(level, place, zw)) do pts[#pts + 1] = p end
+    end
+
+    -- 2026-11-22: areas of a dungeon with no rooms in our data.
+    objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap })
+
+    -- The quest (or one objective of it) hovered in the Quest Journal: its
+    -- pins stand out over a glow, the rest fade - only when it has
+    -- something on this level.
+    local fq, fo = focusQuest()
+    if fq then
+        local hit = false
+        for _, p in ipairs(pts) do
+            if isFocused(p, fq, fo) then hit = true break end
+        end
+        if hit then
+            for i = 1, #pts do
+                local p = pts[i]
+                if isFocused(p, fq, fo) then
+                    p.focus = true
+                    if not p.under and not p.anchor and not p.worldSize then
+                        pts[#pts + 1] = {
+                            x = p.x, y = p.y, kind = "focusglow", tex = GFX .. "IconCircleFade",
+                            size = (p.size or 24) * FOCUS_GLOW, r = 1, g = 0.9, b = 0.45,
+                            under = true, anchor = p, pulse = true,
+                        }
+                    end
+                elseif not p.anchor and not NEVER_DIM[p.kind] then
+                    p.dim = true
+                end
+            end
+        end
     end
 
     -- You and your group, by the room the game names (DungeonRooms.lua).
@@ -516,6 +986,8 @@ local function collect(engine)
             pts[#pts + 1] = p
             if p.kind == "you" then you = p end
         end
+        -- No room named: near the last boss or quest mob you saw.
+        if not you then you = nearPins(pts, engine, blist, place, zw) end
         -- Center on: bring a newly entered room into the middle.
         local room = you and you.title
         if room and room ~= engine.RoomCentered and engine:IsViewingPlayerFloor() then
@@ -550,7 +1022,7 @@ local function PinOnEnter(frm)
             end
         end
     end
-    if pt.kind == "you" then
+    if pt.kind == "you" and not pt.near then
         GameTooltip:AddLine("The game names the room you're in, not the spot.", 0.9, 0.9, 0.9, true)
     end
     for _, line in ipairs(pt.lines or {}) do
@@ -610,12 +1082,8 @@ local function roundMask(frm, on)
     end
 end
 
--- Lets go of a boss portrait on this frame (FDJ's go back to its pool).
+-- Lets go of a boss portrait on this frame.
 local function releasePortrait(frm)
-    if frm.portraitSrc == "fdj" then
-        local t = fdj()
-        if t and t.ReleasePortrait then pcall(t.ReleasePortrait, frm.texture) end
-    end
     roundMask(frm, false)
     frm.portraitFor, frm.portraitShown, frm.portraitSrc, frm.pinSpec = nil, nil, nil, nil
 end
@@ -624,30 +1092,34 @@ end
 -- icon. True when a portrait is shown.
 function setPinArt(frm, pt, now)   -- the local declared above collect
     if pt.kind == "boss" then
-        if pt.displayID and SetPortraitTextureFromCreatureDisplayID then
-            -- Leatrix's display ID: the game draws the portrait itself.
+        if pt.displayID then
+            -- A display ID (Leatrix's, or a hand-added pin's): the baked
+            -- picture where there is one, else the game draws the portrait.
             local key = "d" .. pt.displayID
             if frm.portraitFor ~= key then
                 if frm.portraitFor then releasePortrait(frm) end
                 frm.texture.azaAtlas, frm.texture.azaTC = nil, nil
                 frm.texture:SetTexCoord(0, 1, 0, 1)
-                local ok = pcall(SetPortraitTextureFromCreatureDisplayID, frm.texture, pt.displayID)
+                local ok = bakedPortrait(frm.texture, pt.displayID)
+                if not ok and SetPortraitTextureFromCreatureDisplayID then
+                    ok = pcall(SetPortraitTextureFromCreatureDisplayID, frm.texture, pt.displayID)
+                end
                 frm.portraitFor, frm.portraitShown, frm.portraitSrc, frm.pinSpec = key, ok, "display", nil
                 roundMask(frm, ok)
             end
             if frm.portraitShown then return true end
         else
-            local t = fdj()
-            if pt.fdjName and t and t.SetBossPortrait then
+            if pt.fdjName and fdj() then
                 local key = pt.fdjName .. "\0" .. tostring(pt.title)
                 if frm.portraitFor ~= key or (not frm.portraitShown and now >= (frm.portraitRetry or 0)) then
                     if frm.portraitFor and frm.portraitFor ~= key then releasePortrait(frm) end
                     frm.texture.azaAtlas, frm.texture.azaTC = nil, nil
-                    -- FDJ's journal record carries the NPC id the portrait needs.
-                    local rec = journalBoss(pt.fdjName, pt.names) or pt.boss
-                    local ok, shown = pcall(t.SetBossPortrait, frm.texture, pt.fdjName, rec)
+                    -- The journal record's portrait, else the map row's.
+                    local rec = journalBoss(pt.fdjName, pt.names)
+                    local shown = snapshotPortrait(frm.texture, rec)
+                    if not shown and pt.boss then shown = snapshotPortrait(frm.texture, pt.boss) end
                     frm.portraitFor, frm.portraitSrc, frm.pinSpec = key, "fdj", nil
-                    frm.portraitShown = ok and shown == true
+                    frm.portraitShown = shown == true
                     frm.portraitRetry = now + PORTRAIT_RETRY
                     roundMask(frm, frm.portraitShown)
                 end
@@ -665,6 +1137,101 @@ function setPinArt(frm, pt, now)   -- the local declared above collect
     return false
 end
 
+-- 2026-11-22 (user, Zul'Farrak next to Leatrix Maps: "several things stack
+-- up"). Pins drawn on top of each other - Ruuzlu on Chief Ukorz, Gahz'rilla
+-- on Hydromancer Velratha, a quest giver on a loot spot - are spread side
+-- by side round their shared spot, the way Leatrix lays them out, in rows
+-- of up to SPREAD_ROW. Worked out in screen pixels, so it follows the zoom
+-- and the size sliders: pins that stop overlapping when you zoom in go
+-- back to their own spots. A pin's dragon and ring move with it (anchor).
+-- You and your group are never moved - they show where people are.
+local SPREAD_OVERLAP = 0.8     -- closer than this share of their sizes = stacked
+local SPREAD_GAP = 3           -- pixels between spread pins
+local SPREAD_ROW = 4
+local SPREAD_FIXED = { you = true, member = true }
+local DRAGON_REACH = 1.3       -- a boss's dragon makes it this much wider
+
+-- Size multiplier for a pin: the boss slider for a boss and its dragon /
+-- ring, the icon slider for the rest, bigger while its quest is hovered
+-- in the journal; room shading keeps its size.
+local function pinScale(engine, pt)
+    local root = pt.anchor or pt
+    if root.worldSize then return 1 end
+    local s = (root.kind == "boss") and (engine.DungeonBossScale or 1) or (engine.DungeonIconScale or 1)
+    if root.focus then s = s * FOCUS_SCALE end
+    return s
+end
+
+-- pin -> { dx, dy } world offset for each pin that has to move, or {}.
+local function spreadPins(engine, pts)
+    local sc = engine.ScaleDraw or 1
+    local list = {}
+    for i, pt in ipairs(pts) do
+        if not pt.anchor and not pt.worldSize and not pt.under and not pt.nomouse
+            and pt.size and not SPREAD_FIXED[pt.kind] then
+            local s = pt.size * pinScale(engine, pt)
+            list[#list + 1] = { pt = pt, i = i, sx = pt.x * sc, sy = pt.y * sc, s = s,
+                foot = pt.dragon and s * DRAGON_REACH or s }
+        end
+    end
+    local parent = {}
+    for a = 1, #list do parent[a] = a end
+    local function find(a)
+        while parent[a] ~= a do
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        end
+        return a
+    end
+    for a = 1, #list do
+        local A = list[a]
+        for b = a + 1, #list do
+            local B = list[b]
+            local lim = (A.s + B.s) * 0.5 * SPREAD_OVERLAP
+            local dx, dy = A.sx - B.sx, A.sy - B.sy
+            if dx * dx + dy * dy < lim * lim then
+                local ra, rb = find(a), find(b)
+                if ra ~= rb then parent[rb] = ra end
+            end
+        end
+    end
+    local groups = {}
+    for a = 1, #list do
+        local r = find(a)
+        groups[r] = groups[r] or {}
+        local g = groups[r]
+        g[#g + 1] = list[a]
+    end
+    local off = {}
+    for _, g in pairs(groups) do
+        local n = #g
+        if n > 1 then
+            -- Left to right as they stand, so each keeps its side.
+            table.sort(g, function(p, q)
+                if p.sx ~= q.sx then return p.sx < q.sx end
+                return p.i < q.i
+            end)
+            local cx, cy, step = 0, 0, 0
+            for _, m in ipairs(g) do
+                cx, cy = cx + m.sx, cy + m.sy
+                step = math.max(step, m.foot)
+            end
+            cx, cy = cx / n, cy / n
+            step = step + SPREAD_GAP
+            local perRow = math.min(n, SPREAD_ROW)
+            local rows = math.ceil(n / perRow)
+            for k, m in ipairs(g) do
+                local row, col = math.floor((k - 1) / perRow), (k - 1) % perRow
+                local inRow = math.min(perRow, n - row * perRow)
+                local x = cx + (col - (inRow - 1) / 2) * step
+                local y = cy + (row - (rows - 1) / 2) * step
+                off[m.pt] = { (x - m.sx) / sc, (y - m.sy) / sc }
+            end
+        end
+    end
+    return off
+end
+
 function MinimapEngine:UpdateDungeonPins()
     local frms = self.DungeonPinFrms
     if not self.Frm or self.Cont ~= self.DUNGEON_CONT then
@@ -679,8 +1246,12 @@ function MinimapEngine:UpdateDungeonPins()
 
     local now = GetTime()
     local viewMap = self:GetViewMapId()
-    if not self.DungeonPinAt or now >= self.DungeonPinAt or self.DungeonPinMap ~= viewMap then
-        self.DungeonPinAt, self.DungeonPinMap = now + COLLECT_INTERVAL, viewMap
+    -- Collected again at once when the journal's hovered quest changes.
+    local fq, fo = focusQuest()
+    local focus = fq and (fq .. "/" .. (fo or "")) or nil
+    if not self.DungeonPinAt or now >= self.DungeonPinAt or self.DungeonPinMap ~= viewMap
+        or self.DungeonPinFocus ~= focus then
+        self.DungeonPinAt, self.DungeonPinMap, self.DungeonPinFocus = now + COLLECT_INTERVAL, viewMap, focus
         local ok, res = pcall(collect, self)
         if ok then
             self.DungeonPinPts = res
@@ -688,7 +1259,7 @@ function MinimapEngine:UpdateDungeonPins()
             self.DungeonPinPts = {}
             if self.DungeonPinError ~= res then
                 self.DungeonPinError = res
-                print("|cffff6060Azeroth Atlas|r dungeon map pins: " .. tostring(res))
+                AzerothAtlas.Core.Logger:Get("Map"):error("dungeon map pins: %s", tostring(res))
             end
         end
     end
@@ -706,27 +1277,44 @@ function MinimapEngine:UpdateDungeonPins()
     -- Same tier as the Service layer: over the level art, under the
     -- player dots and the player marker.
     local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 6)
+    -- Spread stacked pins; worked out again only when the pins, the zoom
+    -- or a size slider changes.
+    local sc = self.ScaleDraw or 1
+    local bs, is = self.DungeonBossScale or 1, self.DungeonIconScale or 1
+    if self.SpreadFor ~= pts or self.SpreadSc ~= sc or self.SpreadBs ~= bs or self.SpreadIs ~= is then
+        local okSpread, res = pcall(spreadPins, self, pts)
+        self.SpreadOff = okSpread and res or {}
+        self.SpreadFor, self.SpreadSc, self.SpreadBs, self.SpreadIs = pts, sc, bs, is
+    end
+    local spread = self.SpreadOff or {}
     for i, pt in ipairs(pts) do
         local frm = frms[i]
         local okArt, portrait = pcall(setPinArt, frm, pt, now)
         if not okArt then
             if self.DungeonPinError ~= portrait then
                 self.DungeonPinError = portrait
-                print("|cffff6060Azeroth Atlas|r dungeon pin art: " .. tostring(portrait))
+                AzerothAtlas.Core.Logger:Get("Map"):error("dungeon pin art: %s", tostring(portrait))
             end
             portrait = false
         end
         frm.pin = pt
-        local size = pt.size
-        if pt.worldSize then size = math.max(pt.minSize or 16, pt.worldSize * (self.ScaleDraw or 1)) end
+        local mul = pinScale(self, pt)
+        local size = pt.size and pt.size * mul
+        if pt.worldSize then size = math.max(pt.minSize or 16, pt.worldSize * sc) end
         -- 2026-11-19: a pin of its own shape (the boss dragons), placed
         -- off its point by ox / oy screen pixels.
-        local w, h = pt.w or size, pt.h or size
+        local w, h = pt.w and pt.w * mul or size, pt.h and pt.h * mul or size
+        -- 2026-11-22: an area drawn as an ellipse (DungeonObjectiveAreas).
+        if pt.worldW then
+            w = math.max(pt.minSize or 16, pt.worldW * sc)
+            h = math.max(pt.minSize or 16, pt.worldH * sc)
+        end
         local px, py = pt.x, pt.y
         if pt.ox then
-            local sc = self.ScaleDraw or 1
-            px, py = px + pt.ox / sc, py + pt.oy / sc
+            px, py = px + pt.ox * mul / sc, py + pt.oy * mul / sc
         end
+        local moved = spread[pt.anchor or pt]
+        if moved then px, py = px + moved[1], py + moved[2] end
         if self:ClipFrameW(frm, px, py, w, h, pt.rot) then
             -- The room glow sits under the pins and lets clicks through
             -- (it can cover much of the map); people sit over them.
@@ -735,7 +1323,16 @@ function MinimapEngine:UpdateDungeonPins()
                 or (pt.quest and 1) or 0
             frm:SetFrameLevel(level + up)
             frm:EnableMouse(not (pt.under or pt.nomouse))
-            frm:SetAlpha(pt.alpha or 1)
+            -- The journal's hovered quest: its glow and areas pulse, the
+            -- other pins fade back.
+            local root = pt.anchor or pt
+            local alpha = pt.alpha or 1
+            if pt.pulse or (pt.focus and pt.under) then
+                alpha = alpha * (0.55 + 0.45 * math.sin(now * PULSE_SPEED))
+            elseif root.dim then
+                alpha = alpha * FOCUS_DIM
+            end
+            frm:SetAlpha(alpha)
             frm.texture:SetDesaturated(pt.desat and true or false)
             if portrait then
                 frm.texture:SetVertexColor(1, 1, 1, 1)

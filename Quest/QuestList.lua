@@ -68,11 +68,16 @@ local function checkOnClick(check)
         State:SetGroupWatched(row.zone, row.tracked < row.count)
     elseif row.kind == "quest" then
         State:SetWatched(row.questID, not State:IsWatched(row.questID))
+    elseif row.kind == "dquest" or row.kind == "dchain" then
+        List:DebugTick(row)
     end
 end
 
 local function rowOnClick(row, button)
     local Core, Routing, State = Q.Core, Q.Routing, Q.State
+    if row.kind == "dquest" or row.kind == "dchain" then
+        return List:DebugClick(row, button)
+    end
     if row.kind == "zone" or row.kind == "member" then
         local folded = Core:Char("ListFolded")
         folded[row.zone] = (not folded[row.zone]) and true or nil
@@ -152,10 +157,12 @@ local function expandOnClick(btn)
 end
 
 local function rowOnEnter(row)
+    if row.kind == "dquest" or row.kind == "dchain" then return List:DebugTooltip(row) end
     -- 2026-11-17: hovering a quest lights it up on the map.
     local Pins = Q.Pins
+    -- 2026-11-22: an objective's row lights up only that objective.
     if Pins and Pins.SetFocus and row.kind ~= "zone" and row.questID then
-        Pins:SetFocus(row.questID)
+        Pins:SetFocus(row.questID, row.kind == "objective" and row.objIndex or nil)
     end
     if row.kind == "zone" then
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -210,6 +217,7 @@ local function rowOnEnter(row)
     local part, total
     if Q.Catalog then part, total = Q.Catalog:GetChainPart(q.questID) end
     if part then GameTooltip:AddLine(("Part %d of %d in a chain"):format(part, total), 0.7, 0.7, 0.7) end
+    List.AddDungeonTooltip(q.questID)
     if List.IsDaily(q) then GameTooltip:AddLine("Daily quest", 0.4, 0.7, 1) end
     GameTooltip:AddLine("Quest ID " .. q.questID, 0.6, 0.6, 0.6)
     if Q.Party then Q.Party:AddTooltip(q.questID) end
@@ -376,9 +384,49 @@ local function isDaily(q)
 end
 List.IsDaily = isDaily
 
+-- A quest whose chain leads to a dungeon (2026-11-19, user: "put a leatrix
+-- dungeon icon and a chain icon on its title line after the quest title"):
+-- Leatrix's dungeon icon (the game's "Dungeon" atlas, as
+-- Map/DungeonPins.lua draws entrances) and our chain (Gfx/QuestChain.tga,
+-- Tools/make_chain_icon.py) after the title; the dungeon's name is in the
+-- row's tooltip. Settings > Quests, "Flag quest chains..." (ListShowDungeon).
+-- 2026-11-22 (user: "no dont use this get rid of it, its also buggy and
+-- shows different for different quest on different loads. we will make
+-- notes to dungeon quest if they are done outside the dungeon only"): quests
+-- done in a dungeon are no longer flagged - the key before the title and
+-- the [Dungeon] after it are gone. Most dungeon quests are done inside;
+-- the ones that aren't get a note (QuestDBManual.lua's ObjectiveNotes).
+local CHAIN_ICONS
+local function chainIcons()
+    if not CHAIN_ICONS then
+        local atlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Dungeon")
+        local dungeon = atlas and "|A:Dungeon:14:14|a"
+            or "|TInterface\\Icons\\INV_Misc_Bone_Skull_02:14:14:0:0:64:64:5:59:5:59|t"
+        CHAIN_ICONS = " " .. dungeon .. "|TInterface\\AddOns\\AzerothAtlas\\Gfx\\QuestChain:14:14|t"
+    end
+    return CHAIN_ICONS
+end
+-- "chain", dungeon name for a quest whose chain leads to a dungeon, or nil.
+local function dungeonFlags(questID)
+    if Q.Core:Opt("ListShowDungeon") == false or not Q.Catalog or not Q.Catalog.GetChainDungeon then return nil end
+    local _, name = Q.Catalog:GetChainDungeon(questID)
+    if name then return "chain", name end
+    return nil
+end
+List.DungeonFlags = dungeonFlags
+
+-- The chain's dungeon for a quest row's tooltip (journal and tracker).
+function List.AddDungeonTooltip(questID)
+    local kind, dname = dungeonFlags(questID)
+    if kind == "chain" then
+        GameTooltip:AddLine("Part of the chain to " .. dname, 0.75, 0.6, 1)
+    end
+end
+
 -- " (part 2/4)", " #1234", " (Daily)" after a title, as set.
 local function titleExtras(questID, q)
     local s = ""
+    if dungeonFlags(questID) == "chain" then s = s .. chainIcons() end
     -- 2026-11-18: a class quest shared with another class.
     local other = Q.Catalog and Q.Catalog:OtherClassQuest(questID)
     if other then s = s .. (" |cffff6060(%s quest)|r"):format(other) end
@@ -515,7 +563,7 @@ function List:RenderParty(width)
     for n = used + 1, #self.Rows do self.Rows[n]:Hide() end
     child:SetHeight(math.max(y, 1))
     self.Summary:SetText(("%d in your group"):format(#members))
-    self.Win:SetTitle("Quest List - Party")
+    self.Win:SetTitle("Quest Journal - Party")
 end
 
 function List:SetView(view)
@@ -524,20 +572,51 @@ function List:SetView(view)
     self:Render()
 end
 
+function List:UpdateTrackerButton()
+    local b = self.TrackerBtn
+    if not b then return end
+    local up = Q.Core:Opt("TrackerShown") and not Q.Core:Opt("TrackerCollapsed")
+    if up then b.text:SetTextColor(1, 0.82, 0) else b.text:SetTextColor(0.6, 0.6, 0.6) end
+end
+
 function List:UpdateBar()
-    local party = Q.Core:Opt("ListView") == "party"
-    if self.TrackAllBtn then self.TrackAllBtn:SetShown(not party) end
-    if self.TrackNoneBtn then self.TrackNoneBtn:SetShown(not party) end
+    local debug = Q.Debug and Q.Debug:IsOn()
+    local party = not debug and Q.Core:Opt("ListView") == "party"
+    if self.TrackAllBtn then self.TrackAllBtn:SetShown(not party and not debug) end
+    if self.TrackNoneBtn then self.TrackNoneBtn:SetShown(not party and not debug) end
     if self.SharedBtn then
         self.SharedBtn:SetShown(party)
         self.SharedBtn:SetText(Q.Core:Opt("ListPartySharedOnly") and "Show all" or "Shared only")
     end
-    if self.ViewBtn then self.ViewBtn:SetText(party and "My quests" or "Party") end
+    if self.ViewBtn then
+        self.ViewBtn:SetShown(not debug)
+        self.ViewBtn:SetText(party and "My quests" or "Party")
+    end
+    if self.Summary then self.Summary:SetShown(not debug) end
+    for _, b in ipairs(self.DebugButtons or {}) do b:SetShown(debug and true or false) end
+    if debug and self.DebugZoneBtn then
+        local key = Q.Debug:CurrentZone()
+        self.DebugZoneBtn:SetText((key and Q.Debug:ZoneName(key) or "Pick a zone") .. " |cffa0a0a0v|r")
+        self.DebugFactionBtn:SetText(Q.Debug:Settings().both and "All sides" or "My side")
+        local n = Q.Debug:NumTicked()
+        self.DebugClearBtn:SetText(n > 0 and ("Clear " .. n) or "Clear")
+        self.DebugClearBtn:SetEnabled(n > 0)
+    end
+    if self.SearchBox and self.SearchBox.Instructions then
+        self.SearchBox.Instructions:SetText(debug and "Search this zone, or type a quest ID"
+            or "Search quests, zones, objectives")
+    end
 end
 
 function List:Render()
     local win = self.Win
     if not win or not win:IsShown() then return end
+    -- 2026-11-22: quest debug mode (QuestDebug.lua) browses the database instead.
+    if Q.Debug and Q.Debug:IsOn() then
+        local width = win:GetWidth() - 16 - SCROLLBAR_W
+        self.Child:SetWidth(width)
+        return self:RenderDebug(width)
+    end
     if Q.Core:Opt("ListView") == "party" then
         local width = win:GetWidth() - 16 - SCROLLBAR_W
         self.Child:SetWidth(width)
@@ -643,12 +722,13 @@ function List:Render()
 
                 if open[questID] then
                     local any = false
-                    for _, o in ipairs(q.objectives) do
+                    for oi, o in ipairs(q.objectives) do
                         if o.text ~= "" then
                             any = true
                             used = used + 1
                             local orow = self:AcquireRow(used)
                             orow.kind, orow.zone, orow.questID = "objective", nil, questID
+                            orow.objIndex = oi
                             local tag = (not o.finished and Q.Catalog) and Q.Catalog:ObjectiveTag(questID, o.text) or ""
                             y = y + placeRow(orow, child, y, width, OBJECTIVE_INDENT,
                                 GameFontHighlightSmall, o.text .. tag, nil, nil) - 3
@@ -665,6 +745,7 @@ function List:Render()
                         used = used + 1
                         local orow = self:AcquireRow(used)
                         orow.kind, orow.zone, orow.questID = "objective", nil, questID
+                        orow.objIndex = nil
                         y = y + placeRow(orow, child, y, width, OBJECTIVE_INDENT, GameFontHighlightSmall,
                             q.ready and "Ready to turn in." or "No listed objectives.", nil, nil) - 3
                         orow.text:SetTextColor(0.7, 0.7, 0.7)
@@ -709,7 +790,277 @@ function List:Render()
     else
         self.Summary:SetText(("%d quests, %d tracked"):format(total, trackedTotal))
     end
-    win:SetTitle("Quest List")
+    win:SetTitle("Quest Journal")
+end
+
+---------------------------------------------------------------------------------------
+-- Quest debug mode (2026-11-22, QuestDebug.lua): the database by zone,
+-- chains together, a tick box per quest to simulate having it.
+---------------------------------------------------------------------------------------
+
+function List:OpenDebugRegions(btn)
+    local BigMap = AzerothAtlas.Modules.Map.BigMap
+    local Debug = Q.Debug
+    local index = Debug and Debug:Index()
+    if not (BigMap and BigMap.OpenMenu and index) then return end
+    local both = Debug:Settings().both
+    local current = Debug:CurrentZone()
+    local currentRegion = current and Debug:RegionOfZone(current)
+    local items = { { "Pick a region", nil, false, true } }
+    for _, region in ipairs(index.regions) do
+        local zones = Debug:ZonesIn(region, both)
+        if #zones > 0 then
+            items[#items + 1] = { ("%s (%d)"):format(region, #zones), function()
+                self:OpenDebugZones(btn, region)
+            end, region == currentRegion }
+        end
+    end
+    BigMap.OpenMenu(btn, items)
+end
+
+function List:OpenDebugZones(btn, region)
+    local BigMap = AzerothAtlas.Modules.Map.BigMap
+    local Debug = Q.Debug
+    local current = Debug:CurrentZone()
+    local items = { { "< Regions", function() self:OpenDebugRegions(btn) end }, { region, nil, false, true } }
+    for _, z in ipairs(Debug:ZonesIn(region, Debug:Settings().both)) do
+        items[#items + 1] = { ("%s (%d)"):format(z.name, z.count), function()
+            if self.SearchBox then self.SearchBox:SetText("") end
+            Debug:SetZone(z.key)
+        end, z.key == current }
+    end
+    BigMap.OpenMenu(btn, items)
+end
+
+-- Tick box: a quest on / off; a chain heading: the whole chain here.
+function List:DebugTick(row)
+    local Debug = Q.Debug
+    if row.kind == "dchain" then
+        local all = true
+        for _, id in ipairs(row.quests) do
+            if not Debug:IsTicked(id) then all = false end
+        end
+        local sims = Debug:Sims()
+        for _, id in ipairs(row.quests) do
+            if all then sims[id] = nil else sims[id] = sims[id] or { zone = row.zone } end
+        end
+        Debug:SetSimulated(row.quests[1], not all, row.zone)
+    else
+        Debug:SetSimulated(row.questID, not Debug:IsTicked(row.questID), row.zone)
+    end
+end
+
+--   Click / tick box     simulate the quest (or stop)
+--   Shift-click          route the arrow to it
+--   Right-click          its objectives done / not done
+function List:DebugClick(row, button)
+    local Debug, Routing = Q.Debug, Q.Routing
+    if row.kind == "dchain" then return self:DebugTick(row) end
+    local id = row.questID
+    if button == "RightButton" then
+        if not Debug:IsTicked(id) then Debug:SetSimulated(id, true, row.zone) end
+        Debug:SetReady(id, not Debug:IsReady(id))
+    elseif IsShiftKeyDown() then
+        if not Debug:IsTicked(id) then Debug:SetSimulated(id, true, row.zone) end
+        if Routing then Routing:ToggleManualQuest(id) end
+    else
+        self:DebugTick(row)
+    end
+end
+
+local function endpointLine(label, questID, useEnd)
+    local Catalog = Q.Catalog
+    local list = Catalog:GetEndpoints(questID, useEnd)
+    if not list then
+        GameTooltip:AddLine(label .. ": |cffff6060no position|r", 0.9, 0.9, 0.9)
+        return
+    end
+    for i, se in ipairs(list) do
+        local name, zone, x, y = Catalog:UnpackSE(se)
+        local where = (zone ~= 0 and (x > 0 or y > 0)) and ("%d  %.1f, %.1f"):format(zone, x, y)
+            or "|cffff6060no position|r"
+        GameTooltip:AddLine(("%s: %s  |cff9d9d9d%s|r"):format(i == 1 and label or "  or", tostring(name), where),
+            0.9, 0.9, 0.9)
+    end
+end
+
+function List:DebugTooltip(row)
+    local Catalog = Q.Catalog
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if row.kind == "dchain" then
+        GameTooltip:SetText(row.label or "Chain")
+        GameTooltip:AddLine(("%d quests here, %d in the chain in all"):format(#row.quests, row.size or #row.quests), 1, 1, 1)
+        GameTooltip:AddLine("Click or tick box: simulate them all / none", 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+        return
+    end
+    local id = row.questID
+    local h = Catalog:GetHeader(id)
+    if not h then return end
+    -- Hovering lights the quest up on the map, as in the normal list.
+    if Q.Pins and Q.Pins.SetFocus then Q.Pins:SetFocus(id) end
+    GameTooltip:SetText(h.name)
+    local side = (h.side == 1 and "Alliance") or (h.side == 2 and "Horde") or "both sides"
+    GameTooltip:AddLine(("Level %d (from %d), %s, quest %d"):format(h.level, h.minLevel, side, id), 1, 1, 1)
+    local part, total = Catalog:GetChainPart(id)
+    if part then GameTooltip:AddLine(("Part %d of %d in a chain"):format(part, total), 0.7, 0.7, 0.7) end
+    List.AddDungeonTooltip(id)
+    if Q.Api:IsFlaggedCompleted(id) then GameTooltip:AddLine("You've done this quest", 0.4, 1, 0.4) end
+    local live = Q.State.ById[id]
+    if live and not live.simulated then
+        GameTooltip:AddLine("In your quest log - the real one is shown", 1, 0.82, 0)
+    end
+    GameTooltip:AddLine(" ")
+    endpointLine("Giver", id, false)
+    endpointLine("Turn-in", id, true)
+    local n = Catalog:GetNumObjectives(id)
+    if n == 0 then
+        local hold = Catalog:QuestHoldNote(id)
+        GameTooltip:AddLine(hold and ("No objectives; note: " .. hold.note) or "No objectives in the data",
+            0.9, 0.9, 0.9, true)
+    end
+    for i = 1, n do
+        local geo = Catalog:GetObjectiveGeo(id, i)
+        local where
+        if geo and geo.n > 0 then
+            where = ("%d location%s"):format(geo.n, geo.n == 1 and "" or "s")
+        elseif geo and geo.dungeons then
+            where = "inside a dungeon"
+        else
+            where = "|cffff6060no location|r"
+        end
+        GameTooltip:AddLine(("Objective %d: %s - %s"):format(i, tostring(geo and geo.name or "?"), where),
+            0.9, 0.9, 0.9, true)
+    end
+    local c = Q.Collector and Q.Collector:Combined(id)
+    if c then
+        local spots, givers = 0, 0
+        for _, o in pairs(c.obj) do for _ in pairs(o.cells) do spots = spots + 1 end end
+        for _ in pairs(c.start) do givers = givers + 1 end
+        for _ in pairs(c.finish) do givers = givers + 1 end
+        GameTooltip:AddLine(("Recorded: %d givers / turn-ins, %d objective spots"):format(givers, spots), 0.4, 0.8, 1)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Click: simulate having it    Shift-click: route there", 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine("Right-click: objectives done / not done", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
+
+local function yardsText(entry)
+    if not entry or not entry.yards then return nil end
+    if entry.yards >= 1000 then return ("%.1fk"):format(entry.yards / 1000) end
+    return ("%d yd"):format(floor(entry.yards + .5))
+end
+
+function List:RenderDebug(width)
+    local Debug, Catalog, Pins, Api, State = Q.Debug, Q.Catalog, Q.Pins, Q.Api, Q.State
+    local child = self.Child
+    local used, y = 0, 2
+    local function note(text)
+        used = used + 1
+        local row = self:AcquireRow(used)
+        row.kind, row.zone, row.questID = "note", nil, nil
+        y = y + placeRow(row, child, y, width, 0, GameFontHighlightSmall, text, nil, nil) + 2
+        row.text:SetTextColor(0.8, 0.8, 0.8)
+        row.text:SetAlpha(1)
+        row.active:Hide()
+    end
+
+    local index = Debug:Index()
+    local settings = Debug:Settings()
+    local key = Debug:CurrentZone()
+    local search = self.Search
+    -- A quest ID typed in: that quest alone, wherever it is.
+    local searchId = search and tonumber(search:match("^%s*(%d+)%s*$"))
+    if searchId and index and index.byQuest[searchId] then key = index.byQuest[searchId] end
+    local title = "Quest Journal - Debug"
+    if not index then
+        note("The quest database is still loading.")
+    elseif not key then
+        note("Pick a zone or dungeon with the button above. Every quest started there is listed by level, "
+            .. "chains together. Tick a quest to see the map, tracker and arrow as if you had it.")
+    else
+        local zoneName = Debug:ZoneName(key)
+        local groups, total = Debug:ZoneGroups(key, settings.both or searchId ~= nil, (not searchId) and search or nil)
+        if searchId then
+            total = 0
+            for _, g in ipairs(groups) do
+                local keep = {}
+                for _, id in ipairs(g.quests) do
+                    if id == searchId then keep[1] = id; total = 1 end
+                end
+                g.quests = keep
+            end
+        end
+        local info = (Q.Routing and Q.Routing.QuestInfo) or {}
+        local target = Q.Routing and Q.Routing.Target
+        local activeQuest = target and target.kind == "quest" and target.questID or nil
+        local ticked = 0
+        for _, g in ipairs(groups) do
+            if #g.quests > 0 then
+                local indent = 0
+                if g.size > 1 then
+                    local on = 0
+                    for _, id in ipairs(g.quests) do
+                        if Debug:IsTicked(id) then on = on + 1 end
+                    end
+                    local first = Catalog:GetHeader(g.quests[1])
+                    used = used + 1
+                    local row = self:AcquireRow(used)
+                    row.kind, row.zone, row.questID = "dchain", zoneName, nil
+                    row.quests, row.size, row.label = g.quests, g.size, first and first.name
+                    local state = (on == #g.quests) or (on > 0 and "some") or false
+                    local count = g.size > #g.quests and ("%d of %d"):format(#g.quests, g.size) or tostring(#g.quests)
+                    y = y + placeRow(row, child, y, width, 0, GameFontNormalSmall,
+                        ("|cffa0a0a0Chain:|r %s"):format(first and first.name or "?"), count, state)
+                    row.text:SetTextColor(0.75, 0.6, 1)
+                    row.text:SetAlpha(1)
+                    row.active:Hide()
+                    indent = QUEST_INDENT
+                end
+                for _, id in ipairs(g.quests) do
+                    local h = Catalog:GetHeader(id)
+                    local on = Debug:IsTicked(id)
+                    if on then ticked = ticked + 1 end
+                    local text = Pins:ColoredTitle(h.level, h.name, id) .. titleExtras(id, nil)
+                    if settings.both or searchId then
+                        if h.side == 1 then
+                            text = text .. " |cff4080ff(A)|r"
+                        elseif h.side == 2 then
+                            text = text .. " |cffff4040(H)|r"
+                        end
+                    end
+                    if on and Debug:IsReady(id) then text = text .. " |cff66ff66(objectives done)|r" end
+                    local right
+                    local live = State.ById[id]
+                    if live and not live.simulated then
+                        right = "in log"
+                    elseif Api:IsFlaggedCompleted(id) then
+                        right = "done"
+                    elseif on then
+                        right = yardsText(info[id])
+                    end
+                    used = used + 1
+                    local row = self:AcquireRow(used)
+                    row.kind, row.zone, row.questID = "dquest", zoneName, id
+                    y = y + placeRow(row, child, y, width, indent, GameFontNormalSmall, text, right, on)
+                    row.text:SetAlpha(on and 1 or 0.75)
+                    if right == "done" then
+                        row.right:SetTextColor(0.4, 0.9, 0.4)
+                    else
+                        row.right:SetTextColor(0.65, 0.65, 0.65)
+                    end
+                    if id == activeQuest then row.active:Show() else row.active:Hide() end
+                end
+                y = y + 3
+            end
+        end
+        if total == 0 then note(search and "Nothing here matches." or "No quests for your side here.") end
+        title = ("Quest Journal - Debug: %s (%d, %d on)"):format(zoneName or "?", total, ticked)
+    end
+    for n = used + 1, #self.Rows do self.Rows[n]:Hide() end
+    child:SetHeight(math.max(y, 1))
+    self.Win:SetTitle(title)
 end
 
 ---------------------------------------------------------------------------------------
@@ -725,7 +1076,7 @@ function List:Create()
 
     local win = AzerothAtlas.UI.Window:Create{
         name = "AzerothAtlasQuestList",
-        title = "Quest List",
+        title = "Quest Journal",
         width = 340,
         height = 460,
         -- Above the map, which sits in DIALOG strata (2026-11-16).
@@ -740,6 +1091,40 @@ function List:Create()
     self.Win = win
     AzerothAtlas.UI.Mixins.Resizable.RestoreSize(win)
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent)
+
+    -- 2026-11-22 (user: "give the journal a button to open the tracker"):
+    -- "Tracker" in the title bar, beside the close button - as the tracker
+    -- has "Journal" in its own. Gold while the tracker is up, grey when not.
+    local trackerBtn = CreateFrame("Button", nil, win)
+    trackerBtn:SetSize(48, 16)
+    trackerBtn:SetPoint("TOPRIGHT", -26, -8)
+    trackerBtn.text = trackerBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    trackerBtn.text:SetPoint("CENTER")
+    trackerBtn.text:SetText("Tracker")
+    trackerBtn:SetScript("OnClick", function()
+        if Core:Opt("TrackerShown") and not Core:Opt("TrackerCollapsed") then
+            Core:SetOpt("TrackerShown", false)
+        else
+            Core:SetOpt("TrackerCollapsed", false)
+            Core:SetOpt("TrackerShown", true)
+        end
+    end)
+    trackerBtn:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+        GameTooltip:SetText("Quest Tracker")
+        GameTooltip:AddLine("Open the Quest Tracker, or close it if it's open.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    trackerBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.TrackerBtn = trackerBtn
+    self:UpdateTrackerButton()
+    -- Long titles ("Quest Journal - Debug: Elwynn Forest (40, 3 on)") stop
+    -- short of the button instead of running under it.
+    if win.titleText then
+        win.titleText:SetPoint("RIGHT", trackerBtn, "LEFT", -4, 0)
+        win.titleText:SetJustifyH("LEFT")
+        if win.titleText.SetWordWrap then win.titleText:SetWordWrap(false) end
+    end
 
     local content = win.content
 
@@ -762,6 +1147,21 @@ function List:Create()
     self.ViewBtn = barButton(160, "Party", function()
         self:SetView(Core:Opt("ListView") == "party" and "mine" or "party")
     end)
+    -- 2026-11-22: quest debug mode's bar (QuestDebug.lua).
+    self.DebugZoneBtn = barButton(0, "Pick a zone", function(btn) self:OpenDebugRegions(btn) end)
+    self.DebugZoneBtn:SetWidth(150)
+    self.DebugFactionBtn = barButton(154, "My side", function()
+        local s = Q.Debug:Settings()
+        s.both = (not s.both) and true or nil
+        self:UpdateBar()
+        self:Render()
+    end)
+    self.DebugFactionBtn:SetWidth(62)
+    self.DebugClearBtn = barButton(218, "Clear", function() Q.Debug:ClearAll() end)
+    self.DebugClearBtn:SetWidth(56)
+    local exit = barButton(276, "Exit", function() Q.Debug:SetOn(false) end)
+    exit:SetWidth(44)
+    self.DebugButtons = { self.DebugZoneBtn, self.DebugFactionBtn, self.DebugClearBtn, exit }
     self:UpdateBar()
 
     -- 2026-11-18 (user request, from Carbonite): type to filter the list.
@@ -847,11 +1247,16 @@ end
 
 function List:Start()
     local function redraw() self:Render() end
+    EventBus:Subscribe("QUEST_DEBUG_CHANGED", function()
+        self:UpdateBar()
+        self:Render()
+    end)
     EventBus:Subscribe("QUEST_STATE_CHANGED", redraw)
     EventBus:Subscribe("QUEST_PARTY_CHANGED", redraw)
     -- 2026-11-18: quest IDs / chain parts shown or not.
     EventBus:Subscribe("QUEST_OPTION_CHANGED", function(_, key)
-        if key == "ListShowIDs" or key == "ListShowChain" then redraw() end
+        if key == "ListShowIDs" or key == "ListShowChain" or key == "ListShowDungeon" then redraw() end
+        if key == "TrackerShown" or key == "TrackerCollapsed" then self:UpdateTrackerButton() end
     end)
     EventBus:Subscribe("QUEST_ROUTE_CHANGED", redraw)
     EventBus:Subscribe("QUEST_CATALOG_READY", redraw)

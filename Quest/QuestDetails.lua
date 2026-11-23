@@ -459,6 +459,13 @@ function Details:Refresh()
     local part, total
     if Q.Catalog then part, total = Q.Catalog:GetChainPart(questID) end
     if part then sub[#sub + 1] = ("Part %d of %d"):format(part, total) end
+    -- 2026-11-19: the dungeon its chain leads to. (2026-11-22: a quest done
+    -- in a dungeon is no longer flagged - QuestList.lua's dungeonFlags.)
+    local kind, dname
+    if Q.List and Q.List.DungeonFlags then kind, dname = Q.List.DungeonFlags(questID) end
+    if kind == "chain" then
+        sub[#sub + 1] = ("|cffbe96ffLeads to %s|r"):format(dname)
+    end
     if Q.List and Q.List.IsDaily and Q.List.IsDaily(q) then sub[#sub + 1] = "Daily" end
     sub[#sub + 1] = "ID " .. questID
     f.sub:SetText(table.concat(sub, "  -  "))
