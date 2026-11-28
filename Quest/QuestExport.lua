@@ -233,6 +233,19 @@ function Export:Run()
     return true, msg
 end
 
+-- Forgets every export copy (2026-11-25, with Collector:Clear - user:
+-- "clear the left over collection files and we will start collecting
+-- fresh"). The companion's file is only rewritten when the companion is
+-- loaded, so it is loaded here (Clear runs from a click or a slash
+-- command, like Run) and its variable emptied.
+function Export:Clear()
+    local db = AzerothAtlas.db
+    if db and type(db.global) == "table" then
+        db.global.Export, db.global.ExportPending, db.global.LastExport = nil, nil, nil
+    end
+    if loadAddon(COMPANION) then _G.AzerothAtlasExport = nil end
+end
+
 -- The last export written to disk: { file, when } or nil.
 function Export:Last()
     local db = AzerothAtlas.db

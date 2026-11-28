@@ -7,6 +7,495 @@ grouped by area.
 
 ## Unreleased
 
+- **2026-11-27: Alcaz Prison's quests on the dungeon map.** User: "quest
+  are not showing properly in the dungeon map for alcaz prison". Our
+  FDJ snapshot (2026-11-19) had no quest spots for the prison, and no
+  quest row had an objective line. Only Ca'zass's head showed. Data:
+  FDJ 2.1.7 (alcazquests2), DungeonGuideForever's objectives, and
+  Warcraft Tavern and wowforever.gg for where things are (approximate).
+  - **Bosses:** Blazeroar turns gold for Zarla's Journal, and The
+    Questioner for the Ornate Shackle Key.
+  - **Level 1 areas:** the Strashaz naga's corridor, south from the
+    entrance to Ca'zass, and the Defias east wing round Wrex (Blood Red
+    Bandanas). DungeonObjectiveAreas can now take an FDJ level
+    (`floor`) instead of a game map. Objectives of one quest in the same
+    area share one disc and ring (user: "2 next to each other doesnt
+    really work"); it was one per objective.
+  - **Maximum Security quest spots:**
+    - Commander Folkar, behind Katerina: No Orc Left Behind, The Honor
+      of the Kor'kron, Bad News for Folkar, Thrall Needs to Know.
+    - Mason Connery, in a cell of Zarla's room: The Man in the Iron
+      Chains, More Valuable Than Gold.
+    - The Perfumed Note, past Blazeroar: The Honor of the Kor'kron,
+      Bad News for Folkar, The Secret Prison, Somber News.
+    - Quest spots can now be limited to one faction.
+  - **World map:** the quests done inside now point to the prison's
+    entrance, not back to their givers. Thrall Needs to Know and Somber
+    News wait for the quest before them.
+  - **2026-11-28, the entrance:** moved from Carbonite's 77.5, 17.2 to
+    75.3, 14.1, in the cellar of the prison building (user: "the
+    entrance icon for the dungeon on the map is off"; FDJ 2.1.7's portal,
+    WoW Handbook the same). Changed in gen_quest_data.py's
+    ENTRANCE_FIXES, QuestDBExtras' Instances and the map's entrance flag
+    together, so the map icon and quest routing agree.
+
+- **2026-11-27: Maraudon's outer caves.** User: "we kill elementals
+  outside for shards, we fill the vial for vyletounge corrption and we
+  kill the guy to get the necklace the nameless profit and we kill at
+  least 2 kahns for gems" / "3 kahns outside for sure". All of these had
+  pointed at the dungeon's entrance.
+  - **Shadowshard Fragments (7068, 7070):** an area over the
+    Shadowshard Smashers and Rumblers of the purple-side outer cave.
+    Built from QuestieDB's 15 spawns and the user's 9 loot spots.
+  - **Vyletongue Corruption (7029, 7041):** the vial is at the orange
+    crystal pool, 32.75, 65.75, where the user's filled. No source has a
+    position for it. The vines (inside, Foulspore Cavern) wait for it.
+  - **The Pariah's Instructions (7067):** a dotted-line step quest
+    driven by the bags:
+    - 1a: the Nameless Prophet, for the Amulet of Spirits.
+    - 1b, 1c, 1d: the Spirits of Kolk, Gelk and Magra, in FDJ's order.
+    - Then inside the dungeon for Maraudos and Veng.
+    - Each step drops off the map once its item is in the bags. Every
+      dropper's tooltip names its item.
+  - The Spirit of Veng is in The Noxious Hollow (user: "the kahn veng is
+    in the naxious hollow inside the dungeon"). That room is shaded on
+    the dungeon map while the Amulet of Spirits is in the bags and his
+    gem isn't. New: `withItem` / `withoutItem` on DungeonObjectiveRooms
+    entries (`Catalog:ItemConditionMet`). Tests: dungeon_pins.lua +3.
+  - Khans 3 and 4 (user: "still cant find kahsn 3 and 4"):
+    - Magra is "a crystal-filled alcove in the northeastern Foulspore
+      Pools" (warcraft.wiki.gg, 75.6, 26 on the outer caves' orange map),
+      so 35.6, 60.3 on Desolace.
+    - Maraudos is "roaming the Wicked Grotto", and that room is now
+      shaded on the dungeon map like Veng's.
+    - Forever names the spirits plain "Kolk", "Gelk", "Magra" (the user's
+      recordings), so the labels say so.
+    - The quest tip now says to use the Amulet of Spirits by each Khan to
+      make him show.
+  - **Tracker notes follow labelled steps:** `ObjectiveNote` returns the
+    step the objective is on ("Gem of the Third Kahn - Magra, crystal
+    alcove NE of the orange-side outer cave"), keeping the quest's tip
+    for the hover. Khan Hratha gets the same.
+  - Tests: quests.lua +6, dungeon_pins.lua +2.
+  - Labelled steps are now clustered apart (`objectiveShapes`), so Khans
+    a few yards apart stay separate areas. Their dotted line runs in
+    step order (`AddSteps`).
+  - Mob drop tooltips stop once their objective is done
+    (`Catalog:ManualDrops`).
+  - Tools/import_collected.py: no longer crashes on a gap in a quest's
+    objective list (Arathi Basin's objective 1).
+  - Collected data re-imported (57 quests).
+  - Tests: quests.lua +18 (518).
+
+- **2026-11-25: Khan Hratha (96222), and objectives that wait on the
+  bags.** User: "we do not have the mouthpiece as a item we need to
+  collect at all on the map or in the tracker or jrounal".
+  - The game's log lists only the Maraudine Key Fragment. The War Horn
+    Mouthpiece (6074) is a required item, not an objective (Wowhead).
+    The quest text says to take it from the Maraudine centaurs and use it
+    "atop the highest peak" to challenge Khan Hratha, who drops the key.
+  - New `withoutItem` / `withItem` on `ManualObjectivesByText` entries:
+    an entry counts only while that item is out of, or in, the bags.
+    `Catalog:CheckItemConditions` (called from QuestItems' BAG_UPDATE
+    refresh) fires QUEST_STATE_CHANGED when such an item comes or goes,
+    so the map and routing move on.
+  - Khan Hratha: until the mouthpiece is in the bags, the key fragment
+    points at the Maraudine centaurs of the Valley of Spears (61 QuestieDB
+    spawns of the 9 droppers); then at the Khan's peak, 29.55, 52.0. The
+    objective's note says "War Horn Mouthpiece first, then call out the
+    Khan". The mouthpiece gets a tracker item button.
+  - Then a dotted-line step quest (user: "make the over lay show you are
+    looking for the mouth piece the key fragment should only be the
+    single point where you blow the horn" / "this is a great time to
+    used the dotted line"):
+    - The map shows "1a", the mouthpiece area (kept clear of the peak),
+      dotted to "1b", the peak, from the start. Once the mouthpiece is in
+      the bags "1a" goes. Routing still takes them in order.
+    - Each area's tooltip names its own step: "War Horn Mouthpiece -
+      from the Maraudine centaurs" and "Maraudine Key Fragment - blow the
+      horn here, kill Khan Hratha". New: a `label` on a
+      ManualObjectivesByText entry, kept per place in the geo
+      (`geo.labels`) and per area by QuestOverlay's `objectiveShapes`,
+      which also puts step areas in step order.
+    - `GetObjectiveGeo(..., ahead)` combines every step still to come for
+      any StepQuests quest, in its own cache slot.
+  - **Mob tooltips name quest drops** (user: "add tooltip info to
+    centuars that drop the mouth piece"): a `drops = {name, item, npcs}`
+    on an entry adds "Quest: Khan Hratha / drops War Horn Mouthpiece" to
+    those NPCs' tooltips while that step is still to do
+    (`Catalog:ManualDrops`, QuestTooltips). Khan Hratha himself says he
+    drops the key fragment.
+  - Tests: quests.lua +17.
+
+- **2026-11-25: GatherMate2's new build.** User: "gather mate has swapped
+  to one for forever and retail we had classic". The installed
+  GatherMate2 is now Nevcairiel's 1.52.7, one build for retail and WoW
+  Forever. It doesn't come with GatherMate2_Data, which is a separate
+  download.
+  - **New nodes:** WoW Forever's own Heavy Thorium Vein (4201), Demonsage
+    (4401) and Marefoil (4402), with GatherMate2's icons bundled
+    (`heartblossom.tga`, new `herbc.tga`). Their skill levels aren't known,
+    so they show gold.
+  - **Variant names:** a node gathered as "Wilted Peacebloom", "Stunted
+    Silverleaf" or "Poor Copper Vein" is recorded as the base node, as
+    GatherMate2 counts it (`variants` in GatherNodeInfo.lua).
+  - **Import:** Settings > Map > "Import from GatherMate2" (was "...from
+    GatherMate2_Data") takes GatherMate2_Data's nodes when it's installed,
+    plus the nodes GatherMate2 has recorded itself (its own
+    SavedVariables, which win on the same spot). It no longer fails when
+    GatherMate2_Data is missing.
+  - **Shipped node data updated** from the official GatherMate2_Data
+    v42.0 ("Add support for Forever", herbs and mining only), by the new
+    `Tools/merge_gathermate_data.py`. It's a merge, because v42.0 has
+    fewer nodes than the old community pack the shipped tables came from
+    (10858 herbs against 14605):
+    - every shipped node is kept;
+    - a node at a spot we have under another type (Gold / Mithril,
+      Truesilver / Thorium, Peacebloom / Silverleaf) is added at the
+      same spot, in the coordinate's spare last two digits;
+    - a node within 0.5% of a known one of the same type is skipped, as
+      the same node recorded a little apart.
+    - Herbs 14605 -> 14874, mining 11011 -> 11300. New: Mount Hyjal
+      (2482), Shen'dralas herbs 17 -> 35 and mining 12 -> 40, 11
+      Demonsage, 54 Heavy Thorium Veins. Fishing and treasure unchanged.
+  - **Imports now add to the shipped data** instead of replacing it
+    (`CollectGatherZoneNodes`). Duplicates within 7 yards are still
+    dropped. An import of only GatherMate2's own 50 recordings had been
+    hiding every other node.
+  - Tests: gather.lua (new, 27).
+
+- **2026-11-25: Shen'dralas quest fixes, and fake writ givers.** User,
+  questing in Shen'dralas.
+  - **Spectral Iron Ore (93546):** no source places the Spectral Iron
+    Deposits, so only the game's marker showed. Now a ring round the
+    valley's edge, at the foot of the mountains (the user's guess, and
+    where their first 3 deposits were), built from every QuestieDB spawn
+    in the zone. The objective also has a note and doesn't route back to
+    Vindael. Narrowed after the user finished the quest: all 10 recorded
+    deposits were within 2% of the valley's edge, all on the west side
+    (x 28-34, y 48-86).
+  - **Going Home (93125):** locked to Friendly with the Gelkis
+    (`ManualRules`). QuestieDB has no lock, so the map offered it to a
+    Magram player Hated by the Gelkis.
+  - **Fake quest givers:** Carbonite's rows for 10 Craftsman's Writs put
+    the writ's item id in the giver slot, so whichever NPC shares that id
+    showed a "!". The writ 264149 put one on an Unstable Mana Rift.
+    `gen_quest_data.py` now drops such a Start when QuestieDB says the
+    quest starts from that item and has an NPC by that id under another
+    name. 10 quests (94272-94349).
+  - **Mana Mania (99258):** the objective is now shaded over the Unstable
+    Mana Rifts, since the Depleted Crystal Heart is thrown into one. It
+    was shaded at the Nascent Pylon Protectors' spawns by the western
+    pylon. The heart gets a tracker item button and a note.
+  - **Tempered Expectations (96060):** "execute 8 wildlife" had no
+    objective area, so only the game's marker showed. Now shaded over the
+    three creatures Wowhead Forever lists for it: Blind Screecher, Prowler
+    and Bear (1046 QuestieDB spawns, middle and south of the valley). The
+    objective also gets a note naming them.
+  - **Import:** the user's export from the refined collector (new store
+    `src-d8d79f9b6b071e4f`, 4 Shen'dralas quests) is archived and merged.
+    It backs up the areas above: Tempered Expectations' 8 kills were
+    Blind Screechers and Bears, all inside the new area. Mana Mania's
+    Nascent Pylon Protector died at 45.5, 38.5, on a rift cell. Report:
+    every recorded spot falls in an area the data has.
+  - Tests pass (457). Not yet checked in game.
+
+- **2026-11-25: dungeon data, and a standalone collector.** User: "both
+  improvements ... then can you copy the data collection parts only into
+  a separate addon. my brother cant run the full addon".
+  - **Boss links:** the recordings named the boss behind all 6 ZF and
+    Maraudon boss-drop items. All 6 were already linked, 5 by
+    `DungeonObjectiveHints` and Zum'rah by the journal's text, so no data
+    changed.
+    - New: a boss that recordings say an item came from at least half the
+      time lights up gold on the dungeon map (`DungeonPins.lua`,
+      `QuestCollector:SourceNpcs`).
+    - Matching is by npc id, because the game hides mob names inside
+      dungeons. The map's boss lists get their ids from the journal or
+      the Leatrix rows.
+  - **Dungeon rooms:** inside a dungeon the game gives addons no position,
+    so the collector records the room name (the subzone text) as
+    `rooms["instanceID|room"]`.
+    - Recorded rooms are shaded on the dungeon map. They are added as
+      `DungeonObjectiveRooms` entries, at most 3 rooms per objective.
+    - A hand-made room, hint or area entry for the objective wins.
+  - **Report:** a new section lists, for each dungeon objective, the mobs
+    and objects it came from, which boss that is, whether it's linked,
+    and the rooms recorded.
+  - **Standalone collector:** `Companion/AzerothAtlas_Collector`, slash
+    command `/aacollect`, SavedVariable `AzerothAtlasCollectorDB`. It is
+    the recording code only, kept in step with `QuestCollector.lua`.
+    - It turns itself off when Azeroth Atlas is loaded.
+    - Its store marks raw instance ids (`instRaw`); the import tool turns
+      them into the addon's keys (`instance_key_mapper`) and reads its
+      file.
+    - Packaged on its own, see release.md.
+  - Tests in collector.lua, dungeon_pins.lua and standalone.lua (new).
+
+- **2026-11-25: first collected-data import.** User: "i have dumped the
+  file once can you go grab it and take a look use it to make
+  improvements". One account's data (51 quests, 25 items) is now in
+  `Quest/Data/QuestDBCollected.lua`, and `Docs/CollectedReport.md` is
+  written.
+  - **Data:** Phantasmal Problems (93450, Maraudon) and Zum'rah's Head
+    (96775, Zul'Farrak) are added to `QuestDungeons`. No source said
+    they were dungeon quests.
+  - **Collector fixes** (`QuestCollector.lua`):
+    - Objective counts use the highest count seen. Mountain of Bones had
+      372 ticks recorded because the count dipped and came back, and each
+      recovery was counted again.
+    - Nothing is recorded on a continent map. One Maraudon tick had
+      landed on Kalimdor.
+    - Kill credit goes to the mob you were just fighting, and a mob named
+      in the objective is preferred. Before this, no "slain" tick had a
+      source.
+    - When an item's 40-mob list is full, the least-looted mob that never
+      dropped the item is dropped to make room. Zul'Farrak trolls had
+      filled Maraudon items' lists.
+    - Objectives hand-placed in `ManualObjectivesByText` get nothing added
+      by index. Those quests' objective order differs from the log's, and
+      the recorded sieve spot had landed on a pylon.
+    - Dungeons that `ObjectiveDungeons` already has are not added again.
+  - **Import tool:**
+    - The report compares positions in world space. Shen'dralas givers on
+      the Desolace map had all shown as "moved".
+    - It reads `ObjectiveDungeons`, `ManualObjectivesByText`,
+      `ManualStartAlts` and `ManualStartOverride`.
+    - It opens with an agreement summary.
+    - Drop rates are compared from 8 corpses, the number the addon itself
+      uses.
+  - Tests in collector.lua.
+  - **Second dump, same day:** this was the last data from the old
+    collector. It added What They've Done to My Peonies' three kill
+    objectives, one giver, one turn-in and one item; the data stays in
+    `Tools/collected/src-a68dbc7c6b036b3d.json`. `Collector:Clear`
+    (`/aatlas collect clear yes`, Settings > Debug) now also empties the
+    export copies, so collection starts fresh with a new store id.
+
+- **2026-11-25: lettered steps - Rot and Regret.** User: "this is the
+  perfect example of a 'dotted line' quest a should be in maraudon and b
+  should be marked on the tree by the quest giver, after doing both ?
+  should come up on the quest giver".
+  - **New option:** `StepQuests` (QuestDBManual.lua) takes `"letters"`,
+    for a quest whose objectives are one job done in two places in turn.
+    Its objectives are lettered a, b, ... in order and joined by the
+    dotted line, all shown from the start.
+  - **Dungeon steps:** a step done inside a dungeon is shaded at the
+    dungeon's entrance.
+  - **Routing:** the arrow, pins and quest list still take the steps in
+    order. `GetObjectiveGeo` gained an `ahead` argument used only by the
+    map.
+  - **Rot and Regret:**
+    - a = the Vial of Earth Song Water (Maraudon entrance).
+    - b = the burning tree by Woodwyrd, 69.5, 71.7 (it was Woodwyrd
+      himself).
+    - The turn-in "?" is on Woodwyrd.
+  - Tests in quests.lua.
+
+- **2026-11-24: cave and mine maps (issue #3).** User: "run the full
+  support for the cave and mine maps". Blizzard's own maps of 40
+  open-world caves and mines now draw over the zone while you're inside
+  one. They include Maraudon's outer caves, the entrances of the
+  Deadmines, Wailing Caverns, Uldaman, Gnomeregan, Scarlet Monastery and
+  Blackrock Mountain, Caverns of Time, and the starter-zone caves and
+  mines.
+  - **Where the data comes from:** the art ships with Forever. Forever's
+    own map tables don't place it, so `Tools/gen_cave_maps.py` takes each
+    map's world rectangle from MoP Classic's tables (wago.tools) and the
+    instance portals from AzerothCore's exit points. It writes
+    `Map/Data/CaveMaps.lua`.
+  - **Portals:** each is marked with a portal icon and a tooltip.
+    Maraudon's are tinted purple and orange. The Desolace entrance mark
+    is unchanged.
+  - **Choosing a cave map:** where cave maps overlap, the smallest one
+    holding you is shown, and the level bar flips to the others.
+    Maraudon's outer maps are named by the portal each holds, since
+    Blizzard's floor names have them the other way round.
+  - **When it shows:** while indoors, or while the game reports the
+    continent. It is switched off with the dungeon map, and uses the
+    dungeon map's brightness. `/aatlas where` prints a cave line.
+  - MinimapEngine.lua, MinimapWindow.lua, Map.xml; tests in caves.lua.
+
+- **2026-11-24: no blank map in caves with no map of their own.** User:
+  in Maraudon's outer caves "our map goes blank". `/aatlas where` there:
+  not an instance, best map 1414 (Kalimdor, the continent), position
+  38.4, 58.0. The catalog has no continent entry, so nothing was drawn.
+  When the game reports a continent outside an instance, the zone under
+  the player (C_Map.GetMapInfoAtPosition) is shown instead - Desolace -
+  and if that zone gives no position, the player is placed through the
+  continent's (map -> world -> zone). `/aatlas where` prints a line for
+  it. Forever's UiMapAssignment has no world placement for Maraudon's
+  own maps (280/281), so the cave's art can't be laid over the open
+  world from game data. MinimapEngine.lua; test in battlegrounds.lua.
+
+- **2026-11-24: Maraudon audit.** User: "make sure the maraudon maps
+  support all quest the 2 inside quest pick up and the new quest", and a
+  screenshot: 5 Maraudon quests at the entrance (752 yd), 3 elsewhere.
+  - Rot and Regret still went to Woodwyrd (2.2k): the log lists the vial
+    first, and the row's objective 1 was Woodwyrd's point, which got
+    merged into the vial. New `only = true` replaces such a line; the
+    test now uses the game's order. Woodwyrd is placed by his own
+    objective, with a "use the vial on the burning tree" note and a use
+    button for the vial (FDJ).
+  - Vyletongue Corruption (Horde, 2.0k) and The Scepter of Celebras had
+    the instance's placeholder spots on Desolace's map - real points in
+    its corners. Both now point into Maraudon.
+  - An'she's Radiance (1.6k) wasn't linked to Maraudon at all.
+  - Dungeon map: Celebras the Redeemed (turn in Legends of Maraudon, pick
+    up The Scepter of Celebras) and Zaetar's Spirit (Seed of Life) are
+    marked - FDJ has no quest pins for Maraudon, so DungeonPins.lua adds
+    its own (EXTRA_QUEST_PINS). The vines' room (Foulspore Cavern) is
+    shaded; An'she's Radiance is noted past Earth Song Falls.
+  - Notes: Vyletongue's never showed (they matched "noxxious scion");
+    now on the vial and the vines. New note for The Pariah's
+    Instructions (Nameless Prophet, then the five Khans).
+  - Powering the Pylons (FDJ): the sieve is on the temple's top floor;
+    the Pile of Pylon Parts gets a use button (4 mana per pylon).
+  - Web research: Wowhead's comments don't load for our tools (script,
+    403 on direct fetch); ClassicDB, warcraft.wiki.gg and FDJ were used.
+
+- **2026-11-24: Rot and Regret routes into Maraudon.** User: the quest
+  "tells me to get the vial of earth song water at the quest giver you
+  actually get it in mara". Its objectives are Woodwyrd (the giver: put
+  out his flame) and the vial, and only Woodwyrd had a position, so
+  routing went to him. The vial now points to Maraudon's entrance, and
+  Woodwyrd stays off the map until the vial is in your bags (new
+  `first = true` in ManualObjectivesByText). Inside, Earth Song Falls is
+  shaded, and the tracker note and room text describe the spot (Wowhead,
+  via the user's group): the round water geyser in the east of Rotgrip's
+  pool, under the stone bridge, below Princess Theradras.
+
+- **2026-11-24: tracker item buttons follow a resize.** User: a quest
+  item button "got loose after a resize on the tracker window ... just
+  floating attached to nothing", then "finally moved back". The buttons
+  sit on UIParent (secure buttons can't be anchored to the tracker), and
+  were only moved when the tracker's top-left corner moved; a resize
+  re-wraps the rows and moves the right edge, so they waited for the next
+  2-second redraw. Now a change in the right edge, width or height moves
+  them straight away. In combat they still can't move until it ends.
+  QuestItems.lua.
+
+- **2026-11-24: Shen'dralas quest fixes.** User: Corrupting Tears' bark
+  "is showing as a single location, its looted from trees all over the
+  area", and Powering the Pylons needs "a mana sieve i dont have and …
+  mana crystals i dont know where to get either". No source places
+  either quest's objectives (QuestieDB has the objects but no spawns;
+  Wowhead Forever has no coordinates). Powering the Pylons: the Mana
+  Sieve is marked in the temple (47.5, 76.7), the two Shen'dralar
+  Pylons (43.7, 34.4 and 73.3, 23.1) show only once the sieve is in your
+  bags, the sieve gets a use button in the tracker, and the crystals get
+  a note (use the sieve on the floating mana orbs). Corrupting Tears:
+  Imbued Tears are marked at Warug in Magram Village (bought, needs
+  Honored); the bark gets a note until the trees are recorded. New
+  QuestDBManual table `ManualObjectivesByText` places an objective by
+  its text in the quest log instead of its number, for quests whose
+  objective order no source gives (Catalog:GetObjectiveGeo). Tests
+  added to Tools/tests/quests.lua.
+  Same day, from the user in game ("trees are around the plyon at 46 36";
+  "i dont see floating mana orbs i see unstable mana rift"): the bark is
+  shaded round 46, 36, and the crystals are shaded over the Unstable Mana
+  Rifts' 242 spawns (shown once you have the sieve). Then ("trees spawn
+  in a wider area than that ... 40 29 on one side 50 47 on the other 48
+  25 the other way"): the bark area is now the triangle between those
+  three points, plus a 1% margin. Then ("you click on the blue mana orbs
+  floating around the unstable mana rifts and it loots to your bag"): the
+  crystal note says to click the blue orbs round the rifts, and the
+  Mana Sieve use button is gone - nothing is used on them.
+
+- **2026-11-24: battleground maps.** User: "we currently have no maps in
+  battlegrounds". Alterac Valley, Warsong Gulch and Arathi Basin had
+  rows in the map catalog but no continent, and the instance fallback
+  only took dungeons and raids, so the map stayed empty. Battlegrounds
+  and arenas now go on the instance canvas as one-level maps: the
+  client's own battleground map art, opened zoomed to fit, with the
+  player and raid members placed from the battleground's map. If the
+  client gives no art, the game's old world-map tiles
+  (Interface\WorldMap\<Battleground>\…1-12) are drawn after ~3 seconds.
+  A map named a moment before the game reports the instance now gets
+  another try instead of staying blank. Not yet tested in game.
+  MinimapEngine.lua; new Tools/tests/battlegrounds.lua.
+  Same day, after the first test (`/aatlas where` in Arathi Basin: the
+  game gives addons no position there; user: "the blizzard map shows
+  player locations inside battle grounds"): you and your group are now
+  drawn by the game itself through a UnitPositionFrame laid over the
+  battleground on our map (ported from Carbonite's
+  NXWorldMapUnitPositionFrame), clipped to the window. It's used only
+  where our own position is unknown. `/aatlas where` now also reports
+  whether the map window is updating and how far its last update got,
+  to track down the blank window seen in Arathi Basin.
+  Found with it ("map window: open … last update never"): the window
+  built the minimap-button dock before hooking up its update, and the
+  dock's frame sweep threw on a frame the game keeps forbidden to
+  addons inside battlegrounds (MinimapDock.lua:392 "Attempt to access
+  forbidden object") - so the window was left half-built and never
+  drew. The sweeps now skip forbidden frames (MinimapDock.lua
+  isButton), the update is hooked up first, and a dock error is logged
+  instead of stopping the window (MinimapWindow.lua).
+  Then (user: "map is showing i see players im in the right spot ...
+  when i zoom in and out the icons get glitchy like a second layer
+  strobes in and out"): the game's unit frame was resized on every map
+  tick while zooming. It now keeps one size and zooms by scale, as the
+  game's own world map does, with dot sizes divided by the scale so
+  they stay the same on screen; it is only touched when something
+  changed, and its dots are redrawn every frame (as Blizzard's map
+  does) instead of 20 times a second.
+
+- **2026-11-23: Riverglades mailboxes and Rog'mar's innkeeper on the
+  map.** User: "in riverglades the mailboxes are not marked the rogmar
+  innkeeper is not marked". The zone had one mailbox and two
+  innkeepers, none at Rog'mar; the Farholde Keep ones are
+  Alliance-only, so a Horde player saw no mailbox at all. Added from
+  QuestieDB: mailboxes at Rog'mar (58.7, 45.5, Horde) and Powderfuse
+  Port (78.6, 53.8, both factions), and Innkeeper Toka at Rog'mar
+  (58.0, 45.1, Horde). GuideMailbox.lua, GuideInnkeeper.lua.
+
+- **2026-11-23: our compass icon on party / raid quest messages.** User:
+  "when questie reports to chat it puts its icon, can we put the icon we
+  made in chat like questie does?". Done Questie's way: each line goes
+  out as "{rt1} Azeroth Atlas: ..." (a star and the name for players
+  without the addon), and a chat filter in Azeroth Atlas swaps that
+  start for the compass. New Gfx/ChatIcon.tga, cut round from the logo
+  by the new Tools/make_chat_icon.py. Quest/QuestNotify.lua.
+
+- **2026-11-23: quest areas no longer darken where their patches
+  overlap.** User, in A Boar's Delight's berry field (78.5, 36.9 -
+  confirmed in game): "there seems to be a bunch of overlapping overlays
+  on the map make it one area". Each spawn's patch was drawn
+  see-through on its own, so where patches overlapped (the berry bushes
+  are close together; recorded spots on top of the data's) the colour
+  stacked into blotches. Quest/QuestOverlay.lua now joins an
+  objective's patches into one even area before drawing (`unionRects`),
+  on the map and minimap, for every quest and for item-drop areas. Two
+  different quests' areas still overlap as before.
+
+- **2026-11-23: A Boar's Delight (94734, Riverglades) shows where its
+  items grow.** User: "marks a single pick up point for the items they
+  are spread out". The quest had no objective spots, so only the game's
+  one marker showed. Added from QuestieDB's spawns (ManualObjectives):
+  Sweetberry at the 6 Freshly Picked Berries bushes round 79, 36, and
+  Riverweed at the 60 plants along the river. The Sweetberry objective
+  also has a note in the tracker naming the spot (user: "find and mark
+  the berries"); the berries are the only source QuestieDB has.
+  - Found while checking: 250 quests have the same gap (no objective
+    spots in our data while QuestieDB has spawns for them), 86 of them
+    in Naxxramas. The generator only takes objective spots from Carbonite.
+
+- **2026-11-23: party / raid announcements split into three switches,
+  plus a rule for big counts.** User: "turn on and off ... the completion
+  of an objective and the completion of the entire quest. Separately ...
+  progress announcement and set the threshold from 1-30", and Mountain
+  of Bones (426 bones, 10+ a pickup) "will announce on a setting of 10
+  every pick up very annoying". Settings > Quests > Quest progress now
+  has:
+  - "...when I finish an objective"
+  - "...when a quest is ready to turn in"
+  - "...my objective counts as they go up", every 1-30 (was 1-10)
+  - "Objectives needing more than 30: only say when finished", on by
+    default. Its finish is still said if the objective switch is on.
+
+  All three start as the old single switch was (off unless you'd turned
+  it on). Quest/QuestNotify.lua, Settings/SettingsWindow.lua.
+
 - **2026-11-22: "Zul Farrak quest hover.gif"** in Screenshots: the nine
   shots in Screenshots/gif, 1.5 seconds each, lined up to a common crop
   so the frames don't jump, for the CurseForge page.

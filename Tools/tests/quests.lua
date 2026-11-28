@@ -75,6 +75,11 @@ check("Monster Surfaces note", n and n.note:find("74.6"), n and n.note)
 local h = C:QuestHoldNote(92743)
 check("Conqueror's Crown hold note names the Badlands", h and h.map == 1418)
 check("tracker tag for Troll Temper", C:ObjectiveTag(3042, "0/20 Troll Temper"):find("all over"))
+local function steps(questID, list)
+    local links = {}
+    O:AddSteps(questID, list, links, 1, 1, 1)
+    return links
+end
 local function geoAt(qid, idx, zone, x, y)
     local g = C:GetObjectiveGeo(qid, idx)
     if not g then return false, "no geo" end
@@ -87,6 +92,187 @@ for _, id in ipairs({ 92844, 92846 }) do
     local g = C:GetObjectiveGeo(id, 1)
     check("quest " .. id .. " has an area", g and g.n > 3 and g[2] == 0, g and g.n)
 end
+-- 2026-11-24: objectives placed by their text (ManualObjectivesByText),
+-- in an order no source gives. Powering the Pylons: the sieve first, the
+-- pylons only once it's in the bags.
+reset()
+LOG[1] = { questID = 96018, title = "Powering the Pylons", objectives = {
+    { text = "Western pylon repaired: 0/1", finished = false },
+    { text = "0/1 Mana Sieve", finished = false },
+    { text = "Coalesced Mana Crystal: 0/1", finished = false },
+    { text = "Eastern pylon repaired: 0/1", finished = false },
+} }
+check("Pylons: sieve placed in the temple", geoAt(96018, 2, 2652, 47.54, 76.69))
+check("Pylons: no pylon before the sieve", C:GetObjectiveGeo(96018, 1) == nil)
+check("Pylons: no rifts before the sieve", C:GetObjectiveGeo(96018, 3) == nil)
+LOG[1].objectives[2].finished = true
+check("Pylons: west pylon once the sieve is in the bags", geoAt(96018, 1, 2652, 43.67, 34.37))
+check("Pylons: east pylon once the sieve is in the bags", geoAt(96018, 4, 2652, 73.27, 23.13))
+local rifts = C:GetObjectiveGeo(96018, 3)
+check("Pylons: crystals shaded over the Unstable Mana Rifts", rifts and rifts.n > 100 and rifts[2] == 0, rifts and rifts.n)
+check("Pylons: crystal note", (C:ObjectiveNote(96018, "Coalesced Mana Crystal: 0/1") or {}).note == "blue orbs round the Unstable Mana Rifts")
+LOG[1] = { questID = 92847, title = "Corrupting Tears", objectives = {
+    { text = "Petrified Bark: 0/3", finished = false },
+    { text = "Imbued Tears: 0/3", finished = false },
+} }
+check("Corrupting Tears: tears at Warug", geoAt(92847, 2, 1443, 74.97, 68.16))
+local bark = C:GetObjectiveGeo(92847, 1)
+local bx, by = AzerothAtlas.Map:GetWorldPos(2652, 46, 36)
+local onTrees = false
+for i = 0, (bark and bark.n or 0) - 1 do
+    local b = i * 6
+    if bark[b + 3] <= bx and bx <= bark[b + 5] and bark[b + 4] <= by and by <= bark[b + 6] then onTrees = true end
+end
+check("Corrupting Tears: bark shaded round 46, 36", bark and bark.n == 24 and onTrees, bark and bark.n)
+check("Corrupting Tears: bark note", (C:ObjectiveNote(92847, "Petrified Bark: 0/3") or {}).note == "Petrified Trees, 40-50, 25-47")
+-- Rot and Regret: the vial in Maraudon first; Woodwyrd (the giver) only
+-- once it's in the bags. In the game's order (vial first) - the row's
+-- objective 1 is Woodwyrd's point, which must not stick to the vial.
+LOG[1] = { questID = 93404, title = "Rot and Regret", objectives = {
+    { text = "0/1 Vial of Earth Song Water", finished = false },
+    { text = "0/1 Woodwyrd extinguished", finished = false },
+} }
+local vial = C:GetObjectiveGeo(93404, 1)
+check("Rot and Regret: vial inside Maraudon, no Woodwyrd point", vial and vial.n == 0 and vial.dungeons and vial.dungeons[1] == 280,
+    vial and vial.n)
+check("Rot and Regret: routing holds the tree back before the vial", C:GetObjectiveGeo(93404, 2) == nil)
+local ahead = C:GetObjectiveGeo(93404, 2, true)
+check("Rot and Regret: the map's steps see the tree from the start", ahead and ahead.n == 1)
+check("Rot and Regret: lettered steps", AzerothAtlas.QuestData.StepQuests[93404] == "letters")
+LOG[1].objectives[1].finished = true
+check("Rot and Regret: the burning tree once the vial is in the bags", geoAt(93404, 2, 2652, 69.5, 71.7))
+local ends = C:GetEndpoints(93404, true)
+local _, ez, ex, ey = C:UnpackSE(ends and ends[1] or "")
+check("Rot and Regret: turned in to Woodwyrd, by the tree", ez == 2652 and math.abs(ex - 69.5) < 1 and math.abs(ey - 71.7) < 1,
+    tostring(ends and ends[1]))
+check("Rot and Regret: burning-tree note", (C:ObjectiveNote(93404, "0/1 Woodwyrd extinguished") or {}).note == "use the vial on the burning tree")
+-- 2026-11-25, Khan Hratha: the log has only the key fragment; the War
+-- Horn Mouthpiece comes first (withoutItem), then the Khan's peak
+-- (withItem), as the bags change. On the map both at once, "1a" dotted to
+-- "1b", each with its own label; centaurs' tooltips name the drop.
+BAGS = {}
+C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+LOG[1] = { questID = 96222, title = "Khan Hratha", objectives = {
+    { text = "Maraudine Key Fragment: 0/1", finished = false },
+} }
+local function covers(g, zone, x, y)
+    local wx, wy = AzerothAtlas.Map:GetWorldPos(zone, x, y)
+    for i = 0, (g and g.n or 0) - 1 do
+        local b = i * 6
+        if g[b + 2] == 0 and g[b + 3] <= wx and wx <= g[b + 5] and g[b + 4] <= wy and wy <= g[b + 6] then return true end
+    end
+    return false
+end
+local horn = C:GetObjectiveGeo(96222, 1)
+check("Khan Hratha: without the mouthpiece, routing takes the centaurs", horn and horn.n > 5 and covers(horn, 1443, 33, 60),
+    horn and horn.n)
+check("Khan Hratha: ... and not the peak yet", horn and horn[(horn.n - 1) * 6 + 2] == 0)
+check("Khan Hratha: a step quest", AzerothAtlas.QuestData.StepQuests[96222] == true)
+local both = C:GetObjectiveGeo(96222, 1, true)
+check("Khan Hratha: the map sees both steps", both and both.n == horn.n + 1 and both.labels, both and both.n)
+check("Khan Hratha: routing's geo kept apart from the map's", C:GetObjectiveGeo(96222, 1) == horn)
+local cont = C:GetContinent(1443)
+local sh = O.ObjectiveShapes(both, cont)
+check("Khan Hratha: two areas, mouthpiece first", #sh == 2 and tostring(sh[1].label):find("^War Horn Mouthpiece")
+    and tostring(sh[2].label):find("^Maraudine Key Fragment"), #sh .. " " .. tostring(sh[1] and sh[1].label))
+local mine = {}
+for n, shape in ipairs(sh) do mine[n] = { shape = shape, objIndex = 1, part = n } end
+local links = steps(96222, mine)
+check("Khan Hratha: 1a dotted to 1b", #links == 1 and mine[1].badge == "1a" and mine[2].badge == "1b", #links)
+local drops = C:ManualDrops(96222)
+check("Khan Hratha: centaurs drop the mouthpiece (tooltips)", drops and #drops == 2 and drops[1].set[4655] and drops[2].set[5402])
+check("Khan Hratha: item check starts quiet", C:CheckItemConditions() == false)
+BAGS[6074] = 1
+check("Khan Hratha: mouthpiece looted -> state change", C:CheckItemConditions() == true)
+check("Khan Hratha: with the mouthpiece, the Khan's peak", geoAt(96222, 1, 1443, 29.55, 52.0))
+local peak = C:GetObjectiveGeo(96222, 1, true)
+check("Khan Hratha: the map drops the mouthpiece step", peak and peak.n == 1, peak and peak.n)
+check("Khan Hratha: centaurs no longer named", #C:ManualDrops(96222) == 1)
+check("Khan Hratha: tracker note is the step it's on", tostring((C:ObjectiveNote(96222, "Maraudine Key Fragment: 0/1") or {}).note):find("blow the horn"))
+check("Khan Hratha: mouthpiece button", (AzerothAtlas.QuestData.ManualQuestItems[96222] or {})[1].item == 6074)
+BAGS[6074] = nil
+check("Khan Hratha: mouthpiece used -> state change", C:CheckItemConditions() == true)
+C_Item = nil
+-- 2026-11-27, Maraudon's outer caves: done outside the dungeon.
+C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+BAGS = {}
+LOG[1] = { questID = 7068, title = "Shadowshard Fragments", objectives = {
+    { text = "Shadowshard Fragment: 0/10", finished = false },
+} }
+local shard = C:GetObjectiveGeo(7068, 1)
+check("Shadowshard: an area in the purple outer cave", shard and shard.n > 2 and covers(shard, 1443, 27.5, 56), shard and shard.n)
+check("Shadowshard: Smashers say they drop it", ((C:ManualDrops(7068) or {})[1] or {set = {}}).set[11778])
+LOG[1].objectives[1].finished = true
+check("Shadowshard: not once 10/10", C:ManualDrops(7068) == nil or #C:ManualDrops(7068) == 0)
+LOG[1] = { questID = 7070, title = "Shadowshard Fragments", objectives = {
+    { text = "Shadowshard Fragment: 0/10", finished = false },
+} }
+check("Shadowshard (Alliance): the same area", covers(C:GetObjectiveGeo(7070, 1), 1443, 27.5, 56))
+for _, id in ipairs({ 7029, 7041 }) do
+    LOG[1] = { questID = id, title = "Vyletongue Corruption", objectives = {
+        { text = "Vylestem Vines healed: 0/8", finished = false },
+        { text = "Filled Cerulean Vial: 0/1", finished = false },
+    } }
+    check("Vyletongue " .. id .. ": the vial at the orange crystal pool", geoAt(id, 2, 1443, 32.75, 65.75))
+    check("Vyletongue " .. id .. ": no vines before the vial", C:GetObjectiveGeo(id, 1) == nil)
+    LOG[1].objectives[2].finished = true
+    local vines = C:GetObjectiveGeo(id, 1)
+    check("Vyletongue " .. id .. ": then the vines, inside", vines and vines.n == 0 and vines.dungeons and vines.dungeons[1] == 280)
+end
+LOG[1] = { questID = 7067, title = "The Pariah's Instructions", objectives = {
+    { text = "Amulet of Union: 0/1", finished = false },
+} }
+local pro = C:GetObjectiveGeo(7067, 1)
+check("Pariah: first the Nameless Prophet", pro and pro.n >= 2 and pro[2] == 0 and covers(pro, 1443, 28, 63), pro and pro.n)
+check("Pariah: tracker note names the Prophet", tostring((C:ObjectiveNote(7067, "Amulet of Union: 0/1") or {}).note):find("Nameless Prophet"))
+check("Pariah: the Prophet drops the Amulet of Spirits", ((C:ManualDrops(7067) or {})[1] or {set = {}}).set[13718])
+local all = C:GetObjectiveGeo(7067, 1, true)
+local ps = all and O.ObjectiveShapes(all, cont) or {}
+local names = {}
+for n, x in ipairs(ps) do names[n] = tostring(x.label):match("^[^-]+") end
+check("Pariah: the map shows the Prophet and the 3 outside Khans, apart, in order", #ps == 4
+    and tostring(ps[1].label):find("Prophet") and tostring(ps[2].label):find("Kolk")
+    and tostring(ps[3].label):find("Gelk") and tostring(ps[4].label):find("Magra"), table.concat(names, "/"))
+local pm = {}
+for n, x in ipairs(ps) do pm[n] = { shape = x, objIndex = 1, part = n, label = x.label } end
+local pl = steps(7067, pm)
+check("Pariah: dotted 1a-1b-1c-1d in a chain", #pl == 3 and pm[4] and pm[4].badge == "1d", #pl)
+BAGS[17757] = 1
+check("Pariah: with the amulet, the tracker note names Kolk", tostring((C:ObjectiveNote(7067, "Amulet of Union: 0/1") or {}).note):find("Kolk"))
+check("Pariah: ... with the quest's tip for the hover", tostring((C:ObjectiveNote(7067, "Amulet of Union: 0/1") or {}).tip):find("Wicked Grotto"))
+check("Pariah: amulet looted -> Kolk", geoAt(7067, 1, 1443, 29.66, 60.48))
+BAGS[17761] = 1
+check("Pariah: first gem -> Spirit of Gelk", geoAt(7067, 1, 1443, 29.43, 56.93))
+check("Pariah: Gelk's spirit drops the second gem", ((C:ManualDrops(7067) or {})[1] or {set = {}}).set[12239])
+BAGS[17762] = 1
+check("Pariah: second gem -> Magra, in the orange side's crystal alcove", geoAt(7067, 1, 1443, 35.6, 60.3))
+check("Pariah: tracker note says where Magra is", tostring((C:ObjectiveNote(7067, "Amulet of Union: 0/1") or {}).note):find("crystal alcove"))
+BAGS[17763] = 1
+check("Pariah: tracker note sends you to The Wicked Grotto for Maraudos", tostring((C:ObjectiveNote(7067, "Amulet of Union: 0/1") or {}).note):find("Wicked Grotto"))
+local mar = C:GetObjectiveGeo(7067, 1)
+check("Pariah: the 3 outside done -> inside for Maraudos", mar and mar.n == 0 and mar.dungeons and mar.dungeons[1] == 280)
+C_Item, BAGS = nil, {}
+-- Maraudon audit: every Maraudon objective points into the dungeon, none
+-- at a Desolace corner.
+for _, id in ipairs({ 7029, 7041, 7046 }) do
+    local g = C:GetObjectiveGeo(id, 1)
+    check("Maraudon " .. id .. ": objective 1 inside, no outdoor points", g and g.n == 0 and g.dungeons and g.dungeons[1] == 280, g and g.n)
+end
+check("An'she's Radiance is a Maraudon quest", C:GetQuestDungeon(96776) == 280, C:GetQuestDungeon(96776))
+-- 2026-11-27: Alcaz Prison's quests are done inside it.
+for _, id in ipairs({ 96772, 96334, 96332, 96381, 95309, 95454, 96369, 95262, 96335 }) do
+    check("Alcaz Prison quest " .. id .. " is done inside (2994)", C:GetQuestDungeon(id) == 2994, C:GetQuestDungeon(id))
+end
+local function insideAt(id, useEnd)
+    local list = C:GetEndpointDungeons(id, useEnd)
+    return list and list[1] == 2994
+end
+check("Alcaz: Folkar takes No Orc Left Behind inside", insideAt(95309, true))
+check("Alcaz: Thrall Needs to Know starts inside, at Folkar", insideAt(95483, false))
+check("Alcaz: Somber News starts inside, at the note", insideAt(95263, false))
+check("Alcaz: More Valuable Than Gold starts inside, at Mason Connery", insideAt(96337, false))
+check("Alcaz: Commander Folkar has a name", (C:UnpackSE(C.Quests[95483].Start)) == "Commander Folkar")
+reset()
 
 -- 6. Dotted lines ------------------------------------------------------------------
 local function shape(x1, y1, x2, y2)
@@ -258,5 +444,36 @@ if EntranceTarget then
 else
     print("  (EntranceTarget not reachable from ResolveQuest - skipped)")
 end
+
+-- 2026-11-25: Rot and Regret on the map - "a" at Maraudon's entrance,
+-- "b" on the burning tree, joined by the dotted line, from the start.
+reset()
+local rq = { questID = 93404, title = "Rot and Regret", objectives = {
+    { text = "0/1 Vial of Earth Song Water", finished = false },
+    { text = "0/1 Woodwyrd extinguished", finished = false } } }
+LOG[1] = rq
+O:Rebuild({ MapId = 1443, Cont = 1 })
+local badges, steps2 = {}, 0
+for _, a in ipairs(O.Areas) do
+    if a.questID == 93404 then badges[a.badge or "?"] = (badges[a.badge or "?"] or 0) + 1 end
+end
+for _, l in ipairs(O.Links) do if l[8] == 93404 then steps2 = steps2 + 1 end end
+check("Rot and Regret: a at Maraudon's entrance and b at the tree", badges.a and badges.b and not badges["?"],
+    (badges.a or 0) .. "a " .. (badges.b or 0) .. "b")
+check("Rot and Regret: dotted line a -> b", steps2 == 1, steps2)
+local aArea
+for _, a in ipairs(O.Areas) do if a.questID == 93404 and a.badge == "a" then aArea = a end end
+local ewx, ewy = AzerothAtlas.Map:GetWorldPos(1443, 29.48, 62.53)
+check("Rot and Regret: a sits on the Maraudon entrance", aArea and math.abs(aArea.shape.ax - ewx) < 20 and math.abs(aArea.shape.ay - ewy) < 20,
+    aArea and (aArea.shape.ax .. "," .. aArea.shape.ay .. " vs " .. ewx .. "," .. ewy))
+rq.objectives[1].finished = true
+R.Serial = R.Serial + 1
+O:Rebuild({ MapId = 1443, Cont = 1 })
+badges, steps2 = {}, 0
+for _, a in ipairs(O.Areas) do
+    if a.questID == 93404 then badges[a.badge or "?"] = (badges[a.badge or "?"] or 0) + 1 end
+end
+for _, l in ipairs(O.Links) do if l[8] == 93404 then steps2 = steps2 + 1 end end
+check("Rot and Regret: vial done - only b left, still lettered", badges.b and not badges.a and steps2 == 0)
 
 print(("%d passed, %d failed"):format(pass, fail))

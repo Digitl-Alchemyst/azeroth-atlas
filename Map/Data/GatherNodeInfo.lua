@@ -31,6 +31,13 @@
 -- 201-219, no BC/Wrath+ IDs at all), which is what made hand-porting
 -- this tractable in one pass.
 --
+-- 2026-11-25: GatherMate2 is now one addon for retail and WoW Forever
+-- (Nevcairiel's 1.52.7, replacing the classic build). It added WoW
+-- Forever's own nodes - Heavy Thorium Vein 4201, Demonsage 4401, Marefoil
+-- 4402 - and names some nodes by variant ("Wilted Peacebloom" is a
+-- Peacebloom). Both are here: `variants` lists the other names a node is
+-- gathered under (GatherRecorder.lua matches them).
+--
 -- Skill-level requirements (the `level` field, Herb/Mine only - see
 -- below) are well-documented classic WoW Herbalism/Mining breakpoints,
 -- not sourced from any addon (GatherMate2 doesn't track this at all -
@@ -54,8 +61,8 @@ local ICON = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Gather\\"
 AzerothAtlasGatherNodeInfo = {
 
     Herb = {
-        [401] = { name = "Peacebloom",           level = 1,   tex = ICON.."Herb\\peacebloom.tga" },
-        [402] = { name = "Silverleaf",            level = 1,   tex = ICON.."Herb\\silverleaf.tga" },
+        [401] = { name = "Peacebloom",           level = 1,   tex = ICON.."Herb\\peacebloom.tga", variants = { "Wilted Peacebloom" } },
+        [402] = { name = "Silverleaf",            level = 1,   tex = ICON.."Herb\\silverleaf.tga", variants = { "Stunted Silverleaf" } },
         [403] = { name = "Earthroot",             level = 15,  tex = ICON.."Herb\\earthroot.tga" },
         [404] = { name = "Mageroyal",             level = 50,  tex = ICON.."Herb\\mageroyal.tga" },
         [405] = { name = "Briarthorn",            level = 70,  tex = ICON.."Herb\\briarthorn.tga" },
@@ -82,10 +89,14 @@ AzerothAtlasGatherNodeInfo = {
         [428] = { name = "Plaguebloom",           level = 285, tex = ICON.."Herb\\plaguebloom.tga" },
         [429] = { name = "Icecap",                level = 290, tex = ICON.."Herb\\icecap.tga" },
         [431] = { name = "Black Lotus",           level = 300, tex = ICON.."Herb\\black_lotus.tga" },
+        -- WoW Forever's own herbs (GatherMate2 1.52.7, "forever specific",
+        -- same ids and icons). Skill needed not known yet: no `level`.
+        [4401] = { name = "Demonsage",            tex = ICON.."Herb\\heartblossom.tga" },
+        [4402] = { name = "Marefoil",             tex = ICON.."Herb\\herbc.tga" },
     },
 
     Mine = {
-        [201] = { name = "Copper Vein",                    level = 1,   tex = ICON.."Mine\\copper.tga" },
+        [201] = { name = "Copper Vein",                    level = 1,   tex = ICON.."Mine\\copper.tga", variants = { "Poor Copper Vein" } },
         [202] = { name = "Tin Vein",                        level = 65,  tex = ICON.."Mine\\tin.tga" },
         [203] = { name = "Iron Deposit",                    level = 125, tex = ICON.."Mine\\iron.tga" },
         [204] = { name = "Silver Vein",                     level = 75,  tex = ICON.."Mine\\silver.tga" },
@@ -104,6 +115,8 @@ AzerothAtlasGatherNodeInfo = {
         [217] = { name = "Dark Iron Deposit",               level = 230, tex = ICON.."Mine\\darkiron.tga" },
         [218] = { name = "Lesser Bloodstone Deposit",       level = 230, tex = ICON.."Mine\\blood_iron.tga" },
         [219] = { name = "Incendicite Mineral Vein",        level = 230, tex = ICON.."Mine\\darkiron.tga" },
+        -- WoW Forever's own (GatherMate2 1.52.7). Skill needed not known yet.
+        [4201] = { name = "Heavy Thorium Vein",             tex = ICON.."Mine\\rich_thorium.tga" },
     },
 
     -- No `level` field - see header (classic fishing has no hard skill gate).

@@ -40,7 +40,7 @@ C_Map = { GetMapInfo = function() return nil end }
 
 -- Map: each zone a 500 x 500 world block, laid out by continent.
 local CONT = { [1443] = 1, [1441] = 1, [1446] = 1, [1445] = 1, [1454] = 1, [1413] = 1,
-    [1418] = 2, [1434] = 2, [1425] = 2, [1424] = 2, [1411] = 1, [2548] = 2, [1428] = 2, [1416] = 2, [1455] = 2, [1417] = 2 }
+    [1418] = 2, [1434] = 2, [1425] = 2, [1424] = 2, [1411] = 1, [2548] = 2, [1428] = 2, [1416] = 2, [1455] = 2, [1417] = 2, [2652] = 1 }
 local ORDER = {}
 for id in pairs(CONT) do ORDER[#ORDER + 1] = id end
 table.sort(ORDER)

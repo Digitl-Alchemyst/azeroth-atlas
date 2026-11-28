@@ -77,6 +77,11 @@ ENTRANCE_FIXES.update({
     435: ("85.1", "31.4"),   # Scarlet Monastery
     # 2026-11-22: user standing on the portal (Zones.lua: 39.2, 21.4).
     219: ("38.7", "20.1"),   # Zul'Farrak
+    # 2026-11-28 (user: "the entrance icon for the dungeon on the map is
+    # off"). Zones.lua: 77.5, 17.2. The portal is in the cellar of the
+    # prison building at the island's north end: 75.3, 14.1 (Forever
+    # Dungeon Journal 2.1.7's entrance, WoW Handbook the same).
+    2994: ("75.3", "14.1"),  # Alcaz Prison
 })
 
 # Blackrock Mountain's four instances are listed under Burning Steppes in
@@ -138,6 +143,36 @@ def parse_quest_file(path):
             continue
         raise SystemExit("%s:%d: unrecognised line: %r" % (path.name, lineno, line))
     return rows
+
+
+def drop_item_giver(questie, qid, fields):
+    """Drops a row's Start when it names the quest's starting ITEM as an NPC.
+
+    2026-11-25 (user: Unstable Mana Rift shown as a quest giver in
+    Shen'dralas, "the quest starts from an item drop"). Carbonite's rows for
+    some of Forever's Craftsman's Writs (94272-94349) put the writ's item id
+    in the giver slot, with the position of whichever NPC has that same id:
+    writ 264149 -> Unstable Mana Rift, 264072 -> Yorn Grimtotem, 264089 ->
+    Eluneth. QuestieDB says these quests start from the item. A giver named
+    after the item itself (Head of Onyxia, Tactical Task Briefing IX) is
+    Carbonite's own convention and is kept: it only drops when QuestieDB has
+    an NPC by that id under another name. Returns (item id, NPC name) or None.
+    """
+    if "Start" not in fields:
+        return None
+    giver = plain(fields["Start"]).split("|")[0]
+    if not giver.isdigit():
+        return None
+    giver = int(giver)
+    started = questie.table("Quest", qid, 2)
+    items = started.get(3) if isinstance(started, dict) else None
+    if not items or giver not in items:
+        return None
+    npc = questie.name("Npc", giver)
+    if not npc or npc == questie.name("Item", giver):
+        return None
+    del fields["Start"]
+    return giver, npc
 
 
 def plain(src):
@@ -315,9 +350,15 @@ def main():
     unplaced = []   # (quest id, objective index, name, map id): rows with zeroed coordinates
     no_endpoint = []    # (quest id, "Start"/"End", map id): no usable pickup / turn-in position
     headers = {}        # quest id -> (side, minimum level)
+    from questie_db import QuestieDB
+    questie = QuestieDB(addons / "QuestieDB")
+    item_givers = []    # (quest id, item id, NPC name): Start dropped, see drop_item_giver
     for src_name, out_name in QUEST_FILES:
         rows = parse_quest_file(cam / src_name)
         for qid, fields, objs in rows:
+            dropped = drop_item_giver(questie, qid, fields)
+            if dropped:
+                item_givers.append((qid,) + dropped)
             if qid in quest_ids:
                 raise SystemExit("duplicate quest id %d in %s" % (qid, src_name))
             quest_ids.add(qid)
@@ -391,8 +432,6 @@ def main():
     # Rows that name an instance's own map id already say which dungeon; the
     # ones on an outdoor zone are settled from QuestieDB.
     instance_ids = {inst_id for inst_id, _ in instances}
-    from questie_db import QuestieDB
-    questie = QuestieDB(addons / "QuestieDB")
     dungeons, report = resolve_dungeons(
         questie, [row for row in unplaced if row[3] not in instance_ids], instances)
     objective_dungeons = [
@@ -488,6 +527,8 @@ def main():
         ", ".join("%s %d" % kv for kv in import_counts.items()), len(blacklist), unread, len(holidays)))
     print("rules %d, item-started quests %d, patrol paths %d, quests with items %d" % counts)
     print("names %d (unresolved ids: %s)" % (len(names), unresolved or "none"))
+    print("item ids used as givers, Start dropped: %s" % (
+        ", ".join("%d (item %d = NPC %s)" % g for g in item_givers) or "none"))
     print("prev %d, classes %d, start alts %d, end alts %d, instances %d" % (
         len(prev), len(classes), len(start_alts), len(end_alts), len(instances)))
     print("dungeon objective rows: %s; %d quests" % (

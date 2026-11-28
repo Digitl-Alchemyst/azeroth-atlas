@@ -32,10 +32,16 @@
 -- enabled, Settings > Map > "Import from GatherMate2_Data" loads it and
 -- copies its herb / mining / fishing / treasure tables into
 -- db.global.GatherImport (same shape as the shipped Map/Data/Gather*
--- files, which came from it). From then on those replace the shipped
--- tables - GatherMate2 can be disabled again, and a newer
+-- files, which came from it). From then on those are drawn with the
+-- shipped tables (they replaced them until 2026-11-25) - GatherMate2 can be disabled again, and a newer
 -- GatherMate2_Data is picked up by importing again. "Remove" goes back
 -- to the shipped data.
+--
+-- 2026-11-25: GatherMate2 is now Nevcairiel's 1.52.7, one build for
+-- retail and WoW Forever (replacing the classic one). GatherMate2_Data no
+-- longer comes with it, so the import also takes GatherMate2's own
+-- recorded nodes (Recorder:Import), and node names now match GatherMate2's
+-- variants and its Forever-only nodes (GatherNodeInfo.lua).
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -120,11 +126,15 @@ local function nodeIDFor(kind, name)
             nameToID[k] = {}
             for id, info in pairs(list) do
                 if info.name then nameToID[k][info.name:lower()] = id end
+                -- 2026-11-25: other names it's gathered under ("Wilted
+                -- Peacebloom"), as GatherMate2 1.52.7 counts them.
+                for _, v in ipairs(info.variants or {}) do nameToID[k][v:lower()] = id end
             end
         end
     end
     return (nameToID[kind] and nameToID[kind][name:lower()]) or name
 end
+Recorder.NodeIDFor = nodeIDFor
 
 function Recorder:Record(kind, name)
     local db = AzerothAtlas.db
@@ -175,6 +185,37 @@ local IMPORT_TABLES = {
     Treasure = "GatherMateData2TreasureDB",
 }
 
+-- GatherMate2's own recorded nodes (its SavedVariables). 1.52.7 keeps
+-- every WoW Forever zone in these base tables: its per-expansion
+-- storage addons (GatherMate2Storage_*) only load on retail.
+local OWN_TABLES = {
+    Herb = "GatherMate2HerbDB",
+    Mine = "GatherMate2MineDB",
+    Fish = "GatherMate2FishDB",
+    Treasure = "GatherMate2TreasureDB",
+}
+
+-- Adds every node of src ({ [mapId] = { [coord] = nodeID } }) to into;
+-- returns how many. Only plain map ids and numeric coords are copied, so
+-- nothing GatherMate2 keeps alongside (metadata) comes along.
+local function copyNodes(src, into)
+    local n = 0
+    if type(src) ~= "table" then return 0 end
+    for mapId, list in pairs(src) do
+        if type(mapId) == "number" and type(list) == "table" then
+            local t = into[mapId] or {}
+            for coord, nodeID in pairs(list) do
+                if type(coord) == "number" and nodeID ~= nil then
+                    if t[coord] == nil then n = n + 1 end
+                    t[coord] = nodeID
+                end
+            end
+            if next(t) then into[mapId] = t end
+        end
+    end
+    return n
+end
+
 -- The imported table for one kind (nil = use the shipped data).
 function Recorder:Imported(kind)
     local db = AzerothAtlas.db
@@ -198,54 +239,58 @@ local function loadAddon(name)
 end
 
 -- Returns true, or false and a message to show.
+-- 2026-11-25: GatherMate2 1.52.7 (one build for retail and WoW Forever)
+-- comes without GatherMate2_Data, which is a separate download. The
+-- import now takes GatherMate2_Data's nodes when it's installed, plus
+-- the nodes GatherMate2 has recorded itself (its own SavedVariables,
+-- which win on the same spot), so it works with either.
 function Recorder:Import()
     if not addonLoaded("GatherMate2") then
-        return false, "GatherMate2 isn't running. Enable GatherMate2 and GatherMate2_Data in the AddOns list, "
-            .. "reload, and import again - afterwards you can disable them."
+        return false, "GatherMate2 isn't running. Enable GatherMate2 (and GatherMate2_Data, if you have it) "
+            .. "in the AddOns list, reload, and import again - afterwards you can disable them."
     end
-    if not addonLoaded("GatherMate2_Data") then
-        local ok, reason = loadAddon("GatherMate2_Data")
-        if not ok then
-            return false, "GatherMate2_Data couldn't be loaded (" .. tostring(reason or "not installed")
-                .. "). Make sure it's installed and enabled in the AddOns list."
-        end
-    end
+    local haveData = addonLoaded("GatherMate2_Data")
+    if not haveData then haveData = loadAddon("GatherMate2_Data") and true or false end
 
     local nodes, counts, total = {}, {}, 0
-    for kind, global in pairs(IMPORT_TABLES) do
-        local src = _G[global]
+    local fromData, fromOwn = 0, 0
+    for kind in pairs(IMPORT_TABLES) do
+        local copy = {}
+        local a = haveData and copyNodes(_G[IMPORT_TABLES[kind]], copy) or 0
+        local b = copyNodes(_G[OWN_TABLES[kind]], copy)
         local n = 0
-        if type(src) == "table" then
-            local copy = {}
-            for mapId, list in pairs(src) do
-                local t = {}
-                for coord, nodeID in pairs(list) do
-                    t[coord] = nodeID
-                    n = n + 1
-                end
-                copy[mapId] = t
-            end
-            -- A kind it has nothing for (its fishing list is empty) keeps
-            -- the shipped data.
-            if n > 0 then nodes[kind] = copy end
+        for _, list in pairs(copy) do
+            for _ in pairs(list) do n = n + 1 end
         end
+        -- A kind neither has anything for (GatherMate2_Data's fishing
+        -- list is empty) keeps the shipped data.
+        if n > 0 then nodes[kind] = copy end
         counts[kind] = n
         total = total + n
+        fromData, fromOwn = fromData + a, fromOwn + b
     end
     if total == 0 then
-        return false, "GatherMate2_Data loaded but had no nodes in it."
+        if haveData then
+            return false, "GatherMate2 and GatherMate2_Data had no nodes in them."
+        end
+        return false, "GatherMate2 hasn't recorded any nodes yet, and GatherMate2_Data isn't installed "
+            .. "(it's a separate download from GatherMate2). Install it, or gather with GatherMate2 running, then import again."
     end
 
     local version
     local AceAddon = LibStub and LibStub("AceAddon-3.0", true)
-    local data = AceAddon and AceAddon:GetAddon("GatherMate2_Data", true)
+    local data = haveData and AceAddon and AceAddon:GetAddon("GatherMate2_Data", true)
     version = data and data.generatedVersion
     AzerothAtlas.db.global.GatherImport = {
         nodes = nodes, counts = counts, version = version, when = time(),
+        sources = { data = haveData and fromData or nil, own = fromOwn },
     }
     self:Changed()
-    return true, ("Imported %d herbs, %d mining nodes, %d fishing pools and %d treasures from GatherMate2_Data. "
-        .. "You can disable GatherMate2 now."):format(counts.Herb or 0, counts.Mine or 0, counts.Fish or 0, counts.Treasure or 0)
+    local from = haveData and "GatherMate2_Data and GatherMate2's own recordings"
+        or "GatherMate2's own recordings (GatherMate2_Data isn't installed - it's a separate download with far more nodes)"
+    return true, ("Imported %d herbs, %d mining nodes, %d fishing pools and %d treasures from %s. "
+        .. "You can disable GatherMate2 now."):format(counts.Herb or 0, counts.Mine or 0, counts.Fish or 0,
+        counts.Treasure or 0, from)
 end
 
 function Recorder:RemoveImport()

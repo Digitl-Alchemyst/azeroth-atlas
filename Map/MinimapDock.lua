@@ -134,6 +134,18 @@ local BASE_X = 15
 local BASE_Y = 15
 local HANDLE_SIZE = 16
 
+-- 2026-11-24: a usable minimap button? Inside a battleground the game
+-- keeps some of its own frames forbidden to addons; even asking one its
+-- type throws ("Attempt to access forbidden object", MinimapDock.lua:392
+-- in Arathi Basin), and that stopped the map window half-built - no map
+-- at all in battlegrounds. Forbidden frames are skipped, and the type
+-- check itself can't throw any more.
+local function isButton(f)
+    if f.IsForbidden and f:IsForbidden() then return false end
+    local ok, yes = pcall(f.IsObjectType, f, "Button")
+    return ok and yes
+end
+
 local function isExcluded(f)
     local name = f:GetName()
     if not name then return false end
@@ -389,7 +401,7 @@ function MinimapDock:Scan()
 
     local f = EnumerateFrames()
     while f do
-        if f ~= mm and not owned[f] and f:IsObjectType("Button") then
+        if f ~= mm and not owned[f] and isButton(f) then
             local ok, pt, relTo = pcall(f.GetPoint, f)
             if ok and relTo == mm then
                 local parent = f:GetParent()
@@ -431,7 +443,7 @@ function MinimapDock:ScanChildren()
     -- IsObjectType("Frame") (matches almost anything), so it's the
     -- more likely of the two to have actually been grabbing it.
     for _, child in ipairs({ mm:GetChildren() }) do
-        if child:IsShown() and not owned[child] and child:IsObjectType("Button") and not isExcluded(child) then
+        if isButton(child) and child:IsShown() and not owned[child] and not isExcluded(child) then
             owned[child] = true
             table.insert(self.Frms, child)
         end

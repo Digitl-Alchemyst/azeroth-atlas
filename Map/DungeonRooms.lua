@@ -175,7 +175,10 @@ end
 -- unfinished objective QuestData.DungeonObjectiveRooms ties to a room of
 -- this dungeon - the same soft disc as "You are in ...", drawn under
 -- the icons. { match = lower-case objective text, room = room name,
--- text = where exactly } (Quest/Data/QuestDBManual.lua).
+-- text = where exactly } (Quest/Data/QuestDBManual.lua). 2026-11-27: also
+-- withItem / withoutItem, as on ManualObjectivesByText - only while that
+-- item is in / out of the bags (The Pariah's Instructions: Veng's room
+-- while the amulet is in the bags and his gem isn't).
 function MinimapEngine:GetQuestRoomPins(level, place, zw)
     local pts = {}
     local instanceID = self.DungeonInstance
@@ -183,13 +186,16 @@ function MinimapEngine:GetQuestRoomPins(level, place, zw)
     local defs = instanceID and QD.DungeonObjectiveRooms and QD.DungeonObjectiveRooms[instanceID]
     local Quest = AzerothAtlas.Modules.Quest
     local State, Pins = Quest and Quest.State, Quest and Quest.Pins
+    local Catalog = Quest and Quest.Catalog
     if not defs or not State or not State.Quests then return pts end
     for _, q in ipairs(State.Quests) do
         for oi, o in ipairs(q.objectives or {}) do
             if not o.finished and type(o.text) == "string" and o.text ~= "" then
                 local text = o.text:lower()
                 for _, d in ipairs(defs) do
-                    local room = text:find(d.match, 1, true) and roomNamed(instanceID, d.room)
+                    local bagsOk = not (d.withItem or d.withoutItem)
+                        or not (Catalog and Catalog.ItemConditionMet) or Catalog:ItemConditionMet(d)
+                    local room = bagsOk and text:find(d.match, 1, true) and roomNamed(instanceID, d.room)
                     local u, v, r
                     if room then u, v, r = roomShape(room, level) end
                     if u then

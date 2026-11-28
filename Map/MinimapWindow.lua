@@ -457,12 +457,6 @@ function MinimapWindow:Open()
 
     MinimapEngine:TakeOwnership(win, content)
 
-    -- Real source creates its button dock right alongside the map
-    -- window itself, same first-open-only lifecycle (MapEngine.lua
-    -- :456-457, `self.Maps[1] = self:Create(1); self.Dock:Create()`).
-    local MinimapDock = AzerothAtlas.Modules.Map.MinimapDock
-    if MinimapDock then MinimapDock:Create() end
-
     -- Build-order step 6/7 smoothness fix: drive Update() from a real
     -- per-frame OnUpdate script on the content frame instead of a
     -- 0.1s AceTimer, matching Carbonite's own Nx.Map.OnUpdate wiring
@@ -476,9 +470,22 @@ function MinimapWindow:Open()
     -- here at content-frame creation (the fast reopen path above
     -- returns before reaching this line), so no "already registered"
     -- guard is needed.
+    -- 2026-11-24: hooked up before the dock below - in Arathi Basin
+    -- the dock threw and the map never got this far (blank window).
     content:SetScript("OnUpdate", function(_, elapsed)
         MinimapEngine:Update(elapsed)
     end)
+
+    -- Real source creates its button dock right alongside the map
+    -- window itself, same first-open-only lifecycle (MapEngine.lua
+    -- :456-457, `self.Maps[1] = self:Create(1); self.Dock:Create()`).
+    local MinimapDock = AzerothAtlas.Modules.Map.MinimapDock
+    if MinimapDock then
+        local ok, err = pcall(MinimapDock.Create, MinimapDock)
+        if not ok then
+            AzerothAtlas.Core.Logger:Get("Map"):error("minimap dock failed: %s", tostring(err))
+        end
+    end
 
     -- 2026-11-17: the big map's toolbar, coordinates, zone levels and
     -- Blizzard-style frame (Map/BigMap.lua).
@@ -510,6 +517,16 @@ function MinimapWindow:UpdateLevelBar()
     if not E or not E.GetViewFloorIndex then return end
     local i = E:GetViewFloorIndex()
     local floors = E.DungeonFloors
+    -- 2026-11-24: outside a dungeon, the cave maps overlapping where you
+    -- stand (MinimapEngine:UpdateCaveMap), e.g. Maraudon's two sides.
+    local caves = not i and E.CaveList
+    if caves and #caves >= 2 and E.CaveShown then
+        floors, i = {}, 1
+        for n, r in ipairs(caves) do
+            floors[n] = { name = r.cave.floor or r.cave.name }
+            if r == E.CaveShown then i = n end
+        end
+    end
     if not i or not floors or #floors < 2 then
         if bar:IsShown() then bar:Hide() end
         return
@@ -530,7 +547,7 @@ function MinimapWindow:UpdateLevelBar()
         end
     end
     local f = floors[i]
-    local winfo = E.MapWorldInfo and E.MapWorldInfo[f.mapId]
+    local winfo = f.mapId and E.MapWorldInfo and E.MapWorldInfo[f.mapId]
     local name = (winfo and winfo.Name) or f.name or ("Level " .. i)
     -- 2026-11-19: no green ">" marking the player's level any more (user).
     local text = ("%s  |cffa0a0a0%d/%d|r"):format(name, i, #floors)

@@ -103,6 +103,18 @@ for _, n in ipairs({ "Hydromancer Velratha", "Sergeant Bly", "Theka the Martyr",
     check("ZF: " .. n .. " gold", b and b.quest, b and table.concat(b.lines or {}, " | "))
 end
 check("ZF: Antu'sul not gold", not boss(pts, "Antu'sul").quest)
+-- 2026-11-25: a boss players' recordings say an item came from (by npc
+-- id - QuestCollector:SourceNpcs) is lit up too.
+local realCollector = Q.Collector
+Q.Collector = { SourceNpcs = function(_, qid, text)
+    if qid == 999101 and text:find("Mystery Idol", 1, true) then return { [8127] = true } end
+end }
+setLog({ { 999101, "A Recorded Drop", "Mystery Idol: 0/1" } })
+pts = browse(209, 1)
+local antu = boss(pts, "Antu'sul")
+check("ZF: Antu'sul gold from a recorded drop", antu and antu.quest, antu and table.concat(antu.lines or {}, " | "))
+check("ZF: Sergeant Bly not gold for it", not boss(pts, "Sergeant Bly").quest)
+Q.Collector = realCollector
 check("ZF: Dustwraith a rare (silver)", boss(pts, "Dustwraith").rare)
 
 -- Maraudon --------------------------------------------------------------------
@@ -221,5 +233,110 @@ check("Krol'dok: a newer sighting moves it (Tunk)", you and you.title == "You (n
 NOW = NOW + 16 * 60
 check("Krol'dok: forgotten after 15 minutes", youPin(collect(E)) == nil)
 IsInInstance, GetInstanceInfo, E.IsViewingPlayerFloor, E.PlyrPosUnknown = realIn, realInfo, realView, nil
+
+-- Maraudon (2026-11-24 audit): the quest givers inside, the vines and the
+-- Earth Song Falls quests.
+local realLevel = PLAYER.level
+PLAYER.level = 51
+setLog({
+    { 7044, "Legends of Maraudon", "+1/1 Celebrian Diamond", "+1/1 Celebrian Rod" },
+    { 7029, "Vyletongue Corruption", "0/8 Vylestem Vines healed", "0/1 Filled Cerulean Vial" },
+    { 93404, "Rot and Regret", "0/1 Vial of Earth Song Water", "0/1 Woodwyrd extinguished" },
+    { 96776, "An'she's Radiance", "0/1 An'she's Radiance" },
+})
+LOG[1].ready = true
+local function questPin(list, name)
+    for _, p in ipairs(list) do if p.kind == "quest" and p.title == name then return p end end
+end
+local m1, m2 = browse(349, 1), browse(349, 2)
+local cel = questPin(m2, "Celebras the Redeemed")
+check("Maraudon: Legends of Maraudon turned in at Celebras the Redeemed", cel and cel.lines[1]:find("Turn in"), cel and cel.lines[1])
+local z = questPin(m2, "Zaetar's Spirit")
+check("Maraudon: Seed of Life picked up from Zaetar's Spirit", z and z.lines[1]:find("Seed of Life"), z and z.lines[1])
+check("Maraudon: vines in the orange wing", anyLine(spots(m1, "questroomdot"), "Vylestem Vines"))
+check("Maraudon: Earth Song Water in Earth Song Falls", anyLine(spots(m2, "questroomdot"), "Earth Song Water"))
+check("Maraudon: An'she's Radiance past Earth Song Falls", anyLine(spots(m2, "questroomdot"), "An'she's Radiance"))
+-- 2026-11-27: the Spirit of Veng in The Noxious Hollow, only with the
+-- Amulet of Spirits in the bags and his gem not yet.
+setLog({ { 7067, "The Pariah's Instructions", "0/1 Amulet of Union" } })
+local bags = {}
+C_Item = { GetItemCount = function(id) return bags[id] or 0 end }
+local function veng()
+    for _, level in ipairs({ 1, 2 }) do
+        if anyLine(spots(browse(349, level), "questroomdot"), "Veng %- the Gem") then return true end
+    end
+    return false
+end
+check("Maraudon: no Veng room before the amulet", not veng())
+bags[17757] = 1
+check("Maraudon: Veng in The Noxious Hollow with the amulet", veng())
+bags[17765] = 1
+check("Maraudon: no Veng room once his gem is in", not veng())
+local function maraudos()
+    for _, level in ipairs({ 1, 2 }) do
+        if anyLine(spots(browse(349, level), "questroomdot"), "Maraudos roams") then return true end
+    end
+    return false
+end
+check("Maraudon: Maraudos's room, The Wicked Grotto, with the amulet", maraudos())
+bags[17764] = 1
+check("Maraudon: no Maraudos room once his gem is in", not maraudos())
+C_Item = nil
+
+-- Alcaz Prison (2026-11-27: "quest are not showing properly in the dungeon
+-- map for alcaz prison"): the bosses the items drop from, the naga and
+-- Defias areas on level 1, the quest givers on Maximum Security.
+setLog({
+    { 96332, "A Little Payback", "Strashaz Soldier slain: 0/15", "Strashaz Enchantress slain: 0/8", "Ca'zass's Head: 0/1" },
+    { 96334, "Blood Red Bandanas", "Blood Red Bandana: 0/8" },
+    { 96335, "The Man in the Iron Chains", "Ornate Shackle Key: 0/1" },
+    { 96772, "The Dragon's Journal", "Zarla's Journal: 0/1" },
+    { 95309, "No Orc Left Behind", "Commander Folkar found: 0/1" },
+})
+local a1, a2 = browse(2994, 1), browse(2994, 2)
+check("Alcaz: Ca'zass gold (her head)", boss(a1, "Tidemistress Ca'zass") and boss(a1, "Tidemistress Ca'zass").quest)
+check("Alcaz: The Questioner gold (Ornate Shackle Key)", boss(a1, "The Questioner") and boss(a1, "The Questioner").quest)
+check("Alcaz: Overseer Wrex not gold", boss(a1, "Overseer Wrex") and not boss(a1, "Overseer Wrex").quest)
+check("Alcaz: Blazeroar gold (Zarla's Journal)", boss(a2, "Blazeroar") and boss(a2, "Blazeroar").quest)
+check("Alcaz: Katerina not gold", boss(a2, "Katerina the Cleaner") and not boss(a2, "Katerina the Cleaner").quest)
+local nagaOk, naga = anyLine(spots(a1, "questroomdot"), "Strashaz naga")
+check("Alcaz: the naga's corridor shaded on level 1", nagaOk and naga.questIDs[96332])
+check("Alcaz: the Defias wing shaded on level 1", anyLine(spots(a1, "questroomdot"), "Defias guards"))
+-- One area for both naga objectives, not two rings side by side.
+local nagaRings, nagaDiscs = 0, 0
+for _, p in ipairs(spots(a1, "questroomdot")) do
+    if p.questIDs[96332] and anyLine({ p }, "Strashaz naga") then nagaRings = nagaRings + 1 end
+end
+for _, p in ipairs(spots(a1, "questroom")) do
+    if p.questIDs[96332] and p.worldW then nagaDiscs = nagaDiscs + 1 end
+end
+check("Alcaz: one naga area for both objectives", nagaRings == 1 and nagaDiscs == 1, nagaRings .. "/" .. nagaDiscs)
+check("Alcaz: its tooltip names both", naga and anyLine({ naga }, "Soldier") and anyLine({ naga }, "Enchantress")
+    and naga.lines[#naga.lines]:find("Strashaz naga hold", 1, true))
+check("Alcaz: hovering either naga objective lights it", naga and naga.objKeys["96332:1"] and naga.objKeys["96332:2"])
+check("Alcaz: no level-1 areas on Maximum Security", not anyLine(spots(a2, "questroomdot"), "Strashaz naga")
+    and not anyLine(spots(a2, "questroomdot"), "Defias guards"))
+local folkar = questPin(a2, "Commander Folkar")
+check("Alcaz: No Orc Left Behind handed in at Commander Folkar", folkar and folkar.lines[1]:find("No Orc Left Behind", 1, true),
+    folkar and folkar.lines[1])
+check("Alcaz: Folkar's spot says it is approximate", folkar and anyLine({ folkar }, "behind Katerina"))
+local mason = questPin(a2, "Mason Connery")
+check("Alcaz: The Man in the Iron Chains at Mason Connery", mason and mason.lines[1]:find("Iron Chains", 1, true))
+check("Alcaz: More Valuable Than Gold not offered before the key", mason and not anyLine({ mason }, "Valuable"))
+check("Alcaz: no quest pins on level 1", questPin(a1, "Commander Folkar") == nil and questPin(a1, "Mason Connery") == nil)
+check("Alcaz: the note has nothing for the Horde yet", questPin(a2, "Perfumed Note") == nil)
+-- The Alliance side: The Secret Prison at the note, nothing at Folkar.
+PLAYER.faction = "Alliance"
+setLog({ { 95262, "The Secret Prison", "+Explore Alcaz Prison", "Learn what became of Varian Wrynn: 0/1" } })
+a2 = browse(2994, 2)
+local note = questPin(a2, "Perfumed Note")
+check("Alcaz: The Secret Prison at the Perfumed Note", note and note.lines[1]:find("The Secret Prison", 1, true), note and note.lines[1])
+check("Alcaz: no Horde quests at the note for the Alliance", note and not anyLine({ note }, "Kor'kron") and not anyLine({ note }, "Folkar"))
+check("Alcaz: Folkar offers the Alliance nothing", questPin(a2, "Commander Folkar") == nil)
+check("Alcaz: Mason Connery offers The Man in the Iron Chains", questPin(a2, "Mason Connery")
+    and anyLine({ questPin(a2, "Mason Connery") }, "Pick up:|r The Man in the Iron Chains"))
+PLAYER.faction = "Horde"
+setLog({})
+PLAYER.level = realLevel
 
 print(("%d passed, %d failed"):format(pass, fail))

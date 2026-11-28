@@ -48,7 +48,7 @@ REPORT = os.path.join(ROOT, "Docs", "CollectedReport.md")
 DEFAULT_WTF = r"G:\World of Warcraft\_forever_\WTF"
 CELL = 2                    # cells per zone percent (QuestCollector.lua)
 FAR_PERCENT = 2.0           # a giver this far (zone %) from the data's is "somewhere else"
-MIN_LOOTS = 20              # corpses before a drop rate is compared with Wowhead's
+MIN_LOOTS = 8               # corpses before a drop rate is compared with Wowhead's (the addon shows one from 8)
 
 
 def lua_runtime():
@@ -224,7 +224,9 @@ class SavedVariablesParser:
 
 def read_saved(path):
     """The recorded store in a SavedVariables file, or None: the live one
-    (AzerothAtlasDB.global.QuestCollect), else an export's exact copy
+    (AzerothAtlasDB.global.QuestCollect), the standalone collector's
+    (AzerothAtlasCollectorDB.QuestCollect, AzerothAtlas_Collector.lua),
+    else an export's exact copy
     (AzerothAtlasExport.raw from AzerothAtlas_Export.lua, or
     AzerothAtlasDB.global.Export.raw when the companion wasn't installed)."""
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -237,7 +239,9 @@ def read_saved(path):
     db = saved.get("AzerothAtlasDB")
     glob_ = db.get("global") if isinstance(db, dict) and isinstance(db.get("global"), dict) else {}
     export = saved.get("AzerothAtlasExport")
+    standalone = saved.get("AzerothAtlasCollectorDB")
     for store in (glob_.get("QuestCollect"),
+                  standalone.get("QuestCollect") if isinstance(standalone, dict) else None,
                   export.get("raw") if isinstance(export, dict) else None,
                   glob_.get("Export", {}).get("raw") if isinstance(glob_.get("Export"), dict) else None):
         if isinstance(store, dict) and (store.get("quests") or store.get("drops")):
@@ -285,9 +289,54 @@ def add_counts(into, src):
             into[k] = into.get(k, 0) + n
 
 
+def instance_key_mapper():
+    """The game's instance id -> the addon's QuestData.Instances key
+    (Catalog:InstanceKey): classic dungeons are keyed by their first map's
+    uiMapID, found through the room data's map list. The standalone
+    collector (Companion/AzerothAtlas_Collector) records the game's ids."""
+    lua = lua_runtime()
+    lua.execute(SHIPPED_STUB)
+    for path in (os.path.join(ROOT, "Map", "Data", "DungeonRoomData.lua"),
+                 os.path.join(ROOT, "Quest", "Data", "QuestDBExtras.lua")):
+        with open(path, encoding="utf-8") as f:
+            lua.execute(f.read().lstrip("﻿"))
+    g = lua.globals().AzerothAtlas
+    floors = to_py(g.DungeonRoomData.ClientFloors) or {}
+    instances = to_py(g.QuestData.Instances) or {}
+
+    def key(i):
+        maps = lines_of(floors.get(i))
+        for m in maps:
+            if m in instances:
+                return m
+        if maps:
+            return i        # a dungeon the addon has no key for: kept as the game's id
+        return i
+    return key
+
+
+def normalise(store, inst_key):
+    """A standalone collector's store in the addon's own terms."""
+    if not store.get("instRaw"):
+        return store
+    for e in (store.get("quests") or {}).values():
+        for ob in (e.get("obj") or {}).values():
+            if ob.get("inst"):
+                fixed = {}
+                for i, n in ob["inst"].items():
+                    k = inst_key(i)
+                    fixed[k] = fixed.get(k, 0) + n
+                ob["inst"] = fixed
+    return store
+
+
 def merge(stores):
     out = {"version": 1, "quests": {}, "drops": {}, "names": {}}
+    inst_key = None
     for _, s in stores:
+        if s.get("instRaw"):
+            inst_key = inst_key or instance_key_mapper()
+            s = normalise(s, inst_key)
         for key, name in (s.get("names") or {}).items():
             out["names"].setdefault(key, name)
         for qid, e in (s.get("quests") or {}).items():
@@ -309,11 +358,15 @@ def merge(stores):
                         have["y"] = (have["y"] * have["n"] + p["y"] * n) / t
                         have["n"] = t
             for idx, ob in (e.get("obj") or {}).items():
+                # 2026-11-27: a gap in the game's array (Arathi Basin's
+                # objective 1 never recorded) comes back as None.
+                if not ob:
+                    continue
                 r = o.setdefault("obj", {}).setdefault(idx, {})
                 for f in ("text", "type"):
                     if ob.get(f) and not r.get(f):
                         r[f] = ob[f]
-                for f in ("cells", "src", "inst"):
+                for f in ("cells", "src", "inst", "rooms"):
                     if ob.get(f):
                         add_counts(r.setdefault(f, {}), ob[f])
         for name, d in (s.get("drops") or {}).items():
@@ -392,6 +445,38 @@ _G.AzerothAtlas = AzerothAtlas
 """
 SHIPPED_FILES = ["QuestDB1.lua", "QuestDB2.lua", "QuestDB3.lua", "QuestDB4.lua", "QuestDB5.lua", "QuestDB6.lua",
                  "QuestDBExtras.lua", "QuestDBImported.lua", "QuestDBDropRates.lua", "QuestDBManual.lua"]
+MAP_DATA = os.path.join(ROOT, "Map", "Data", "NxMapData.lua")
+DUNGEON_DATA = [os.path.join(ROOT, "Map", "Data", n) for n in ("DungeonRoomData.lua", "DungeonJournalData.lua")]
+# World units (1 = 4.575 yards), the same as QuestCollector.lua's: a giver
+# this far from every position the data has is somewhere new; a recorded
+# spot this close to one of the data's is already covered.
+FAR_ENDPOINT = 15
+NEAR_OBJECTIVE = 20
+YARDS = 4.575
+
+
+def world_mapper(lua):
+    """map, x, y (zone %) -> (continent, world x, world y), or None - the
+    addon's own Map:GetWorldPos, from NxMapData.lua. Comparing in world
+    space matters (2026-11-25): Shen'dralas (2652) is carved out of south
+    Desolace (1443), and the data has some of its givers on the Desolace
+    map - by map id they all looked moved."""
+    with open(MAP_DATA, encoding="utf-8") as f:
+        lua.execute(f.read().lstrip("﻿"))
+    m = lua.globals().AzerothAtlas.Map
+    zones, info, winfo = to_py(m.MapZones), to_py(m.MapInfo), to_py(m.MapWorldInfo)
+    cont_of = {}
+    for cont in range(1, int(m.ContCnt or 0) + 1):
+        for z in (zones.get(cont) or {}).values():
+            cont_of.setdefault(z, cont)
+
+    def world(mp, x, y):
+        cont = cont_of.get(mp)
+        w, i = winfo.get(mp), info.get(cont)
+        if cont is None or not isinstance(w, dict) or not isinstance(i, dict) or "Scale" not in w or "X" not in w:
+            return None
+        return cont, i.get("X", 0) + w["X"] + x * w["Scale"], i.get("Y", 0) + w["Y"] + y * w["Scale"] / 1.5
+    return world
 
 
 def shipped_data():
@@ -400,7 +485,7 @@ def shipped_data():
     lua.execute(SHIPPED_STUB)
     for name in SHIPPED_FILES:
         with open(os.path.join(ROOT, "Quest", "Data", name), encoding="utf-8") as f:
-            lua.execute(f.read().lstrip("\ufeff"))
+            lua.execute(f.read().lstrip("﻿"))
     qd = lua.globals().AzerothAtlas.QuestData
     rows = {}
     for _, build in qd.Chunks.items():
@@ -411,8 +496,49 @@ def shipped_data():
     get = lambda k: to_py(qd[k]) or {}
     return {"rows": rows, "start_alts": get("StartAlts"), "end_alts": get("EndAlts"),
             "manual_start": get("ManualStart"), "manual_end": get("ManualEnd"),
-            "manual_obj": get("ManualObjectives"), "dungeons": get("QuestDungeons"),
-            "instances": get("Instances"), "drops": get("DropRates"), "names": get("Names")}
+            "manual_start_alts": get("ManualStartAlts"), "manual_start_override": get("ManualStartOverride"),
+            "manual_obj": get("ManualObjectives"), "by_text": get("ManualObjectivesByText"),
+            "dungeons": get("QuestDungeons"), "obj_dungeons": get("ObjectiveDungeons"),
+            "instances": get("Instances"), "drops": get("DropRates"), "names": get("Names"),
+            "world": world_mapper(lua), **dungeon_data(lua, qd)}
+
+
+def dungeon_data(lua, qd):
+    """Room names per instance, journal bosses by npc id, and what already
+    ties a dungeon objective to a boss or a room - for the report's
+    dungeon section (2026-11-25)."""
+    for path in DUNGEON_DATA:
+        with open(path, encoding="utf-8") as f:
+            lua.execute(f.read().lstrip("﻿"))
+    g = lua.globals().AzerothAtlas
+    rooms = {}
+    for iid, lst in (to_py(g.DungeonRoomData.Rooms) or {}).items():
+        rooms[iid] = {str(r[1]).lower(): r[1] for r in lines_of(lst) if isinstance(r, dict) and 1 in r}
+    bosses, journal = {}, {}
+    for _, d in (to_py(g.DungeonJournal.DB) or {}).items():
+        if not isinstance(d, dict):
+            continue
+        for b in lines_of(d.get("bosses")):
+            if isinstance(b, dict) and isinstance(b.get("npcID"), int):
+                bosses[b["npcID"]] = b.get("name")
+        for q in lines_of(d.get("quests")):
+            if isinstance(q, dict) and isinstance(q.get("objective"), str):
+                journal[q.get("id")] = q["objective"].lower()
+    get = lambda k: to_py(qd[k]) or {}
+    return {"rooms": rooms, "bosses": bosses, "journal": journal, "boss_of_quest": get("DungeonQuestBosses"),
+            "hints": get("DungeonObjectiveHints"), "room_defs": get("DungeonObjectiveRooms"),
+            "areas": get("DungeonObjectiveAreas")}
+
+
+def curated_for(sh, text):
+    """Hand-made dungeon entries (hints, rooms, areas) whose match is in the objective text."""
+    lower, out = (text or "").lower(), []
+    for key in ("hints", "room_defs", "areas"):
+        for iid, defs in sh[key].items():
+            for d in lines_of(defs):
+                if isinstance(d, dict) and isinstance(d.get("match"), str) and d["match"] in lower:
+                    out.append((key, iid, d))
+    return out
 
 
 def unpack_se(se):
@@ -432,34 +558,138 @@ def endpoints(sh, qid, use_end):
     row = sh["rows"].get(qid, {})
     out = []
     primary = row.get("End" if use_end else "Start") or (sh["manual_end"] if use_end else sh["manual_start"]).get(qid)
+    if not use_end and sh["manual_start_override"].get(qid):
+        primary = sh["manual_start_override"][qid]
     if primary and has_pos(primary):
         out.append(unpack_se(primary))
-    for entry in str((sh["end_alts"] if use_end else sh["start_alts"]).get(qid) or "").split(";"):
-        if entry and has_pos(entry):
-            out.append(unpack_se(entry))
+    alts = [(sh["end_alts"] if use_end else sh["start_alts"]).get(qid)]
+    if not use_end:
+        alts.append(sh["manual_start_alts"].get(qid))
+    for packed in alts:
+        for entry in str(packed or "").split(";"):
+            if entry and has_pos(entry):
+                out.append(unpack_se(entry))
     return out
 
 
-def objective_spots(sh, qid, idx):
+def lines_of(lst):
+    """A Lua list (a dict with 1.. keys once converted) as a Python list."""
+    if isinstance(lst, dict):
+        return [v for k, v in sorted(((k, v) for k, v in lst.items() if isinstance(k, int)), key=lambda kv: kv[0])]
+    return list(lst or [])
+
+
+def by_text_entry(sh, qid, text):
+    """QuestDBManual's ManualObjectivesByText entry for a recorded objective
+    text, or None (matched the way the catalog does: the text starts with it)."""
+    lower = (text or "").lower()
+    for e in lines_of(sh["by_text"].get(qid)):
+        if isinstance(e, dict) and isinstance(e.get("match"), str) and lower.startswith(e["match"]):
+            return e
+    return None
+
+
+def objective_lines(sh, qid, idx, text):
+    """The data's lines for one objective, and whether they're hand-placed
+    by text (those win in game - QuestCollector.lua adds nothing to them),
+    else ManualObjectives, else the row's."""
+    e = by_text_entry(sh, qid, text)
+    if e:
+        return [str(s) for s in lines_of(e)], True
     lst = (sh["manual_obj"].get(qid) or {}).get(idx) or ((sh["rows"].get(qid) or {}).get("Objectives") or {}).get(idx)
-    out = []
-    for s in (lst or {}).values() if isinstance(lst, dict) else (lst or []):
-        p = str(s).split("|")
+    return [str(s) for s in lines_of(lst)], False
+
+
+def objective_spots(sh, lines):
+    """World-space centres of an objective's locations (QuestCollector's
+    locationCentres), and the instances its zeroed lines name."""
+    spots, insts = [], set()
+    for s in lines:
+        p = s.split("|")
         try:
-            m, x, y = int(float(p[1])), float(p[3]), float(p[4])
+            m, typ, x, y = int(float(p[1])), int(float(p[2])), float(p[3]), float(p[4])
         except (IndexError, ValueError):
             continue
-        out.append((m, x, y))
+        if m in sh["instances"]:
+            insts.add(m)
+        if x <= 0 and y <= 0:
+            continue
+        if typ > 33 and len(p) >= 7:
+            try:
+                x += float(p[5]) / 1002 * 50
+                y += float(p[6]) / 668 * 50
+            except ValueError:
+                pass
+        w = sh["world"](m, x, y)
+        if w:
+            spots.append(w)
+    return spots, insts
+
+
+def dist(a, b):
+    return ((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** .5 if a[0] == b[0] else float("inf")
+
+
+def cell_place(key):
+    return key // 1000000, key % 1000000 // 1000 / CELL, key % 1000 / CELL
+
+
+def objective_dungeons(sh, qid, idx):
+    """The instances QuestDBExtras' ObjectiveDungeons ("1=230;2=242,250") gives one objective."""
+    out = set()
+    for part in str(sh["obj_dungeons"].get(qid) or "").split(";"):
+        if "=" in part and part.split("=")[0] == str(idx):
+            out.update(int(i) for i in part.split("=")[1].split(",") if i.isdigit())
     return out
+
+
+def dungeon_line(sh, who, qid, qname, text, ob):
+    """One report line for an objective done inside a dungeon."""
+    src = ob.get("src") or {}
+    total = sum(src.values()) or 1
+    parts = []
+    lower = text.lower()
+    named = sh["journal"].get(qid, "")
+    curated = curated_for(sh, text)
+    for key, n in sorted(src.items(), key=lambda kv: -kv[1]):
+        if not str(key).startswith("npc:"):
+            parts.append("%s x%d" % (who(key), n))
+            continue
+        npc = int(str(key)[4:])
+        boss = sh["bosses"].get(npc)
+        if not boss:
+            parts.append("%s x%d" % (who(key), n))
+            continue
+        b = boss.lower()
+        already = (b in lower or b in named or sh["boss_of_quest"].get(qid) == boss
+                   or any(k == "hints" and str(d.get("boss", "")).lower() == b for k, _, d in curated))
+        state = "already linked" if already else ("linked from recordings" if n * 2 >= total else "under half")
+        parts.append("**%s** (boss, npc %d) x%d - %s" % (boss, npc, n, state))
+    rooms = []
+    for key, n in sorted((ob.get("rooms") or {}).items(), key=lambda kv: -kv[1]):
+        iid, _, room = str(key).partition("|")
+        iid = int(iid) if iid.isdigit() else iid
+        known = room.lower() in sh["rooms"].get(iid, {})
+        placed = any(k != "hints" and i == iid for k, i, _ in curated)
+        rooms.append("%s x%d%s" % (room, n, "" if known else " (not in the room data)") +
+                     (" - hand-made entry wins" if placed and known else ""))
+    return "- %d %s: %s - from %s%s" % (qid, qname, text, ", ".join(parts) or "nothing recorded",
+                                         ("; rooms: " + ", ".join(rooms)) if rooms else "")
 
 
 def report(merged, labels):
     sh = shipped_data()
+    world = sh["world"]
     names = dict(merged["names"])
     who = lambda key: names.get(key, key)
     qname = lambda qid: (sh["rows"].get(qid, {}).get("Quest", "").split("|")[0]
                          or merged["quests"][qid].get("name") or "?")
     missing, no_pos, moved, unplaced, new_spots, dungeon, drops = [], [], [], [], [], [], []
+    dungeon_lines = []
+    # How much of what was recorded agrees with the data already - the
+    # measure of the data (and of the recordings) in the report's header.
+    t = {"endpoints": 0, "endpoints_ok": 0, "objectives": 0, "objectives_ok": 0,
+         "dungeon_objs": 0, "dungeon_ok": 0, "unusable_cells": 0, "rates": 0, "rates_ok": 0}
 
     for qid in sorted(merged["quests"]):
         e = merged["quests"][qid]
@@ -470,39 +700,67 @@ def report(merged, labels):
             missing.append("- %d **%s** (level %s) - %s" % (qid, e.get("name", "?"), e.get("level", "?"), giver))
             continue
         for field, use_end, label in (("start", False, "giver"), ("finish", True, "turn-in")):
-            known = endpoints(sh, qid, use_end)
+            raw = endpoints(sh, qid, use_end)
+            known = [(k, world(*k)) for k in raw]
+            known = [(k, w) for k, w in known if w]
             for key, p in sorted((e.get(field) or {}).items(), key=lambda kv: -kv[1]["n"]):
                 at = "%d %.1f, %.1f" % (p["map"], p["x"], p["y"])
+                here = world(p["map"], p["x"], p["y"])
+                t["endpoints"] += 1
                 if not known:
                     no_pos.append("- %d %s: %s %s at %s (seen %d)" % (qid, qname(qid), label, who(key), at, p["n"]))
-                elif all(m != p["map"] or ((x - p["x"]) ** 2 + (y - p["y"]) ** 2) ** .5 > FAR_PERCENT
-                         for m, x, y in known):
-                    near = min(known, key=lambda k: (k[0] != p["map"], (k[1] - p["x"]) ** 2 + (k[2] - p["y"]) ** 2))
-                    moved.append("- %d %s: %s %s seen at %s; data has %d %.1f, %.1f" % (
-                        qid, qname(qid), label, who(key), at, near[0], near[1], near[2]))
+                    continue
+                if not here:
+                    continue
+                near, w = min(known, key=lambda kw: dist(here, kw[1]))
+                gap = dist(here, w)
+                if gap > FAR_ENDPOINT:
+                    moved.append("- %d %s: %s %s seen at %s; data has %d %.1f, %.1f (%s)" % (
+                        qid, qname(qid), label, who(key), at, near[0], near[1], near[2],
+                        "%.0f yards away" % (gap * YARDS) if gap != float("inf") else "another continent"))
+                else:
+                    t["endpoints_ok"] += 1
         for idx, ob in sorted((e.get("obj") or {}).items()):
-            cells = ob.get("cells") or {}
-            spots = objective_spots(sh, qid, idx)
             text = ob.get("text") or "objective %d" % idx
+            lines, hand = objective_lines(sh, qid, idx, text)
+            spots, insts = objective_spots(sh, lines)
+            cells = {}
+            for key, n in (ob.get("cells") or {}).items():
+                m, cx, cy = cell_place(key)
+                w = world(m, cx + .5 / CELL, cy + .5 / CELL)
+                if w:
+                    cells[key] = (n, w)
+                else:
+                    t["unusable_cells"] += 1
             srcs = ", ".join("%s x%d" % (who(k), n) for k, n in sorted((ob.get("src") or {}).items(), key=lambda kv: -kv[1])[:4])
-            if cells and not [s for s in spots if s[1] > 0 or s[2] > 0]:
-                busiest = max(cells, key=cells.get)
-                m, cx, cy = busiest // 1000000, busiest % 1000000 // 1000 / CELL, busiest % 1000 / CELL
-                unplaced.append("- %d %s: %s - %d spots, busiest %d %.1f, %.1f%s" % (
-                    qid, qname(qid), text, len(cells), m, cx, cy, (" (from %s)" % srcs) if srcs else ""))
-            elif cells:
-                far = 0
-                for key in cells:
-                    m, cx, cy = key // 1000000, key % 1000000 // 1000 / CELL, key % 1000 / CELL
-                    if all(sm != m or ((sx - cx) ** 2 + (sy - cy) ** 2) ** .5 > FAR_PERCENT * 2 for sm, sx, sy in spots):
-                        far += 1
-                if far:
-                    new_spots.append("- %d %s: %s - %d of %d recorded spots are away from the data's%s" % (
-                        qid, qname(qid), text, far, len(cells), (" (from %s)" % srcs) if srcs else ""))
+            from_ = (" (from %s)" % srcs) if srcs else ""
+            if cells:
+                t["objectives"] += 1
+                if not spots:
+                    m, cx, cy = cell_place(max(cells, key=lambda k: cells[k][0]))
+                    unplaced.append("- %d %s: %s - %d spots, busiest %d %.1f, %.1f%s" % (
+                        qid, qname(qid), text, len(cells), m, cx, cy, from_))
+                else:
+                    far = [k for k, (n, w) in cells.items() if min(dist(w, s) for s in spots) > NEAR_OBJECTIVE]
+                    if far:
+                        new_spots.append("- %d %s%s: %s - %d of %d recorded spots are away from the data's%s" % (
+                            qid, qname(qid), " [hand-placed]" if hand else "", text, len(far), len(cells), from_))
+                    else:
+                        t["objectives_ok"] += 1
+            if ob.get("inst"):
+                dungeon_lines.append(dungeon_line(sh, who, qid, qname(qid), text, ob))
             inst = [i for i in (ob.get("inst") or {}) if i in sh["instances"]]
-            if inst and qid not in sh["dungeons"] and not any(s[0] in sh["instances"] for s in spots):
-                dungeon.append("- %d %s: %s - done inside %s" % (
-                    qid, qname(qid), text, ", ".join("%s [%d]" % (str(sh["instances"][i]).split("|")[0], i) for i in inst)))
+            if inst:
+                t["dungeon_objs"] += 1
+                knows = set(insts) | objective_dungeons(sh, qid, idx)
+                knows.update(int(i) for i in str(sh["dungeons"].get(qid) or "").replace(";", ",").split(",")
+                             if i.strip().isdigit())
+                if all(i in knows for i in inst):
+                    t["dungeon_ok"] += 1
+                else:
+                    dungeon.append("- %d %s: %s - done inside %s" % (
+                        qid, qname(qid), text, ", ".join("%s [%d]" % (str(sh["instances"][i]).split("|")[0], i)
+                                                         for i in inst if i not in knows)))
 
     for name, d in sorted(merged["drops"].items()):
         k = sum(m["k"] for m in d.get("m", {}).values() if m["d"] > 0)
@@ -517,10 +775,13 @@ def report(merged, labels):
                     theirs = float(part.split("=", 1)[1])
         mobs = ", ".join("%s %d/%d" % (who("npc:%d" % npc), m["d"], m["k"])
                          for npc, m in sorted(d.get("m", {}).items(), key=lambda kv: -kv[1]["d"]) if m["d"] > 0)
+        t["rates"] += 1
         if theirs is None:
             drops.append("- %s: **%.0f%%** over %d corpses, no Wowhead rate (%s)" % (name, ours, k, mobs))
         elif theirs > 0 and (ours / theirs > 1.5 or ours / theirs < 1 / 1.5):
             drops.append("- %s: **%.0f%%** over %d corpses, Wowhead %.0f%% (%s)" % (name, ours, k, theirs, mobs))
+        else:
+            t["rates_ok"] += 1
 
     def section(title, items, note):
         out = ["## %s (%d)" % (title, len(items)), "", note, ""]
@@ -530,16 +791,28 @@ def report(merged, labels):
     lines = ["# Collected quest data: review", "",
              "Generated by `Tools/import_collected.py` from %d source(s): %s." % (len(labels), ", ".join(labels) or "none"),
              "Everything here is already applied in game through `Quest/Data/QuestDBCollected.lua`;",
-             "this is for checking it, and for moving fixes worth naming into `QuestDBManual.lua`.", ""]
+             "this is for checking it, and for moving fixes worth naming into `QuestDBManual.lua`.", "",
+             "Agreement with the shipped data (compared in world space, as the game does):", "",
+             "- givers / turn-ins: %d of %d recorded where the data has them" % (t["endpoints_ok"], t["endpoints"]),
+             "- objectives with recorded spots: %d of %d inside the data's areas" % (t["objectives_ok"], t["objectives"]),
+             "- objectives done in a dungeon: %d of %d in a dungeon the data already names" % (t["dungeon_ok"], t["dungeon_objs"]),
+             "- drop rates from %d+ corpses: %d of %d within 1.5x of Wowhead's" % (MIN_LOOTS, t["rates_ok"], t["rates"]),
+             "- recorded spots on no usable map (a continent, say), ignored: %d" % t["unusable_cells"], ""]
     lines += section("Quests no source has", missing, "Rows are made for these from the recordings.")
     lines += section("Givers and turn-ins the data has no position for", no_pos, "Filled from the recordings.")
     lines += section("Givers and turn-ins seen somewhere else", moved,
-                     "More than %.0f%% of the zone from every position the data has. Shown as an extra place;"
-                     " if the data's own one is wrong, fix it with ManualStartOverride." % FAR_PERCENT)
+                     "More than %d world units (~%d yards) from every position the data has. Shown as an extra place;"
+                     " if the data's own one is wrong, fix it with ManualStartOverride." % (FAR_ENDPOINT, FAR_ENDPOINT * YARDS))
     lines += section("Objectives the data can't place", unplaced, "Placed from the recordings.")
-    lines += section("Objectives done somewhere the data doesn't show", new_spots, "Added as extra areas.")
+    lines += section("Objectives done somewhere the data doesn't show", new_spots,
+                     "Added as extra areas - except [hand-placed] ones (ManualObjectivesByText), which win in game;"
+                     " check those by hand.")
     lines += section("Objectives done inside a dungeon the data doesn't know", dungeon,
                      "Candidates for QuestDBManual's QuestDungeons.")
+    lines += section("Inside dungeons: what each objective came from, and where", dungeon_lines,
+                     "Bosses by npc id (the game hides names inside dungeons). A boss an item came from at least"
+                     " half the time is lit up on the dungeon map from the recordings alone; rooms are shaded"
+                     " unless a hand-made entry already places the objective.")
     lines += section("Drop rates", drops,
                      "From %d corpses up; items Wowhead has no rate for, or a rate %s apart from it." % (MIN_LOOTS, "1.5x"))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
@@ -559,7 +832,7 @@ def main():
     if not args.rebuild:
         sources = []
         # An account's export first, its live file after - the live one is newer.
-        for name in ("AzerothAtlas_Export.lua", "AzerothAtlas.lua"):
+        for name in ("AzerothAtlas_Export.lua", "AzerothAtlas.lua", "AzerothAtlas_Collector.lua"):
             for path in glob.glob(os.path.join(args.wtf, "Account", "*", "SavedVariables", name)):
                 account = os.path.basename(os.path.dirname(os.path.dirname(path)))
                 sources.append((path, "local-" + short_hash(account.lower())))

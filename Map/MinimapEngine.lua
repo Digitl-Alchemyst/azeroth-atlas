@@ -1983,14 +1983,42 @@ local DUNGEON_CONT = 99
 MinimapEngine.DUNGEON_CONT = DUNGEON_CONT
 local DUNGEON_DEFAULT_SCALE = 1.5   -- ~690 yards across
 
+-- 2026-11-24 (user: "we currently have no maps in battlegrounds"): the
+-- classic battlegrounds (1459/1460/1461) have catalog rows in NxMapData
+-- but belong to no continent, and this function used to turn away
+-- anything but a dungeon or raid - so a battleground drew nothing.
+-- Battlegrounds and arenas now go on the instance canvas like a one-
+-- level dungeon: the client's own battleground map art (UpdateAreaMap),
+-- the player and raid members placed from that map's coordinates.
+-- If the client returns no art for one, the game's old world-map tiles
+-- for it (Interface\WorldMap\<file>\<file>1..12) are drawn instead.
+local BATTLEGROUND_TILE_FILES = {
+    [1459] = "AlteracValley",
+    [1460] = "WarsongGulch",
+    [1461] = "ArathiBasin",
+}
+
+local function battlegroundTiles(mapId)
+    local file = BATTLEGROUND_TILE_FILES[mapId]
+    if not file then return nil end
+    local tiles = {}
+    for n = 1, 12 do tiles[n] = "Interface\\WorldMap\\" .. file .. "\\" .. file .. n end
+    return tiles
+end
+
 function MinimapEngine:RegisterInstanceMap(mapId)
     if not mapId or mapId == 0 then return nil end
     local inInstance, instType = IsInInstance()
-    if not inInstance or (instType ~= "party" and instType ~= "raid") then
+    local battleground = instType == "pvp" or instType == "arena"
+    if not inInstance or (instType ~= "party" and instType ~= "raid" and not battleground) then
         return nil
     end
 
-    local scale = DUNGEON_DEFAULT_SCALE
+    local winfo = self.MapWorldInfo[mapId] or {}
+    -- The catalog's own size for a battleground (Carbonite's measured
+    -- Scale) unless the client reports one.
+    if winfo.CatalogScale == nil then winfo.CatalogScale = winfo.Scale or false end
+    local scale = winfo.CatalogScale or DUNGEON_DEFAULT_SCALE
     if C_Map and C_Map.GetMapWorldSize then
         local ok, w = pcall(C_Map.GetMapWorldSize, mapId)
         if ok and type(w) == "number" and w > 10 then
@@ -2000,11 +2028,14 @@ function MinimapEngine:RegisterInstanceMap(mapId)
 
     self.MapInfo[DUNGEON_CONT] = self.MapInfo[DUNGEON_CONT]
         or { X = 100000, Y = 100000, Name = "Instance" }
-    local winfo = self.MapWorldInfo[mapId] or {}
     winfo.Scale = scale
     winfo.X = 0
     winfo.Y = 0
     winfo.Dungeon = true
+    if battleground then
+        winfo.Battleground = true
+        winfo.FallbackTiles = winfo.FallbackTiles or battlegroundTiles(mapId)
+    end
     if not winfo.Name then
         local info = C_Map.GetMapInfo and C_Map.GetMapInfo(mapId)
         winfo.Name = info and info.name
@@ -2332,7 +2363,10 @@ function MinimapEngine:ResolveDungeonMap(rawMap)
     local known = instanceID and (CUSTOM_ART[instanceID]
         or (AzerothAtlas.QuestData and AzerothAtlas.QuestData.Instances
             and AzerothAtlas.QuestData.Instances[instanceID]))
-    if not known and (not inInstance or (instType ~= "party" and instType ~= "raid")) then
+    -- A battleground is one map of its own, not a dungeon with levels
+    -- (RegisterInstanceMap) - even if its instance id is in a table here.
+    local battleground = instType == "pvp" or instType == "arena"
+    if battleground or (not known and (not inInstance or (instType ~= "party" and instType ~= "raid"))) then
         if self.DungeonFloors or self.DungeonKey then
             self.DungeonFloors, self.DungeonKey, self.DungeonInstance = nil, nil, nil
             self.ViewFloor, self.PlayerFloor, self.RoomFloorKnown = nil, nil, nil
@@ -2417,6 +2451,7 @@ end
 
 -- Shows floor i (nil: back to the player's own floor), fitted to the window.
 function MinimapEngine:SetViewFloor(i)
+    if i == nil then self.CaveView = nil end   -- back to the cave picked for you
     local floors = self.DungeonFloors
     if not floors or not floors[1] then return end
     if i then i = max(1, min(#floors, i)) end
@@ -2444,7 +2479,8 @@ end
 
 function MinimapEngine:StepViewFloor(delta)
     local i = self:GetViewFloorIndex()
-    if i then self:SetViewFloor(i + delta) end
+    if i then self:SetViewFloor(i + delta) return end
+    self:StepCaveView(delta)   -- 2026-11-24: overlapping cave maps
 end
 
 -- The map id to ask C_Map for the player's position on a floor: the
@@ -2547,6 +2583,194 @@ function MinimapEngine:HideCustomFloor()
 end
 
 ---------------------------------------------------------------------------------------
+-- 2026-11-24: cave and mine maps (user: in Maraudon's outer caves "our
+-- map goes blank ... render a full map of the cave marking the new
+-- entrance"; GitHub issue #3). Blizzard drew maps of open-world caves
+-- ("microdungeon" maps) and Forever ships their art, but Forever's own
+-- map tables don't place them. Map/Data/CaveMaps.lua (Tools/
+-- gen_cave_maps.py) gives each one's rectangle in its zone, from MoP
+-- Classic's tables, and the instance portals in it.
+--
+-- When the player is indoors (IsIndoors, or the game reporting the
+-- continent - ZoneUnderPlayer) inside a cave's rectangle, its 12 tiles
+-- are laid over the zone there and its portals marked. The game picks
+-- between overlapping cave maps by the WMO group you're in, which
+-- addons can't see: the smallest rectangle holding the player wins and
+-- is kept while it still holds them, and the level bar flips between
+-- the others (StepViewFloor -> StepCaveView). The rectangles are tested
+-- in the engine's continent coordinates, so a cave works whichever
+-- zone the game says the player is in (Blackrock Mountain straddles
+-- two). Off with the dungeon map (HideDungeonArt), same brightness.
+---------------------------------------------------------------------------------------
+local CAVE_GRACE = 2          -- seconds a cave stays up after IsIndoors() blinks off at its mouth
+local CAVE_PORTAL_SIZE = 22
+local CAVE_PORTAL_ICON = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Map\\IconPortal"
+
+-- Caves on continent `cont` as rectangles in the engine's coordinates.
+function MinimapEngine:CaveRects(cont)
+    local cache = self.CaveRectCache or {}
+    self.CaveRectCache = cache
+    if cache[cont] then return cache[cont] end
+    local list = {}
+    for _, c in ipairs(AzerothAtlas.CaveMaps or {}) do
+        if self:FindContinent(c.zone) == cont then
+            local _, zx, zy, zw, zh = self:GetWorldZoneInfo(cont, c.zone)
+            if zx then
+                local tiles = {}
+                for i = 1, 12 do tiles[i] = c.art .. "_" .. i end
+                list[#list + 1] = {
+                    cave = c, tiles = tiles, zx = zx, zy = zy, zw = zw, zh = zh,
+                    x = zx + c.l / 100 * zw, y = zy + c.t / 100 * zh,
+                    w = (c.r - c.l) / 100 * zw, h = (c.b - c.t) / 100 * zh,
+                }
+            end
+        end
+    end
+    cache[cont] = list
+    return list
+end
+
+-- The cave rectangles holding the player, in data order (stable for the
+-- level bar), or nil.
+function MinimapEngine:CavesAtPlayer()
+    local cont, x, y = self.PlyrCont, self.PlyrX, self.PlyrY
+    if not cont or cont == DUNGEON_CONT or self.PlyrPosUnknown or not x or IsInInstance() then return nil end
+    local out
+    for _, r in ipairs(self:CaveRects(cont)) do
+        if x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h then
+            out = out or {}
+            out[#out + 1] = r
+        end
+    end
+    return out
+end
+
+-- Works out this tick's cave: self.CaveList (the caves here) and
+-- self.CaveShown (the one drawn), or both nil.
+function MinimapEngine:UpdateCaveState()
+    local now = GetTime()
+    if (IsIndoors and IsIndoors()) or self.ContinentZone then self.CaveIndoorAt = now end
+    local list = self.CaveIndoorAt and now - self.CaveIndoorAt < CAVE_GRACE and self:CavesAtPlayer() or nil
+    if not list then
+        self.CaveList, self.CaveShown, self.CaveView = nil, nil, nil
+        return nil
+    end
+    local function find(id)
+        if not id then return nil end
+        for _, r in ipairs(list) do if r.cave.id == id then return r end end
+    end
+    local shown = find(self.CaveView)
+    if not shown then
+        self.CaveView = nil
+        shown = find(self.CaveShown and self.CaveShown.cave.id)
+        if not shown then
+            for _, r in ipairs(list) do
+                if not shown or r.w * r.h < shown.w * shown.h then shown = r end
+            end
+        end
+    end
+    self.CaveList, self.CaveShown = list, shown
+    return shown
+end
+
+-- Level bar arrows outside a dungeon: the other caves here.
+function MinimapEngine:StepCaveView(delta)
+    local list, shown = self.CaveList, self.CaveShown
+    if not list or not shown or #list < 2 then return end
+    for i, r in ipairs(list) do
+        if r == shown then
+            local j = max(1, min(#list, i + delta))
+            self.CaveView = list[j].cave.id
+            self.CaveShown = list[j]
+            return
+        end
+    end
+end
+
+local function CavePortalOnEnter(frm)
+    GameTooltip:SetOwner(frm, "ANCHOR_CURSOR")
+    GameTooltip:SetText(frm.caveLabel or "?")
+    GameTooltip:AddLine("Instance portal", 0.7, 0.7, 0.7)
+    GameTooltip:Show()
+end
+
+function MinimapEngine:HideCaveMap()
+    for _, f in ipairs(self.CaveTileFrms or {}) do f:Hide() end
+    for _, f in ipairs(self.CavePortalFrms or {}) do f:Hide() end
+end
+
+-- Draws the cave picked by UpdateCaveState, when the map is showing the
+-- player's own surroundings (not a dungeon, city map or another zone).
+function MinimapEngine:UpdateCaveMap()
+    local r = self:UpdateCaveState()
+    local viewMap = self:GetViewMapId()
+    if not r or self.HideDungeonArt or self:IsBrowsing() or self.Cont ~= self.PlyrCont
+        or self:GetAreaMapKind(viewMap) then
+        self:HideCaveMap()
+        return
+    end
+    local frms = self.CaveTileFrms or {}
+    self.CaveTileFrms = frms
+    local lvl = (self.Frm:GetFrameLevel() or 1) + CITY_LEVEL_OFFSET
+    local db = self.DungeonBrightness or 1
+    for i = 1, 12 do
+        local frm = frms[i]
+        if not frm then
+            frm = self:CreateMiniFrame()
+            frms[i] = frm
+        end
+        local id = r.tiles[i]
+        local row, col = math.floor((i - 1) / 4), (i - 1) % 4
+        local w = math.min(TILE_PX, TILE_MAP_W - col * TILE_PX)
+        local h = math.min(TILE_PX, TILE_MAP_H - row * TILE_PX)
+        if frm.tileId ~= id then
+            frm.texture:SetTexture(id)
+            frm.tileId = id
+        end
+        frm:SetFrameLevel(lvl)
+        frm.texture:SetVertexColor(db, db, db, 1)
+        if self:ClipFrameTL(frm, r.x + col * TILE_PX / TILE_MAP_W * r.w, r.y + row * TILE_PX / TILE_MAP_H * r.h,
+                w / TILE_MAP_W * r.w, h / TILE_MAP_H * r.h) then
+            local ulx, uly, _, lly, urx = frm.texture:GetTexCoord()
+            local su, sv = w / TILE_PX, h / TILE_PX
+            frm.texture:SetTexCoord(ulx * su, urx * su, uly * sv, lly * sv)
+        end
+    end
+
+    -- Every portal of every cave here, so both Maraudon portals show
+    -- whichever side's map is up.
+    local pfrms = self.CavePortalFrms or {}
+    self.CavePortalFrms = pfrms
+    local n = 0
+    local size = CAVE_PORTAL_SIZE * (self.PoiIconScale or 1)
+    local plvl = (self.Frm:GetFrameLevel() or 1) + SERVICE_LEVEL_OFFSET
+    local done = {}
+    for _, cr in ipairs(self.CaveList) do
+        for _, p in ipairs(cr.cave.portals or {}) do
+            if not done[p[1]] then
+                done[p[1]] = true
+                n = n + 1
+                local frm = pfrms[n]
+                if not frm then
+                    frm = self:CreateMiniFrame()
+                    frm.texture:SetTexture(CAVE_PORTAL_ICON)
+                    frm:EnableMouse(true)
+                    frm:SetScript("OnEnter", CavePortalOnEnter)
+                    frm:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    pfrms[n] = frm
+                end
+                frm.caveLabel = p[1]
+                frm.texture:SetVertexColor(p[4] or 1, p[5] or 1, p[6] or 1, 1)
+                if self:ClipFrameW(frm, cr.zx + p[2] / 100 * cr.zw, cr.zy + p[3] / 100 * cr.zh, size, size) then
+                    frm:SetFrameLevel(plvl)
+                end
+            end
+        end
+    end
+    for i = n + 1, #pfrms do pfrms[i]:Hide() end
+end
+
+---------------------------------------------------------------------------------------
 -- 2026-11-16: City / Dungeon map layer (user request). Inside one of
 -- the main cities (MapWorldInfo rows flagged City - Stormwind,
 -- Orgrimmar, Ironforge, Thunder Bluff, Darnassus, Undercity) or a
@@ -2600,6 +2824,19 @@ function MinimapEngine:UpdateAreaMap()
             return
         end
         local textures = self:GetArtLayerTextures(self:GetArtSourceMapID(mapId), 1)
+        if (not textures or not textures[1]) and winfo and winfo.FallbackTiles then
+            -- 2026-11-24: a battleground the client gives no art for -
+            -- after a few tries, its old world-map tiles. The player's
+            -- position still comes from the battleground's own map.
+            winfo.ArtMisses = (winfo.ArtMisses or 0) + 1
+            if winfo.ArtMisses >= 3 then
+                winfo.CustomArt = { tiles = winfo.FallbackTiles }
+                winfo.PosMap = mapId
+                self:HideZoneTileFrames(self.TileFrms, true)
+                self:DrawCustomFloor(mapId, winfo)
+                return
+            end
+        end
         if not textures or not textures[1] then
             -- Map art can arrive a moment after a loading screen - try
             -- again in a second rather than giving up on this map.
@@ -3817,6 +4054,166 @@ function MinimapEngine:UpdatePlayerMarker()
 end
 
 ---------------------------------------------------------------------------------------
+-- 2026-11-24 (user: "the blizzard map shows player locations inside
+-- battle grounds"). In a battleground the game gives addons no position
+-- (GetPlayerMapPosition and UnitPosition are nil - /aatlas where in
+-- Arathi Basin), but it still draws you and your group on its own map.
+-- It does that with a UnitPositionFrame: told which map it covers
+-- (SetUiMapID), the game places the units on it itself, without the
+-- coordinates ever reaching addon code. Carbonite does the same over its
+-- own map (Carbonite.xml NXWorldMapUnitPositionFrame, MapEngine.lua
+-- NXWorldMapUnitPositionFrame_UpdatePlayerPins) - ported from there.
+--
+-- The frame is laid exactly over the map's rectangle on the canvas,
+-- inside a ScrollFrame the size of the map window, which clips whatever
+-- falls outside the window (the game's world map uses a ScrollFrame
+-- the same way). Used only while our own position is unknown and the
+-- player's level has a game map; elsewhere our own marker and dots
+-- (UpdatePlayerMarker, PlayerBlips.lua) draw instead.
+---------------------------------------------------------------------------------------
+
+local UNIT_PIN_PLAYER, UNIT_PIN_GROUP = 28, 12
+local UNIT_FRAME_W = 1000   -- the game unit frame's own width; zoom is its scale
+
+-- nil when this client can't make one (then never tried again).
+function MinimapEngine:GetUnitPositionFrame()
+    if self.UnitPosFrm ~= nil then return self.UnitPosFrm or nil end
+    self.UnitPosFrm = false
+    local ok, upf = pcall(CreateFrame, "UnitPositionFrame", nil, nil, "UnitPositionFrameTemplate")
+    if not ok or not upf then ok, upf = pcall(CreateFrame, "UnitPositionFrame") end
+    if not ok or not upf or not upf.SetUiMapID then
+        self.UnitPosError = "this client can't create a UnitPositionFrame"
+        return nil
+    end
+    local clip = CreateFrame("ScrollFrame", nil, self.Frm)
+    clip:SetAllPoints(self.Frm)
+    local child = CreateFrame("Frame", nil, clip)
+    child:SetSize(1, 1)
+    clip:SetScrollChild(child)
+    upf:SetParent(child)
+    upf:Show()
+    self.UnitPosClip, self.UnitPosChild, self.UnitPosFrm = clip, child, upf
+    return upf
+end
+
+function MinimapEngine:UpdateUnitPositions()
+    local posMap = self.PlyrPosUnknown and self.PlyrCont == DUNGEON_CONT and self.PlyrMapId
+        and self:IsViewingPlayerFloor() and not self:IsBrowsing()
+        and self:GetPositionMap(self.PlyrMapId)
+    local _, zx, zy, zw, zh
+    if posMap then _, zx, zy, zw, zh = self:GetWorldZoneInfo(DUNGEON_CONT, self.PlyrMapId) end
+    if not posMap or not zx or not self.MapW or self.MapW <= 0 then
+        if self.UnitPosClip then self.UnitPosClip:Hide() end
+        self.UnitPosShowing = nil
+        return
+    end
+    local upf = self:GetUnitPositionFrame()
+    if not upf then return end
+    local clip, child = self.UnitPosClip, self.UnitPosChild
+
+    local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
+    local overlay = MinimapWindow and MinimapWindow.OVERLAY_STRATA or "FULLSCREEN"
+    if clip:GetFrameStrata() ~= overlay then clip:SetFrameStrata(overlay) end
+    clip:SetFrameLevel((self.Frm:GetFrameLevel() or 1) + PLAYER_LEVEL_OFFSET)
+    clip:Show()
+
+    -- The map's rectangle on screen - the same math as MoveZoneTiles.
+    -- 2026-11-24 (user: "when i zoom in and out the icons get glitchy
+    -- like a second layer strobes in and out"): the frame used to be
+    -- resized to that rectangle every tick, and the game redraws its
+    -- dots on a resize - mid-zoom, every tick. Now it keeps one size
+    -- (UNIT_FRAME_W wide) and zoom is its scale, the way the game's own
+    -- world map zooms (it scales its canvas); the dot sizes are divided
+    -- by that scale so they stay the same size on screen, as Blizzard's
+    -- GroupMembersPin does on a canvas scale change.
+    local scale = self.ScaleDraw
+    local x = (zx - self.MapPosXDraw) * scale + self.MapW * .5
+    local y = (zy - self.MapPosYDraw) * scale + self.MapH * .5
+    local k = UNIT_FRAME_W / zw                 -- frame units per world unit
+    local s = max(.01, scale / k)               -- shows zw * scale pixels
+    if child.NxW ~= self.MapW or child.NxH ~= self.MapH then
+        child:SetSize(self.MapW, self.MapH)
+        child.NxW, child.NxH = self.MapW, self.MapH
+    end
+    local w, h = UNIT_FRAME_W, zh * k
+    if upf.NxW ~= w or upf.NxH ~= h then
+        upf:SetSize(w, h)
+        upf.NxW, upf.NxH = w, h
+    end
+    local sizeChanged = upf.NxScale ~= s
+    if sizeChanged then
+        upf:SetScale(s)
+        upf.NxScale = s
+    end
+    -- Offsets are in the frame's own (scaled) units.
+    local px, py = x / s, -y / s
+    if upf.NxX ~= px or upf.NxY ~= py then
+        upf:ClearAllPoints()
+        upf:SetPoint("TOPLEFT", child, "TOPLEFT", px, py)
+        upf.NxX, upf.NxY = px, py
+    end
+
+    if upf.NxMapId ~= posMap then
+        upf:SetUiMapID(posMap)
+        upf.NxMapId = posMap
+        if upf.SetNeedsFullUpdate then upf:SetNeedsFullUpdate() end
+    end
+
+    if upf.UpdatePlayerPins and upf.SetPinSize and upf.SetPinTexture then
+        -- The current client's frame. Dot sizes follow the scale.
+        if sizeChanged or not upf.NxStyled then
+            upf:SetPinSize("player", UNIT_PIN_PLAYER / s)
+            upf:SetPinSize("party", UNIT_PIN_GROUP / s)
+            upf:SetPinSize("raid", UNIT_PIN_GROUP / s)
+        end
+        -- Redrawn every frame, like Blizzard's own map does (its pin's
+        -- OnUpdate) - not only on our 20-a-second map ticks.
+        if not clip.NxPinUpdate then
+            clip.NxPinUpdate = true
+            clip:SetScript("OnUpdate", function()
+                local f = self.UnitPosFrm
+                if not f then return end
+                local ok, err = pcall(f.UpdatePlayerPins, f)
+                if not ok then
+                    clip:SetScript("OnUpdate", nil)
+                    self.UnitPosError = tostring(err)
+                end
+            end)
+        end
+        if not upf.NxStyled then
+            upf:SetPinTexture("player", "UI-WorldMapArrow")
+            if upf.SetShouldShowUnits then
+                upf:SetShouldShowUnits("player", true)
+                upf:SetShouldShowUnits("party", true)
+                upf:SetShouldShowUnits("raid", true)
+            end
+            if upf.SetUseClassColor then
+                upf:SetUseClassColor("player", false)
+                upf:SetUseClassColor("party", true)
+                upf:SetUseClassColor("raid", true)
+            end
+            upf.NxStyled = true
+        end
+    elseif upf.ClearUnits and upf.AddUnit and upf.FinalizeUnits then
+        -- Older clients' frame: the units are listed every tick.
+        upf:ClearUnits()
+        upf:AddUnit("player", "Interface\\WorldMap\\WorldMapArrow",
+            UNIT_PIN_PLAYER / s, UNIT_PIN_PLAYER / s, 1, 1, 1, 1, 7, true)
+        local base, count
+        if IsInRaid() then base, count = "raid", MAX_RAID_MEMBERS or 40
+        elseif IsInGroup() then base, count = "party", MAX_PARTY_MEMBERS or 4 end
+        for i = 1, count or 0 do
+            local unit = base .. i
+            if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+                upf:AddUnit(unit, "WhiteDotCircle-RaidBlips", UNIT_PIN_GROUP / s, UNIT_PIN_GROUP / s, 1, 1, 1, 1)
+            end
+        end
+        upf:FinalizeUnits()
+    end
+    self.UnitPosShowing = posMap
+end
+
+---------------------------------------------------------------------------------------
 -- Build-order step 9b (2026-11-10): static service-location icons
 -- (mailbox, innkeeper, flight master) - the "reopen full icon/pin
 -- system" scope decision, same session as step 9a's player marker.
@@ -5007,16 +5404,23 @@ local GATHER_DEDUPE_RANGE_SQ = (GATHER_DEDUPE_YARDS / 4.575) ^ 2
 -- Pcall-wrapped per dbType so one bad zone/type combo in the static
 -- data can't abort the other three categories.
 local function CollectGatherZoneNodes(engine, mapId, dbType, pts)
-    -- 2026-11-18: data imported from GatherMate2_Data replaces the
-    -- shipped tables (Map/GatherRecorder.lua's Import).
+    -- 2026-11-18: data imported from GatherMate2_Data replaced the
+    -- shipped tables (Map/GatherRecorder.lua's Import). 2026-11-25: now
+    -- added on top of them instead - the shipped tables hold more than
+    -- GatherMate2_Data (they were merged from it, Tools/
+    -- merge_gathermate_data.py), and an import of only GatherMate2's own
+    -- recordings would otherwise hide nearly everything. Pass 2 below
+    -- drops the duplicates.
     local Recorder = AzerothAtlas.Modules.Map.GatherRecorder
-    local db = (Recorder and Recorder:Imported(dbType)) or GATHER_DB[dbType]
+    local imported = Recorder and Recorder:Imported(dbType)
+    local importedNodes = imported and imported[mapId]
+    local db = GATHER_DB[dbType]
     local zoneNodes = db and db[mapId]
     -- 2026-11-18: and the nodes you've gathered yourself
     -- (Map/GatherRecorder.lua) - listed first, so a shipped node in the
     -- same spot is the duplicate that's dropped.
     local mine = Recorder and Recorder:Nodes(dbType, mapId)
-    if not zoneNodes and not mine then return end
+    if not zoneNodes and not mine and not importedNodes then return end
 
     local infoByID = GATHER_NODE_INFO and GATHER_NODE_INFO[dbType]
     local fallbackTex = GATHER_ICON_TEX[dbType]
@@ -5040,6 +5444,7 @@ local function CollectGatherZoneNodes(engine, mapId, dbType, pts)
         end
     end
     if mine then add(mine, true) end
+    if importedNodes then add(importedNodes, false) end
     if zoneNodes then add(zoneNodes, false) end
 
     -- Pass 2: within each species bucket, drop any point landing
@@ -5536,6 +5941,46 @@ end
 -- instance-floor disambiguation (instances/dungeons are an explicit
 -- non-goal per the plan) and the Classic old-MapID 1414/1415
 -- translation (Nx.OldMapIDs, not applicable to this client).
+-- 2026-11-24 (user: "once we go into the cave our map goes blank"):
+-- in Maraudon's outer caves - open world, not an instance - the game has
+-- no zone map and reports the CONTINENT (/aatlas where: best map 1414
+-- Kalimdor, position 38.4, 58.0; UnitPosition fine). The catalog has no
+-- continent entry, so nothing was drawn. The zone under the player on
+-- that continent (C_Map.GetMapInfoAtPosition) is shown instead, and
+-- positionViaContinent below places the player on it. Nil when the map
+-- isn't a continent, in an instance, or no catalogued zone is there.
+local CONTINENT_TYPE = Enum and Enum.UIMapType and Enum.UIMapType.Continent
+if type(CONTINENT_TYPE) ~= "number" then CONTINENT_TYPE = 2 end
+
+function MinimapEngine:ZoneUnderPlayer(contMap)
+    if not contMap or contMap == 0 or IsInInstance() then return nil end
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(contMap)
+    if not info or info.mapType ~= CONTINENT_TYPE or not C_Map.GetMapInfoAtPosition then return nil end
+    local ok, p = pcall(C_Map.GetPlayerMapPosition, contMap, "player")
+    if not ok or not p then return nil end
+    local x, y = p:GetXY()
+    if not x or (x == 0 and y == 0) then return nil end
+    local ok2, at = pcall(C_Map.GetMapInfoAtPosition, contMap, x, y)
+    local zone = ok2 and at and at.mapID and self:CanonicalizeMapID(at.mapID)
+    if zone and zone ~= contMap and self:FindContinent(zone) then return zone end
+    return nil
+end
+
+-- The player's 0-1 position on `zone`, worked out from the continent
+-- map the game reports (its position -> world -> the zone's map), for
+-- when the zone's own GetPlayerMapPosition gives nothing. Or nil.
+function MinimapEngine:PositionViaContinent(zone)
+    local contMap = self.ContinentMap
+    if not contMap or not C_Map.GetWorldPosFromMapPos or not C_Map.GetMapPosFromWorldPos then return nil end
+    local ok, p = pcall(C_Map.GetPlayerMapPosition, contMap, "player")
+    if not ok or not p then return nil end
+    local ok2, instanceID, world = pcall(C_Map.GetWorldPosFromMapPos, contMap, p)
+    if not ok2 or not world then return nil end
+    local ok3, _, zp = pcall(C_Map.GetMapPosFromWorldPos, instanceID, world, zone)
+    if ok3 and zp then return zp end
+    return nil
+end
+
 function MinimapEngine:GetDisplayableMapForPlayer()
     local rawMapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     local displayableMapID = rawMapID or 0
@@ -5543,6 +5988,12 @@ function MinimapEngine:GetDisplayableMapForPlayer()
         local ok, mapID = pcall(MapUtil.GetDisplayableMapForPlayer)
         if ok and mapID then displayableMapID = mapID end
     end
+    local zone = self:ZoneUnderPlayer(displayableMapID)
+    if zone then
+        self.ContinentMap, self.ContinentZone = displayableMapID, zone
+        return zone
+    end
+    self.ContinentMap, self.ContinentZone = nil, nil
     return self:CanonicalizeMapID(displayableMapID) or 0
 end
 
@@ -5605,6 +6056,13 @@ function MinimapEngine:RefreshCurrentZone()
         -- for a WoW Forever dungeon can be one of ResolveDungeonMap's made-
         -- up art floors - the client may report no map, or an outdoor one).
         mapId = self:ResolveDungeonMap(mapId) or mapId
+        -- 2026-11-24: the map can be named a moment before the game says
+        -- we're in an instance (battleground load-in). A map that found
+        -- no home then gets another try instead of staying blank.
+        if mapId and mapId ~= 0 and mapId == self.MapId and not self.Cont
+                and self:RegisterInstanceMap(mapId) then
+            self.MapId = nil
+        end
     end
     if not mapId or mapId == 0 or mapId == self.MapId then
         if not browsing then
@@ -6960,6 +7418,9 @@ function MinimapEngine:Update(elapsed)
     self.Ttl = (self.Ttl or 0) + (elapsed or 0)
     if self.Ttl < 0.05 then return end
     self.Ttl = 0
+    -- 2026-11-24: how far the last tick got (/aatlas where).
+    self.LastTickAt = GetTime()
+    self.TickStage = "start"
 
     -- Build-order step 17: retry a deferred ShowLiveBlips (see its own
     -- header - every call it makes touches protected frame state, so
@@ -7040,7 +7501,9 @@ function MinimapEngine:Update(elapsed)
     -- called here too, feeding the now-removed flat zone-tile backdrop
     -- - see its own removal comment, build-order step 21 same-day
     -- sixth follow-up.)
+    self.TickStage = "zone"
     self:RefreshCurrentZone()
+    self.TickStage = "position"
     -- 2026-11-17 (big map browsing): the player's position always comes
     -- from the player's own map (PlyrMapId/PlyrCont/PlyrZone), which is
     -- the viewed map too unless the map is browsing somewhere else.
@@ -7104,6 +7567,12 @@ function MinimapEngine:Update(elapsed)
             end
             local px, py
             if pos then px, py = pos:GetXY() end
+            -- 2026-11-24: on a zone stood in for the continent the game
+            -- reports (Maraudon's outer caves - ZoneUnderPlayer).
+            if (not px or (px == 0 and py == 0)) and self.ContinentZone and self.ContinentZone == self.PlyrMapId then
+                local zp = self:PositionViaContinent(self.ContinentZone)
+                if zp then px, py = zp:GetXY() end
+            end
             if px and py and (px ~= 0 or py ~= 0) then
                 local newX = zx + px * zw
                 local newY = zy + py * zh
@@ -7179,7 +7648,9 @@ function MinimapEngine:Update(elapsed)
             end
         end
     end
+    self.TickStage = "title"
     self:UpdateTitle()
+    self.TickStage = "art"
     -- Build-order step 8b, corrected 2026-11-10 after live testing
     -- showed only ever one detail tile at a time, frozen on pan: a
     -- re-read of real Carbonite's UpdateZones (MapEngine.lua:9831-9900)
@@ -7238,8 +7709,13 @@ function MinimapEngine:Update(elapsed)
     -- 2026-11-16: City / Dungeon map layer, above Terrain - see
     -- UpdateAreaMap. Not zoom-gated: inside a city or dungeon its art
     -- is the main map at every zoom.
+    self.TickStage = "area map"
     self:UpdateAreaMap()
+    -- 2026-11-24: cave and mine maps over the zone (UpdateCaveMap).
+    self.TickStage = "cave map"
+    self:UpdateCaveMap()
     -- 2026-11-18: subzone names (UpdateAreaLabels).
+    self.TickStage = "icons"
     self:UpdateAreaLabels()
 
     -- Build-order step 9a: independent of both tile layers - see
@@ -7349,6 +7825,19 @@ function MinimapEngine:Update(elapsed)
         end
     end
 
+    -- 2026-11-24: you and your group where the game won't say where
+    -- (battlegrounds) - drawn by the game itself (UpdateUnitPositions).
+    do
+        local ok, err = pcall(self.UpdateUnitPositions, self)
+        if not ok then
+            self.UnitPosFrm = false             -- don't try again this session
+            if self.UnitPosClip then self.UnitPosClip:Hide() end
+            self.UnitPosError = tostring(err)
+            AzerothAtlas.Core.Logger:Get("Map"):error("unit positions failed: %s", tostring(err))
+        end
+    end
+    self.TickStage = "done"
+
     -- 2026-11-16: party / raid / guild / enemy players (PlayerBlips.lua).
     if self.UpdatePlayerBlips then
         local ok, err = pcall(self.UpdatePlayerBlips, self)
@@ -7402,6 +7891,14 @@ AzerothAtlas.Core.SlashCommands:Register("where", function()
     local info = best and C_Map.GetMapInfo(best)
     say("  best map: %s %s - position %s", tostring(best), tostring(info and info.name), pos(best))
     say("  displayable map: %s", tostring(E:GetDisplayableMapForPlayer()))
+    if E.ContinentZone then
+        local zp = E:PositionViaContinent(E.ContinentZone)
+        local zx, zy
+        if zp then zx, zy = zp:GetXY() end
+        say("  continent %s reported: showing zone %s - its own position %s, via the continent %s",
+            tostring(E.ContinentMap), tostring(E.ContinentZone), pos(E.ContinentZone),
+            zx and ("%.1f, %.1f"):format(zx * 100, zy * 100) or "nil")
+    end
     local okU, ux, uy, _, uc = pcall(UnitPosition, "player")
     say("  UnitPosition: %s", okU and ux and ("%.1f, %.1f (instance %s)"):format(ux, uy, tostring(uc)) or "nil")
     say("  Leatrix Maps art: %s", leatrixInstalled() and "found" or "not found")
@@ -7420,6 +7917,17 @@ AzerothAtlas.Core.SlashCommands:Register("where", function()
             cp and ("%.1f, %.1f"):format(cp.x * 100, cp.y * 100) or "none",
             ex and elabel or "none", nx and nlabel or "none")
     end
+    -- 2026-11-24: cave and mine maps (UpdateCaveMap).
+    do
+        local here = E:CavesAtPlayer()
+        local names = {}
+        for _, r in ipairs(here or {}) do
+            names[#names + 1] = (r.cave.floor or r.cave.name) .. " (" .. r.cave.id .. ")"
+        end
+        say("  cave: indoors %s, %s here%s, showing %s", tostring(IsIndoors and IsIndoors() or false),
+            #names > 0 and table.concat(names, ", ") or "none", E.HideDungeonArt and " (dungeon maps off)" or "",
+            E.CaveShown and (E.CaveShown.cave.floor or E.CaveShown.cave.name) or "none")
+    end
     say("  dungeon floors: %s", not f1 and "none"
         or (f1.spec and f1.spec.fdjName and "Forever Dungeon Journal art")
         or (f1.spec and "Leatrix art") or (f1.blank and "blank (no art)") or "client maps")
@@ -7431,4 +7939,13 @@ AzerothAtlas.Core.SlashCommands:Register("where", function()
         local ok, t = pcall(C_Map.GetMapArtLayerTextures, best, 1)
         say("  client map art for %s: %s", tostring(best), (ok and t and #t > 0) and (#t .. " tiles") or "none")
     end
+    -- 2026-11-24: is the map window updating, and how far did it get?
+    local win = E.Win
+    say("  map window: %s, content %s, last update %s, got to: %s",
+        win and win.Frm and (win.Frm:IsShown() and "open" or "closed") or "never opened",
+        E.Frm and (E.Frm:IsVisible() and "visible" or "hidden") or "none",
+        E.LastTickAt and ("%.1fs ago"):format(GetTime() - E.LastTickAt) or "never",
+        tostring(E.TickStage))
+    say("  game-drawn positions: %s", E.UnitPosShowing and ("on, map " .. E.UnitPosShowing)
+        or (E.UnitPosError and ("off - " .. E.UnitPosError)) or "off")
 end, "print what the game reports about your position (for dungeon maps)")

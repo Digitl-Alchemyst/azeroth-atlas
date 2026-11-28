@@ -43,6 +43,12 @@ It's the load-on-demand companion that gives the quest data export
 (Settings > Debug) a file of its own. Without it, exports still work but go
 into `AzerothAtlas.lua` with the player's settings.
 
+Not in this zip: `Companion/AzerothAtlas_Collector/`, the standalone quest
+data collector for people who can't run the full addon. It ships on its own
+as `AzerothAtlas_Collector-<version>.zip`, with one top-level folder
+`AzerothAtlas_Collector` holding its `.toc`, `Collector.lua` and
+`README.txt`. If someone installs both, it turns itself off.
+
 ---
 
 ## Changelog

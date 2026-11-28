@@ -51,6 +51,8 @@ QuestData.Names[259961] = QuestData.Names[259961] or "Wharfmaster Whizzbuzz"
 QuestData.Names[142122] = QuestData.Names[142122] or "Wanted Poster"
 -- Tunk, the ogre blacksmith in Krol'dok Stronghold (QuestieDB NPC 259256).
 QuestData.Names[259256] = QuestData.Names[259256] or "Tunk"
+-- Commander Folkar, chained up inside Alcaz Prison (FDJ 2.1.7: NPC 260386).
+QuestData.Names[260386] = QuestData.Names[260386] or "Commander Folkar"
 
 ---------------------------------------------------------------------------------------
 -- The Drowned City (instance 2970), new to WoW Forever. Entrance:
@@ -62,6 +64,15 @@ QuestData.Names[259256] = QuestData.Names[259256] or "Tunk"
 ---------------------------------------------------------------------------------------
 
 QuestData.QuestDungeons = {
+    -- 2026-11-24 (user's screenshot: An'she's Radiance 1.6k yd away while
+    -- the other Maraudon quests showed the entrance): no source linked it
+    -- to Maraudon (280) - the row has no objectives at all.
+    [96776] = "280",    -- An'she's Radiance (Horde, Olana Brighthoof, Mulgore)
+    -- 2026-11-25, from the first collected-data export (Docs/
+    -- CollectedReport.md): objectives recorded inside a dungeon no source
+    -- named. Neither row has an objective line at all.
+    [93450] = "280",    -- Phantasmal Problems (Vindael, Shen'dralas): Phantasmal Blade
+    [96775] = "219",    -- Zum'rah's Head (Horde, Mazu'kon): Zum'rah drops it in Zul'Farrak
     [95775] = "2970",   -- The Drowned City (Horde): rubbings of the four tablets
     [95776] = "2970",   -- The Only Good Brinescale...: kill Var'Taka
     [96774] = "2970",   -- Ancient Gurubashi Idol (Horde)
@@ -89,6 +100,22 @@ QuestData.QuestDungeons = {
     -- ZF (user: "it begins a quest chain that leads to a dungeon quest
     -- for zul farrak").
     [2936] = "219",
+
+    -- 2026-11-27 (user: "quest are not showing properly in the dungeon map
+    -- for alcaz prison"). Alcaz Prison (instance 2994), new to WoW Forever.
+    -- No row has an objective line, so nothing tied these to the prison:
+    -- the map sent them back to their givers. Quest list, givers and
+    -- chains: Forever Dungeon Journal 2.1.7 (Data/QuestUpdates.lua,
+    -- alcazquests2) and DungeonGuideForever's quest records.
+    [96772] = "2994",   -- The Dragon's Journal (Alliance): Zarla's Journal, from Blazeroar
+    [96334] = "2994",   -- Blood Red Bandanas (Horde): from the Defias guards
+    [96332] = "2994",   -- A Little Payback (Horde): Strashaz naga, Ca'zass's Head
+    [96381] = "2994",   -- A Bit of Wet Work (Alliance): the same
+    [95309] = "2994",   -- No Orc Left Behind (Horde): find Commander Folkar
+    [95454] = "2994",   -- The Honor of the Kor'kron (Horde): the note past Blazeroar
+    [96369] = "2994",   -- Bad News for Folkar (Horde): back to Folkar
+    [95262] = "2994",   -- The Secret Prison (Alliance): the note past Blazeroar
+    [96335] = "2994",   -- The Man in the Iron Chains: Ornate Shackle Key, The Questioner
 }
 
 -- Quest id -> the boss that drops what the quest needs, for objectives
@@ -102,6 +129,10 @@ QuestData.DungeonQuestBosses = {
     [94982] = "Overlord Mugg",      -- Eye of Mugg (Alliance)
     [94972] = "Nar'gurk",           -- Tome of Twilight (Horde): the item, not the boss
     [94984] = "Nar'gurk",           -- Tome of Twilight (Alliance)
+    -- 2026-11-27, Alcaz Prison (FDJ 2.1.7's loot lists): neither objective
+    -- names its boss.
+    [96772] = "Blazeroar",          -- The Dragon's Journal: Zarla's Journal
+    [96335] = "The Questioner",     -- The Man in the Iron Chains: Ornate Shackle Key
 }
 
 -- [instanceID] = objectives no database has a position for, tied to
@@ -175,11 +206,36 @@ QuestData.DungeonObjectiveRooms = {
           text = "Drop from the Saltseers in the Altar of the Serpent" },
     },
     -- 2026-11-20: Maraudon. Rot and Regret (93404): the Vial of Earth Song
-    -- Water - no source places it; by its name, the waters of Earth Song
-    -- Falls, Princess Theradras' cave.
+    -- Water. 2026-11-24, Wowhead (via the user's group): "In the waters
+    -- below the last boss Princess Theradras, swims the another boss
+    -- Rotgrip. In the eastern part of this pool, under the stone bridge,
+    -- is a round water geyser above the surface. Interact with this to
+    -- loot Vial of Earth Song Water".
     [349] = {
-        { match = "earth song water", room = "Earth Song Falls",
-          text = "The waters of Earth Song Falls (by the item's name - no data places it)" },
+        { match = "vial of earth song", room = "Earth Song Falls",
+          text = "Click the round water geyser in the east of Rotgrip's pool, under the stone bridge, below Princess Theradras" },
+        -- Vyletongue Corruption (7029 / 7041): the vines are in the orange
+        -- wing (warcraft.wiki.gg: "Find the Vylestem vines inside the
+        -- orange caverns"; FDJ: "inside (orange side)").
+        { match = "vylestem vines", room = "Foulspore Cavern",
+          text = "Use the Filled Cerulean Vial by a Vylestem Vine, then kill the Noxxious Scion" },
+        -- An'she's Radiance (96776): "past the earth song falls", a chamber
+        -- "filled with brilliant white crystals and guarded by mighty
+        -- giants", the crystal "At the highest part of this chamber"
+        -- (Wowhead Forever quest text; FDJ the same). Our room data has
+        -- no such chamber, so Earth Song Falls is the nearest named room.
+        -- The Pariah's Instructions (7067): the Spirit of Veng (user,
+        -- 2026-11-27: "the kahn veng is in the naxious hollow inside the
+        -- dungeon"), while the amulet is in the bags and his gem isn't.
+        { match = "amulet of union", room = "The Noxious Hollow",
+          withItem = 17757, withoutItem = 17765,
+          text = "Veng - the Gem of the Fifth Kahn" },
+        -- Maraudos: "roaming the Wicked Grotto" (warcraft.wiki.gg).
+        { match = "amulet of union", room = "The Wicked Grotto",
+          withItem = 17757, withoutItem = 17764,
+          text = "Maraudos roams here - the Gem of the Fourth Kahn" },
+        { match = "an'she", room = "Earth Song Falls",
+          text = "Go on past Earth Song Falls to the chamber of white crystals guarded by giants - the crystal is at its highest part" },
     },
 }
 
@@ -200,9 +256,32 @@ QuestData.DungeonObjectiveAreas = {
         { match = "uncracked scarab", map = 219, x = 0.533, y = 0.255, w = 0.12, h = 0.12,
           text = "The Scarabs round Theka the Martyr's room" },
     },
+    -- 2026-11-27: Alcaz Prison (instance 2994). Its levels are Forever
+    -- Dungeon Journal's own pictures, no game map: `floor` = FDJ's level,
+    -- x, y, w, h 0-1 on it. Our room data has nothing on its first level.
+    -- Where the mobs are: Warcraft Tavern's guide - from the entrance
+    -- "head straight ahead ... You'll mostly be fighting assorted Strashaz
+    -- Nagas there", to Tidemistress Ca'zass at the end (two Enchantresses
+    -- with her); "head left ... That direction is crawling with Defias
+    -- personnel", to Overseer Wrex's room and its cells.
+    [2994] = {
+        { match = "strashaz", floor = 1, x = 0.355, y = 0.58, w = 0.30, h = 0.66,
+          text = "The Strashaz naga hold the corridor south from the entrance, down to Tidemistress Ca'zass" },
+        { match = "blood red bandana", floor = 1, x = 0.60, y = 0.33, w = 0.38, h = 0.46,
+          text = "From the Defias guards - the east wing, round Overseer Wrex and his cells" },
+    },
 }
 
 local DIBBS = "2277|1424|32|50.6|57.1"      -- Loremaster Dibbs, Southshore
+
+-- 2026-11-27: inside Alcaz Prison (instance 2994: "|2994|" puts a
+-- giver inside it, as Krol'dok's Tunk). x, y: FDJ's Maximum Security
+-- level, approximate (Map/DungeonPins.lua EXTRA_QUEST_PINS has the
+-- sources). Commander Folkar behind Katerina the Cleaner, Mason Connery
+-- in a cell of Zarla's room, the Perfumed Note past Blazeroar.
+local FOLKAR = "260386|2994|32|37.5|78.5"
+local CONNERY = "Mason Connery|2994|32|66.1|60.0"
+local NOTE = "Perfumed Note|2994|32|74.5|71.4"
 
 QuestData.ManualStart = {
     [96078] = "2519|1434|32|32.3|27.7",     -- Kin'weelay, Grom'gol
@@ -219,9 +298,22 @@ QuestData.ManualStart = {
     -- dungeon map says he drops it (Map/DungeonPins.lua).
     [94973] = "259256|3039|32|69.1|49.3",
     [94980] = "259256|3039|32|69.1|49.3",
+    -- 2026-11-27: Alcaz Prison.
+    [95454] = FOLKAR,       -- The Honor of the Kor'kron
+    [95483] = FOLKAR,       -- Thrall Needs to Know
+    [96369] = NOTE,         -- Bad News for Folkar
+    [95263] = NOTE,         -- Somber News
+    [96335] = CONNERY,      -- The Man in the Iron Chains
+    [96337] = CONNERY,      -- More Valuable Than Gold
 }
 
 QuestData.ManualEnd = {
+    -- 2026-11-27: Alcaz Prison.
+    [95309] = FOLKAR,       -- No Orc Left Behind
+    [95454] = NOTE,         -- The Honor of the Kor'kron
+    [96369] = FOLKAR,       -- Bad News for Folkar
+    [95262] = NOTE,         -- The Secret Prison
+    [96335] = CONNERY,      -- The Man in the Iron Chains
     [95787] = DIBBS,
     [95788] = DIBBS,
     [95799] = "2916|1455|32|77.5|11.8",     -- Historian Karnik, Hall of Explorers
@@ -284,7 +376,27 @@ QuestData.ManualChains = {
 -- in a few spots, a drop found in several - gets no line (user: "we only
 -- want to use the dotted line for quest where you have to do something at
 -- one location then go to a second location and do something else").
+--
+-- 2026-11-25: "letters" - a quest whose separate objectives are one job
+-- done in two places in turn. Each is lettered "a", "b", ... in objective
+-- order and joined by the dotted line, all shown from the start (even an
+-- objective that routing holds back with `first`). An objective done
+-- inside a dungeon is shaded at the dungeon's entrance. The arrow still
+-- takes them in order.
 QuestData.StepQuests = {
+    -- Rot and Regret (user: "this is the perfect example of a 'dotted
+    -- line' quest a should be in maraudon and b should be marked on the
+    -- tree by the quest giver, after doing both ? should come up on the
+    -- quest giver"): a = the Vial of Earth Song Water in Maraudon, b = the
+    -- burning tree next to Woodwyrd, where the vial is used.
+    [93404] = "letters",
+    -- Khan Hratha (user, 2026-11-25: "this is a great time to used the
+    -- dotted line"): the War Horn Mouthpiece off the centaurs, then the
+    -- peak where it's blown (ManualObjectivesByText).
+    [96222] = true,
+    -- The Pariah's Instructions (2026-11-27): the Nameless Prophet, then
+    -- the Khans' spirits, one after another (ManualObjectivesByText).
+    [7067] = true,
 }
 
 -- Paths a wandering quest giver walks, in Quest/Data/QuestDBRules.lua's
@@ -366,6 +478,12 @@ QuestData.ManualStartOverride = {
 -- Quest id -> a pickup rule in QuestDBRules' Rules format ("s=a,b;n=c";
 -- see the key list there), REPLACING the generated one.
 QuestData.ManualRules = {
+    -- 2026-11-27, Alcaz Prison: neither has a rule, so the map would offer
+    -- them to anyone. Thrall Needs to Know comes from Folkar after Bad News
+    -- for Folkar; Somber News from the note after The Secret Prison (FDJ
+    -- 2.1.7's chains).
+    [95483] = "s=96369",
+    [95263] = "s=95262",
     -- Smuggler's Paradise, Riverglades (Friz Frazzlespark): only offered
     -- after a lead-in - The Goblin Trader (93976, Horde) or A Few Furs for
     -- Friz (94928, Alliance), both of which name it as their next quest.
@@ -389,6 +507,15 @@ QuestData.ManualRules = {
     -- Necromancers) needs Honored. Inferred from that: Honored (9000).
     -- If Warug still doesn't offer it at Honored, it's the chain instead.
     [1375] = "s=1371;n=1381;m=93:9000",
+    -- Going Home (93125, Rokren, Outcast Hideaway, Shen'dralas): a Gelkis
+    -- quest ("Maintain your reputation with the Gelkis"), but QuestieDB
+    -- has no prerequisite or reputation for it, so the map offered it to
+    -- a Magram player Hated by the Gelkis (user, 2026-11-25: "i cant
+    -- actually pick this quest up"). Every other quest in the Gelkis line
+    -- starts behind Ongeku (1373), which needs Friendly with the Gelkis
+    -- (92); the same standing here. If a Gelkis player at Friendly still
+    -- isn't offered it, it needs Nerlokh's quests first too.
+    [93125] = "m=92:3000",
     -- Jom-jom's Escape (94556): no lock. The user took it at Jom-jom, in
     -- the Rotflesh Mushroom cave (73.3, 24.8), before Land of Giants
     -- (2026-11-20) - the earlier s=95420 lock came from not finding him.
@@ -446,6 +573,13 @@ QuestData.ObjectiveNotes = {
         { match = "makeshift stickin", note = "woodpiles, Turner's Logging Camp",
           tip = "Pick up Wood Bundles from the Peasant Woodpiles on the ground in Turner's Logging Camp, then fletch them into spears" },
     },
+    -- A Boar's Delight (94734): see ManualObjectives below. The berries
+    -- are the only Sweetberry source QuestieDB has (user, 2026-11-23:
+    -- "find and mark the berries").
+    [94734] = {
+        { match = "sweetberry", note = "Freshly Picked Berries, 79, 36-38",
+          tip = "Pick them from the Freshly Picked Berries: five round 79, 36-38, east of the Bolder'ok camp, and one at 78.8, 31.0" },
+    },
     -- Gaseous Gold (96063): see ManualObjectives below.
     [96063] = {
         { match = "marsh gas", note = "click the gas vents",
@@ -470,6 +604,79 @@ QuestData.ObjectiveNotes = {
     [95326] = {
         { match = "ruzzgot", note = "Venture Co. Agent, house at 42.4, 20.4",
           tip = "The Venture Co. Agent is only in the house at 42.4, 20.4" },
+    },
+    -- Corrupting Tears (92847), Orgrul, Shen'dralas (user, 2026-11-24:
+    -- "the bark is showing as a single location, its looted from trees
+    -- all over the area"). Petrified Bark comes from object 582187, the
+    -- "accursed trees" back in the valley (quest text); no source has a
+    -- spawn for it. User, same day: "trees are around the plyon at 46 36
+    -- not sure where else" - shaded there in ManualObjectivesByText below.
+    -- Imbued Tears: Wowhead Forever "purchased in Desolace", and the quest
+    -- text says to ask Warug for his crystals - placed in
+    -- ManualObjectivesByText below.
+    [92847] = {
+        { match = "petrified bark", note = "Petrified Trees, 40-50, 25-47",
+          tip = "Loot it from the Petrified Trees around the pylon at 46, 36 - out to about 40, 29, 48, 25 and 50, 47" },
+        { match = "imbued tears", note = "buy from Warug, Magram Village",
+          tip = "Bought from Warug at Magram Village, Desolace 75.0, 68.2 - needs Honored with the Magram" },
+    },
+    -- Powering the Pylons (96018), Mordent Evenshade (user, 2026-11-24:
+    -- "i need a mana sieve i dont have and i need coalesced mana crystals
+    -- i dont know where to get either"). Wowhead Forever: "Acquire the
+    -- Mana Sieve from within the temple in Shen'dralas and use it to
+    -- collect Ancient Mana Crystals ... Borrow the sieve and collect any
+    -- floating mana orbs you find". The sieve is object 584729
+    -- (QuestieDB, no spawn); the temple is Strange Pylons' "Temple pylon
+    -- found" spot, 47.5, 76.7. The crystals (user, same day, in game):
+    -- "you click on the blue mana orbs floating around the unstable mana
+    -- rifts and it loots to your bag" - seen at the temple site at 42.5,
+    -- 59.4 near the quest giver and by the pylon where the bark trees
+    -- are. Placed over the rifts in ManualObjectivesByText below.
+    [96018] = {
+        { match = "mana sieve", note = "top floor of the temple, 47.5, 76.7",
+          tip = "Pick up the Mana Sieve on the top floor of the big temple in Shen'dralas, by Magister Kirandis (47.5, 76.7)" },
+        { match = "coalesced mana", note = "blue orbs round the Unstable Mana Rifts",
+          tip = "Click the blue mana orbs floating around the Unstable Mana Rifts - e.g. the temple site at 42.5, 59.4 and by the pylon at 46, 36" },
+        { match = "western pylon", note = "Shen'dralar Pylon, 43.7, 34.4",
+          tip = "Use the Pile of Pylon Parts on the western Shen'dralar Pylon at 43.7, 34.4 - it takes 4 mana" },
+        { match = "eastern pylon", note = "Shen'dralar Pylon, 73.3, 23.1",
+          tip = "Use the Pile of Pylon Parts on the eastern Shen'dralar Pylon at 73.3, 23.1 - it takes 4 mana" },
+    },
+    -- Tempered Expectations (96060), Vindael: "Use the Phantasmal Blade to
+    -- execute 8 wildlife in Shen'dralas". No row had an objective, so
+    -- only the game's marker showed (user, 2026-11-25: "slay wildlife
+    -- across the zone, its marked as a single spot"). Wowhead Forever's
+    -- objective list: Blind Screecher, Prowler, Bear. See ManualObjectives.
+    [96060] = {
+        { match = "shen", note = "Blind Screechers, Prowlers and Bears",
+          tip = "Kill Blind Screechers, Prowlers or Bears with the Phantasmal Blade - they roam the middle and south of the valley" },
+    },
+    -- Khan Hratha (96222): see ManualObjectivesByText - the mouthpiece
+    -- comes first.
+    [96222] = {
+        { match = "maraudine key", note = "War Horn Mouthpiece first, then call out the Khan",
+          tip = "Get a War Horn Mouthpiece from the Maraudine centaurs in the Valley of Spears, then use it atop the highest peak (29.6, 52.0) to challenge Khan Hratha - he drops the key fragment" },
+    },
+    -- Mana Mania (99258), Historian Biraxas: "Throw the Depleted Crystal
+    -- Heart into an Unstable Mana Rift" (QuestieDB). The rifts (NPC 264149)
+    -- can't be attacked and drift all over the valley; the objective is
+    -- the Nascent Pylon Protector (276401) the heart makes. User,
+    -- 2026-11-25: "i also cant kill them so i dont really understand what
+    -- to do". Placed over the rifts in ManualObjectives below.
+    [99258] = {
+        { match = "nascent pylon", note = "throw the heart into an Unstable Mana Rift",
+          tip = "Use the Depleted Crystal Heart on any Unstable Mana Rift (the rifts can't be attacked), then deal with the Nascent Pylon Protector that comes out. If no rift works, the Protectors are also known round the western pylon, 44, 35" },
+    },
+    -- Spectral Iron Ore (93546), Vindael, Shen'dralas (user, 2026-11-25:
+    -- "the map shows a single spot the quest text suggest that they are
+    -- harvested from around the zone"). Quest text: "Search for Spectral
+    -- Iron Deposits around Shen'dralas". QuestieDB: the ore comes from
+    -- objects 613761 and 613764, neither with a spawn, so the only spot
+    -- was the game's own marker. The quest hands over Vindael's Spectral
+    -- Pickaxe (259229). No area until deposits are recorded in game.
+    [93546] = {
+        { match = "spectral iron ore", note = "Spectral Iron Deposits, foot of the mountains", hold = true,
+          tip = "Mine the Spectral Iron Deposits with Vindael's Spectral Pickaxe. They sit round the edge of the valley, at the foot of the mountains (found all down the west side, 28-34 from 48 to 86)" },
     },
 
     -- 2026-11-20: dungeon objectives found all over the dungeon (or
@@ -507,16 +714,36 @@ QuestData.ObjectiveNotes = {
     -- Maraudon.
     [7028] = { { match = "theradric crystal", note = "most mobs in Maraudon",
                  tip = "Drops from nearly every mob in Maraudon" } },
-    [7068] = { { match = "shadowshard fragment", note = "Shadowshard elementals",
-                 tip = "Drops from the Shadowshard Rumblers, Smashers and Thunderers in Maraudon's caves" } },
-    [7070] = { { match = "shadowshard fragment", note = "Shadowshard elementals",
-                 tip = "Drops from the Shadowshard Rumblers, Smashers and Thunderers in Maraudon's caves" } },
-    [7029] = { { match = "noxxious scion", note = "orange crystal pool, then the vines",
-                 tip = "Fill the vial at the orange crystal pool, then use it on the Vylestem Vines to bring out the Scions" } },
-    [7041] = { { match = "noxxious scion", note = "orange crystal pool, then the vines",
-                 tip = "Fill the vial at the orange crystal pool, then use it on the Vylestem Vines to bring out the Scions" } },
-    [96776] = { { match = "an'she", note = "inside Maraudon - not placed yet",
-                  tip = "No data places An'she's Radiance inside Maraudon yet" } },
+    -- 2026-11-27, Maraudon's outer caves (user, who did them all there:
+    -- "we kill elementals outside for shards, we fill the vial for
+    -- vyletounge corrption and we kill the guy to get the necklace the
+    -- nameless profit and we kill ... kahns for gems" / "3 kahns outside
+    -- for sure"). Places: ManualObjectivesByText.
+    [7068] = { { match = "shadowshard fragment", note = "Shadowshard elementals, purple-side outer cave",
+                 tip = "Drops from the Shadowshard Smashers and Rumblers in the outer caves, on the purple side (25-30, 52-60) - not inside the dungeon" } },
+    [7070] = { { match = "shadowshard fragment", note = "Shadowshard elementals, purple-side outer cave",
+                 tip = "Drops from the Shadowshard Smashers and Rumblers in the outer caves, on the purple side (25-30, 52-60) - not inside the dungeon" } },
+    [7029] = {
+        { match = "filled cerulean vial", note = "orange crystal pool, outer caves (32.8, 65.8)",
+          tip = "Use the Coated Cerulean Vial at the orange crystal pool in the outer caves, 32.8, 65.8 - outside the dungeon" },
+        { match = "vylestem vines", note = "Foulspore Cavern (orange wing)",
+          tip = "Inside the orange wing: stand within 10 yards of a Vylestem Vine and use the Filled Cerulean Vial, then kill the Noxxious Scion that comes out (immune to nature)" },
+    },
+    -- The Pariah's Instructions (7067): the Khans' order from FDJ and
+    -- warcraft.wiki.gg, "Middle area = 1st, Purple area = 2nd, Orange area =
+    -- 3rd, Purple instance = 4th, Orange instance = 5th" - Kolk, Gelk and
+    -- Magra in the outer caves (QuestieDB; the user killed those three
+    -- there), Maraudos and Veng inside.
+    [7067] = { { match = "amulet of union", note = "Nameless Prophet, then the 5 Khans' spirits",
+                 tip = "Kill the Nameless Prophet in the outer caves for the Amulet of Spirits. Then use the amulet by each Khan to make his spirit show itself, and kill it for its gem: Kolk (middle) and Gelk (purple side) in the outer caves, Magra in the crystal alcove in the north-east of the orange side (35.6, 60.3), Maraudos roaming The Wicked Grotto inside, Veng in The Noxious Hollow inside. Combine the gems with the amulet" } },
+    -- Rot and Regret (93404): see ManualObjectivesByText and
+    -- DungeonObjectiveRooms.
+    [93404] = { { match = "vial of earth song", note = "inside Maraudon, Rotgrip's pool",
+                  tip = "Click the round water geyser in the east of Rotgrip's pool, under the stone bridge, below Princess Theradras" },
+                { match = "woodwyrd", note = "use the vial on the burning tree",
+                  tip = "Use the Vial of Earth Song Water on the burning tree next to Woodwyrd (Forlorn Gardens, 69.5, 71.7) - not on Woodwyrd himself" } },
+    [96776] = { { match = "an'she", note = "inside Maraudon, past Earth Song Falls",
+                  tip = "Past Earth Song Falls, in the chamber of brilliant white crystals guarded by giants - the crystal at the highest part of it (quest text, FDJ)" } },
     -- Krol'dok Stronghold.
     [94975] = { { match = "cultist ear", note = "Twilight's Hammer, all over Krol'dok",
                   tip = "Drops from every Twilight's Hammer cultist in Krol'dok Stronghold" } },
@@ -548,6 +775,460 @@ QuestData.ManualQuestItems = {
     },
 }
 
+-- Quest id -> { { match = lower-case start of the objective's text in the
+-- log, after = { objective texts that must be finished first }, first =
+-- true: the quest's other objectives stay off the map until this one is
+-- done, only = true: replaces the database's line for that objective
+-- instead of adding to it, location, ... }, ... }. Like ManualObjectives, but matched by text instead of
+-- index - for quests whose objective order no source gives. Only used
+-- while the quest is in the log (Catalog:GetObjectiveGeo).
+QuestData.ManualObjectivesByText = {
+    -- Rot and Regret (93404), Woodwyrd, Forlorn Gardens: QuestieDB's
+    -- objectives are Woodwyrd himself (put out his flame) and the Vial of
+    -- Earth Song Water. Only Woodwyrd had a position, so routing sent the
+    -- player to him - the quest giver - for the vial (user, 2026-11-24:
+    -- "you actually get it in mara"). The vial is inside Maraudon (280),
+    -- and Woodwyrd stays off the map until it's in the bags.
+    -- 2026-11-24, in game (screenshot: Rot and Regret 2.2k yd while the
+    -- other Maraudon quests showed the entrance at 752): the log lists the
+    -- vial FIRST, and the row's objective 1 is Woodwyrd's point, so the
+    -- vial was merged with Woodwyrd. `only` drops that line; Woodwyrd is
+    -- placed by his own objective's text (69.5, 71.7: the user's recorded
+    -- turn-in of Word of the Woods; FDJ's "about 53, 76" is wrong).
+    [93404] = {
+        { match = "vial of earth song", first = true, only = true, "Vial of Earth Song Water|280|32|0|0" },
+        -- 2026-11-25: the burning tree next to him (FDJ: 69.5, 71.7) -
+        -- the vial is used on it, not on Woodwyrd (QuestieDB credits him).
+        { match = "woodwyrd", only = true, "Burning tree by Woodwyrd|2652|32|69.5|71.7" },
+    },
+    -- Corrupting Tears (92847): Imbued Tears are bought from Warug,
+    -- Magram Village (see ObjectiveNotes).
+    -- Petrified Bark: the accursed trees (Petrified Tree, object 582187)
+    -- round the pylon at 46, 36 (user, 2026-11-24: "like to 40 29 on one
+    -- side 50 47 on the other 48 25 the other way"; two recorded loots at
+    -- 45, 38 and 48, 39 fall inside). 1% cells filling the triangle those
+    -- three points make, plus 1% round it.
+    [92847] = {
+        { match = "imbued tears", "Warug|1443|32|74.97|68.16" },
+        { match = "petrified bark",
+            "Petrified Bark|2652|35|47|24|20.04|6.68",
+            "Petrified Bark|2652|35|45|25|40.08|6.68",
+            "Petrified Bark|2652|35|43|26|60.12|6.68",
+            "Petrified Bark|2652|35|41|27|80.16|6.68",
+            "Petrified Bark|2652|35|39|28|100.20|6.68",
+            "Petrified Bark|2652|35|39|29|100.20|6.68",
+            "Petrified Bark|2652|35|40|30|100.20|6.68",
+            "Petrified Bark|2652|35|40|31|100.20|6.68",
+            "Petrified Bark|2652|35|41|32|90.18|6.68",
+            "Petrified Bark|2652|35|41|33|90.18|6.68",
+            "Petrified Bark|2652|35|42|34|80.16|6.68",
+            "Petrified Bark|2652|35|42|35|80.16|6.68",
+            "Petrified Bark|2652|35|43|36|70.14|6.68",
+            "Petrified Bark|2652|35|44|37|60.12|6.68",
+            "Petrified Bark|2652|35|44|38|60.12|6.68",
+            "Petrified Bark|2652|35|45|39|50.10|6.68",
+            "Petrified Bark|2652|35|45|40|50.10|6.68",
+            "Petrified Bark|2652|35|46|41|50.10|6.68",
+            "Petrified Bark|2652|35|46|42|50.10|6.68",
+            "Petrified Bark|2652|35|47|43|40.08|6.68",
+            "Petrified Bark|2652|35|47|44|40.08|6.68",
+            "Petrified Bark|2652|35|48|45|30.06|6.68",
+            "Petrified Bark|2652|35|49|46|20.04|6.68",
+            "Petrified Bark|2652|35|49|47|20.04|6.68",
+        },
+    },
+    -- Spectral Iron Ore (93546), Vindael: the deposits (object 613761,
+    -- "Spectral Iron Deposit") have no spawn anywhere. User, 2026-11-25:
+    -- "by spawn patters im assuming they spawn in the ring around the zone
+    -- where the mountains are". The ring: every QuestieDB spawn in
+    -- Shen'dralas (area 16651) as 1% cells, gaps under 3% closed, then a
+    -- band from 2% inside the valley's outer edge to 1% outside it (the
+    -- foot of the mountains). Fitted to the user's 10 recorded deposits
+    -- (quest done, same day): 29.5, 54 / 32.5, 58.5 / 31, 63 / 33.5, 48 /
+    -- 31.5, 86 / 28.5, 68 - all within 2% of the edge, all on the WEST
+    -- side. The rest of the ring is the user's spawn-pattern guess; cut it
+    -- to the west edge if deposits never turn up elsewhere. The user's
+    -- gathering recorder (GatheredNodes) has 7 exact ones; six match the
+    -- spots above, the seventh is inside the valley at 40.0, 67.3 - a 3%
+    -- square there, first.
+    [93546] = {
+        { match = "spectral iron ore", only = true,
+            "Spectral Iron Deposit|2652|35|39|66|30.06|20.04",
+            "Spectral Iron Deposit|2652|35|30|4|70.14|20.04",
+            "Spectral Iron Deposit|2652|35|30|7|80.16|20.04",
+            "Spectral Iron Deposit|2652|35|30|10|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|35|10|30.06|13.36",
+            "Spectral Iron Deposit|2652|35|56|11|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|30|12|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|31|13|70.14|13.36",
+            "Spectral Iron Deposit|2652|35|55|13|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|55|14|60.12|13.36",
+            "Spectral Iron Deposit|2652|35|31|15|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|31|16|70.14|33.40",
+            "Spectral Iron Deposit|2652|35|56|16|70.14|6.68",
+            "Spectral Iron Deposit|2652|35|55|17|100.20|6.68",
+            "Spectral Iron Deposit|2652|35|55|18|110.22|6.68",
+            "Spectral Iron Deposit|2652|35|73|18|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|48|19|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|53|19|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|60|19|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|70|19|70.14|6.68",
+            "Spectral Iron Deposit|2652|35|21|20|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|47|20|110.22|13.36",
+            "Spectral Iron Deposit|2652|35|62|20|160.32|6.68",
+            "Spectral Iron Deposit|2652|35|19|21|50.10|20.04",
+            "Spectral Iron Deposit|2652|35|30|21|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|63|21|170.34|6.68",
+            "Spectral Iron Deposit|2652|35|28|22|100.20|13.36",
+            "Spectral Iron Deposit|2652|35|47|22|90.18|6.68",
+            "Spectral Iron Deposit|2652|35|65|22|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|74|22|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|46|23|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|72|23|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|21|24|120.24|6.68",
+            "Spectral Iron Deposit|2652|35|34|24|40.08|6.68",
+            "Spectral Iron Deposit|2652|35|71|24|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|23|25|80.16|13.36",
+            "Spectral Iron Deposit|2652|35|34|25|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|45|25|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|71|25|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|35|26|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|43|26|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|70|26|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|24|27|70.14|6.68",
+            "Spectral Iron Deposit|2652|35|35|27|140.28|6.68",
+            "Spectral Iron Deposit|2652|35|70|27|40.08|20.04",
+            "Spectral Iron Deposit|2652|35|25|28|70.14|6.68",
+            "Spectral Iron Deposit|2652|35|36|28|120.24|6.68",
+            "Spectral Iron Deposit|2652|35|26|29|70.14|6.68",
+            "Spectral Iron Deposit|2652|35|38|29|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|28|30|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|38|30|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|70|30|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|29|31|160.32|6.68",
+            "Spectral Iron Deposit|2652|35|71|31|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|30|32|150.30|6.68",
+            "Spectral Iron Deposit|2652|35|31|33|150.30|6.68",
+            "Spectral Iron Deposit|2652|35|71|33|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|33|34|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|42|34|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|71|34|40.08|20.04",
+            "Spectral Iron Deposit|2652|35|35|35|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|43|36|30.06|26.72",
+            "Spectral Iron Deposit|2652|35|70|37|50.10|13.36",
+            "Spectral Iron Deposit|2652|35|63|39|110.22|6.68",
+            "Spectral Iron Deposit|2652|35|35|40|30.06|13.36",
+            "Spectral Iron Deposit|2652|35|42|40|40.08|26.72",
+            "Spectral Iron Deposit|2652|35|61|40|120.24|13.36",
+            "Spectral Iron Deposit|2652|35|34|42|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|60|42|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|67|42|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|33|43|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|60|43|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|33|44|130.26|6.68",
+            "Spectral Iron Deposit|2652|35|33|45|120.24|13.36",
+            "Spectral Iron Deposit|2652|35|59|45|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|33|47|40.08|6.68",
+            "Spectral Iron Deposit|2652|35|38|47|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|58|47|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|32|48|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|58|48|40.08|20.04",
+            "Spectral Iron Deposit|2652|35|31|50|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|30|51|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|58|51|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|29|52|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|59|52|50.10|13.36",
+            "Spectral Iron Deposit|2652|35|29|53|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|29|54|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|60|54|40.08|6.68",
+            "Spectral Iron Deposit|2652|35|60|55|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|29|56|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|61|56|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|30|57|40.08|26.72",
+            "Spectral Iron Deposit|2652|35|61|57|70.14|6.68",
+            "Spectral Iron Deposit|2652|35|63|58|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|63|59|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|65|60|50.10|13.36",
+            "Spectral Iron Deposit|2652|35|30|61|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|29|62|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|66|62|40.08|26.72",
+            "Spectral Iron Deposit|2652|35|28|64|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|28|65|40.08|6.68",
+            "Spectral Iron Deposit|2652|35|27|66|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|66|66|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|27|67|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|67|67|70.14|13.36",
+            "Spectral Iron Deposit|2652|35|28|69|30.06|13.36",
+            "Spectral Iron Deposit|2652|35|69|69|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|70|70|40.08|66.80",
+            "Spectral Iron Deposit|2652|35|27|71|40.08|33.40",
+            "Spectral Iron Deposit|2652|35|27|76|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|26|77|40.08|13.36",
+            "Spectral Iron Deposit|2652|35|25|79|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|63|79|60.12|6.68",
+            "Spectral Iron Deposit|2652|35|25|80|40.08|20.04",
+            "Spectral Iron Deposit|2652|35|59|80|150.30|6.68",
+            "Spectral Iron Deposit|2652|35|57|81|170.34|6.68",
+            "Spectral Iron Deposit|2652|35|55|82|190.38|6.68",
+            "Spectral Iron Deposit|2652|35|25|83|50.10|13.36",
+            "Spectral Iron Deposit|2652|35|54|83|80.16|6.68",
+            "Spectral Iron Deposit|2652|35|68|83|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|51|84|90.18|6.68",
+            "Spectral Iron Deposit|2652|35|26|85|110.22|6.68",
+            "Spectral Iron Deposit|2652|35|41|85|50.10|6.68",
+            "Spectral Iron Deposit|2652|35|49|85|90.18|6.68",
+            "Spectral Iron Deposit|2652|35|27|86|300.60|13.36",
+            "Spectral Iron Deposit|2652|35|29|88|230.46|6.68",
+            "Spectral Iron Deposit|2652|35|29|89|30.06|6.68",
+            "Spectral Iron Deposit|2652|35|37|89|40.08|6.68",
+            "Spectral Iron Deposit|2652|35|45|89|30.06|6.68",
+        },
+    },
+    -- 2026-11-27, Maraudon's outer caves (see ObjectiveNotes). These sit
+    -- under the outer caves' own map (Map/Data/CaveMaps.lua), on Desolace.
+    --
+    -- Shadowshard Fragments (7068, 7070 below): the Smashers and Rumblers
+    -- of the purple-side outer cave - QuestieDB's 15 spawns and the user's
+    -- 9 loot spots, 1% cells with one cell of margin. Their rows sent it
+    -- to the dungeon's entrance.
+    [7068] = {
+        { match = "shadowshard fragment", only = true,
+          drops = { name = "Shadowshard Fragment", item = 17756, npcs = { 11777, 11778, 11779 } },
+            "Shadowshard elementals|1443|35|25|52|40.08|6.68",
+            "Shadowshard elementals|1443|35|25|53|60.12|33.40",
+            "Shadowshard elementals|1443|35|25|58|50.10|6.68",
+            "Shadowshard elementals|1443|35|26|59|40.08|6.68",
+        },
+    },
+    -- Vyletongue Corruption (7029, 7041 below): the vial is filled at the
+    -- orange crystal pool in the outer caves - where the user's vial
+    -- filled, 32.75, 65.75 (no source has a position). The vines are
+    -- inside, and wait for the vial (`first`).
+    [7029] = {
+        { match = "filled cerulean vial", only = true, first = true, "Orange crystal pool|1443|32|32.75|65.75" },
+        { match = "vylestem vines", only = true, "Vylestem Vines healed|280|32|0|0" },
+    },
+    -- The Pariah's Instructions (7067): one objective, the Amulet of Union,
+    -- in steps by the bags - a step quest (StepQuests), "1a" the Nameless
+    -- Prophet (QuestieDB's 4 spawns) for the Amulet of Spirits, then each
+    -- Khan's spirit until its gem is in the bags, in FDJ's order. The
+    -- spirits' spots are QuestieDB's; Maraudos and Veng are inside.
+    -- 2026-11-27 (user: "still cant find kahsn 3 and 4"): Forever names
+    -- the spirits plain "Kolk", "Gelk", "Magra" (the user's recordings).
+    -- Magra: warcraft.wiki.gg, "a crystal-filled alcove in the
+    -- northeastern Foulspore Pools", 75.6, 26 on the outer caves' orange
+    -- map = 35.6, 60.3 on Desolace. Maraudos: "roaming the Wicked Grotto"
+    -- (the wiki) - DungeonObjectiveRooms shades the room. Veng: The
+    -- Noxious Hollow (the user).
+    [7067] = {
+        { match = "amulet of union", only = true, withoutItem = 17757,
+          label = "Amulet of Spirits - kill the Nameless Prophet",
+          drops = { name = "Amulet of Spirits", item = 17757, npcs = { 13718 } },
+            "The Nameless Prophet|1443|35|27|61|30.06|6.68",
+            "The Nameless Prophet|1443|35|26|62|40.08|20.04",
+            "The Nameless Prophet|1443|35|27|65|30.06|6.68",
+        },
+        { match = "amulet of union", only = true, withItem = 17757, withoutItem = 17761,
+          label = "Gem of the First Khan - Kolk, middle of the outer caves",
+          drops = { name = "Gem of the First Khan", item = 17761, npcs = { 12240 } },
+          "Kolk|1443|32|29.66|60.48" },
+        { match = "amulet of union", only = true, withItem = 17757, withoutItem = 17762,
+          label = "Gem of the Second Kahn - Gelk, purple-side outer cave",
+          drops = { name = "Gem of the Second Kahn", item = 17762, npcs = { 12239 } },
+          "Gelk|1443|32|29.43|56.93" },
+        { match = "amulet of union", only = true, withItem = 17757, withoutItem = 17763,
+          label = "Gem of the Third Kahn - Magra, crystal alcove NE of the orange-side outer cave",
+          drops = { name = "Gem of the Third Kahn", item = 17763, npcs = { 12241 } },
+          "Magra|1443|32|35.6|60.3" },
+        { match = "amulet of union", only = true, withItem = 17757, withoutItem = 17764,
+          label = "Gem of the Fourth Kahn - Maraudos, inside: roams The Wicked Grotto",
+          drops = { name = "Gem of the Fourth Kahn", item = 17764, npcs = { 12242 } },
+          "Spirit of Maraudos|280|32|0|0" },
+        { match = "amulet of union", only = true, withItem = 17757, withoutItem = 17765,
+          label = "Gem of the Fifth Kahn - Veng, inside: The Noxious Hollow",
+          drops = { name = "Gem of the Fifth Kahn", item = 17765, npcs = { 12243 } },
+          "Spirit of Veng|280|32|0|0" },
+    },
+    -- Khan Hratha (96222), Umarak, Desolace (user, 2026-11-25: "we do not
+    -- have the mouthpiece as a item we need to collect at all on the map
+    -- or in the tracker or jrounal"). The log's only objective is the
+    -- Maraudine Key Fragment, from Khan Hratha (5402, 29.55, 52.0). The
+    -- quest text: "Find a war horn mouthpiece from the centaur there and
+    -- use it to challenge him atop the highest peak" - Wowhead lists the
+    -- War Horn Mouthpiece (6074) as a required item, QuestieDB has it
+    -- dropping from the Maraudine centaurs of the Valley of Spears.
+    --
+    -- Then (user: "make the over lay show you are looking for the mouth
+    -- piece the key fragment should only be the single point where you
+    -- blow the horn and kill summoned mob" / "this is a great time to used
+    -- the dotted line"): a step quest (StepQuests below) - "1a" the
+    -- mouthpiece, over the centaurs' spawns (59 of the 7 field droppers,
+    -- 1% cells with one cell of margin, kept clear of the peak so the two
+    -- stay apart), dotted to "1b" the peak. Routing takes the mouthpiece
+    -- until it's in the bags, then the peak; the map drops "1a" then.
+    -- `drops`: the mob tooltips (QuestTooltips.lua).
+    [96222] = {
+        { match = "maraudine key", only = true, withoutItem = 6074,
+          label = "War Horn Mouthpiece - from the Maraudine centaurs",
+          drops = { name = "War Horn Mouthpiece", item = 6074,
+                    npcs = { 4654, 4655, 4656, 4657, 4658, 4659, 6069, 6070, 4704 } },
+            "War Horn Mouthpiece|1443|35|34|52|30.06|20.04",
+            "War Horn Mouthpiece|1443|35|34|55|20.04|13.36",
+            "War Horn Mouthpiece|1443|35|34|57|30.06|6.68",
+            "War Horn Mouthpiece|1443|35|27|58|100.20|6.68",
+            "War Horn Mouthpiece|1443|35|27|59|120.24|6.68",
+            "War Horn Mouthpiece|1443|35|27|60|140.28|13.36",
+            "War Horn Mouthpiece|1443|35|28|62|50.10|6.68",
+            "War Horn Mouthpiece|1443|35|34|62|30.06|6.68",
+            "War Horn Mouthpiece|1443|35|38|62|30.06|6.68",
+            "War Horn Mouthpiece|1443|35|29|63|30.06|6.68",
+            "War Horn Mouthpiece|1443|35|29|64|50.10|13.36",
+            "War Horn Mouthpiece|1443|35|28|66|60.12|6.68",
+            "War Horn Mouthpiece|1443|35|28|67|50.10|6.68",
+            "War Horn Mouthpiece|1443|35|28|68|40.08|6.68",
+            "War Horn Mouthpiece|1443|35|29|69|30.06|6.68",
+        },
+        { match = "maraudine key", only = true, withItem = 6074,
+          label = "Maraudine Key Fragment - blow the horn here, kill Khan Hratha",
+          drops = { name = "Maraudine Key Fragment", item = 6077, npcs = { 5402 } },
+          "Khan Hratha|1443|32|29.55|52.0" },
+    },
+    -- Powering the Pylons (96018), Shen'dralas: the sieve in the temple
+    -- (Strange Pylons' temple trigger, 47.54, 76.69), then the two
+    -- Shen'dralar Pylons (QuestieDB objects 577959 west, 577960 east) -
+    -- only once the sieve is in the bags, so routing doesn't send the
+    -- player to a pylon they can't power yet.
+    [96018] = {
+        { match = "mana sieve", "Mana Sieve|2652|32|47.54|76.69" },
+        { match = "western pylon", after = { "mana sieve" }, "Western Shen'dralar Pylon|2652|32|43.67|34.37" },
+        { match = "eastern pylon", after = { "mana sieve" }, "Eastern Shen'dralar Pylon|2652|32|73.27|23.13" },
+        -- Coalesced Mana Crystal: blue orbs floating round the Unstable
+        -- Mana Rifts, clicked to loot (user, 2026-11-24). The rifts' 242
+        -- QuestieDB spawns (NPC 264149) as 1% cells; they cover both
+        -- spots the user saw (42.5, 59.4 and the pylon at 46, 36).
+        { match = "coalesced mana", after = { "mana sieve" },
+            "Unstable Mana Rift|2652|35|44|32|10.02|6.68",
+            "Unstable Mana Rift|2652|35|44|33|30.06|6.68",
+            "Unstable Mana Rift|2652|35|45|34|20.04|6.68",
+            "Unstable Mana Rift|2652|35|44|35|40.08|6.68",
+            "Unstable Mana Rift|2652|35|49|35|20.04|6.68",
+            "Unstable Mana Rift|2652|35|45|36|20.04|6.68",
+            "Unstable Mana Rift|2652|35|49|36|30.06|6.68",
+            "Unstable Mana Rift|2652|35|45|37|30.06|6.68",
+            "Unstable Mana Rift|2652|35|49|37|20.04|6.68",
+            "Unstable Mana Rift|2652|35|45|38|20.04|6.68",
+            "Unstable Mana Rift|2652|35|49|38|10.02|6.68",
+            "Unstable Mana Rift|2652|35|45|39|20.04|6.68",
+            "Unstable Mana Rift|2652|35|46|40|10.02|6.68",
+            "Unstable Mana Rift|2652|35|46|41|20.04|6.68",
+            "Unstable Mana Rift|2652|35|46|42|30.06|6.68",
+            "Unstable Mana Rift|2652|35|36|43|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|43|20.04|6.68",
+            "Unstable Mana Rift|2652|35|35|44|30.06|6.68",
+            "Unstable Mana Rift|2652|35|46|44|10.02|6.68",
+            "Unstable Mana Rift|2652|35|35|45|50.10|6.68",
+            "Unstable Mana Rift|2652|35|35|46|10.02|6.68",
+            "Unstable Mana Rift|2652|35|38|46|40.08|6.68",
+            "Unstable Mana Rift|2652|35|36|47|60.12|6.68",
+            "Unstable Mana Rift|2652|35|54|47|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|48|10.02|6.68",
+            "Unstable Mana Rift|2652|35|39|48|20.04|6.68",
+            "Unstable Mana Rift|2652|35|52|48|20.04|6.68",
+            "Unstable Mana Rift|2652|35|33|49|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|49|10.02|6.68",
+            "Unstable Mana Rift|2652|35|40|49|20.04|6.68",
+            "Unstable Mana Rift|2652|35|54|49|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|50|10.02|6.68",
+            "Unstable Mana Rift|2652|35|39|50|20.04|6.68",
+            "Unstable Mana Rift|2652|35|46|50|10.02|6.68",
+            "Unstable Mana Rift|2652|35|54|50|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|51|20.04|6.68",
+            "Unstable Mana Rift|2652|35|42|51|10.02|6.68",
+            "Unstable Mana Rift|2652|35|46|51|10.02|6.68",
+            "Unstable Mana Rift|2652|35|53|51|20.04|6.68",
+            "Unstable Mana Rift|2652|35|33|52|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|52|30.06|6.68",
+            "Unstable Mana Rift|2652|35|42|52|60.12|6.68",
+            "Unstable Mana Rift|2652|35|52|52|30.06|6.68",
+            "Unstable Mana Rift|2652|35|34|53|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|53|40.08|6.68",
+            "Unstable Mana Rift|2652|35|42|53|50.10|6.68",
+            "Unstable Mana Rift|2652|35|52|53|10.02|6.68",
+            "Unstable Mana Rift|2652|35|35|54|20.04|6.68",
+            "Unstable Mana Rift|2652|35|39|54|20.04|6.68",
+            "Unstable Mana Rift|2652|35|42|54|60.12|6.68",
+            "Unstable Mana Rift|2652|35|51|54|10.02|6.68",
+            "Unstable Mana Rift|2652|35|35|55|10.02|6.68",
+            "Unstable Mana Rift|2652|35|44|55|30.06|6.68",
+            "Unstable Mana Rift|2652|35|50|55|20.04|6.68",
+            "Unstable Mana Rift|2652|35|37|56|10.02|6.68",
+            "Unstable Mana Rift|2652|35|39|56|10.02|6.68",
+            "Unstable Mana Rift|2652|35|41|56|10.02|6.68",
+            "Unstable Mana Rift|2652|35|45|56|30.06|6.68",
+            "Unstable Mana Rift|2652|35|64|56|10.02|6.68",
+            "Unstable Mana Rift|2652|35|36|57|20.04|6.68",
+            "Unstable Mana Rift|2652|35|43|57|10.02|6.68",
+            "Unstable Mana Rift|2652|35|46|57|30.06|6.68",
+            "Unstable Mana Rift|2652|35|62|57|10.02|6.68",
+            "Unstable Mana Rift|2652|35|34|58|10.02|6.68",
+            "Unstable Mana Rift|2652|35|42|58|10.02|6.68",
+            "Unstable Mana Rift|2652|35|46|58|10.02|6.68",
+            "Unstable Mana Rift|2652|35|63|58|10.02|6.68",
+            "Unstable Mana Rift|2652|35|36|59|20.04|6.68",
+            "Unstable Mana Rift|2652|35|42|59|10.02|6.68",
+            "Unstable Mana Rift|2652|35|45|59|20.04|6.68",
+            "Unstable Mana Rift|2652|35|37|60|10.02|6.68",
+            "Unstable Mana Rift|2652|35|42|60|10.02|6.68",
+            "Unstable Mana Rift|2652|35|44|60|10.02|6.68",
+            "Unstable Mana Rift|2652|35|46|60|10.02|6.68",
+            "Unstable Mana Rift|2652|35|36|61|10.02|6.68",
+            "Unstable Mana Rift|2652|35|43|61|10.02|6.68",
+            "Unstable Mana Rift|2652|35|46|61|10.02|6.68",
+            "Unstable Mana Rift|2652|35|37|62|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|62|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|63|10.02|6.68",
+            "Unstable Mana Rift|2652|35|49|63|10.02|6.68",
+            "Unstable Mana Rift|2652|35|54|63|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|64|10.02|6.68",
+            "Unstable Mana Rift|2652|35|53|64|10.02|6.68",
+            "Unstable Mana Rift|2652|35|55|64|10.02|6.68",
+            "Unstable Mana Rift|2652|35|49|65|10.02|6.68",
+            "Unstable Mana Rift|2652|35|52|65|10.02|6.68",
+            "Unstable Mana Rift|2652|35|54|65|10.02|6.68",
+            "Unstable Mana Rift|2652|35|50|66|20.04|6.68",
+            "Unstable Mana Rift|2652|35|54|66|10.02|6.68",
+            "Unstable Mana Rift|2652|35|64|67|10.02|6.68",
+            "Unstable Mana Rift|2652|35|54|68|10.02|6.68",
+            "Unstable Mana Rift|2652|35|63|69|10.02|6.68",
+            "Unstable Mana Rift|2652|35|63|70|10.02|6.68",
+            "Unstable Mana Rift|2652|35|63|71|10.02|6.68",
+            "Unstable Mana Rift|2652|35|63|72|10.02|6.68",
+            "Unstable Mana Rift|2652|35|64|73|10.02|6.68",
+            "Unstable Mana Rift|2652|35|64|74|10.02|6.68",
+            "Unstable Mana Rift|2652|35|71|77|10.02|6.68",
+            "Unstable Mana Rift|2652|35|56|78|20.04|6.68",
+            "Unstable Mana Rift|2652|35|57|79|10.02|6.68",
+            "Unstable Mana Rift|2652|35|53|82|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|83|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|84|10.02|6.68",
+            "Unstable Mana Rift|2652|35|47|85|10.02|6.68",
+            "Unstable Mana Rift|2652|35|49|87|20.04|6.68",
+        },
+    },
+}
+
+-- Powering the Pylons (96018): the Pile of Pylon Parts (271882, provided)
+-- is used on each pylon with 4 mana (FDJ: "Take 8 mana from the arcane
+-- orbs around Shen'dralas, then use the pylon parts with 4 mana on each
+-- pylon"). Rot and Regret (93404): the vial is used on the burning tree
+-- next to Woodwyrd, not on Woodwyrd (FDJ).
+QuestData.ManualQuestItems[96018] = {
+    { item = 271882, tip = "Use it on a Shen'dralar Pylon once you have 4 mana" },
+}
+QuestData.ManualQuestItems[93404] = {
+    { item = 258296, tip = "Use it on the burning tree next to Woodwyrd - not on Woodwyrd himself" },
+}
+
 -- Instance key -> more ways in than QuestData.Instances' one entrance:
 -- { "label|ownerMapId|x|y", ... }. Routing heads for the nearest, and
 -- quest pins for objectives inside show at each
@@ -558,6 +1239,44 @@ QuestData.ExtraEntrances = {
 }
 
 QuestData.ManualObjectives = {
+    -- 2026-11-24, Maraudon audit (user's screenshot: Vyletongue Corruption
+    -- 2.0k yd away while the other Maraudon quests showed the entrance at
+    -- 752): Carbonite's rows for the Horde Vyletongue Corruption (7029) and
+    -- The Scepter of Celebras (7046) put the instance's placeholder spots
+    -- (0, 0 / 6, 1.5 / 0, 73 / 0, 79) on DESOLACE's map, so they became real
+    -- points in its far corners. The Alliance Vyletongue (7041) has them on
+    -- Maraudon's map, which is right. Both are inside Maraudon (280).
+    [7029] = { [1] = { "Vylestem Vines healed|280|32|0|0" } },
+    [7046] = { [1] = { "Create the Scepter of Celebras|280|32|0|0" } },
+    -- A Boar's Delight (94734), Riverglades, for Gobam: only the game's
+    -- one marker showed (user, 2026-11-23: "marks a single pick up point
+    -- for the items, they are spread out"). No row had objectives;
+    -- QuestieDB has the spawns: Sweetberry from the Freshly Picked
+    -- Berries (object 620424, 6 bushes round 79, 36), Riverweed from the
+    -- Riverweed plants (object 620422, 60 along the river).
+    [94734] = {
+      [1] = {
+        "Sweetberry|2548|32|78.76|31.02", "Sweetberry|2548|32|78.85|36.3", "Sweetberry|2548|32|78.57|37.08", "Sweetberry|2548|32|79.2|37.29",
+        "Sweetberry|2548|32|80.02|37.37", "Sweetberry|2548|32|78.92|38.08",
+      },
+      [2] = {
+        "Riverweed|2548|32|58.31|34.32", "Riverweed|2548|32|57.62|34.75", "Riverweed|2548|32|64.79|35.86", "Riverweed|2548|32|58.44|35.96",
+        "Riverweed|2548|32|59.51|36.12", "Riverweed|2548|32|58.87|36.54", "Riverweed|2548|32|63.77|36.56", "Riverweed|2548|32|60.42|37.02",
+        "Riverweed|2548|32|62.92|37.58", "Riverweed|2548|32|62.6|38.91", "Riverweed|2548|32|61.83|40.61", "Riverweed|2548|32|62.42|40.82",
+        "Riverweed|2548|32|59.18|41.72", "Riverweed|2548|32|57.61|42.03", "Riverweed|2548|32|60.78|42.43", "Riverweed|2548|32|58.22|42.58",
+        "Riverweed|2548|32|56.88|42.66", "Riverweed|2548|32|56.56|43.1", "Riverweed|2548|32|56.45|44.12", "Riverweed|2548|32|55.38|45.23",
+        "Riverweed|2548|32|55.64|46.67", "Riverweed|2548|32|54.94|47.99", "Riverweed|2548|32|55.06|48.66", "Riverweed|2548|32|54.43|49.3",
+        "Riverweed|2548|32|40.17|49.6", "Riverweed|2548|32|54.76|50.39", "Riverweed|2548|32|41.19|50.5", "Riverweed|2548|32|54.05|51.49",
+        "Riverweed|2548|32|53.15|51.57", "Riverweed|2548|32|51.66|52.77", "Riverweed|2548|32|43.31|56.35", "Riverweed|2548|32|43.67|57.73",
+        "Riverweed|2548|32|42.68|59.68", "Riverweed|2548|32|43.5|61.47", "Riverweed|2548|32|42.89|63.55", "Riverweed|2548|32|41.77|65.22",
+        "Riverweed|2548|32|52.09|66.28", "Riverweed|2548|32|42.39|66.98", "Riverweed|2548|32|53.46|67.15", "Riverweed|2548|32|43.96|67.2",
+        "Riverweed|2548|32|51.37|67.23", "Riverweed|2548|32|48.09|68.09", "Riverweed|2548|32|52.96|68.15", "Riverweed|2548|32|46.41|68.22",
+        "Riverweed|2548|32|49.7|68.33", "Riverweed|2548|32|45.59|69.53", "Riverweed|2548|32|54.05|69.72", "Riverweed|2548|32|52.66|71.97",
+        "Riverweed|2548|32|49.99|73.77", "Riverweed|2548|32|51.76|74.27", "Riverweed|2548|32|50|76.86", "Riverweed|2548|32|49.7|78.78",
+        "Riverweed|2548|32|48.99|79.24", "Riverweed|2548|32|49.99|79.47", "Riverweed|2548|32|54.47|80.16", "Riverweed|2548|32|52.65|80.44",
+        "Riverweed|2548|32|50.65|80.79", "Riverweed|2548|32|55.72|80.89", "Riverweed|2548|32|49.93|81.33", "Riverweed|2548|32|53.88|81.71",
+      },
+    },
     -- Bring Me His Head (94768 Horde, 94890 Alliance) and Death to the
     -- Executioner (95433), Riverglades: each target spawns at one spot
     -- and stays there (user, 2026-11-22) - Kilgar at 26.0, 44.0 and
@@ -1107,3 +1826,113 @@ QuestData.ManualObjectives = {
         "Ghostmaw's Fang|2548|32|51.4|74.2",
     } },
 }
+
+-- Mana Mania (99258): the heart is thrown into any Unstable Mana Rift, so
+-- its objective goes where the rifts are - the same cells as Powering the
+-- Pylons' mana orbs (ManualObjectivesByText above). The row's own area
+-- was the Nascent Pylon Protectors' QuestieDB spawns round the western
+-- pylon, which only appear once the heart is thrown.
+do
+    local rifts = {}
+    for _, e in ipairs(QuestData.ManualObjectivesByText[96018]) do
+        if e.match == "coalesced mana" then
+            for _, cell in ipairs(e) do rifts[#rifts + 1] = cell end
+        end
+    end
+    QuestData.ManualObjectives[99258] = { [1] = rifts }
+    QuestData.ManualQuestItems[99258] = {
+        { item = 286647, tip = "Throw it into an Unstable Mana Rift - any of them" },
+    }
+end
+
+-- Tempered Expectations (96060): the three kinds of wildlife Wowhead
+-- Forever lists for it - Blind Screecher (255174), Prowler (255207) and
+-- Bear (263681) - from their 1046 QuestieDB spawns in Shen'dralas, as 1%
+-- cells with one cell of margin.
+QuestData.ManualObjectives[96060] = { [1] = {
+        "Shen'dralas wildlife|2652|35|43|30|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|42|31|40.08|13.36",
+        "Shen'dralas wildlife|2652|35|42|33|50.10|6.68",
+        "Shen'dralas wildlife|2652|35|43|34|50.10|20.04",
+        "Shen'dralas wildlife|2652|35|44|37|40.08|6.68",
+        "Shen'dralas wildlife|2652|35|45|38|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|44|39|40.08|6.68",
+        "Shen'dralas wildlife|2652|35|35|40|30.06|13.36",
+        "Shen'dralas wildlife|2652|35|44|40|50.10|20.04",
+        "Shen'dralas wildlife|2652|35|34|42|40.08|6.68",
+        "Shen'dralas wildlife|2652|35|33|43|60.12|6.68",
+        "Shen'dralas wildlife|2652|35|42|43|70.14|6.68",
+        "Shen'dralas wildlife|2652|35|33|44|190.38|13.36",
+        "Shen'dralas wildlife|2652|35|58|45|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|33|46|220.44|6.68",
+        "Shen'dralas wildlife|2652|35|56|46|50.10|6.68",
+        "Shen'dralas wildlife|2652|35|33|47|280.56|6.68",
+        "Shen'dralas wildlife|2652|35|32|48|280.56|20.04",
+        "Shen'dralas wildlife|2652|35|30|51|300.60|6.68",
+        "Shen'dralas wildlife|2652|35|29|52|300.60|13.36",
+        "Shen'dralas wildlife|2652|35|29|54|50.10|6.68",
+        "Shen'dralas wildlife|2652|35|36|54|240.48|13.36",
+        "Shen'dralas wildlife|2652|35|29|55|30.06|13.36",
+        "Shen'dralas wildlife|2652|35|33|56|270.54|6.68",
+        "Shen'dralas wildlife|2652|35|33|57|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|38|57|230.46|6.68",
+        "Shen'dralas wildlife|2652|35|33|58|80.16|6.68",
+        "Shen'dralas wildlife|2652|35|42|58|210.42|6.68",
+        "Shen'dralas wildlife|2652|35|33|59|50.10|6.68",
+        "Shen'dralas wildlife|2652|35|43|59|200.40|13.36",
+        "Shen'dralas wildlife|2652|35|35|60|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|43|61|180.36|6.68",
+        "Shen'dralas wildlife|2652|35|29|62|30.06|13.36",
+        "Shen'dralas wildlife|2652|35|42|62|190.38|6.68",
+        "Shen'dralas wildlife|2652|35|41|63|200.40|6.68",
+        "Shen'dralas wildlife|2652|35|29|64|50.10|13.36",
+        "Shen'dralas wildlife|2652|35|38|64|230.46|6.68",
+        "Shen'dralas wildlife|2652|35|37|65|160.32|6.68",
+        "Shen'dralas wildlife|2652|35|54|65|70.14|6.68",
+        "Shen'dralas wildlife|2652|35|27|66|70.14|6.68",
+        "Shen'dralas wildlife|2652|35|37|66|40.08|13.36",
+        "Shen'dralas wildlife|2652|35|45|66|60.12|6.68",
+        "Shen'dralas wildlife|2652|35|52|66|90.18|6.68",
+        "Shen'dralas wildlife|2652|35|27|67|50.10|13.36",
+        "Shen'dralas wildlife|2652|35|45|67|40.08|13.36",
+        "Shen'dralas wildlife|2652|35|52|67|80.16|6.68",
+        "Shen'dralas wildlife|2652|35|38|68|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|52|68|60.12|13.36",
+        "Shen'dralas wildlife|2652|35|60|68|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|29|69|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|45|69|30.06|13.36",
+        "Shen'dralas wildlife|2652|35|59|69|50.10|6.68",
+        "Shen'dralas wildlife|2652|35|53|70|110.22|13.36",
+        "Shen'dralas wildlife|2652|35|52|72|120.24|6.68",
+        "Shen'dralas wildlife|2652|35|52|73|160.32|6.68",
+        "Shen'dralas wildlife|2652|35|51|74|170.34|20.04",
+        "Shen'dralas wildlife|2652|35|28|76|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|26|77|50.10|13.36",
+        "Shen'dralas wildlife|2652|35|52|77|160.32|6.68",
+        "Shen'dralas wildlife|2652|35|34|78|30.06|20.04",
+        "Shen'dralas wildlife|2652|35|54|78|140.28|6.68",
+        "Shen'dralas wildlife|2652|35|26|79|30.06|20.04",
+        "Shen'dralas wildlife|2652|35|55|79|110.22|6.68",
+        "Shen'dralas wildlife|2652|35|52|80|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|58|80|80.16|6.68",
+        "Shen'dralas wildlife|2652|35|50|81|70.14|6.68",
+        "Shen'dralas wildlife|2652|35|59|81|50.10|6.68",
+        "Shen'dralas wildlife|2652|35|50|82|120.24|13.36",
+        "Shen'dralas wildlife|2652|35|28|83|30.06|20.04",
+        "Shen'dralas wildlife|2652|35|46|84|30.06|6.68",
+        "Shen'dralas wildlife|2652|35|50|84|90.18|6.68",
+        "Shen'dralas wildlife|2652|35|46|85|110.22|6.68",
+        "Shen'dralas wildlife|2652|35|46|86|70.14|6.68",
+        "Shen'dralas wildlife|2652|35|54|86|30.06|13.36",
+        "Shen'dralas wildlife|2652|35|49|87|40.08|6.68",
+} }
+
+-- Khan Hratha (96222): the War Horn Mouthpiece is used to call him out.
+QuestData.ManualQuestItems[96222] = {
+    { item = 6074, tip = "Use it atop the highest peak in the Valley of Spears (29.6, 52.0) to challenge Khan Hratha" },
+}
+
+-- 2026-11-27: the Alliance copies of the Maraudon outer-cave quests.
+QuestData.ObjectiveNotes[7041] = QuestData.ObjectiveNotes[7029]
+QuestData.ManualObjectivesByText[7041] = QuestData.ManualObjectivesByText[7029]
+QuestData.ManualObjectivesByText[7070] = QuestData.ManualObjectivesByText[7068]

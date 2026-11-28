@@ -63,6 +63,7 @@ local CELL = 2
 local MAX_CELLS = 150          -- per objective
 local MAX_ADDED_CELLS = 40     -- added to one objective on the map
 local MAX_DROP_MOBS = 40       -- mobs counted per item
+local MAX_ROOMS = 3            -- dungeon rooms shaded per objective
 -- World units (1 = 4.575 yards, GatherRecorder.lua): a recorded spot this
 -- close to one the data has is already covered; a giver this far from
 -- every known position is somewhere new.
@@ -102,6 +103,7 @@ end
 --           cells = { [cellKey] = count }   see cellKey
 --           src = { ["npc:123" | "obj:45"] = count }   what each tick came from
 --           inst = { [instance] = count }   ticks inside a dungeon
+--           rooms = { ["instanceID|room"] = count }   the dungeon room they were in
 --       } },
 --   } },
 --   drops = { [itemName] = { id = itemID, q = { [questID] = true },
@@ -203,11 +205,32 @@ local function playerPlace()
     end
     local mapId = Map and Map.GetDisplayableMapForPlayer and Map:GetDisplayableMapForPlayer()
     if not mapId or mapId == 0 or not C_Map or not C_Map.GetPlayerMapPosition then return nil, nil, nil, inst end
+    -- 2026-11-25 (first export): a tick while zoning into Maraudon was put
+    -- on the Kalimdor continent map. Only zone-sized maps or smaller
+    -- (UIMapType Zone = 3 and up) are fine enough to be any use.
+    if C_Map.GetMapInfo then
+        local okInfo, info = pcall(C_Map.GetMapInfo, mapId)
+        if okInfo and type(info) == "table" and type(info.mapType) == "number" and not secret(info.mapType)
+            and info.mapType < 3 then
+            return nil, nil, nil, inst
+        end
+    end
     local ok, pos = pcall(C_Map.GetPlayerMapPosition, mapId, "player")
     if not ok or not pos then return nil, nil, nil, inst end
     local x, y = pos:GetXY()
     if not x or (x == 0 and y == 0) or secret(x) then return nil, nil, nil, inst end
     return mapId, x * 100, y * 100, inst
+end
+
+-- "instanceID|room" inside a dungeon, from the game's own instance id
+-- (the key DungeonObjectiveRooms uses) and the subzone text; nil outside
+-- one or where the game names no room.
+function Collector.DungeonRoom()
+    if not IsInInstance or not IsInInstance() or not GetInstanceInfo then return nil end
+    local id = tonumber((select(8, GetInstanceInfo())))
+    local text = GetSubZoneText and GetSubZoneText()
+    if not id or type(text) ~= "string" or text == "" or secret(text) then return nil end
+    return id .. "|" .. text:gsub("|", "/")
 end
 
 local function faction()
@@ -283,19 +306,30 @@ end
 -- Recording: what you're doing (for objective ticks)
 ---------------------------------------------------------------------------------------
 
-Collector.Context = { loot = nil, target = nil, cast = nil }
+Collector.Context = { loot = nil, target = nil, left = nil, cast = nil }
 
 function Collector:NoteTarget()
     local guid = UnitGUID and UnitGUID("target")
     local kind, id = self.ParseGUID(guid)
-    if kind ~= "npc" then return end
-    local key = "npc:" .. id
+    local ctx, t = self.Context, now()
+    local key = kind == "npc" and ("npc:" .. id) or nil
+    -- What you were fighting until a moment ago (2026-11-25): a mob that
+    -- dies often clears or changes your target before the kill credit
+    -- comes, and a fight outlasts CONTEXT_SECONDS from when you first
+    -- targeted it - the first export had no source on any "slain" tick.
+    if ctx.target and ctx.target.key ~= key then
+        ctx.left = { key = ctx.target.key, t = t }
+    end
+    if not key then
+        ctx.target = nil
+        return
+    end
     local name = UnitName("target")
     if type(name) == "string" and not secret(name) then
         local store = self:Store()
         if store and recording() then store.names[key] = name end
     end
-    self.Context.target = { key = key, t = now() }
+    ctx.target = { key = key, t = t }
 end
 
 function Collector:NoteCast(targetName)
@@ -304,16 +338,38 @@ function Collector:NoteCast(targetName)
 end
 
 -- What an objective tick came from: "npc:123" / "obj:45", or nil.
-function Collector:TickSource(objType)
+-- Candidates go in order of likelihood; one whose name the objective
+-- names ("Rowdy Rose slain") wins over the order.
+function Collector:TickSource(objType, text)
     local t, ctx = now(), self.Context
-    local loot = ctx.loot and t - ctx.loot.t <= CONTEXT_SECONDS and ctx.loot
-    local target = ctx.target and t - ctx.target.t <= CONTEXT_SECONDS and ctx.target
-    if objType == "monster" then
-        local kind, id = self.ParseGUID(UnitGUID and UnitGUID("target"))
-        if kind == "npc" and isDead("target") then return "npc:" .. id end
-        return (target and target.key) or (loot and loot.key)
+    local function fresh(c) return c and t - c.t <= CONTEXT_SECONDS and c.key or nil end
+    local kind, id = self.ParseGUID(UnitGUID and UnitGUID("target"))
+    local current = kind == "npc" and ("npc:" .. id) or nil
+    local list = {}
+    local function add(key)
+        if key then list[#list + 1] = key end
     end
-    return (loot and loot.key) or (target and objType ~= "object" and target.key) or nil
+    if objType == "monster" then
+        if current and isDead("target") then add(current) end
+        add(fresh(ctx.left))
+        add(current)            -- still targeted: what you're fighting
+        add(fresh(ctx.loot))
+    else
+        add(fresh(ctx.loot))
+        if objType ~= "object" then
+            add(fresh(ctx.target))
+            add(fresh(ctx.left))
+        end
+    end
+    if not list[1] then return nil end
+    if type(text) == "string" and text ~= "" then
+        local lower = text:lower()
+        for _, key in ipairs(list) do
+            local name = self:Name(key)
+            if type(name) == "string" and name ~= "" and lower:find(name:lower(), 1, true) then return key end
+        end
+    end
+    return list[1]
 end
 
 ---------------------------------------------------------------------------------------
@@ -412,8 +468,21 @@ function Collector:OnLoot()
                     if type(got) == "number" then d.id = got end
                     local m = d.m[id]
                     if not m then
-                        local count = 0
-                        for _ in pairs(d.m) do count = count + 1 end
+                        -- Full: every corpse you loot counts for every
+                        -- unfinished item, wherever it is, so the list
+                        -- fills with mobs that never drop it (2026-11-25:
+                        -- Theradric Crystal Carving's 40 slots were full of
+                        -- Zul'Farrak trolls before Maraudon). Make room by
+                        -- forgetting the least-looted one that never has.
+                        local count, spare = 0, nil
+                        for npc, x in pairs(d.m) do
+                            count = count + 1
+                            if (x.d or 0) == 0 and (not spare or (x.k or 0) < (d.m[spare].k or 0)) then spare = npc end
+                        end
+                        if count >= MAX_DROP_MOBS and spare then
+                            d.m[spare] = nil
+                            count = count - 1
+                        end
                         if count < MAX_DROP_MOBS then
                             m = { k = 0, d = 0 }
                             d.m[id] = m
@@ -442,7 +511,7 @@ end
 -- Recording: objective ticks
 ---------------------------------------------------------------------------------------
 
-Collector.Last = {}     -- [questID] = { [index] = progress } at the last scan
+Collector.Last = {}     -- [questID] = { [index] = { n = highest progress, text = } } this session
 
 function Collector:RecordTick(questID, index, o, delta)
     local store = self:Store()
@@ -472,6 +541,14 @@ function Collector:RecordTick(questID, index, o, delta)
     if inst then
         rec.inst = rec.inst or {}
         rec.inst[inst] = (rec.inst[inst] or 0) + delta
+        -- The room (2026-11-25, user: record dungeon positions too). Inside
+        -- a dungeon the game gives addons no position, only the room's
+        -- name (Map/DungeonRooms.lua) - kept as "instanceID|room".
+        local room = Collector.DungeonRoom()
+        if room then
+            rec.rooms = rec.rooms or {}
+            rec.rooms[room] = (rec.rooms[room] or 0) + delta
+        end
     end
     if map and not inst then
         local key = self.CellKey(map, x, y)
@@ -483,7 +560,7 @@ function Collector:RecordTick(questID, index, o, delta)
             if count < MAX_CELLS then rec.cells[key] = delta end
         end
     end
-    local src = self:TickSource(rec.type)
+    local src = self:TickSource(rec.type, rec.text)
     if src then rec.src[src] = (rec.src[src] or 0) + delta end
     self:Changed(questID)
 end
@@ -501,11 +578,21 @@ function Collector:OnQuestState()
         local prev = self.Last[id]
         local cur = {}
         for i, o in ipairs(q.objectives or {}) do
-            cur[i] = progress(o)
-            if rec and prev and prev[i] and cur[i] > prev[i] then
-                local ok, err = pcall(self.RecordTick, self, id, i, o, cur[i] - prev[i])
+            -- The highest count seen this session, not the last one
+            -- (2026-11-25): the first export had 372 ticks for a single
+            -- objective of Mountain of Bones: the count must have dipped
+            -- and come back (likely reading low for a moment while
+            -- looting), and every recovery counted again. Keyed by the
+            -- objective's text too, so a quest whose objectives change
+            -- part-way starts afresh.
+            local p, text = progress(o), self.CleanText(o.text)
+            local before = prev and prev[i]
+            if before and before.text ~= text then before = nil end
+            if rec and before and p > before.n then
+                local ok, err = pcall(self.RecordTick, self, id, i, o, p - before.n)
                 if not ok then Q.Core.log:error("recording quest %d failed: %s", id, tostring(err)) end
             end
+            cur[i] = { n = before and math.max(before.n, p) or p, text = text }
         end
         self.Last[id] = cur
         -- A quest the database doesn't have: keep its name and level.
@@ -562,7 +649,7 @@ function Collector:Combined(questID)
             for index, o in pairs(e.obj or {}) do
                 local r = out.obj[index]
                 if not r then
-                    r = { cells = {}, src = {}, inst = {} }
+                    r = { cells = {}, src = {}, inst = {}, rooms = {} }
                     out.obj[index] = r
                 end
                 r.text = r.text or o.text
@@ -570,6 +657,7 @@ function Collector:Combined(questID)
                 mergeCounts(r.cells, o.cells)
                 mergeCounts(r.src, o.src)
                 mergeCounts(r.inst, o.inst)
+                mergeCounts(r.rooms, o.rooms)
             end
         end
     end
@@ -729,6 +817,36 @@ local function locationCentres(list)
     return out
 end
 
+-- Does QuestData.ObjectiveDungeons ("1=230;2=242,250") already put this
+-- objective inside this instance?
+local function knownDungeon(questID, index, inst)
+    local packed = (QuestData.ObjectiveDungeons or {})[questID]
+    if type(packed) ~= "string" then return false end
+    for i, ids in packed:gmatch("(%d+)=([%d,]+)") do
+        if tonumber(i) == tonumber(index) then
+            for id in ids:gmatch("%d+") do
+                if tonumber(id) == tonumber(inst) then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- Is this objective (by its recorded text) placed by hand in
+-- QuestDBManual's ManualObjectivesByText? Those quests' objective order
+-- differs between the data and the log (2026-11-25: Powering the
+-- Pylons' recorded sieve spot landed on a pylon), and the hand-placed
+-- spots are checked ones - they win, nothing recorded is added by index.
+local function placedByText(questID, text)
+    local entries = (QuestData.ManualObjectivesByText or {})[questID]
+    if type(entries) ~= "table" or type(text) ~= "string" then return false end
+    local lower = text:lower():gsub("^%d+%s*/%s*%d+%s+", "")
+    for _, e in ipairs(entries) do
+        if type(e.match) == "string" and lower:sub(1, #e.match) == e.match then return true end
+    end
+    return false
+end
+
 local function applyObjectives(questID, row, c)
     local Orig = Collector.Orig
     local Instances = QuestData.Instances or {}
@@ -745,6 +863,7 @@ local function applyObjectives(questID, row, c)
         end
         local orig = origs[index] or nil
         local o = c and c.obj[index]
+        if o and placedByText(questID, o.text) then o = nil end
         local list = copyList(orig)
         local added = 0
         if o then
@@ -788,7 +907,9 @@ local function applyObjectives(questID, row, c)
             end
             if not hasDungeon and not (QuestData.QuestDungeons or {})[questID] then
                 for inst in pairs(o.inst or {}) do
-                    if Instances[inst] then
+                    -- ObjectiveDungeons already has most classic dungeon
+                    -- objectives (2026-11-25: 9 of the first export's 13).
+                    if Instances[inst] and not knownDungeon(questID, index, inst) then
                         list[#list + 1] = ("%s|%d|32|0|0"):format(name, inst)
                         added = added + 1
                     end
@@ -812,11 +933,103 @@ end
 
 Collector.Filled = { start = {}, finish = {} }
 
+---------------------------------------------------------------------------------------
+-- Using it: dungeons (2026-11-25)
+---------------------------------------------------------------------------------------
+
+-- The room data's own spelling of a room of this instance, or nil.
+local function knownRoom(instanceID, room)
+    local data = AzerothAtlas.DungeonRoomData
+    local rooms = data and data.Rooms and data.Rooms[instanceID]
+    local lower = room:lower()
+    for _, r in ipairs(rooms or {}) do
+        if type(r[1]) == "string" and r[1]:lower() == lower then return r[1] end
+    end
+    return nil
+end
+
+-- Does a hand-made dungeon table already say where this objective is?
+local function curatedInDungeon(instanceID, text)
+    for _, key in ipairs({ "DungeonObjectiveRooms", "DungeonObjectiveHints", "DungeonObjectiveAreas" }) do
+        local defs = QuestData[key] and QuestData[key][instanceID]
+        for _, d in ipairs(defs or {}) do
+            if not d._collected and type(d.match) == "string" and text:find(d.match, 1, true) then return true end
+        end
+    end
+    return false
+end
+
+-- Recorded dungeon rooms become QuestData.DungeonObjectiveRooms entries
+-- (shaded on the dungeon map by Map/DungeonRooms.lua), for objectives no
+-- hand-made entry places. Entries made here carry _collected = questID,
+-- so applying again replaces them.
+function Collector:ApplyRooms(questID, c)
+    local all = QuestData.DungeonObjectiveRooms
+    if type(all) ~= "table" then
+        all = {}
+        QuestData.DungeonObjectiveRooms = all
+    end
+    for _, defs in pairs(all) do
+        for i = #defs, 1, -1 do
+            if defs[i]._collected == questID then table.remove(defs, i) end
+        end
+    end
+    for _, o in pairs(c and c.obj or {}) do
+        local text = type(o.text) == "string" and o.text:lower() or ""
+        if text ~= "" and o.rooms and next(o.rooms) then
+            local list = {}
+            for key, n in pairs(o.rooms) do
+                local id, room = tostring(key):match("^(%d+)|(.+)$")
+                id = tonumber(id)
+                local name = id and knownRoom(id, room)
+                if name and not curatedInDungeon(id, text) then list[#list + 1] = { id = id, room = name, n = n } end
+            end
+            table.sort(list, function(a, b)
+                if a.n ~= b.n then return a.n > b.n end
+                return a.room < b.room
+            end)
+            for i = 1, math.min(#list, MAX_ROOMS) do
+                local r = list[i]
+                all[r.id] = all[r.id] or {}
+                local defs = all[r.id]
+                defs[#defs + 1] = { match = text, room = r.room, _collected = questID,
+                    text = ("Recorded in %s by players (%d)"):format(r.room, r.n) }
+                self.Touched[questID] = true    -- so turning it off takes it away again
+            end
+        end
+    end
+end
+
+-- { [npcID] = true } for the mobs an objective (by its text) was
+-- recorded coming from, at least half the time - the boss that drops a
+-- dungeon quest item (Map/DungeonPins.lua lights that boss up). nil if none.
+function Collector:SourceNpcs(questID, text)
+    local c = self:Combined(questID)
+    if not c or type(text) ~= "string" then return nil end
+    local want = self.CleanText(text):lower()
+    local out
+    for _, o in pairs(c.obj) do
+        if type(o.text) == "string" and o.text:lower() == want then
+            local total = 0
+            for _, n in pairs(o.src) do total = total + n end
+            for key, n in pairs(o.src) do
+                local id = tonumber(tostring(key):match("^npc:(%d+)$"))
+                if id and n * 2 >= total then
+                    out = out or {}
+                    out[id] = true
+                end
+            end
+        end
+    end
+    return out
+end
+
 -- Brings one quest's row in line with what has been collected for it.
 function Collector:Apply(questID)
     local Catalog = Q.Catalog
     if not Catalog then return end
     local c = self:Combined(questID)
+    self:ApplyRooms(questID, c)
     local row = Catalog.Quests[questID]
 
     -- A quest no source has: a row of its own, once there's somewhere to send you.
@@ -1061,7 +1274,7 @@ function Collector:Slash(rest)
             self:Clear()
             say("recorded quest data cleared")
         else
-            say("this forgets everything every character recorded - /aatlas collect clear yes")
+            say("this forgets everything every character recorded, and any export - /aatlas collect clear yes")
         end
     else
         say("/aatlas collect - what has been recorded")
@@ -1076,6 +1289,8 @@ end
 function Collector:Clear()
     local db = AzerothAtlas.db
     if db and type(db.global) == "table" then db.global.QuestCollect = newStore() end
+    -- The exports too, so nothing old is left to send or import again.
+    if Q.Export and Q.Export.Clear then Q.Export:Clear() end
     self:Reapply()
 end
 

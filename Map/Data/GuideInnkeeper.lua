@@ -52,5 +52,8 @@ Map.GuideData["Innkeeper"] = {
     [1457] = "1,67.42,15.65",
     [1458] = "2,67.74,37.92",
     [2521] = "0,43.0,43.2|0,62.2,72.6",
-    [2548] = "1,64.6,84.2|0,78.8,54.0",
+    -- 2026-11-23 (user: "in riverglades the mailboxes are not marked the
+    -- rogmar innkeeper is not marked"): Rog'mar's Innkeeper Toka (256675,
+    -- Horde) added from QuestieDB.
+    [2548] = "1,64.6,84.2|2,57.99,45.1|0,78.8,54.0",
 }

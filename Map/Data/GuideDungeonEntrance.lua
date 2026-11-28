@@ -84,7 +84,7 @@ local RAW_INSTANCES = {
     { "The Hall of Thanes",           1455, 46.8,  52.3 },
     { "The Drowned City",             1434, 21.5,  27.8 },
     { "Blackmaw Hold",                1447, 39.6,  32.7 },
-    { "Alcaz Prison",                 1445, 77.5,  17.2 },
+    { "Alcaz Prison",                 1445, 75.3,  14.1 },   -- 2026-11-28: FDJ's portal (Zones.lua 77.5, 17.2)
     { "The Shaper's Terrace",         1449, 49.1,  1.0 },
     { "Krol'dok Stronghold",          2548, 37.5,  37.4 },
 }

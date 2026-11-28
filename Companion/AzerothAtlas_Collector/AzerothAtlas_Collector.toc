@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Azeroth Atlas Collector
+## Notes: Records quest data while you play (givers, objective spots, dungeon rooms, drop rates) for Azeroth Atlas. Standalone - no map, no tracker. Turns itself off if Azeroth Atlas is running.
+## Author: Digital Alchemyst
+## Version: 1.0.1
+## SavedVariables: AzerothAtlasCollectorDB
+
+Collector.lua

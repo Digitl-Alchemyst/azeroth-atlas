@@ -112,6 +112,55 @@ local function addDisc(list, cx, cy, r)
     list[n + 9], list[n + 10], list[n + 11], list[n + 12] = cx - r * 0.7, cy + r * 0.4, cx + r * 0.7, cy + r * 0.75
 end
 
+-- 2026-11-23 (user, A Boar's Delight's berry field: "there seems to be a
+-- bunch of overlapping overlays on the map make it one area"). Strips
+-- are drawn see-through, so where two overlapped - spawn patches close
+-- together, recorded cells on top of the data's - the colour doubled up.
+-- This turns a list of strips into the same ground covered by strips
+-- that don't overlap: cut at every strip's top and bottom edge, and in
+-- each band between two cuts, join the strips' x ranges.
+local function unionRects(flat)
+    if #flat < 8 then return flat end
+    local ys = {}
+    for i = 1, #flat, 4 do
+        ys[#ys + 1] = flat[i + 1]
+        ys[#ys + 1] = flat[i + 3]
+    end
+    table.sort(ys)
+    local out, eps = {}, 1e-9
+    local prev
+    for _, y in ipairs(ys) do
+        if prev and y - prev > eps then
+            local mid = (prev + y) * 0.5
+            local spans = {}
+            for i = 1, #flat, 4 do
+                if flat[i + 1] <= mid and flat[i + 3] >= mid then
+                    spans[#spans + 1] = { flat[i], flat[i + 2] }
+                end
+            end
+            table.sort(spans, function(a, b) return a[1] < b[1] end)
+            local x1, x2
+            for _, s in ipairs(spans) do
+                if x2 and s[1] <= x2 + eps then
+                    if s[2] > x2 then x2 = s[2] end
+                else
+                    if x1 then
+                        local n = #out
+                        out[n + 1], out[n + 2], out[n + 3], out[n + 4] = x1, prev, x2, y
+                    end
+                    x1, x2 = s[1], s[2]
+                end
+            end
+            if x1 then
+                local n = #out
+                out[n + 1], out[n + 2], out[n + 3], out[n + 4] = x1, prev, x2, y
+            end
+        end
+        if not prev or y - prev > eps then prev = y end
+    end
+    return out
+end
+
 -- Joins strips stacked exactly on top of each other with the same
 -- width into one taller strip: same picture, far fewer textures.
 local function mergeColumns(flat)
@@ -210,25 +259,58 @@ local function objectiveShapes(geo, cont)
     local shapes = geo.shapes[cont]
     if shapes then return shapes end
 
-    local flat, unit = {}, nil
-    for i = 0, geo.n - 1 do
-        local b = i * GEO_STRIDE
-        local zone = geo[b + 1]
-        if Catalog:GetContinent(zone) == cont then
-            local u = zoneUnit(zone)
-            unit = unit or u
-            if geo[b + 2] == 1 then
-                if u then addDisc(flat, geo[b + 3], geo[b + 4], POINT_RADIUS * u) end
-            else
-                local n = #flat
-                flat[n + 1], flat[n + 2], flat[n + 3], flat[n + 4] = geo[b + 3], geo[b + 4], geo[b + 5], geo[b + 6]
+    -- The places whose label is `want` (all of them when nil), as
+    -- clustered areas.
+    local function build(want)
+        local flat, unit = {}, nil
+        for i = 0, geo.n - 1 do
+            local b = i * GEO_STRIDE
+            local zone = geo[b + 1]
+            if Catalog:GetContinent(zone) == cont and (want == nil or (geo.labels[i] or "") == want) then
+                local u = zoneUnit(zone)
+                unit = unit or u
+                if geo[b + 2] == 1 then
+                    if u then addDisc(flat, geo[b + 3], geo[b + 4], POINT_RADIUS * u) end
+                else
+                    local n = #flat
+                    flat[n + 1], flat[n + 2], flat[n + 3], flat[n + 4] = geo[b + 3], geo[b + 4], geo[b + 5], geo[b + 6]
+                end
+            end
+        end
+        return (#flat > 0 and unit) and cluster(mergeColumns(unionRects(flat)), CLUSTER_GAP * unit) or {}
+    end
+
+    if not geo.labels then
+        shapes = build(nil)
+    else
+        -- 2026-11-25: places with their own label (a hand-placed step's
+        -- `label`, QuestCatalog) are areas of their own, named by it, in
+        -- the steps' order ("1a" the first step) instead of by size -
+        -- never merged with a neighbouring step (2026-11-27: the Khans of
+        -- Maraudon's outer caves stand a few yards apart).
+        shapes = {}
+        local order, firstOf = {}, {}
+        for i = 0, geo.n - 1 do
+            local key = geo.labels[i] or ""
+            if not firstOf[key] then
+                firstOf[key] = i
+                order[#order + 1] = key
+            end
+        end
+        for _, key in ipairs(order) do
+            for _, shape in ipairs(build(key)) do
+                shape.label = key ~= "" and key or nil
+                shape.first = firstOf[key]
+                shapes[#shapes + 1] = shape
             end
         end
     end
-    shapes = (#flat > 0 and unit) and cluster(mergeColumns(flat), CLUSTER_GAP * unit) or {}
     geo.shapes[cont] = shapes
     return shapes
 end
+
+-- For the tests (Tools/tests/quests.lua).
+Overlay.ObjectiveShapes = objectiveShapes
 
 -- The areas an item drops in (zone-percent positions), cached on the list.
 local function dropShapes(area)
@@ -242,7 +324,7 @@ local function dropShapes(area)
             if wx then addDisc(flat, wx, wy, DROP_RADIUS * unit) end
         end
     end
-    area.shapes = (#flat > 0) and cluster(mergeColumns(flat), CLUSTER_GAP * unit) or {}
+    area.shapes = (#flat > 0) and cluster(mergeColumns(unionRects(flat)), CLUSTER_GAP * unit) or {}
     return area.shapes
 end
 
@@ -263,6 +345,13 @@ local function pathWorld(path)
 end
 
 -- A point's disc patch (a pin's size), as shapes.
+local function worldPointShapes(mapId, wx, wy)
+    local unit = zoneUnit(mapId)
+    local flat = {}
+    if unit and wx then addDisc(flat, wx, wy, POINT_RADIUS * unit) end
+    return (#flat > 0) and cluster(mergeColumns(flat), CLUSTER_GAP * unit) or {}
+end
+
 local function pointShapes(mapId, x, y)
     local unit = zoneUnit(mapId)
     local wx, wy = AzerothAtlas.Map:GetWorldPos(mapId, x, y)
@@ -297,6 +386,20 @@ end
 
 local StepQuests = (AzerothAtlas.QuestData or {}).StepQuests or {}
 
+-- 2026-11-25: a lettered step done inside a dungeon (Rot and Regret's
+-- vial, in Maraudon) is shaded at the dungeon's entrance, so the dotted
+-- line has somewhere to start. Per instance key; nil off `cont`.
+local entranceShapeCache = {}
+local function entranceShapes(key, cont)
+    local c = entranceShapeCache[key]
+    if c == nil then
+        local _, owner, wx, wy = Catalog:GetInstanceEntrance(key)
+        c = wx and { cont = Catalog:GetContinent(owner), shapes = worldPointShapes(owner, wx, wy) } or false
+        entranceShapeCache[key] = c
+    end
+    return c and c.cont == cont and c.shapes or nil
+end
+
 -- Gap between two shapes' bounding boxes (0 when they touch or overlap).
 local function boundsGap(s1, s2)
     local dx = max(0, max(s1.bx1, s2.bx1) - min(s1.bx2, s2.bx2))
@@ -319,6 +422,12 @@ end
 -- mine: the quest's areas (objIndex, part set). Fills in badges and adds
 -- the dotted lines to links.
 function Overlay:AddSteps(questID, mine, links, r, g, b)
+    -- Lettered steps (StepQuests "letters"): "a", "b", ... by objective,
+    -- even once only one is left.
+    local letters = StepQuests[questID] == "letters"
+    if letters then
+        for _, a in ipairs(mine) do a.badge = string.char(96 + min(a.objIndex, 26)) end
+    end
     if #mine < 2 then return end
     local byObj, order = {}, {}
     for _, a in ipairs(mine) do
@@ -336,26 +445,34 @@ function Overlay:AddSteps(questID, mine, links, r, g, b)
     end
 
     if #order >= 2 then
-        for _, a in ipairs(mine) do a.badge = tostring(a.objIndex) end
+        if not letters then
+            for _, a in ipairs(mine) do a.badge = tostring(a.objIndex) end
+        end
         for k = 2, #order do
             local a, o = closestPair(byObj[order[k]], byObj[order[k - 1]])
             if a and boundsGap(a.shape, o.shape) > 0 then link(a, o) end
         end
     end
-    if StepQuests[questID] then
+    if StepQuests[questID] == true then
         for _, idx in ipairs(order) do
             local list = byObj[idx]
             if #list > 1 then
                 for _, a in ipairs(list) do
                     a.badge = tostring(idx) .. (a.part and string.char(96 + min(a.part, 26)) or "")
                 end
-                -- Join each part to the nearest part already joined.
-                local joined = { list[1] }
-                for k = 2, #list do
-                    local a = list[k]
-                    local _, best = closestPair({ a }, joined)
-                    link(a, best)
-                    joined[#joined + 1] = a
+                if list[1].label then
+                    -- 2026-11-27: labelled steps (hand-placed, in order):
+                    -- a chain, each step to the next.
+                    for k = 2, #list do link(list[k], list[k - 1]) end
+                else
+                    -- Join each part to the nearest part already joined.
+                    local joined = { list[1] }
+                    for k = 2, #list do
+                        local a = list[k]
+                        local _, best = closestPair({ a }, joined)
+                        link(a, best)
+                        joined[#joined + 1] = a
+                    end
                 end
             end
         end
@@ -414,16 +531,23 @@ function Overlay:Rebuild(engine)
             if not q.ready and budget > 0 then
                 local r, g, b = Pins:QuestColor(q.questID)
                 local mine = {}
+                local letters = StepQuests[q.questID] == "letters"
+                -- Every step still to come, for any step quest
+                -- (2026-11-25: Khan Hratha's two places in turn).
+                local ahead = StepQuests[q.questID] ~= nil
                 for i, o in ipairs(q.objectives) do
                     if not o.finished then
-                        local geo = Catalog:GetObjectiveGeo(q.questID, i)
+                        local geo = Catalog:GetObjectiveGeo(q.questID, i, ahead)
                         local shapes = (geo and geo.n > 0) and objectiveShapes(geo, cont) or nil
+                        if not shapes and letters and geo and geo.dungeons then
+                            shapes = entranceShapes(geo.dungeons[1], cont)
+                        end
                         for n, shape in ipairs(shapes or {}) do
                             if budget <= 0 then break end
                             budget = budget - shape.n
                             local a = {
                                 shape = shape, r = r, g = g, b = b, questID = q.questID, objIndex = i,
-                                part = (#shapes > 1) and n or nil,
+                                part = (#shapes > 1) and n or nil, label = shape.label,
                             }
                             areas[#areas + 1] = a
                             mine[#mine + 1] = a
@@ -904,7 +1028,7 @@ function Overlay:UpdateHover(engine, now)
                     head(hex(a.r, a.g, a.b) .. q.title .. "|r", 1, 1, 1)
                 end
                 local o = q.objectives[a.objIndex]
-                local text = (o and o.text ~= "" and o.text) or ("Objective " .. a.objIndex)
+                local text = a.label or (o and o.text ~= "" and o.text) or ("Objective " .. a.objIndex)
                 if a.badge and not a.ambush then text = "[" .. a.badge .. "] " .. text end
                 GameTooltip:AddLine("  " .. text, 1, 1, 1, true)
                 if a.ambush then

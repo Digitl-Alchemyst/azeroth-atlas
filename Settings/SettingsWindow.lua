@@ -368,7 +368,9 @@ local function buildMap(panel)
         local imp = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         imp:SetSize(220, 22)
         imp:SetPoint("TOPLEFT", 4, y)
-        imp:SetText("Import from GatherMate2_Data")
+        -- 2026-11-25: GatherMate2_Data's nodes plus GatherMate2's own
+        -- (GatherRecorder:Import), so not just "GatherMate2_Data".
+        imp:SetText("Import from GatherMate2")
         local rem = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         rem:SetSize(120, 22)
         rem:SetPoint("LEFT", imp, "RIGHT", 4, 0)
@@ -384,7 +386,7 @@ local function buildMap(panel)
                 status:SetText(msg)
             elseif info then
                 local c = info.counts or {}
-                status:SetText(("Using imported data (%s): %d herbs, %d mining, %d treasure.")
+                status:SetText(("Built-in data plus an import (%s): %d herbs, %d mining, %d treasure.")
                     :format(info.when and date("%Y-%m-%d", info.when) or "?", c.Herb or 0, c.Mine or 0, c.Treasure or 0))
             else
                 status:SetText("Using the map's built-in gathering data.")
@@ -679,14 +681,26 @@ local function buildQuests(panel)
         play:SetScript("OnClick", function() Notify:PlaySound() end)
         y = y - 28
         -- 2026-11-18 (user request, from Carbonite): progress to the group.
-        addCheckbox(content, y, "Tell my party / raid in chat as my objectives progress",
-            function() return Core:Opt("GroupProgressMsg") == true end,
-            function(value) Core:SetOpt("GroupProgressMsg", value) end)
-        y = y - 30
-        addSlider(content, y, "Say it every this many kills / items", 1, 10, 1,
+        -- 2026-11-23: split into three switches, count up to 30, and the
+        -- big-count rule (QuestNotify.lua's OnProgress).
+        local function groupBox(label, key)
+            addCheckbox(content, y, label,
+                function() return Notify:GroupOpt(key) end,
+                function(value) Core:SetOpt(key, value) end)
+            y = y - 26
+        end
+        groupBox("Tell my party / raid when I finish an objective", "GroupMsgObjective")
+        groupBox("Tell my party / raid when a quest is ready to turn in", "GroupMsgQuest")
+        groupBox("Tell my party / raid my objective counts as they go up", "GroupMsgCounts")
+        y = y - 4
+        addSlider(content, y, "Say the count every this many kills / items", 1, 30, 1,
             function() return Core:Opt("GroupProgressEvery") or 1 end,
             function(v) Core:SetOpt("GroupProgressEvery", v) end, "%d")
         y = y - 46
+        addCheckbox(content, y, ("Objectives needing more than %d: only say when finished"):format(Notify.BIG_COUNT),
+            function() return Core:Opt("GroupMsgBigQuiet") ~= false end,
+            function(value) Core:SetOpt("GroupMsgBigQuiet", value) end)
+        y = y - 26
         -- 2026-11-18 (user request, from Carbonite): auto-watch.
         -- 2026-11-18 (user request, from Carbonite): Quest/QuestTooltips.lua.
         addCheckbox(content, y, "Quest progress on mob and item tooltips",
@@ -1204,7 +1218,7 @@ local function buildDebug(panel)
         clear:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText("Forget all recorded quest data")
-            GameTooltip:AddLine("Every character's. The addon's own quest data stays.", 1, 1, 1, true)
+            GameTooltip:AddLine("Every character's, and any export. The addon's own quest data stays.", 1, 1, 1, true)
             GameTooltip:Show()
         end)
         clear:SetScript("OnLeave", function() GameTooltip:Hide() end)

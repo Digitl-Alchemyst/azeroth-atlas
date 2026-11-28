@@ -259,6 +259,28 @@ local function bossNames(name)
     return name, names
 end
 
+-- A boss's npc id by name (lower case), from FDJ's journal entries -
+-- the map lists (DUNGEON_MAPS) carry no ids. For matching what players'
+-- recordings say an item came from (2026-11-25). Built once.
+local journalNpcIDs
+local function journalNpcID(name)
+    if not journalNpcIDs then
+        journalNpcIDs = {}
+        local t = fdj()
+        for _, d in pairs(t and type(t.DB) == "table" and t.DB or {}) do
+            for _, b in ipairs(type(d) == "table" and type(d.bosses) == "table" and d.bosses or {}) do
+                if type(b) == "table" and type(b.npcID) == "number" then
+                    for _, n in ipairs(type(b.aliases) == "table" and b.aliases or {}) do
+                        if type(n) == "string" then journalNpcIDs[n:lower()] = b.npcID end
+                    end
+                    if type(b.name) == "string" then journalNpcIDs[b.name:lower()] = b.npcID end
+                end
+            end
+        end
+    end
+    return type(name) == "string" and journalNpcIDs[name:lower()] or nil
+end
+
 -- FDJ's journal text for a quest (lower case), by quest id, built once.
 local journalObjective
 local function journalText(questID)
@@ -300,10 +322,14 @@ end
 -- names it, QuestData.DungeonQuestBosses says it drops the item, FDJ's
 -- journal text for the quest names it, or - by
 -- QuestData.DungeonObjectiveHints - the objective is found near it (the
--- Tablets of I'lalai, which no addon or database has a position for).
+-- Tablets of I'lalai, which no addon or database has a position for), or
+-- players' recordings say the item came from it (2026-11-25,
+-- QuestCollector:SourceNpcs - by npc id, since the game hides mob names
+-- inside dungeons).
 local function questNeeds(bosses, instanceID)
     local Quest = AzerothAtlas.Modules.Quest
     local State = Quest and Quest.State
+    local Collector = Quest and Quest.Collector
     local QD = AzerothAtlas.QuestData or {}
     local drops = QD.DungeonQuestBosses or {}
     local hints = instanceID and QD.DungeonObjectiveHints and QD.DungeonObjectiveHints[instanceID] or {}
@@ -328,10 +354,12 @@ local function questNeeds(bosses, instanceID)
                 local okey = objKey(q.questID, oi)
                 if not first then first, firstKey = o, okey end
                 local text = o.text:lower()
+                local recorded = Collector and Collector.SourceNpcs and Collector:SourceNpcs(q.questID, o.text)
                 for _, b in ipairs(bosses) do
+                    local fromIt = recorded and b.npcID and recorded[b.npcID]
                     for _, n in ipairs(b.names) do
                         local lname = n:lower()
-                        if text:find(lname, 1, true) or drops[q.questID] == n then
+                        if text:find(lname, 1, true) or drops[q.questID] == n or (fromIt and n == b.names[1]) then
                             add(lname, q.title .. ": " .. o.text, q.questID, okey)
                         end
                     end
@@ -474,9 +502,87 @@ local function itemIconSpec(itemID)
     return spec
 end
 
+-- 2026-11-24 (user: "make sure the maraudon maps support all quest the 2
+-- inside quest pick up"). Quest givers inside dungeons that Forever
+-- Dungeon Journal's MAP_QUEST_PINS lacks, in its shape and frame (0-1 on
+-- the game's map of the level); added to its list, so a new FDJ snapshot
+-- doesn't drop them. Maraudon: Celebras the Redeemed appears where
+-- Celebras the Cursed falls (FDJ's own turn-in spot for him) - Legends of
+-- Maraudon is handed in and The Scepter of Celebras picked up and handed
+-- in there; Zaetar's Spirit appears where Princess Theradras dies and
+-- gives Seed of Life (warcraft.wiki.gg: Zaetar's Grave).
+local EXTRA_QUEST_PINS = {
+    ["Maraudon"] = {
+        { floor = 2, x = 0.245, y = 0.143, spots = {
+            { name = "Celebras the Redeemed", quests = {
+                { id = 7044, name = "Legends of Maraudon", dungeon = "Maraudon", acts = { "end" } },
+                { id = 7046, name = "The Scepter of Celebras", dungeon = "Maraudon", acts = { "start", "end" } },
+            } },
+        } },
+        { floor = 2, x = 0.258, y = 0.788, spots = {
+            { name = "Zaetar's Spirit", quests = {
+                { id = 7066, name = "Seed of Life", dungeon = "Maraudon", acts = { "start" } },
+            } },
+        } },
+    },
+    -- 2026-11-27 (user: "quest are not showing properly in the dungeon map
+    -- for alcaz prison"). FDJ has no quest spots here at all. Everything
+    -- below is on the Maximum Security level (FDJ's level 2), placed from
+    -- what the guides say, so approximate: Warcraft Tavern - "Behind
+    -- Katerina, you'll see Commander Folkar. This chained orc is a quest
+    -- giver for the Horde"; "One of the cells in Zarla's room contains
+    -- Mason Connery"; after Blazeroar "a note on the ground by her".
+    -- wowforever.gg puts the note's quests at the "Window beyond Zarla
+    -- Ober". Quests and chains: FDJ 2.1.7 (Data/QuestUpdates.lua,
+    -- alcazquests2) and DungeonGuideForever. `faction`: only that side's
+    -- players see the quest here.
+    ["Alcaz Prison"] = {
+        { floor = 2, x = 0.375, y = 0.785, note = "Approximate: chained up behind Katerina the Cleaner",
+          spots = {
+            { name = "Commander Folkar", quests = {
+                { id = 95309, name = "No Orc Left Behind", faction = "Horde", acts = { "end" } },
+                { id = 95454, name = "The Honor of the Kor'kron", faction = "Horde", acts = { "start" } },
+                { id = 96369, name = "Bad News for Folkar", faction = "Horde", acts = { "end" } },
+                { id = 95483, name = "Thrall Needs to Know", faction = "Horde", acts = { "start" } },
+            } },
+        } },
+        { floor = 2, x = 0.661, y = 0.600, note = "Approximate: in one of the cells of Zarla's (Blazeroar's) room",
+          spots = {
+            { name = "Mason Connery", quests = {
+                { id = 96335, name = "The Man in the Iron Chains", acts = { "start", "end" } },
+                { id = 96337, name = "More Valuable Than Gold", acts = { "start" } },
+            } },
+        } },
+        { floor = 2, x = 0.745, y = 0.714, note = "On the ground past Blazeroar, by the window - after she dies",
+          spots = {
+            { name = "Perfumed Note", quests = {
+                { id = 95454, name = "The Honor of the Kor'kron", faction = "Horde", acts = { "end" } },
+                { id = 96369, name = "Bad News for Folkar", faction = "Horde", acts = { "start" } },
+                { id = 95262, name = "The Secret Prison", faction = "Alliance", acts = { "end" } },
+                { id = 95263, name = "Somber News", faction = "Alliance", acts = { "start" } },
+            } },
+        } },
+    },
+}
+
+-- A quest spot's quest for the other faction only (EXTRA_QUEST_PINS'
+-- `faction`).
+local function otherFaction(q)
+    if type(q.faction) ~= "string" then return false end
+    local mine = UnitFactionGroup and UnitFactionGroup("player")
+    return type(mine) == "string" and mine ~= q.faction
+end
+
 local function questSpots(pts, fdjName, floor, place, engine, level, zw)
     local t = fdj()
-    local list = fdjName and t and type(t.MAP_QUEST_PINS) == "table" and t.MAP_QUEST_PINS[fdjName]
+    local base = fdjName and t and type(t.MAP_QUEST_PINS) == "table" and t.MAP_QUEST_PINS[fdjName]
+    local extra = fdjName and EXTRA_QUEST_PINS[fdjName]
+    local list = base
+    if extra then
+        list = {}
+        for _, g in ipairs(type(base) == "table" and base or {}) do list[#list + 1] = g end
+        for _, g in ipairs(extra) do list[#list + 1] = g end
+    end
     if type(list) ~= "table" then return end
     local Quest = AzerothAtlas.Modules.Quest
     local State = Quest and Quest.State
@@ -507,7 +613,9 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
                 local shown = false
                 for _, q in ipairs(type(s.quests) == "table" and s.quests or {}) do
                     local acts = {}
-                    for _, a in ipairs(q.acts or {}) do acts[a] = true end
+                    if not otherFaction(q) then
+                        for _, a in ipairs(q.acts or {}) do acts[a] = true end
+                    end
                     if acts.start and acts["end"] and endsElsewhere[q.id] then acts["end"] = nil end
                     local inLog = q.id and State and State.GetQuest and State:GetQuest(q.id)
                     local objAct
@@ -549,6 +657,7 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
                 if shown and s.name then names[#names + 1] = s.name end
             end
             if rank > 0 then
+                if type(g.note) == "string" then lines[#lines + 1] = "|cffa0a0a0" .. g.note .. "|r" end
                 local wx, wy = place(g.x, g.y)
                 pts[#pts + 1] = {
                     x = wx, y = wy, kind = "quest", size = SPOT_SIZE,
@@ -712,8 +821,11 @@ end
 -- colour while the objective is unfinished. One marked `hover` covers most
 -- of the level, so it shows only while its quest is hovered in the Quest
 -- Journal - pulsing, like every hovered area. `maps`: the game map ids
--- this level is drawn from.
-local function objectiveAreas(pts, engine, place, zw, zh, maps)
+-- this level is drawn from. 2026-11-27: or `floor` instead of `map`, a
+-- level of Forever Dungeon Journal's own art (Alcaz Prison's levels are
+-- no game map), 0-1 on that picture like its boss spots; `fdjFloor` is
+-- the level shown, nil when it isn't FDJ's.
+local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
     local QD = AzerothAtlas.QuestData or {}
     local defs = engine.DungeonInstance and QD.DungeonObjectiveAreas and QD.DungeonObjectiveAreas[engine.DungeonInstance]
     local Quest = AzerothAtlas.Modules.Quest
@@ -725,13 +837,24 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps)
     end
     local fq, fo = focusQuest()
     for _, q in ipairs(State.Quests) do
+        -- 2026-11-27 (user, Alcaz Prison's naga: "we can just do one area dot
+        -- for the 2 mobs they are in the same place, 2 next to each other
+        -- doesnt really work"): one area per entry and quest; each further
+        -- objective it covers joins its tooltip and hover keys.
+        local made = {}
         for oi, o in ipairs(q.objectives or {}) do
             if not o.finished and type(o.text) == "string" and o.text ~= "" then
                 local text = o.text:lower()
                 local okey = objKey(q.questID, oi)
                 for _, d in ipairs(defs) do
-                    if onLevel[d.map] and text:find(d.match, 1, true)
-                        and (not d.hover or (fq == q.questID and (not fo or fo == okey))) then
+                    local here = (d.map and onLevel[d.map]) or (d.floor and d.floor == fdjFloor)
+                    local hit = here and text:find(d.match, 1, true)
+                        and (not d.hover or (fq == q.questID and (not fo or fo == okey)))
+                    local m = hit and made[d]
+                    if m then
+                        m.keys[okey] = true
+                        if m.lines then table.insert(m.lines, d.text and #m.lines or #m.lines + 1, o.text) end
+                    elseif hit then
                         local cr, cg, cb = 1, 0.82, 0
                         if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(q.questID) end
                         local ids, keys = { [q.questID] = true }, { [okey] = true }
@@ -742,13 +865,16 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps)
                             r = cr, g = cg, b = cb, alpha = 0.5, title = q.title, under = true,
                             questIDs = ids, objKeys = keys,
                         }
+                        m = { keys = keys }
+                        made[d] = m
                         -- A hover-only area needs no tooltip: its quest is
                         -- under the cursor in the journal already.
                         if not d.hover then
+                            m.lines = { o.text, d.text }
                             pts[#pts + 1] = {
                                 x = wx, y = wy, kind = "questroomdot", tex = GFX .. "IconRing", size = 18,
                                 r = cr, g = cg, b = cb, quest = true, title = q.title,
-                                lines = { o.text, d.text }, questIDs = ids, objKeys = keys,
+                                lines = m.lines, questIDs = ids, objKeys = keys,
                             }
                         end
                     end
@@ -803,7 +929,7 @@ local function collect(engine)
             if r[1] == "boss" then
                 local name, names = bossNames(r[5])
                 blist[#blist + 1] = {
-                    x = r[2], y = r[3], name = name, names = names, level = r[6], displayID = r[7],
+                    x = r[2], y = r[3], name = name, names = names, level = r[6], displayID = r[7], npcID = r[4],
                     rare = (r[8] == 2 or r[8] == 4) or nil, skullLevel = (r[8] == 3) or nil,
                 }
             end
@@ -818,13 +944,13 @@ local function collect(engine)
                 local name, names = bossNames(b.name)
                 have[name] = true
                 local at = moved[name] or b
-                blist[#blist + 1] = { x = at.x, y = at.y, name = name, names = names, fdjBoss = b,
+                blist[#blist + 1] = { x = at.x, y = at.y, name = name, names = names, fdjBoss = b, npcID = b.npcID or journalNpcID(name),
                     rare = rares[name] or nil }
             end
         end
         for _, e in ipairs(extras and extras.extra or {}) do
             if e.floor == floor and not have[e.name] then
-                blist[#blist + 1] = { x = e.x, y = e.y, name = e.name, names = { e.name },
+                blist[#blist + 1] = { x = e.x, y = e.y, name = e.name, names = { e.name }, npcID = e.npcID or journalNpcID(e.name),
                     rare = rares[e.name] or nil, note = e.note, starts = e.starts, item = e.item,
                     displayID = e.displayID }
             end
@@ -949,7 +1075,8 @@ local function collect(engine)
     end
 
     -- 2026-11-22: areas of a dungeon with no rooms in our data.
-    objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap })
+    objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap },
+        fdjName and floor or nil)
 
     -- The quest (or one objective of it) hovered in the Quest Journal: its
     -- pins stand out over a glow, the rest fade - only when it has

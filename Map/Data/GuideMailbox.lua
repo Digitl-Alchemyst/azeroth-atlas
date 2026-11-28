@@ -61,5 +61,8 @@ Map.GuideData["Mailbox"] = {
     [1457] = "1,64.8,71.2|1,55.8,45.5|1,59.8,55|1,67,16.4|1,41.63,41.85",
     [1458] = "2,69.7,51.6|2,71.4,61.6|2,68.16,38.3|2,62.2,36.4|2,62.1,51.6|2,69.8,36.4",
     [2521] = "0,43.3,44.2|0,62.3,73.8",
-    [2548] = "1,64.6,83.6",
+    -- 2026-11-23 (user: "in riverglades the mailboxes are not marked the
+    -- rogmar innkeeper is not marked"): Rog'mar (Horde) and Powderfuse
+    -- Port (both) added from QuestieDB - mailbox objects 659829 and 659816.
+    [2548] = "1,64.6,83.6|2,58.7,45.5|0,78.56,53.76",
 }

@@ -312,16 +312,26 @@ function Items:Layout(win, rows)
         self.Buttons[n]:Hide()
     end
     self.LaidLeft, self.LaidTop = left, top
+    self.LaidRight = right
+    self.LaidWidth, self.LaidHeight = win and win:GetWidth(), win and win:GetHeight()
 
     self:AimNearest()
 end
 
--- True when the tracker has moved since the buttons were placed.
+-- True when the tracker has moved or changed size since the buttons were
+-- placed. 2026-11-24 (user: an item button "got loose after a resize on
+-- the tracker window ... floating attached to nothing", until it "finally
+-- moved back"): only the top-left corner was checked, so a resize - which
+-- re-wraps the rows (moving them up or down) and moves the right edge the
+-- buttons sit against near the screen's left - left them where they were
+-- until the next 2-second redraw.
 function Items:IsStale(win)
     -- In combat nothing can be moved anyway; asking again every frame
     -- would just redraw the tracker for nothing.
     if locked() or not self.Wanted or not self.Wanted.rows then return false end
     return win:GetLeft() ~= self.LaidLeft or win:GetTop() ~= self.LaidTop
+        or win:GetRight() ~= self.LaidRight
+        or win:GetWidth() ~= self.LaidWidth or win:GetHeight() ~= self.LaidHeight
 end
 
 function Items:AimNearest()
@@ -414,6 +424,10 @@ function Items:Start()
 
     local function refresh()
         self.Queued = false
+        -- 2026-11-25: a hand-placed objective that depends on the bags
+        -- (QuestDBManual's withItem / withoutItem) moves the map and
+        -- routing on when that item comes or goes.
+        if Q.Catalog and Q.Catalog.CheckItemConditions then Q.Catalog:CheckItemConditions() end
         -- The tracker lays the buttons out as part of drawing itself;
         -- with it closed there is still the key binding to keep aimed.
         local Tracker = Q.Tracker

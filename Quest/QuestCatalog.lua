@@ -653,9 +653,180 @@ end
 --   geo[...]      n * GEO_STRIDE numbers (see GEO_STRIDE)
 --   geo.dungeons  { instanceId, ... } when it is found inside dungeons;
 --                 each id is one GetInstanceEntrance knows
-function Catalog:GetObjectiveGeo(questID, objIndex)
+-- 2026-11-24: hand-placed objectives matched by the objective's text in
+-- the quest log (QuestDBManual's ManualObjectivesByText), for quests
+-- whose objective order no source gives (Powering the Pylons, Corrupting
+-- Tears). Only for quests in the log: the text comes from there.
+local ManualObjectivesByText = QuestData.ManualObjectivesByText or {}
+
+-- The live objective's text, lower case, without a leading "0/1 ".
+local function liveObjectiveText(o)
+    local text = o and o.text
+    if type(text) ~= "string" or text == "" then return nil end
+    if issecretvalue and issecretvalue(text) then return nil end
+    return (text:lower():gsub("^%d+%s*/%s*%d+%s+", ""))
+end
+
+-- 2026-11-25: an entry can also depend on the bags - `withoutItem = id`
+-- (only while it isn't in them) and `withItem = id` (only once it is).
+-- Khan Hratha: the War Horn Mouthpiece comes off the Maraudine centaurs
+-- first, then it calls Khan Hratha out on the peak. The log has only
+-- the key fragment, so both steps hang off that one objective.
+local function bagCount(itemID)
+    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if type(fn) ~= "function" then return 0 end
+    local ok, n = pcall(fn, itemID)
+    return ok and tonumber(n) or 0
+end
+
+local function itemConditionMet(e)
+    if e.withItem and bagCount(e.withItem) == 0 then return false end
+    if e.withoutItem and bagCount(e.withoutItem) > 0 then return false end
+    return true
+end
+
+-- For other data with the same conditions (2026-11-27: the dungeon map's
+-- quest rooms, DungeonRooms.lua).
+function Catalog:ItemConditionMet(e)
+    return itemConditionMet(e)
+end
+
+-- The ids those conditions name, and whether each was in the bags last
+-- time; Catalog:CheckItemConditions compares on BAG_UPDATE.
+local conditionItems, conditionHad
+
+-- True when one of those items came into or left the bags since the last
+-- call (QuestItems.lua calls it after BAG_UPDATE); the map and routing
+-- are then told the quest state changed.
+function Catalog:CheckItemConditions()
+    if not conditionItems then
+        conditionItems, conditionHad = {}, {}
+        for _, entries in pairs(ManualObjectivesByText) do
+            for _, e in ipairs(entries) do
+                if e.withItem then conditionItems[e.withItem] = true end
+                if e.withoutItem then conditionItems[e.withoutItem] = true end
+            end
+        end
+    end
+    local changed = false
+    for id in pairs(conditionItems) do
+        local has = bagCount(id) > 0
+        if conditionHad[id] ~= nil and conditionHad[id] ~= has then changed = true end
+        conditionHad[id] = has
+    end
+    if changed then EventBus:Fire("QUEST_STATE_CHANGED") end
+    return changed
+end
+
+-- The ManualObjectivesByText entry for one live objective, or nil. An
+-- entry's `after` (lower-case objective texts) keeps it off the map until
+-- those objectives are finished: the pylons are no use before the sieve.
+-- The first entry that matches and whose item condition holds wins.
+--
+-- 2026-11-25, ahead (the map, for a StepQuests quest): every step still to
+-- come, so the map shows them all, joined by the dotted line - a
+-- `withItem` step counts before the item is in the bags (it's next), a
+-- `withoutItem` step stops counting once it is (it's done). Several make
+-- one combined entry, cached so the geo cache keeps it (Khan Hratha: the
+-- mouthpiece area "1a", then the Khan's peak "1b").
+local combinedCache = {}
+
+local function waitsOnAfter(e, objectives)
+    for _, wait in ipairs(e.after or EMPTY) do
+        for _, o in ipairs(objectives) do
+            local t = liveObjectiveText(o)
+            if not o.finished and t and t:sub(1, #wait) == wait then return true end
+        end
+    end
+    return false
+end
+
+local function textObjective(questID, objIndex, ahead)
+    local entries = ManualObjectivesByText[questID]
+    if not entries then return nil end
+    local q = Q.State and Q.State:GetQuest(questID)
+    local objectives = q and q.objectives
+    local lower = objectives and liveObjectiveText(objectives[objIndex])
+    if not lower then return nil end
+    if not ahead then
+        for _, e in ipairs(entries) do
+            if lower:sub(1, #e.match) == e.match and itemConditionMet(e) then
+                if waitsOnAfter(e, objectives) then return nil end
+                return e
+            end
+        end
+        return nil
+    end
+    local picked, key = {}, ""
+    for i, e in ipairs(entries) do
+        if lower:sub(1, #e.match) == e.match
+            and not (e.withoutItem and bagCount(e.withoutItem) > 0)
+            and not waitsOnAfter(e, objectives) then
+            picked[#picked + 1] = e
+            key = key .. i .. ","
+        end
+    end
+    if #picked <= 1 then return picked[1] end
+    local byQuest = combinedCache[questID]
+    if not byQuest then
+        byQuest = {}
+        combinedCache[questID] = byQuest
+    end
+    key = objIndex .. ":" .. key
+    local c = byQuest[key]
+    if not c then
+        c = { combined = true, only = true, labels = {} }
+        for _, e in ipairs(picked) do
+            if not e.only then c.only = false end
+            for k = 1, #e do
+                c[#c + 1] = e[k]
+                c.labels[#c] = e.label
+            end
+        end
+        byQuest[key] = c
+    end
+    return c
+end
+
+-- True when another unfinished objective of the quest has a `first`
+-- entry: it has to be done before this one, so this one stays off the
+-- map and out of routing (Rot and Regret: the vial in Maraudon before
+-- Woodwyrd, who is also the quest giver).
+local function waitsForFirst(questID, objIndex)
+    local entries = ManualObjectivesByText[questID]
+    if not entries then return false end
+    local q = Q.State and Q.State:GetQuest(questID)
+    for i, o in ipairs(q and q.objectives or EMPTY) do
+        local t = i ~= objIndex and not o.finished and liveObjectiveText(o)
+        if t then
+            for _, e in ipairs(entries) do
+                if e.first and t:sub(1, #e.match) == e.match then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- ahead: also when a `first` objective is still open (the map's lettered
+-- steps show every step from the start - QuestOverlay, StepQuests).
+function Catalog:GetObjectiveGeo(questID, objIndex, ahead)
     local row = self.Quests[questID]
+    if row and not ahead and waitsForFirst(questID, objIndex) then return nil end
     local list = row and row.Objectives and row.Objectives[objIndex]
+    local byText = row and textObjective(questID, objIndex, ahead)
+    if byText then
+        -- `only`: the database's line for this index is wrong (Rot and
+        -- Regret's objective 1 is the vial, but its row placed Woodwyrd
+        -- there) - replace it rather than add to it.
+        if type(list) == "table" and not byText.only then
+            local merged = {}
+            for i = 1, #byText do merged[#merged + 1] = byText[i] end
+            for i = 1, #list do merged[#merged + 1] = list[i] end
+            list = merged
+        else
+            list = byText
+        end
+    end
     -- A quest QuestDBManual.lua says is done inside a dungeon gets a
     -- location-less geo naming that dungeon, so routing and the pins
     -- send the player to its entrance instead of back to the giver.
@@ -670,13 +841,23 @@ function Catalog:GetObjectiveGeo(questID, objIndex)
         cache = {}
         row._geo = cache
     end
-    local geo = cache[objIndex]
-    if geo then return geo end
+    -- A combined entry (the map's steps ahead) keeps its own slot, so the
+    -- map and routing don't rebuild each other's geo on every call.
+    local slot = (byText and byText.combined) and (objIndex .. "+") or objIndex
+    local geo = cache[slot]
+    -- Built with a different text entry (or none, before the quest was in
+    -- the log or its `after` objectives were done): build it again.
+    if geo and geo.byText == byText then return geo end
 
-    geo = { n = 0 }
+    geo = { n = 0, byText = byText }
     local n = 0
+    -- 2026-11-25: each place's own label (a step's `label`), by geo slot,
+    -- for the map's tooltip (QuestOverlay names "1a" and "1b" apart).
+    -- The text entry's places come first in `list`.
     for i = 1, #list do
         local name, zone, typ, x, y, w, h = strsplit("|", list[i])
+        local label = byText and i <= #byText
+            and ((byText.labels and byText.labels[i]) or byText.label) or nil
         zone = tonumber(zone) or 0
         x, y = tonumber(x), tonumber(y)
         if not geo.name and name and name ~= "" then geo.name = name end
@@ -697,6 +878,10 @@ function Catalog:GetObjectiveGeo(questID, objIndex)
                 geo[b + 4] = wy1
                 geo[b + 5] = wx2
                 geo[b + 6] = wy2
+                if label then
+                    geo.labels = geo.labels or {}
+                    geo.labels[n] = label
+                end
                 n = n + 1
             elseif Instances[zone] then
                 geo.dungeons = addUnique(geo.dungeons, zone)
@@ -718,8 +903,45 @@ function Catalog:GetObjectiveGeo(questID, objIndex)
         end
     end
     geo.n = n
-    cache[objIndex] = geo
+    cache[slot] = geo
     return geo
+end
+
+-- 2026-11-25: the items a quest in the log wants dropped by an NPC, from
+-- its hand-placed steps (ManualObjectivesByText `drops`), for the mob
+-- tooltips (QuestTooltips.lua): { {npcs = {[id] = true}, name =, item =}, ... }
+-- for the steps that are still to do. Khan Hratha: the Maraudine
+-- centaurs drop the War Horn Mouthpiece, the Khan the key fragment.
+function Catalog:ManualDrops(questID)
+    local entries = ManualObjectivesByText[questID]
+    if not entries then return nil end
+    -- 2026-11-27: only while the objective it's for is still open (10/10
+    -- Shadowshard Fragments: the elementals stop saying so).
+    local q = Q.State and Q.State:GetQuest(questID)
+    local open = {}
+    for _, o in ipairs(q and q.objectives or EMPTY) do
+        local t = not o.finished and liveObjectiveText(o)
+        if t then open[#open + 1] = t end
+    end
+    local function isOpen(match)
+        for _, t in ipairs(open) do
+            if t:sub(1, #match) == match then return true end
+        end
+        return false
+    end
+    local out
+    for _, e in ipairs(entries) do
+        local d = e.drops
+        if d and isOpen(e.match) and not (e.withoutItem and bagCount(e.withoutItem) > 0) then
+            if not d.set then
+                d.set = {}
+                for _, id in ipairs(d.npcs or EMPTY) do d.set[id] = true end
+            end
+            out = out or {}
+            out[#out + 1] = d
+        end
+    end
+    return out
 end
 
 -- Number of objective slots the database has for a quest: the highest
@@ -1008,13 +1230,30 @@ end
 -- The objective's text has to START with the name (after any "0/1 "
 -- count, which newer clients put first): "Craftsman's Writ: Azure Silk
 -- Hood" is not the Azure Silk Hood.
+-- 2026-11-27 (user, The Pariah's Instructions: "still cant find kahns 3
+-- and 4"): an objective done in labelled steps (ManualObjectivesByText,
+-- by the bags) gets the step it's on as its note - "Gem of the Third Kahn
+-- - Magra, ..." - with the quest's own tip kept for the hover.
+local stepNotes = setmetatable({}, { __mode = "k" })
+
 function Catalog:ObjectiveNote(questID, text)
     if not questID or type(text) ~= "string" or text == "" then return nil end
     local lower = text:lower():gsub("^%d+%s*/%s*%d+%s+", "")
+    local base
     for _, n in ipairs(objectiveNotes(questID)) do
-        if lower:sub(1, #n.match) == n.match then return n end
+        if lower:sub(1, #n.match) == n.match then base = n break end
     end
-    return nil
+    for _, e in ipairs(ManualObjectivesByText[questID] or EMPTY) do
+        if e.label and lower:sub(1, #e.match) == e.match and itemConditionMet(e) then
+            local n = stepNotes[e]
+            if not n or n.base ~= base then
+                n = { match = e.match, note = e.label, tip = base and base.tip, base = base }
+                stepNotes[e] = n
+            end
+            return n
+        end
+    end
+    return base
 end
 
 -- 2026-11-20: the quest's first `hold` note, for a quest whose log lists

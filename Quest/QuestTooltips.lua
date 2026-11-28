@@ -13,9 +13,12 @@
 -- against the quest data's turn-in giver.
 --
 -- A quest the game already lists on the tooltip isn't added twice.
--- Answers are cached per name until the quest log changes. The data
--- has no loot tables, so a mob that only DROPS a quest item isn't
--- matched (Carbonite can't either). Settings > Quests: QuestTooltips.
+-- Answers are cached per name until the quest log changes. A mob that
+-- only DROPS a quest item isn't matched by its name; 2026-11-25 (user:
+-- "add tooltip info to centuars that drop the mouth piece"): the ones a
+-- hand-placed step lists (QuestDBManual's `drops`, Catalog:ManualDrops)
+-- say which quest wants what they drop - "Khan Hratha: drops War Horn
+-- Mouthpiece". Settings > Quests: QuestTooltips.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -28,6 +31,7 @@ Q.Tooltips = Tips
 local HEAD = "|cff66b3ffQuest:|r "
 local cache = {}        -- [lower name] = { lines } (false: nothing)
 local turnins = {}      -- [npcId] = { questID, ... }, rebuilt with cache
+local drops = {}        -- [npcId] = { {questID=, name=}, ... }, the same
 
 local function readable(v)
     return v ~= nil and not (issecretvalue and issecretvalue(v))
@@ -35,9 +39,18 @@ end
 
 local function rebuildTurnins()
     wipe(turnins)
+    wipe(drops)
     local Catalog = Q.Catalog
     if not Catalog or not Catalog.GetEndpoints then return end
     for _, q in ipairs(Q.State.Quests or {}) do
+        if not q.ready and Catalog.ManualDrops then
+            for _, d in ipairs(Catalog:ManualDrops(q.questID) or {}) do
+                for id in pairs(d.set) do
+                    drops[id] = drops[id] or {}
+                    table.insert(drops[id], { questID = q.questID, name = d.name })
+                end
+            end
+        end
         for _, se in ipairs(Catalog:GetEndpoints(q.questID, true) or {}) do
             local _, _, _, _, giverId = Catalog:UnpackSE(se)
             if giverId then
@@ -107,6 +120,15 @@ local function addLines(tip, name, npcId)
                 tip:AddLine(l[1], l[2], l[3], l[4])
                 added = true
             end
+        end
+    end
+    for _, d in ipairs(npcId and drops[npcId] or {}) do
+        local q = Q.State:GetQuest(d.questID)
+        if q and not hasLine(tip, d.name) then
+            if not added then tip:AddLine(" ") end
+            tip:AddLine(HEAD .. title(q), 1, 1, 1)
+            tip:AddLine("  drops " .. d.name, 1, 1, 1)
+            added = true
         end
     end
     local list = npcId and turnins[npcId]

@@ -9,9 +9,11 @@ lupa) on stubbed game APIs (harness.lua), then runs:
   quests.lua      quest data, pickup rules, map pins, overlay steps and
                   hover, routing (Quest/*)
   dungeon_maps    dungeon floors, level switching, the dungeon list
+  battlegrounds   battleground maps on the instance canvas
   dungeon_pins    boss rings, quest spots and rooms in dungeons
   collector.lua   quest data recorded while questing (QuestCollector.lua)
   debug.lua       quest debug mode: zones, chains, simulated quests (QuestDebug.lua)
+  standalone.lua  the standalone collector addon (Companion/AzerothAtlas_Collector)
 Exit status 1 if anything fails. No game client needed - and none of this
 replaces a look in game.
 """
@@ -34,7 +36,7 @@ QUEST_FILES = [
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
     "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
-    "Map/Data/LeatrixDungeonPins.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
+    "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
     "Quest/Data/QuestDBManual.lua", "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestPins.lua",
@@ -54,6 +56,52 @@ function date() return "2026-11-20 12:00:00" end
 AzerothAtlas.VERSION_STRING = "test"
 DEFAULT_CHAT_FRAME = { AddMessage = function() end }
 AzerothAtlas.Core.SlashCommands = { Register = function(_, cmd, fn) if cmd == "errors" then SLASH_ERRORS = fn end end }
+"""
+STANDALONE_SETUP = """
+AzerothAtlas = nil
+LOADED, UNITS, LOOT, QLOG, SAID, TIMERS = {}, {}, {}, {}, {}, {}
+MAPTYPE, PARENT = { [1443] = 3 }, {}
+POS = { x = 0.40, y = 0.50 }
+INSTANCE, SUBZONE = nil, ""
+C_AddOns = { IsAddOnLoaded = function(n) return LOADED[n] or false end }
+C_Timer = { After = function(_, fn) TIMERS[#TIMERS + 1] = fn end }
+function RUN_TIMERS() local t = TIMERS; TIMERS = {}; for _, fn in ipairs(t) do fn() end end
+function CreateFrame()
+    local f = {}
+    FRAME = f
+    function f:SetScript(_, fn) FRAME_SCRIPT = fn end
+    function f:RegisterEvent() end
+    return f
+end
+SlashCmdList = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) SAID[#SAID + 1] = m end }
+function time() return 1700000000 end
+function UnitGUID(u) return UNITS[u] and UNITS[u].guid end
+function UnitName(u) return UNITS[u] and UNITS[u].name end
+function UnitIsDead(u) return UNITS[u] and UNITS[u].dead or false end
+function GetQuestID() return QUEST_ID end
+function GetTitleText() return nil end
+function IsInInstance() return INSTANCE ~= nil end
+function GetInstanceInfo() return "x", "party", 1, "", 5, 0, false, INSTANCE end
+function GetSubZoneText() return SUBZONE end
+C_Map = {
+    GetBestMapForUnit = function() return PLAYER.map end,
+    GetMapInfo = function(m) return { mapType = MAPTYPE[m] or 3, parentMapID = PARENT[m] or 0 } end,
+    GetPlayerMapPosition = function() return { GetXY = function() return POS.x, POS.y end } end,
+}
+C_QuestLog = {
+    GetNumQuestLogEntries = function() return #QLOG end,
+    GetInfo = function(i) local q = QLOG[i]; return q and { title = q.title, level = q.level, questID = q.questID } end,
+    GetQuestObjectives = function(id) for _, q in ipairs(QLOG) do if q.questID == id then return q.objectives end end end,
+}
+function GetNumLootItems() return #LOOT end
+function GetLootSlotInfo(i) return "tex", LOOT[i].name, 1 end
+function GetLootSlotLink(i) return LOOT[i].id and ("|Hitem:" .. LOOT[i].id .. ":::|h[x]|h") or nil end
+function GetLootSourceInfo(i)
+    local out = {}
+    for _, g in ipairs(LOOT[i].guids) do out[#out + 1] = g; out[#out + 1] = 1 end
+    return unpack(out)
+end
 """
 BUILD_CATALOG = """
 local C = AzerothAtlas.Modules.Quest.Catalog
@@ -114,7 +162,13 @@ if __name__ == "__main__":
         ("collector.lua", lambda: suite("collector.lua", QUEST_FILES, build=True)),
         ("debug.lua", lambda: suite("debug.lua", QUEST_FILES, build=True)),
         ("dungeon_maps.lua", lambda: suite("dungeon_maps.lua", MAP_FILES, permissive=True)),
+        ("battlegrounds.lua", lambda: suite("battlegrounds.lua", MAP_FILES, permissive=True)),
+        ("caves.lua", lambda: suite("caves.lua", MAP_FILES, permissive=True)),
         ("dungeon_pins.lua", lambda: suite("dungeon_pins.lua", QUEST_ROWS + MAP_FILES, permissive=True, build=True)),
+        ("standalone.lua", lambda: suite("standalone.lua", ["Companion/AzerothAtlas_Collector/Collector.lua"],
+                                         setup=STANDALONE_SETUP)),
+        ("gather.lua", lambda: suite("gather.lua", ["Map/Data/GatherNodeInfo.lua", "Map/GatherRecorder.lua"],
+                                     setup="ROOT_DIR = %r" % ROOT.as_posix())),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),
     ]:

@@ -91,6 +91,8 @@
     <!-- 2026-11-17: Leatrix Maps' dungeon pins (entrances, level arrows,
          bosses with portrait display IDs), generated data. -->
     <Script file="Data\LeatrixDungeonPins.lua" />
+    <!-- 2026-11-24: Blizzard's cave and mine maps, placed (Tools/gen_cave_maps.py). -->
+    <Script file="Data\CaveMaps.lua" />
     <!-- 2026-11-19: our snapshot of Forever Dungeon Journal's maps and pins. -->
     <Script file="Data\DungeonJournalData.lua" />
     <!-- 2026-11-22: FDJ's pre-baked boss portraits (Gfx/Dungeons/FDJ/Portraits). -->

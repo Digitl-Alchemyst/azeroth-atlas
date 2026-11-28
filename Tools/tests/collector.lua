@@ -189,6 +189,129 @@ local ok, msg = X:Run()
 check("run without the companion: into the main file", ok and AzerothAtlas.db.global.Export ~= nil
     and AzerothAtlas.db.global.ExportPending.file == "AzerothAtlas.lua", msg)
 
+-- 5c. Fixes from the first real export (2026-11-25) -------------------------------------
+-- A count that dips and comes back is not counted twice.
+local HW = 999003
+local hwObj = { text = "Gently Cursed Bone: 0/10", type = "item", numFulfilled = 0 }
+setLog({ { questID = HW, title = "Bones", level = 42, objectives = { hwObj } } })
+K:OnQuestState()
+for _, n in ipairs({ 1, 2, 0, 2, 3, 0, 3 }) do
+    hwObj.numFulfilled = n
+    hwObj.text = ("Gently Cursed Bone: %d/10"):format(n)
+    K:OnQuestState()
+end
+local hwTicks = 0
+for _, n in pairs(K:Store().quests[HW].obj[1].cells) do hwTicks = hwTicks + n end
+check("dip and recovery not counted again", hwTicks == 3, hwTicks)
+-- Objectives that change part-way start afresh.
+hwObj.text, hwObj.numFulfilled = "Return to Orgrul: 0/1", 0
+K:OnQuestState()
+hwObj.text, hwObj.numFulfilled = "Return to Orgrul: 1/1", 1
+K:OnQuestState()
+check("new objective text: counted from its own start", K:Store().quests[HW].obj[1].text == "Return to Orgrul")
+
+-- A kill credited after the target moved on goes to the mob you left.
+local KQ = 999004
+local kObj = { text = "Rowdy Rose slain: 0/1", type = "monster", numFulfilled = 0 }
+setLog({ { questID = KQ, title = "Peonies", level = 43, objectives = { kObj } } })
+K:OnQuestState()
+UNITS.target = { guid = npc(254001), name = "Rowdy Rose", dead = false }
+K:NoteTarget()
+UNITS.target = { guid = npc(254002), name = "Thornling", dead = false }
+K:NoteTarget()
+kObj.numFulfilled, kObj.text = 1, "Rowdy Rose slain: 1/1"
+K:OnQuestState()
+local kSrc = K:Store().quests[KQ].obj[1].src
+check("kill put down to the mob named in the objective", kSrc["npc:254001"] == 1 and not kSrc["npc:254002"],
+    next(kSrc))
+UNITS.target = nil
+K:NoteTarget()
+
+-- A continent map is no place to record.
+local mapInfo = C_Map.GetMapInfo
+C_Map.GetMapInfo = function() return { mapType = 2 } end
+local CQ = 999005
+local cObj = { text = "Shard: 0/3", type = "item", numFulfilled = 0 }
+setLog({ { questID = CQ, title = "Shards", level = 40, objectives = { cObj } } })
+K:OnQuestState()
+cObj.numFulfilled, cObj.text = 1, "Shard: 1/3"
+K:OnQuestState()
+check("tick on a continent map: no spot", next(K:Store().quests[CQ].obj[1].cells) == nil)
+C_Map.GetMapInfo = mapInfo
+
+-- A full mob list makes room by forgetting a mob that never dropped it.
+local EQ = 999006
+setLog({ { questID = EQ, title = "Carvings", level = 45,
+           objectives = { { text = "Evict Carving: 0/15", type = "item", numFulfilled = 0 } } } })
+K:OnQuestState()
+for n = 1, 40 do
+    LOOT = { { name = "Linen Cloth", id = 2589, guids = { npc(5000 + n, 1) } } }
+    K:OnLoot()
+end
+LOOT = { { name = "Evict Carving", id = 70003, guids = { npc(6001, 1) } } }
+K:OnLoot()
+local evict = K:Store().drops["Evict Carving"].m
+local mobs = 0
+for _ in pairs(evict) do mobs = mobs + 1 end
+check("full mob list: the dropper still gets in", evict[6001] and evict[6001].d == 1 and mobs == 40, mobs)
+
+-- A dungeon ObjectiveDungeons already names isn't added again.
+local Q3042 = C.Quests[3042]
+if Q3042 and (QD.ObjectiveDungeons or {})[3042] then
+    K:Store().quests[3042] = { obj = { [1] = { text = "Troll Temper", type = "item", cells = {}, src = {}, inst = { [219] = 4 } } } }
+    K:Apply(3042)
+    local added = false
+    for _, s in ipairs(C.Quests[3042].Objectives[1] or {}) do
+        if s:find("|219|32|", 1, true) then added = true end
+    end
+    check("dungeon the data already has: not added again", not added)
+    K:Store().quests[3042] = nil
+    K:Apply(3042)
+else
+    check("Troll Temper (3042) in the data with its dungeon", false)
+end
+-- Inside a dungeon: the room is kept, it shades that room on the dungeon
+-- map, and the mob the item came from is found by id.
+local inInstance, instanceInfo, subZone = IsInInstance, GetInstanceInfo, GetSubZoneText
+IsInInstance = function() return true end
+GetInstanceInfo = function() return "Maraudon", "party", 1, "", 5, 0, false, 349 end
+GetSubZoneText = function() return "Foulspore Cavern" end
+local DQ2 = 999007
+local dObj = { text = "Glowing Moss: 0/2", type = "item", numFulfilled = 0 }
+setLog({ { questID = DQ2, title = "Moss", level = 45, objectives = { dObj } } })
+K:OnQuestState()
+UNITS.target = { guid = npc(12258), name = nil, dead = true }
+K:NoteTarget()
+LOOT = { { name = "Glowing Moss", id = 70004, guids = { npc(12258, 7) } } }
+K:OnLoot()
+dObj.numFulfilled, dObj.text = 1, "Glowing Moss: 1/2"
+K:OnQuestState()
+local drec = K:Store().quests[DQ2].obj[1]
+check("dungeon tick: room kept", drec.rooms and drec.rooms["349|Foulspore Cavern"] == 1, drec.rooms and next(drec.rooms))
+check("dungeon tick: no outdoor spot", next(drec.cells) == nil)
+flush()
+local shaded
+for _, d in ipairs(QD.DungeonObjectiveRooms[349] or {}) do
+    if d._collected == DQ2 and d.room == "Foulspore Cavern" and ("glowing moss: 1/2"):find(d.match, 1, true) then shaded = d end
+end
+check("recorded room shaded on the dungeon map", shaded ~= nil)
+check("source boss found by id", (K:SourceNpcs(DQ2, "Glowing Moss: 1/2") or {})[12258] == true)
+-- A room a hand-made entry already gives isn't added again.
+local vylestem
+K:Store().quests[DQ2].obj[1].text = "Vylestem Vines"
+K:Apply(DQ2)
+for _, d in ipairs(QD.DungeonObjectiveRooms[349] or {}) do
+    if d._collected == DQ2 then vylestem = d end
+end
+check("hand-made room entry wins", vylestem == nil)
+K:Store().quests[DQ2] = nil
+K:Apply(DQ2)
+IsInInstance, GetInstanceInfo, GetSubZoneText = inInstance, instanceInfo, subZone
+UNITS.target = nil
+LOOT = {}
+setLog({})
+K:OnQuestState()
+
 -- 6. Turning it off, clearing it --------------------------------------------------------
 HOPTS.UseCollected = false
 K:Reapply()
@@ -209,6 +332,8 @@ check("recording off: tick not kept", K:Store().quests[Q2].obj[IDX].src["npc:300
 HOPTS.CollectData = nil
 K:Clear()
 check("cleared: store empty", next(K:Store().quests) == nil)
+check("cleared: exports gone too", AzerothAtlas.db.global.Export == nil and AzerothAtlas.db.global.ExportPending == nil
+    and _G.AzerothAtlasExport == nil)
 check("cleared: data back to the shipped one", C.Quests[NEW] == nil and #C:GetEndpoints(Q1, false) == before
     and #C.Quests[Q2].Objectives[IDX] == orig)
 
