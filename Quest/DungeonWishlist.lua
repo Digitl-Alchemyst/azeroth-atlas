@@ -237,7 +237,7 @@ function Wish:CreatePopup()
     end)
     icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
     icon:SetScript("OnClick", function()
-        if IsShiftKeyDown() and f.link and ChatEdit_InsertLink then ChatEdit_InsertLink(f.link) end
+        if IsShiftKeyDown() and f.link and Q.Menu and Q.Menu.InsertText then Q.Menu.InsertText(f.link) end
     end)
     f.icon = icon
 

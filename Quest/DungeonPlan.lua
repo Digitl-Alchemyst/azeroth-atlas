@@ -161,7 +161,9 @@ function Plan:Evaluate(e)
         end
     end
     opts.implied = implied
-    local res = { entry = e, stamp = stamp, quests = {}, counts = {}, allow = {}, pickups = {}, chainSet = {}, folded = {} }
+    local res = { entry = e, stamp = stamp, quests = {}, counts = {}, allow = {}, pickups = {}, chainSet = {}, folded = {},
+        insidePickups = {} }
+    local insideSeen = {}
     -- 2026-11-28 (user: "it shows cenarion aid as done, we want to just hide
     -- the first parts of the chains that are done"): a quest of this dungeon
     -- that is an earlier step of another of its quests is that one's chain,
@@ -186,6 +188,13 @@ function Plan:Evaluate(e)
             res.counts[st] = (res.counts[st] or 0) + 1
             if row.inLog then res.allow[id] = true end
             if st == "pickup" or st == "inside" then res.pickups[step] = res.pickups[step] or id end
+            -- 2026-11-28 (user: "when we are ready ... show quest to pick up and
+            -- tell where they are on the inside in a new section"): kept in
+            -- every phase, Ready and the run too.
+            if st == "inside" and not insideSeen[step] then
+                insideSeen[step] = true
+                res.insidePickups[#res.insidePickups + 1] = { step = step, goal = id }
+            end
             for _, c in ipairs(Q.DungeonIndex:Chain(id)) do res.chainSet[c] = true end
         end
     end

@@ -533,6 +533,7 @@ local function createRow(parent)
     if row.text.SetWordWrap then row.text:SetWordWrap(true) end
     row.right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.right:SetJustifyH("RIGHT")
+    if row.right.SetWordWrap then row.right:SetWordWrap(false) end
     row.right:SetPoint("TOPRIGHT", -4, -3)
     -- 2026-11-28: "track" a piece of loot (DungeonWishlist.lua).
     row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
@@ -931,8 +932,19 @@ function DJ:QuestCard(ctx, r, full, indent)
     if r.state == "info" then right = info and info.noPickUp and "|cffa0a0a0No quest to pick up|r" or "" end
     -- 2026-11-28 (user: "the quest to gather outside each quest name put
     -- (zone - subzone)"): where its giver (or its chain's first giver) is.
+    -- 2026-11-28 (user: "in the gathering list of quest also give the dungeon
+    -- chain icon set and (part #/#)"): the step's, as the Quest Journal shows.
+    local extras = Q.List and Q.List.TitleExtras
     if r.state == "pickup" or r.state == "level" or r.state == "blocked" then
-        local where = Index:WhereText(r.step or r.id)
+        local step = r.step or r.id
+        if extras then title = title .. extras(step, Q.State:GetQuest(step)) end
+        local where = Index:WhereText(step)
+        if where then title = title .. " |cff909090(" .. where .. ")|r" end
+    elseif (r.state == "chain" or r.state == "turnin") then
+        -- "Leads to <dungeon>" (user: "give the (zone - subzone) names like in
+        -- the gathering list"): where the step in your log takes you.
+        if extras then title = title .. extras(shown, Q.State:GetQuest(shown)) end
+        local where = Index.QuestPlaceText and Index:QuestPlaceText(shown)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
     end
     if r.state == "done" then
@@ -1021,7 +1033,10 @@ function DJ:QuestSections(ctx, full, prefix)
         if #rows > 0 then
             local id = (prefix or "") .. sec.id
             local label = sec.label:find("%%s") and sec.label:format(ctx.e.name or "the dungeon") or sec.label
-            if not ctx.header(id, label, tostring(#rows), sec.id == "done" and full == false) then
+            -- 2026-11-28 (user: "when we are ready for the dungeon ... hide the
+            -- gathering quest section"): folded once Ready (or inside).
+            local foldDefault = (sec.id == "done" and full == false) or (sec.id == "gather" and plan.phase ~= "gather")
+            if not ctx.header(id .. (sec.id == "gather" and plan.phase ~= "gather" and ":ready" or ""), label, tostring(#rows), foldDefault) then
                 for _, r in ipairs(rows) do self:QuestCard(ctx, r, full, 6) end
             end
             ctx.gap(4)
@@ -1834,9 +1849,9 @@ function DJ:RowClick(row, button)
         self.Folds["a" .. key], self.Folds["l" .. key] = not open, not open
         self:Render()
     elseif row.kind == "spell" then
-        if IsShiftKeyDown() and ChatEdit_InsertLink then
+        if IsShiftKeyDown() then
             local link = (C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(row.spell.id)) or (GetSpellLink and GetSpellLink(row.spell.id))
-            if link then ChatEdit_InsertLink(link) end
+            if link then Q.Menu.InsertText(link) end
         end
     elseif row.kind == "item" then
         -- 2026-11-28: Shift-click link, Ctrl-click try on, right-click menu

@@ -2,7 +2,7 @@
 ## Title: Azeroth Atlas (export)
 ## Notes: Holds the Azeroth Atlas quest data export in a file of its own. Loads only when you export (Settings > Debug).
 ## Author: Digital Alchemyst
-## Version: 1.1.0
+## Version: 1.1.1
 ## LoadOnDemand: 1
 ## Dependencies: AzerothAtlas
 ## SavedVariables: AzerothAtlasExport

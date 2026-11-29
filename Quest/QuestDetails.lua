@@ -337,8 +337,8 @@ local function rewardButton(box, i)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- Shift-click links it in chat, like the game's own reward buttons.
     b:SetScript("OnClick", function(self)
-        if self.link and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then
-            ChatEdit_InsertLink(self.link)
+        if self.link and IsShiftKeyDown() and Q.Menu and Q.Menu.InsertText then
+            Q.Menu.InsertText(self.link)
         end
     end)
     box.buttons[i] = b

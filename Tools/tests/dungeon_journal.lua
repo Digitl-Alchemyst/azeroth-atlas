@@ -615,7 +615,13 @@ do
     Panel:Render(addRow, 230)
     local wishRow
     for _, r in ipairs(rows) do if r.dp.what == "wish" then wishRow = r end end
-    check("wanted: on the tracker", wishRow ~= nil and wishRow.dp.wish.id == cobLoot[1])
+    check("wanted: not in the top panel", wishRow == nil)
+    -- 2026-11-29 (user: "wanted loot list should be at the bottom of the tracker").
+    rows = {}
+    Panel:RenderAfter(addRow, 230)
+    for _, r in ipairs(rows) do if r.dp.what == "wish" then wishRow = r end end
+    check("wanted: at the bottom of the tracker", wishRow ~= nil and wishRow.dp.wish.id == cobLoot[1] and rows[#rows] == wishRow)
+    check("wanted: room kept for it", Panel:AfterRows() >= 2, Panel:AfterRows())
     ok("wanted: tracker row tooltip", function() Panel:Enter(wishRow) end)
     local said, sounds = {}, 0
     local savedSay = Q.Core.Say
@@ -799,14 +805,150 @@ do
     local linked
     local savedInsert, savedActive = ChatEdit_InsertLink, ChatEdit_GetActiveWindow
     ChatEdit_GetActiveWindow = function() return {} end
-    ChatEdit_InsertLink = function(t) linked = t end
+    ChatEdit_InsertLink = function(t) linked = t; return true end
     SHIFT = true
     local took = M:ItemClick({ 6460, 3, "Waist", "|cff0070dd|Hitem:6460::::::::|h[Cobrahn's Grasp]|h|r" }, "LeftButton")
+    check("item Shift-click: its link in chat", took and linked and linked:find("|Hitem:6460", 1, true) ~= nil, linked)
+    -- 2026-11-28 (user: "Chat loot links do not work"): a loot row has only
+    -- the name, and the game hasn't loaded the item - a link is built.
+    linked = nil
+    took = M:ItemClick({ 6460, 3, "Waist", "Cobrahn's Grasp" }, "RightButton")
+    check("item Shift-right-click on a name-only row: a built link", took and linked
+        and linked:find("|Hitem:6460:", 1, true) ~= nil and linked:find("[Cobrahn's Grasp]", 1, true) ~= nil, linked)
+    -- No chat box open: one is opened with it.
+    local opened
+    local savedOpen = ChatFrame_OpenChat
+    ChatEdit_InsertLink = function() return false end
+    ChatFrame_OpenChat = function(t) opened = t end
+    M:ItemClick({ 6460, 3, "Waist", "Cobrahn's Grasp" }, "LeftButton")
+    check("item link with no chat box open: opens one", opened and opened:find("|Hitem:6460:", 1, true) ~= nil, opened)
+    ChatFrame_OpenChat = savedOpen
     SHIFT = nil
     ChatEdit_InsertLink, ChatEdit_GetActiveWindow = savedInsert, savedActive
-    check("item Shift-click: its link in chat", took and linked and linked:find("|Hitem:6460", 1, true) ~= nil, linked)
     ok("item right-click menu", function() M:ItemClick({ 6460, 3, "Waist", "Cobrahn's Grasp" }, "RightButton") end)
     ok("mob right-click menu", function() DJ:MobMenu(cob, wc, true) end)
+end
+
+
+-- 2026-11-29, the user's Sunken Temple test notes.
+do
+    local Route = Q.DungeonRoute
+    local st = Index:Get(810)
+    local savedFaction, savedLevel = PLAYER.faction, PLAYER.level
+    PLAYER.faction, PLAYER.level = "Horde", 50
+    ok("catalog re-read as Horde", function() AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY") end)
+    -- "the start in feralas and the entire chain was missed" (Witch Doctor
+    -- Uzer'i had no "!"): FDJ's chain names the Alliance Sunken Temple.
+    local chain = Index:Chain(3446)
+    local has = {}
+    for _, id in ipairs(chain) do has[id] = true end
+    check("ST Horde: Into the Depths starts at The Sunken Temple (3380, Feralas)", has[3380] and not has[3445], table.concat(chain, ","))
+    local sp = Plan:Evaluate(st)
+    check("ST Horde: Uzer'i's quest is one to pick up (the map's !)", sp.pickups[3380] ~= nil)
+    -- "(part 3/3) ... (part # in dungeon)": Pool of Tears' chain ends inside.
+    local a, b = Q.Catalog:GetChainDungeonParts(1424)
+    check("Pool of Tears: part 4 is in the dungeon", a == 4 and b == 4, tostring(a) .. "-" .. tostring(b))
+    -- Pool of Tears and The Ancient Egg: their places.
+    local spots = Q.Catalog.Quests[1424].Objectives[1]
+    check("Pool of Tears: artifacts all round the lake", #spots >= 60, #spots)
+    local egg = Q.Catalog:GetObjectiveGeo(4787, 1)
+    check("The Ancient Egg: cave mouth and the egg", egg and egg.n == 2, egg and egg.n)
+
+    -- The Fastest order.
+    Focus:SetDungeon(st.id, true)
+    Focus:SetMode("dungeon")
+    local savedOpt = Q.Core.Opt
+    Q.Core.Opt = function(self, k) if k == "DungeonFastest" then return true end return savedOpt(self, k) end
+    Route.cache = nil
+    local route
+    ok("ST Horde: the Fastest order", function() route = Route:Get() end)
+    check("the order has stops", route and #route.stops > 0, route and #route.stops)
+    local at, dup = {}, false
+    for i, s in ipairs(route and route.stops or {}) do
+        if at[s.key] then dup = true end
+        at[s.key] = i
+    end
+    check("each stop once (shared steps merged)", not dup)
+    check("each chain in its own order", at["p:3380"] and at["t:3380"] and at["p:3444"] and at["t:3444"]
+        and at["p:3380"] < at["t:3380"] and at["t:3380"] < at["p:3444"] and at["p:3444"] < at["t:3444"]
+        and (not at["p:3446"] or at["t:3444"] < at["p:3446"]))
+    check("the arrow's next stop is the first", Route:Next() == (route and route.stops[1]))
+    rows = {}
+    ok("panel renders the Fastest order", function() Panel:Render(addRow, 230) end)
+    local head, visit = false, 0
+    for _, r in ipairs(rows) do
+        if r.dp.what == "routehead" then head = true end
+        if r.dp.what == "visit" then visit = visit + 1 end
+    end
+    check("panel: Fastest heading and its stops", head and visit > 0, visit)
+    ok("Fastest rows' tooltips and clicks", function()
+        for _, r in ipairs(rows) do
+            if r.dp.what == "visit" or r.dp.what == "routehead" then Panel:Enter(r); Panel:Click(r, "LeftButton") end
+        end
+    end)
+    check("panel: no dungeon name in the header", rows[1] and rows[1].label and not rows[1].label:find(st.name, 1, true), rows[1] and rows[1].label)
+    Q.Core.Opt = savedOpt
+    Route.cache = nil
+    -- The header's "-" folds the section.
+    Panel:SetFolded(true)
+    rows = {}
+    Panel:Render(addRow, 230)
+    local pickups = 0
+    for _, r in ipairs(rows) do if r.dp.what == "pickup" then pickups = pickups + 1 end end
+    check("folded: no pickups listed", pickups == 0 and rows[1].label:find("+", 1, true) ~= nil, rows[1] and rows[1].label)
+    Panel:SetFolded(false)
+    -- Picked up inside: after the quests, with where.
+    rows = {}
+    ok("panel's after-the-quests section", function() Panel:RenderAfter(addRow, 230) end)
+    ok("inside rows' tooltips", function() for _, r in ipairs(rows) do Panel:Enter(r) end end)
+    Focus:SetMode("quests")
+    PLAYER.faction, PLAYER.level = savedFaction, savedLevel
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- The order search itself: two chains, A far east, B near; the walk is
+-- B first then A, not back and forth.
+do
+    local function node(key, x, pre)
+        return { key = key, kind = "pickup", questID = 1, res = { x = x, y = 0, cont = 1 }, pre = pre or {} }
+    end
+    local nodes = { node("a1", 100), node("a2", 110, { [1] = true }), node("b1", 5), node("b2", 10, { [3] = true }) }
+    local seq, cost = Q.DungeonRoute._order(nodes, 0, 0, 1, nil)
+    local keys = {}
+    for _, s in ipairs(seq) do keys[#keys + 1] = s.key end
+    check("order: near chain first, no doubling back", table.concat(keys, ",") == "b1,b2,a1,a2", table.concat(keys, ","))
+    local far = node("c1", 0)
+    far.res.cont = 2
+    seq = Q.DungeonRoute._order({ node("a1", 50), far, node("a2", 60) }, 0, 0, 1, nil)
+    keys = {}
+    for _, s in ipairs(seq) do keys[#keys + 1] = s.key end
+    check("order: one sea trip, at the end", keys[3] == "c1", table.concat(keys, ","))
+    -- The user's Sunken Temple state (2026-11-29): standing at Marvon in
+    -- Tanaris; Return to Fel'Zerul done (turn in, then Fel'Zerul's next quest,
+    -- Swamp of Sorrows); The Stone Circle's chest in Ratchet, back to Marvon.
+    -- World units: Ratchet is ~1300 (6000 yd) from Gadgetzan; the dungeon is
+    -- in the Swamp of Sorrows. One sea trip, Kalimdor first.
+    local function at(key, x, y, c, pre)
+        return { key = key, kind = "turnin", questID = 1, res = { x = x, y = y, cont = c }, pre = pre or {} }
+    end
+    local st = {
+        at("t:3380", 0, 0, 1),                       -- 1 Marvon
+        at("p:3444", 0, 0, 1, { [1] = true }),       -- 2 Marvon
+        at("t:1444", 500, 500, 2),                   -- 3 Fel'Zerul
+        at("p:1445", 500, 500, 2, { [3] = true }),   -- 4 Fel'Zerul
+        at("o:3444:1", 300, -1300, 1, { [2] = true }), -- 5 Ratchet
+        at("t:3444", 0, 0, 1, { [5] = true }),       -- 6 Marvon
+    }
+    seq = Q.DungeonRoute._order(st, 0, 0, 1, { x = 520, y = 520, cont = 2 })
+    keys = {}
+    local hops, last = 0, 1
+    for _, s in ipairs(seq) do
+        keys[#keys + 1] = s.key
+        if s.res.cont ~= last then hops = hops + 1 end
+        last = s.res.cont
+    end
+    check("ST order: one sea trip, Kalimdor first, Fel'Zerul's two together", hops == 1
+        and keys[#keys - 1] == "t:1444" and keys[#keys] == "p:1445", table.concat(keys, ","))
 end
 
 print(("%d passed, %d failed"):format(pass, fail))

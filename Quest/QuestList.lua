@@ -434,6 +434,14 @@ local function titleExtras(questID, q)
     if Q.Core:Opt("ListShowChain") ~= false and Q.Catalog then
         local part, total = Q.Catalog:GetChainPart(questID)
         if part then s = s .. (" |cff9d9d9d(part %d/%d)|r"):format(part, total) end
+        -- 2026-11-28 (user): which parts are done in the dungeon, for a chain
+        -- that leads to one - "(part 4 in dungeon)", "(part 4-5 in dungeon)".
+        if part and Q.Catalog.GetChainDungeonParts and dungeonFlags(questID) == "chain" then
+            local a, b = Q.Catalog:GetChainDungeonParts(questID)
+            if a then
+                s = s .. (a == b and " |cff9d9d9d(part %d in dungeon)|r" or " |cff9d9d9d(part %d-%d in dungeon)|r"):format(a, b)
+            end
+        end
     end
     if Q.Core:Opt("ListShowIDs") then s = s .. (" |cff9d9d9d#%d|r"):format(questID) end
     return s

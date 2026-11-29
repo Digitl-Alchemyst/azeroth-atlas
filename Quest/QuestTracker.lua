@@ -183,7 +183,13 @@ local function createRow(parent)
     dist:SetPoint("TOPRIGHT", 0, -1)
     dist:SetWidth(DIST_W)
     dist:SetJustifyH("RIGHT")
+    dist:SetJustifyV("TOP")
     dist:SetTextColor(0.65, 0.65, 0.65)
+    -- 2026-11-28 (user: wanted loot's "drops from" in the distance column
+    -- "becomes multi line overlapping ... pinned to the right but taking up
+    -- one line"): one line, as wide as it needs (placeRow).
+    if dist.SetWordWrap then dist:SetWordWrap(false) end
+    if dist.SetMaxLines then dist:SetMaxLines(1) end
     row.dist = dist
 
     row:SetScript("OnClick", rowOnClick)
@@ -206,9 +212,18 @@ local function placeRow(row, parent, y, width, indent, fontObject, text, distTex
     row.text:SetFontObject(fontObject)
     row.text:ClearAllPoints()
     row.text:SetPoint("TOPLEFT", TEXT_X + indent, -1)
-    row.text:SetWidth(math.max(40, width - TEXT_X - indent - (distText and DIST_W or 0)))
-    row.text:SetText(text)
+    -- The right column grows left for longer text (a boss name), up to
+    -- about half the row; the title wraps in what's left.
+    local dw = DIST_W
+    row.dist:SetWidth(0)
     row.dist:SetText(distText or "")
+    if distText and distText ~= "" then
+        local sw = row.dist:GetStringWidth() or 0
+        dw = math.min(math.max(DIST_W, math.ceil(sw) + 4), math.floor(width * 0.5))
+    end
+    row.dist:SetWidth(dw)
+    row.text:SetWidth(math.max(40, width - TEXT_X - indent - (distText and (dw + 4) or 0)))
+    row.text:SetText(text)
 
     local h = floor((row.text:GetStringHeight() or 10) + 0.5) + 2
     if h < 12 then h = 12 end
@@ -286,6 +301,14 @@ function Tracker:Render()
     -- into "+N more" - they never resize the window.
     local height = win:GetHeight() - CHROME_H
 
+    -- 2026-11-29 (user: "wanted loot list should be at the bottom of the
+    -- tracker"): Dungeon mode keeps room under the quests for it (and the
+    -- quests picked up inside) - the quests fold into "+N more" first.
+    if dungeonMode and Q.DungeonPanel.AfterRows then
+        local ok, n = pcall(Q.DungeonPanel.AfterRows, Q.DungeonPanel)
+        if ok and n and n > 0 then height = height - n * 14 - QUEST_GAP end
+    end
+
     local info = (Routing and Routing.QuestInfo) or {}
     sortByDistance(quests, info)
 
@@ -311,17 +334,18 @@ function Tracker:Render()
     local itemRows = {}
     local full = false
 
+    local function addPanelRow(dp, font, text, dist, indent)
+        used = used + 1
+        local row = self:AcquireRow(used)
+        row.kind, row.questID, row.restores, row.zone, row.dp = "dpanel", nil, nil, nil, dp
+        y = y + placeRow(row, content, y, width, indent or 0, font, text, dist) + ROW_GAP
+        row.text:SetTextColor(1, 1, 1)
+        row.swatch:Hide()
+        row.active:Hide()
+        return row
+    end
     if dungeonMode then
-        local function addRow(dp, font, text, dist, indent)
-            used = used + 1
-            local row = self:AcquireRow(used)
-            row.kind, row.questID, row.restores, row.zone, row.dp = "dpanel", nil, nil, nil, dp
-            y = y + placeRow(row, content, y, width, indent or 0, font, text, dist) + ROW_GAP
-            row.text:SetTextColor(1, 1, 1)
-            row.swatch:Hide()
-            row.active:Hide()
-            return row
-        end
+        local addRow = addPanelRow
         local ok, err = pcall(Q.DungeonPanel.Render, Q.DungeonPanel, addRow, width)
         if not ok and Core.log then Core.log:error("DungeonPanel: %s", tostring(err)) end
         y = y + QUEST_GAP
@@ -369,6 +393,12 @@ function Tracker:Render()
                     title = title .. " |cff66ff66(Complete)|r"
                 end
                 if Q.Party then title = title .. Q.Party:Badge(questID) end
+                -- 2026-11-28 (user: "in the leads to {dungeon name} section of
+                -- chain quest give the (zone - subzone) names"): where it takes you.
+                if dungeonMode and group.name and group.name:find("^Leads to") and Q.DungeonIndex.QuestPlaceText then
+                    local where = Q.DungeonIndex:QuestPlaceText(questID)
+                    if where then title = title .. " |cff909090(" .. where .. ")|r" end
+                end
                 if collapsed[questID] and not q.ready and #q.objectives > 0 then
                     title = "|cffa0a0a0+|r " .. title
                 end
@@ -442,6 +472,13 @@ function Tracker:Render()
         end
     end
 
+    -- 2026-11-28: Dungeon mode's quests picked up inside, under the quests.
+    if dungeonMode and Q.DungeonPanel.RenderAfter then
+        y = y + QUEST_GAP
+        local ok, err = pcall(Q.DungeonPanel.RenderAfter, Q.DungeonPanel, addPanelRow, width)
+        if not ok and Core.log then Core.log:error("DungeonPanel: %s", tostring(err)) end
+    end
+
     local more = total - hidden - shown
     local footer
     if dungeonMode and total == 0 then
@@ -488,6 +525,15 @@ function Tracker:UpdateAutoButton()
         but.text:SetTextColor(0.4, 1, 0.4)
     else
         but.text:SetTextColor(0.55, 0.55, 0.55)
+    end
+    -- Fast: Dungeon mode only.
+    local fast = self.FastBut
+    if fast then
+        local dungeon = Q.DungeonFocus and Q.DungeonFocus:IsActive()
+        fast:SetShown(dungeon and true or false)
+        if Q.Core:Opt("DungeonFastest") then fast.text:SetTextColor(0.4, 1, 0.4) else fast.text:SetTextColor(0.55, 0.55, 0.55) end
+        local title = self.Win and self.Win.titleText
+        if title then title:SetPoint("RIGHT", dungeon and fast or but, "LEFT", -4, 0) end
     end
 end
 
@@ -644,6 +690,13 @@ function Tracker:Create()
     self.AutoBut = titleButton(win, -110, 34, "Auto", "Auto-track",
         "On: the arrow follows whichever tracked quest is closest. Off: it only follows a quest you click.",
         function() Core:SetOpt("AutoTrack", not Core:Opt("AutoTrack")) end)
+    -- 2026-11-28 (user: "lets have button like auto on the tracker but
+    -- fastest"): Dungeon mode's Fastest order (DungeonRoute.lua).
+    self.FastBut = titleButton(win, -144, 30, "Fast", "Fastest order",
+        "Dungeon mode, gathering: works out the order to pick up, do and turn in every quest leading to the dungeon that walks the least - no going back to the same quest giver when it can be helped - and the arrow follows it.",
+        function()
+            if Q.DungeonRoute then Q.DungeonRoute:SetOn(not Core:Opt("DungeonFastest")) end
+        end)
     local listBut = titleButton(win, -64, 44, "Journal", "Quest Journal",
         "Every quest in your log by zone, with tracking on or off for each one or for a whole zone.",
         function() if Q.List then Q.List:Toggle() end end)

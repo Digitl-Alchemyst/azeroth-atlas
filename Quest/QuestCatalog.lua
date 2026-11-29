@@ -1602,3 +1602,68 @@ function Catalog:GetChainDungeon(questID)
     if not hit then return nil end
     return hit, instanceName(hit)
 end
+
+-- 2026-11-28 (user: "after (part 3/3) add (part # in dungeon or #-# in
+-- dungeon) ... the quest a lot of times have many steps after dungeon and can
+-- seem more daunting than they are"): first, last - the parts of a quest's
+-- chain, in GetChainPart's numbering, done inside a dungeon - or nil.
+local dungeonPartsCache = {}
+EventBus:Subscribe("QUEST_CATALOG_READY", function()
+    for k in pairs(dungeonPartsCache) do dungeonPartsCache[k] = nil end
+end)
+
+function Catalog:GetChainDungeonParts(questID)
+    local hit = dungeonPartsCache[questID]
+    if hit == nil then
+        hit = false
+        local part, total = self:GetChainPart(questID)
+        if part then
+            local first, last
+            local function mark(p, id)
+                if p >= 1 and p <= total and self:GetQuestDungeon(id) then
+                    if not first or p < first then first = p end
+                    if not last or p > last then last = p end
+                    return true
+                end
+            end
+            local manual = manualChainPart(questID)
+            if manual then
+                for p, step in ipairs(manual[3].steps or EMPTY) do
+                    for _, id in ipairs(type(step) == "table" and step or { step }) do
+                        if mark(p, id) then break end
+                    end
+                end
+            else
+                -- Forward from this quest, this faction's way (ChainNext, else
+                -- the header's next quest); only later parts matter here.
+                local faction = UnitFactionGroup and UnitFactionGroup("player")
+                local id, p, seen = questID, part, { [questID] = true }
+                mark(p, id)
+                while p < total do
+                    local nextId
+                    for n in (ChainNext[id] or ""):gmatch("%d+") do
+                        n = tonumber(n)
+                        local h = not seen[n] and self:GetHeader(n)
+                        if h and not ((h.side == 1 and faction == "Horde") or (h.side == 2 and faction == "Alliance")) then
+                            nextId = n
+                            break
+                        end
+                    end
+                    if not nextId then
+                        local h = self:GetHeader(id)
+                        local n = h and h.nextId
+                        if n and n ~= 0 and not seen[n] and self.Quests[n] then nextId = n end
+                    end
+                    if not nextId then break end
+                    id, p = nextId, p + 1
+                    seen[id] = true
+                    mark(p, id)
+                end
+            end
+            if first then hit = { first, last } end
+        end
+        if self.Ready then dungeonPartsCache[questID] = hit end
+    end
+    if not hit then return nil end
+    return hit[1], hit[2]
+end

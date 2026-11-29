@@ -567,7 +567,23 @@ function Routing:Recalc()
         end
 
         local auto = false
-        if not questID and closest and Q.Core:Opt("AutoTrack") then
+        -- 2026-11-28 (user: "a button like auto on the tracker but fastest"):
+        -- Dungeon mode's Fastest order (DungeonRoute.lua) - the arrow takes
+        -- its next stop, unless you pinned something yourself.
+        local Route = Q.DungeonRoute
+        local stop = not questID and focusOn and Route and Route:IsOn() and Route:Next()
+        if stop then
+            if stop.kind == "pickup" and not State:IsInLog(stop.questID) then
+                local res = PickupRes(stop.questID, px, py, cont)
+                if res then
+                    target = self:PickupTarget(stop.questID, { res = res })
+                    if target then target.route = true end
+                end
+            elseif State:IsInLog(stop.questID) then
+                questID, auto = stop.questID, true
+            end
+        end
+        if not questID and not target and closest and Q.Core:Opt("AutoTrack") then
             questID = closest.questID
             auto = true
             local cur = self.Target
@@ -579,7 +595,7 @@ function Routing:Recalc()
             end
         end
 
-        if not questID and closestPickup and Q.Core:Opt("AutoTrack") then
+        if not questID and not target and closestPickup and Q.Core:Opt("AutoTrack") then
             target = self:PickupTarget(closestPickup, pickupInfo[closestPickup])
         end
 
@@ -631,6 +647,10 @@ local function PickupRes(questID, px, py, cont)
     return res, inside
 end
 Routing.PickupRes = PickupRes
+-- 2026-11-28: for the Fastest order (DungeonRoute.lua).
+Routing.EndpointRes = EndpointTarget
+Routing.ObjectiveRes = ObjectiveTarget
+Routing.EntranceRes = EntranceTarget
 
 -- 2026-11-28: a quest to pick up (Dungeon mode) as a destination.
 function Routing:PickupTarget(questID, entry)

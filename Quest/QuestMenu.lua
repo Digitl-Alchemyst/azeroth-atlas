@@ -174,13 +174,7 @@ end
 
 -- Into the chat box being typed in, or a new one.
 function Links:InsertInChat(questID)
-    local text = self:ChatText(questID)
-    local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
-    if box and ChatEdit_InsertLink then
-        ChatEdit_InsertLink(text)
-    elseif ChatFrame_OpenChat then
-        ChatFrame_OpenChat(text)
-    end
+    if Menu.InsertText then Menu.InsertText(self:ChatText(questID)) end
 end
 
 StaticPopupDialogs["AZEROTHATLAS_COPY_URL"] = {
@@ -363,21 +357,62 @@ end
 
 local WOWHEAD_ITEM = "https://www.wowhead.com/classic/item=%d"
 
-local function itemLink(itemID, fallback)
-    local link = GetItemInfo and select(2, GetItemInfo(itemID))
-    if not link and type(fallback) == "string" and fallback:find("|Hitem:") then link = fallback end
-    return link
+-- 2026-11-28 (user: "Chat loot links do not work"): the journal's loot rows
+-- carry the item's name, not a link, and the game only hands out a link for
+-- an item it has loaded - most loot you've never seen it hasn't. Now: the
+-- game's link when it has one (C_Item, the old global as a fallback), else
+-- one built from the id, quality and name (and the item asked for, so the
+-- next click has the real one).
+local function getItemInfo(id)
+    if C_Item and C_Item.GetItemInfo then return C_Item.GetItemInfo(id) end
+    if GetItemInfo then return GetItemInfo(id) end
+end
+Menu.GetItemInfo = getItemInfo
+
+local function plainName(s)
+    if type(s) ~= "string" then return nil end
+    s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h%[?(.-)%]?|h", "%1")
+    return s ~= "" and s or nil
+end
+
+local function itemLink(itemID, fallback, quality)
+    if not itemID then return nil end
+    local name, link, q = getItemInfo(itemID)
+    if link then return link end
+    if type(fallback) == "string" and fallback:find("|Hitem:") then return fallback end
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemID) end
+    name = name or plainName(fallback)
+    if not name then return nil end
+    local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q or quality or 1]
+    local hex = (c and c.hex) or "|cffffffff"
+    return ("%s|Hitem:%d::::::::::::|h[%s]|h|r"):format(hex, itemID, name)
 end
 Menu.ItemLink = itemLink
 
+-- Into the chat box being typed in, else a new one opened with it - the
+-- 12.x ChatFrameUtil names first, the older globals after.
 local function insertText(text)
-    if not text then return end
-    local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
-    if box and ChatEdit_InsertLink then
-        ChatEdit_InsertLink(text)
-    elseif ChatFrame_OpenChat then
-        ChatFrame_OpenChat(text)
+    if not text or text == "" then return false end
+    local CFU = _G.ChatFrameUtil
+    for _, f in ipairs({ CFU and CFU.InsertLink or false, _G.ChatEdit_InsertLink or false }) do
+        if f then
+            local ok, done = pcall(f, text)
+            if ok and done then return true end
+        end
     end
+    local open = (CFU and CFU.OpenChat) or _G.ChatFrame_OpenChat
+    if open then
+        local ok = pcall(open, text)
+        if ok then return true end
+    end
+    local box = _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.editBox
+    if box then
+        box:Show()
+        box:Insert(text)
+        box:SetFocus()
+        return true
+    end
+    return false
 end
 Menu.InsertText = insertText
 
@@ -386,10 +421,12 @@ Menu.InsertText = insertText
 function Menu:ItemMenu(it, opts)
     opts = opts or {}
     local id = it[1]
-    local name = opts.name or (GetItemInfo and GetItemInfo(id)) or (type(it[4]) == "string" and it[4]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h%[?(.-)%]?|h", "%1")) or ("Item " .. id)
-    local link = itemLink(id, it[4])
+    local name = opts.name or (getItemInfo(id)) or plainName(it[4]) or ("Item " .. id)
+    local link = itemLink(id, it[4] or name, it[2])
     local items = {}
-    items[#items + 1] = { "Link in chat  |cff9d9d9d(Shift-click)|r", function() insertText(link or ("[" .. name .. "]")) end }
+    items[#items + 1] = { "Link in chat  |cff9d9d9d(Shift-click)|r", function()
+        insertText(itemLink(id, it[4] or name, it[2]) or ("[" .. name .. "]"))
+    end }
     items[#items + 1] = { "Try it on  |cff9d9d9d(Ctrl-click)|r", function()
         if link and DressUpItemLink then pcall(DressUpItemLink, link) end
     end, not (link and DressUpItemLink) }
@@ -408,16 +445,16 @@ function Menu:ItemMenu(it, opts)
     show(name, items)
 end
 
--- An item row's clicks: Shift-click link, Ctrl-click try on, right-click menu.
--- True when the click was taken.
+-- An item row's clicks: Shift-click (left or right) link, Ctrl-click try
+-- on, right-click menu. True when the click was taken.
 function Menu:ItemClick(it, button, opts)
     if not it or not it[1] then return false end
     if IsShiftKeyDown() then
-        local link = itemLink(it[1], it[4])
-        insertText(link)
+        local link = itemLink(it[1], it[4], it[2])
+        if not insertText(link) then Q.Core.Say("Couldn't link that item.") end
         return true
     elseif IsControlKeyDown() then
-        local link = itemLink(it[1], it[4])
+        local link = itemLink(it[1], it[4], it[2])
         if link and DressUpItemLink then pcall(DressUpItemLink, link) end
         return true
     elseif button == "RightButton" then

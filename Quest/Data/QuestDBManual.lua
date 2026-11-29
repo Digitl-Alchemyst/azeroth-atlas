@@ -554,6 +554,15 @@ QuestData.ManualRows = {
 -- tip = longer line, hold = true: don't route back to the giver while
 -- it's unfinished }, ... } for objectives no data places.
 QuestData.ObjectiveNotes = {
+    -- 2026-11-28, Sunken Temple chains (user's test notes).
+    [4787] = {
+        { match = "ancient egg", note = "cave atop Jintha'Alor, back room",
+          tip = "The cave entrance is on top of Jintha'Alor (59.1, 78.6). The egg is in the room at the back (57.5, 86.6), past more elite trolls" },
+    },
+    [1424] = {
+        { match = "artifact", note = "all round the Pool of Tears",
+          tip = "Atal'ai Artifacts lie all over the lake bed and along its shores - not at one spot" },
+    },
     -- Food for the Taking (93787): see ManualObjectives below.
     [93787] = {
         { match = "feed", note = "all over Meadowsbrook farm",
@@ -1302,6 +1311,35 @@ QuestData.ManualObjectives = {
     [94768] = { [1] = { "Kilgar's Head|2548|32|26.0|44.0" } },
     [94890] = { [1] = { "Kilgar's Head|2548|32|26.0|44.0" } },
     [95433] = { [1] = { "Executioner's Mace|2548|32|29.9|41.7" } },
+    -- 2026-11-28, Sunken Temple chains (user: "Artifacts spawn all over the
+    -- lake and the shoreline not just a single point"): Pool of Tears
+    -- (1424, Horde), the Atal'ai Artifacts (objects 30854-30856, one spawn
+    -- list) all round the Pool of Tears - QuestieDB's 68 spots; the row had
+    -- one point in the middle of the lake.
+    [1424] = { [1] = {
+        "Atal'ai Artifact|1435|32|74.57|51.88", "Atal'ai Artifact|1435|32|68.04|52.84", "Atal'ai Artifact|1435|32|70.64|56.61", "Atal'ai Artifact|1435|32|70.35|59.35",
+        "Atal'ai Artifact|1435|32|62.41|52.9", "Atal'ai Artifact|1435|32|74.74|57.02", "Atal'ai Artifact|1435|32|67.46|45.87", "Atal'ai Artifact|1435|32|69.66|59.37",
+        "Atal'ai Artifact|1435|32|75.42|60.43", "Atal'ai Artifact|1435|32|72.53|53.11", "Atal'ai Artifact|1435|32|74.74|53.35", "Atal'ai Artifact|1435|32|71.94|60.49",
+        "Atal'ai Artifact|1435|32|76.31|53.62", "Atal'ai Artifact|1435|32|66.13|53.87", "Atal'ai Artifact|1435|32|66.45|54.05", "Atal'ai Artifact|1435|32|74.08|60.72",
+        "Atal'ai Artifact|1435|32|74.78|54.08", "Atal'ai Artifact|1435|32|65.33|57.13", "Atal'ai Artifact|1435|32|72.43|60.76", "Atal'ai Artifact|1435|32|67.9|61.06",
+        "Atal'ai Artifact|1435|32|78.77|57.17", "Atal'ai Artifact|1435|32|67.9|57.85", "Atal'ai Artifact|1435|32|70.85|61.19", "Atal'ai Artifact|1435|32|74.2|61.58",
+        "Atal'ai Artifact|1435|32|73.27|55.29", "Atal'ai Artifact|1435|32|61.52|57.88", "Atal'ai Artifact|1435|32|67.31|62.91", "Atal'ai Artifact|1435|32|76.25|63.5",
+        "Atal'ai Artifact|1435|32|74.48|58.11", "Atal'ai Artifact|1435|32|73.66|64.78", "Atal'ai Artifact|1435|32|66.49|58.72", "Atal'ai Artifact|1435|32|73.71|59.09",
+        "Atal'ai Artifact|1435|32|66.44|59.13", "Atal'ai Artifact|1435|32|70.27|64.86", "Atal'ai Artifact|1435|32|65.44|55.34", "Atal'ai Artifact|1435|32|70.61|66.01",
+        "Atal'ai Artifact|1435|32|74.98|55.47", "Atal'ai Artifact|1435|32|74.86|55.85", "Atal'ai Artifact|1435|32|71.54|59.21", "Atal'ai Artifact|1435|32|64.44|56.2",
+        "Atal'ai Artifact|1435|32|73.29|56.36", "Atal'ai Artifact|1435|32|75.07|51.8", "Atal'ai Artifact|1435|32|65.45|51.69", "Atal'ai Artifact|1435|32|74.97|51",
+        "Atal'ai Artifact|1435|32|66.77|50.92", "Atal'ai Artifact|1435|32|70.35|50.71", "Atal'ai Artifact|1435|32|67.77|49.91", "Atal'ai Artifact|1435|32|64.39|49.44",
+        "Atal'ai Artifact|1435|32|72.04|49.4", "Atal'ai Artifact|1435|32|67.13|48.67", "Atal'ai Artifact|1435|32|78.24|48.49", "Atal'ai Artifact|1435|32|71.61|48.21",
+        "Atal'ai Artifact|1435|32|69.86|48.07", "Atal'ai Artifact|1435|32|74.31|47.92", "Atal'ai Artifact|1435|32|68.97|47.27", "Atal'ai Artifact|1435|32|66|47.1",
+        "Atal'ai Artifact|1435|32|71.07|46.59", "Atal'ai Artifact|1435|32|70.49|45.99", "Atal'ai Artifact|1435|32|68.45|45.96", "Atal'ai Artifact|1435|32|67.3|45.79",
+        "Atal'ai Artifact|1435|32|69.77|45.58", "Atal'ai Artifact|1435|32|72.08|44.7", "Atal'ai Artifact|1435|32|75.75|44.7", "Atal'ai Artifact|1435|32|66.08|43.73",
+        "Atal'ai Artifact|1435|32|65.45|43.37", "Atal'ai Artifact|1435|32|68.23|43.17", "Atal'ai Artifact|1435|32|73.91|42.31", "Atal'ai Artifact|1435|32|69.8|40.84",
+    } },
+    -- The Ancient Egg (4787, Horde), The Hinterlands (user, 2026-11-28: "The
+    -- entrance to the cave is atop Jintha'alor /way 59.1, 78.6. The egg is in
+    -- the room at the back ... /way 57.5, 86.6"): the cave mouth first, so
+    -- the arrow takes you up to it, then the egg (object 175889).
+    [4787] = { [1] = { "Ancient Egg (cave entrance)|1425|32|59.1|78.6", "Ancient Egg|1425|32|57.5|86.6" } },
     -- Undamaged Venom Sac (2934), The Hinterlands: the data has a stray
     -- cell at 24.5, 65 away from the spiders (user, 2026-11-22: "there is
     -- no spider here, just the other spot"). The rest of the row as it

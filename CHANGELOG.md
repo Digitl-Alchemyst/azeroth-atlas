@@ -5,6 +5,40 @@ in progress goes under **Unreleased** until a version ships; it then gets
 that version's number and date. Within a version, entries are dated and
 grouped by area.
 
+## 1.1.1 (in progress)
+
+- **2026-11-29: Sunken Temple test fixes.** From the user's in-game notes.
+  - Horde: The Sunken Temple (Witch Doctor Uzer'i, Feralas) and the chain
+    after it were missing, with no "!" on the map in Dungeon mode. Forever
+    Dungeon Journal's chain names the Alliance quest; a one-faction step now
+    swaps for this faction's twin.
+  - Pool of Tears: the Atal'ai Artifacts all round the lake and shore (68
+    spots), not one point. The Ancient Egg: the cave mouth atop Jintha'Alor
+    (59.1, 78.6), then the egg in the back room (57.5, 86.6).
+  - Tracker, Dungeon mode: a **Fast** button (and a setting) works out the
+    order to pick up, do and turn in every lead-in quest that walks the
+    least (trips to the other continent count as a long walk), lists it
+    stop by stop, and the arrow follows it.
+  - Tracker header: no dungeon name before "- Gathering"; its "-" folds the
+    section (right-click: the journal, Shift-click: Ready).
+  - Quests you can't get yet (level, or any other reason) no longer show
+    on the tracker.
+  - Ready (or inside): a "Pick up inside" section under the quests, saying
+    where each giver is in there. The journal folds "Quests to gather".
+  - Gathering lists show the chain icons and "(part 2/4)"; "Leads to" rows
+    show "(Zone - Subzone)"; chains that lead to a dungeon add "(part 4 in
+    dungeon)" / "(part 4-5 in dungeon)".
+  - Loot links: Shift-click or Shift-right-click on loot (Loot tab, boss
+    loot in Enemies) links it, even for an item the game hasn't loaded.
+  - Tracker's right column (wanted loot's boss) stays on one line, growing
+    left.
+  - Wanted loot moved to the bottom of the tracker (user: "wanted loot list
+    should be at the bottom of the tracker"), with room kept for it.
+  - Fast: a sea trip counted as a 2,500-yard walk, less than Ratchet to
+    Tanaris, so the order hopped continents four times (the user's
+    screenshot). A trip now outweighs any walk on one continent; the
+    tracker's yards count only the walking.
+
 ## 1.1.0 (2026-11-28)
 
 - **Quest, item and mob clicks everywhere.** User: "make sure we can do the

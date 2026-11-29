@@ -330,6 +330,28 @@ function Index:WhereText(questID)
     return text
 end
 
+-- 2026-11-28 (user: "in the leads to {dungeon name} section of chain quest
+-- give the (zone - subzone) names like in the gathering list"): where a quest
+-- in your log takes you next, as "Zone - Subzone" - the arrow's own answer for
+-- it (its objective, or its turn-in when done), else where it's turned in.
+function Index:QuestPlaceText(questID)
+    local Routing, Map, Catalog = Q.Routing, AzerothAtlas.Map, Q.Catalog
+    local entry = Routing and Routing.QuestInfo and Routing.QuestInfo[questID]
+    local res = entry and entry.res
+    if res and res.entrance then return res.name end
+    if res and res.mId and not res.inside and Map and Map.WorldToZone then
+        local ok, zx, zy = pcall(Map.WorldToZone, Map, res.mId, res.x, res.y)
+        local t = ok and zx and Index.PlaceName(res.mId, zx, zy)
+        if t then return t end
+    end
+    local list = Catalog and Catalog:GetEndpoints(questID, true)
+    if list then
+        local _, zone, x, y = Catalog:UnpackSE(list[1])
+        if zone and (x > 0 or y > 0) then return Index.PlaceName(zone, x, y) end
+    end
+    return nil
+end
+
 -- Where a quest's giver stands by Dungeon Questie: map, x, y (0-100), giver - or nil.
 function Index:PickupPin(questID)
     local d = self:DGFQuest(questID)
@@ -349,6 +371,47 @@ EventBus:Subscribe("QUEST_CATALOG_READY", function()
     Index.byKey = nil
     for _, e in ipairs(Index.list or EMPTY) do e.goals = nil end
 end)
+
+-- The other faction's quest (never for this character)?
+local function otherSide(id)
+    local h = Q.Catalog and Q.Catalog:GetHeader(id)
+    local f = UnitFactionGroup and UnitFactionGroup("player")
+    return h and ((h.side == 1 and f == "Horde") or (h.side == 2 and f == "Alliance")) or false
+end
+
+-- This faction's twin of a one-faction quest: one of the "any of" quests
+-- before `after` (QuestieDB's preQuestSingle lists both sides), else a quest
+-- of the same name leading to the same next quest.
+local byName
+function Index.Counterpart(id, after)
+    local Rules, Catalog = Q.Rules, Q.Catalog
+    if after and Rules and Rules.Prereqs then
+        local _, any = Rules:Prereqs(after)
+        for _, p in ipairs(any or EMPTY) do
+            if p ~= id and Catalog.Quests[p] and not otherSide(p) then return p end
+        end
+    end
+    local h = Catalog:GetHeader(id)
+    if not (h and h.name) then return nil end
+    if not byName or byName.count ~= Catalog.Count then
+        byName = { count = Catalog.Count }
+        for qid in pairs(Catalog.Quests) do
+            local hh = Catalog:GetHeader(qid)
+            if hh and hh.name then
+                local l = byName[hh.name]
+                if not l then l = {}; byName[hh.name] = l end
+                l[#l + 1] = qid
+            end
+        end
+    end
+    for _, p in ipairs(byName[h.name] or EMPTY) do
+        local ph = Catalog:GetHeader(p)
+        if p ~= id and ph and not otherSide(p) and (ph.nextId or 0) == (h.nextId or 0) and (h.nextId or 0) ~= 0 then
+            return p
+        end
+    end
+    return nil
+end
 
 function Index:Chain(questID)
     local hit = chainCache[questID]
@@ -371,7 +434,25 @@ function Index:Chain(questID)
                 end
             end
         end
-        for _, id in ipairs(fixed) do list[#list + 1] = id end
+        -- 2026-11-28 (user, Sunken Temple as Horde: "the start in feralas and
+        -- the entire chain was missed"): FDJ's chains name one faction's
+        -- quest (The Sunken Temple 3445, Alliance); the other side's twin
+        -- (3380, Camp Mojache) takes its place.
+        for i, id in ipairs(fixed) do
+            local alt = otherSide(id) and Index.Counterpart(id, fixed[i + 1] or questID)
+            if alt and not seen[alt] then
+                seen[alt] = true
+                for _, pre in ipairs(self:Chain(alt)) do
+                    if not seen[pre] then
+                        seen[pre] = true
+                        list[#list + 1] = pre
+                    end
+                end
+                list[#list + 1] = alt
+            else
+                list[#list + 1] = id
+            end
+        end
     else
         local Rules, Catalog = Q.Rules, Q.Catalog
         local seen, order = { [questID] = true }, {}
