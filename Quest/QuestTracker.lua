@@ -82,13 +82,12 @@ local function rowOnClick(row, button)
         -- 2026-11-29: a quest handed in inside with a note: show / hide it.
         local q = State:GetQuest(questID)
         local note = q and q.ready and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(questID)
-        local open = Core:Char("TrackerNotesOpen")
         Q.Menu:Open(questID, {
-            foldText = note and (open[questID] and "Hide where to turn in" or "Show where to turn in")
+            foldText = note and (Core:NoteOpen(questID) and "Hide where to turn in" or "Show where to turn in")
                 or (collapsed[questID] and "Expand" or "Collapse"),
             onFold = function()
                 if note then
-                    open[questID] = (not open[questID]) and true or nil
+                    Core:ToggleNote(questID)
                 else
                     collapsed[questID] = (not collapsed[questID]) and true or nil
                 end
@@ -471,15 +470,15 @@ function Tracker:Render()
                 -- a turn-in note shows only when opened (right-click menu);
                 -- "+" says there's one, hover shows it.
                 local turnNote = q.ready and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(questID)
-                local notesOpen = Core:Char("TrackerNotesOpen")
+                local noteOpen = Core:NoteOpen(questID)
                 local foldFn, foldTip
                 if collapsed[questID] and not q.ready and #q.objectives > 0 then
                     title = "|cffa0a0a0+|r " .. title
                     foldFn, foldTip = function() collapsed[questID] = nil; self:Render() end, "Show its objectives"
                 elseif turnNote then
-                    title = "|cffa0a0a0" .. (notesOpen[questID] and "-" or "+") .. "|r " .. title
-                    foldFn = function() notesOpen[questID] = (not notesOpen[questID]) and true or nil; self:Render() end
-                    foldTip = notesOpen[questID] and "Hide where to turn in" or "Show where to turn in"
+                    title = "|cffa0a0a0" .. (noteOpen and "-" or "+") .. "|r " .. title
+                    foldFn = function() Core:ToggleNote(questID); self:Render() end
+                    foldTip = noteOpen and "Hide where to turn in" or "Show where to turn in"
                 end
                 local titleY = y
                 y = y + placeRow(row, content, y, width, 0, GameFontNormalSmall, title,
@@ -501,7 +500,7 @@ function Tracker:Render()
                 end
 
                 -- Where in the dungeon it's handed in, under it.
-                if turnNote and notesOpen[questID] then
+                if turnNote and noteOpen then
                     used = used + 1
                     local orow = self:AcquireRow(used)
                     orow.kind, orow.questID, orow.restores, orow.zone = "objective", questID, nil, nil

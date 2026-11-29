@@ -433,7 +433,8 @@ function Menu:ItemMenu(it, opts)
     local Wish = Q.DungeonWishlist
     if Wish then
         local wanted = Wish:IsWanted(id)
-        items[#items + 1] = { wanted and "Stop wanting it" or "Want it (tell me when it drops)", function()
+        items[#items + 1] = { (wanted and "Stop wanting it" or "Want it (tell me when it drops)")
+            .. (opts.wish and "  |cff9d9d9d(Shift-right-click)|r" or ""), function()
             local w = opts.wish or {}
             Wish:Toggle({ id, it[2], it[3], name }, w.entry, w.from)
             if opts.onChanged then opts.onChanged() end
@@ -449,6 +450,26 @@ end
 -- on, right-click menu. True when the click was taken.
 function Menu:ItemClick(it, button, opts)
     if not it or not it[1] then return false end
+    -- 2026-11-29 (user: "in journal on loot tab shift right click should
+    -- flag loot as wanted"): where the row knows its dungeon (opts.wish -
+    -- the Dungeon Journal's loot), Shift-right-click ticks it on or off.
+    local Wish = Q.DungeonWishlist
+    if IsShiftKeyDown() and button == "RightButton" and opts and opts.wish and Wish then
+        local name = it[4]
+        if type(name) == "string" and name:find("|H") then
+            name = name:match("|h%[?(.-)%]?|h") or name
+        end
+        local w = opts.wish
+        local on = Wish:Toggle({ it[1], it[2], it[3], name }, w.entry, w.from)
+        -- The name plain, not a link: a link here read as "it linked the
+        -- item" (user, 2026-11-29).
+        local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it[2] or 1]
+        local shown = ((c and c.hex) or "|cffffffff") .. tostring(name or ("item " .. it[1])) .. "|r"
+        Q.Core.Say(on and "Added %s to your wanted loot - it shows on the tracker in Dungeon mode and in the Dungeon Run window."
+            or "Took %s off your wanted loot.", shown)
+        if opts.onChanged then opts.onChanged() end
+        return true
+    end
     if IsShiftKeyDown() then
         local link = itemLink(it[1], it[4], it[2])
         if not insertText(link) then Q.Core.Say("Couldn't link that item.") end
@@ -549,13 +570,71 @@ function Menu:ShareText(text)
     return channel
 end
 
--- info: { title, text, extra = { {label, fn}, ... } }
+-- 2026-11-29 (user: "in both trackers and the journal can our right click
+-- menu also have an option to link the loot table to chat"). A boss's loot
+-- as chat lines of item links: "Lord Cobrahn loot: [a] [b] ...", each line
+-- under the chat limit and never cut inside a link. items: { {itemID,
+-- quality, slot, name}, ... }.
+local LINK_LINE_MAX = 250
+function Menu.LootLines(title, items)
+    local lines, cur = {}, nil
+    local head = (title or "Loot") .. " loot:"
+    for _, it in ipairs(items or {}) do
+        local link = itemLink(it[1], it[4], it[2])
+        if link then
+            if not cur then
+                cur = head .. " " .. link
+            elseif #cur + 1 + #link > LINK_LINE_MAX then
+                lines[#lines + 1] = cur
+                cur = link
+            else
+                cur = cur .. " " .. link
+            end
+        end
+    end
+    if cur then lines[#lines + 1] = cur end
+    return lines
+end
+
+-- Lines to your group's chat, one message each; out of a group (or when
+-- sending fails), the first into the chat box.
+function Menu:ShareLines(lines)
+    if not lines or #lines == 0 then return nil end
+    local channel = groupChannel()
+    if not channel then
+        insertText(lines[1])
+        if #lines > 1 then Q.Core.Say("Not in a group: the first line of links is in your chat box (%d lines in all).", #lines) end
+        return nil
+    end
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    for _, line in ipairs(lines) do
+        local ok = send and pcall(send, line, channel)
+        if not ok then
+            insertText(line)
+            return nil
+        end
+    end
+    return channel
+end
+
+-- info: { title, text, loot = { item, ... }, extra = { {label, fn}, ... } }
 function Menu:MobMenu(info)
     local items = {}
     items[#items + 1] = { IsInGroup and IsInGroup() and "Share info with the group" or "Share info in chat",
         function() Menu:ShareText(info.text) end }
     items[#items + 1] = { "Put info in the chat box", function() insertText(self.SplitChat(info.text)[1]) end }
     items[#items + 1] = { "Copy info", function() Menu:CopyText(info.title, info.text) end }
+    if info.loot and #info.loot > 0 then
+        local inGroup = IsInGroup and IsInGroup()
+        items[#items + 1] = { inGroup and "Link the loot table to the group" or "Link the loot table in chat", function()
+            Menu:ShareLines(Menu.LootLines(info.title, info.loot))
+        end }
+        if inGroup then
+            items[#items + 1] = { "Put the loot table in the chat box", function()
+                insertText(Menu.LootLines(info.title, info.loot)[1])
+            end }
+        end
+    end
     for _, x in ipairs(info.extra or {}) do items[#items + 1] = x end
     show(info.title, items)
 end

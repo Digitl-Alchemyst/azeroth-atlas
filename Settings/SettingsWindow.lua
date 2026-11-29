@@ -1,39 +1,27 @@
 -- Azeroth Atlas | Settings / SettingsWindow
--- The settings window: /aatlas settings. Built on the simplified
--- UI/SmallWindow.lua chrome (AzerothAtlas.UI.Window), not the heavy
--- ported Nx.Window used by the minimap itself - this is a small
--- utility panel, not something that needs free-edge resize.
+-- The settings window: /aatlas settings. Built on UI/SmallWindow.lua's
+-- chrome (AzerothAtlas.UI.Window).
 --
--- Build-order step 13 (2026-11-11): split into two tabs via the new
--- UI/TabBar.lua, explicit user request ("give me a tab in the
--- settings menu... just make the tab in settings called style").
---   - "General": the three checkboxes + Show Minimap button this
---     window always had - unchanged, just moved into their own panel.
---   - "Style": new. Window Skin (the 12-theme AzerothAtlas.Skin
---     registry) plus every UI/StyleOptions.lua category - one row per
---     category, a clickable preview swatch per option, selected one
---     highlighted gold. Window grew from 270x180 to 380x440 to fit a
---     scrollable list - there's no content here that existed at the
---     old size. The row loop itself (buildStyle, below) is fully
---     generic over StyleOptions.Categories - new categories need no
---     new code here at all, they just appear as another row.
+-- 2026-11-29 (user: "everything we have been working on today and the
+-- entire dungeon journal system need settings exposed in our settings
+-- menu which is getting a bit cluttered - can you make it bigger and
+-- redesign it to be more intuitive"). Was a 380x440 window with five
+-- tabs of long scrolling lists; now 820x620 with a sidebar of short pages
+-- in five groups:
 --
--- Build-order step 14 (2026-11-11), same-day follow-up: StyleOptions'
--- option shape grew to cover Blizzard atlases and texcoord-cropped
--- sheet regions (Leatrix_Maps' real icon set), not just plain
--- textures - buildCategoryRow's swatch preview below renders all
--- three the same way the live icons do, via StyleOptions:ApplyIconSpec
--- (see that function's own comment in UI/StyleOptions.lua).
+--   GENERAL    General, Style
+--   MAP        Layers & icons, Map controls, Navigation, Gathering
+--   QUESTS     Quest Tracker, Arrow, Quest Journal, Quest text, Progress & group
+--   DUNGEONS   Dungeon Journal, Dungeon mode, Dungeon Run window,
+--              Loot & rares, Dungeon maps
+--   ADVANCED   Debug
 --
--- Quest companion (2026-11-15): a third tab, "Quests", between the two
--- - on/off switches for the tracker window, the routing arrow, hiding
--- Blizzard's tracker, and what the map's pickup pins include. See
--- buildQuests below and Quest/Quest.lua's DEFAULTS.
---
--- Adapted from AlchemyNavigation/Modules/Settings/SettingsWindow.lua
--- (same General-tab structure; the per-cluster button toggles that
--- file already tried and cut don't apply here - this addon never had
--- them).
+-- Each page has a title and a line saying what's on it; a page is built
+-- the first time it's opened. The last page opened is remembered
+-- (profile.SettingsPage). Every switch still saves the moment it's
+-- clicked - nothing to Apply. Options' wiring is unchanged: map ones in
+-- the profile, quest / dungeon ones through Quest Core:Opt/SetOpt (which
+-- fires the event the feature listens for).
 
 local AzerothAtlas = _G.AzerothAtlas
 local Nx = AzerothAtlas
@@ -44,35 +32,68 @@ local Widget = AzerothAtlas.UI.Widget
 local SettingsWindow = {}
 AzerothAtlas.Modules.Settings.SettingsWindow = SettingsWindow
 
+-- Layout.
+local WIN_W, WIN_H = 820, 620
+local NAV_W = 180               -- the sidebar
+local SCROLLBAR = 24
+local PAGE_W = WIN_W - 16 - NAV_W - 12 - SCROLLBAR   -- a page's scroll child
+local PAGE_TOP = 50             -- the page's title and its line above the scroll
+local GOLD = { 1, 0.82, 0 }
+
 local function minimapDB()
     local MinimapWindow = AzerothAtlas:GetModule("MinimapWindow", true)
     return MinimapWindow and MinimapWindow:DB().profile or {}
 end
 
+local function questCore()
+    return AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Core
+end
+
 local win
 local nextCBID = 0
 -- Tracked so Refresh() can re-sync checked-state against the DB -
--- needed because `/aatlas minimap hide|show` can flip NativeMinimapHidden
--- from outside this window, and a checkbox only reads get() once, at
--- creation, otherwise.
+-- options also change from outside this window (/aatlas, the tracker's
+-- own buttons), and a checkbox only reads get() once, at creation.
 local checkboxes = {}
 
-local function addCheckbox(parent, y, label, get, set)
+-- A checkbox; `tip`, if given, shows on hover. Takes 26 pixels.
+local function addCheckbox(parent, y, label, get, set, tip)
     nextCBID = nextCBID + 1
     local cb = CreateFrame("CheckButton", "AzerothAtlasSettingsCB" .. nextCBID, parent, "UICheckButtonTemplate")
     cb:SetPoint("TOPLEFT", 4, y)
     cb:SetSize(24, 24)
 
     local text = _G[cb:GetName() .. "Text"]
-    if text then text:SetText(label) end
+    if text then
+        text:SetText(label)
+        if text.SetWidth then text:SetWidth(PAGE_W - 40) end
+        if text.SetJustifyH then text:SetJustifyH("LEFT") end
+    end
 
     cb:SetChecked(get() and true or false)
     cb:SetScript("OnClick", function(self)
         set(self:GetChecked() and true or false)
     end)
+    if tip then
+        cb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(label, 1, 1, 1, 1, true)
+            GameTooltip:AddLine(tip, GOLD[1], GOLD[2], GOLD[3], true)
+            GameTooltip:Show()
+        end)
+        cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
 
     tinsert(checkboxes, { cb = cb, get = get })
     return cb
+end
+
+-- A quest-module option's checkbox (Core:Opt / SetOpt).
+local function optBox(parent, y, key, label, tip)
+    local Core = questCore()
+    return addCheckbox(parent, y, label,
+        function() return Core:Opt(key) and true or false end,
+        function(value) Core:SetOpt(key, value) end, tip)
 end
 
 -- 2026-11-18: a labelled slider ("Arrow size: 1.2"), refreshed with the
@@ -85,7 +106,7 @@ local function addSlider(parent, y, label, minV, maxV, step, get, set, fmt)
     local name = "AzerothAtlasSettingsSlider" .. nextSliderID
     local s = CreateFrame("Slider", name, parent, "OptionsSliderTemplate")
     s:SetPoint("TOPLEFT", 14, y - 16)
-    s:SetWidth(296)
+    s:SetWidth(360)
     s:SetMinMaxValues(minV, maxV)
     s:SetValueStep(step)
     if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
@@ -119,8 +140,84 @@ local function addSlider(parent, y, label, minV, maxV, step, get, set, fmt)
     return s
 end
 
+-- A section heading: gold, with a faint rule under it. Takes 26 pixels.
+local function addHeader(parent, y, text)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    fs:SetPoint("TOPLEFT", 6, y - 2)
+    fs:SetText(text)
+    local rule = parent:CreateTexture(nil, "ARTWORK")
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", 6, y - 18)
+    rule:SetPoint("TOPRIGHT", parent, "TOPLEFT", PAGE_W - 6, y - 18)
+    rule:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.25)
+    return y - 26
+end
+
+-- A grey hint line (wraps); returns the y under it.
+local function addNote(parent, y, text, lines)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    fs:SetPoint("TOPLEFT", 8, y)
+    fs:SetWidth(PAGE_W - 16)
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text)
+    return y - 14 * (lines or 1) - 4
+end
+
+-- A button; returns it.
+local function addButton(parent, x, y, w, label, onClick, tip)
+    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    b:SetSize(w, 22)
+    b:SetPoint("TOPLEFT", x, y)
+    b:SetText(label)
+    b:SetScript("OnClick", onClick)
+    if tip then
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(self:GetText() or label)
+            GameTooltip:AddLine(tip, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    return b
+end
+
+-- A button that asks for a second click before it acts.
+local function addDangerButton(parent, x, y, w, label, act, tip)
+    local b
+    local armed = false
+    b = addButton(parent, x, y, w, label, function()
+        if not armed then
+            armed = true
+            b:SetText("Click again to confirm")
+            return
+        end
+        armed = false
+        act()
+        b:SetText(type(label) == "function" and label() or label)
+    end, tip)
+    b:SetScript("OnHide", function()
+        armed = false
+        b:SetText(label)
+    end)
+    return b
+end
+
+-- The quest module didn't load: a page says so.
+local function noQuestModule(content)
+    local msg = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    msg:SetPoint("TOPLEFT", 8, -10)
+    msg:SetText("The quest module failed to load.")
+    return -40
+end
+
+---------------------------------------------------------------------------------------
+-- GENERAL
+---------------------------------------------------------------------------------------
+
 local function buildGeneral(content)
     local y = -6
+    y = addHeader(content, y, "Minimap and icon bar")
 
     addCheckbox(content, y, "Hide Blizzard minimap",
         function() return minimapDB().NativeMinimapHidden == true end,
@@ -161,13 +258,11 @@ local function buildGeneral(content)
         local MinimapWindow = AzerothAtlas:GetModule("MinimapWindow", true)
         if MinimapWindow then MinimapWindow:Open() end
     end)
+    return y - 34
 end
 
 ---------------------------------------------------------------------------------------
--- Map tab (2026-11-16, user request): everything that used to crowd the
--- map's title bar - the layer checkboxes and the Filter menu - plus the
--- new player icons, auto-scale and M / L key options. Scrolls, like the
--- Quests tab.
+-- MAP
 ---------------------------------------------------------------------------------------
 
 local MAP_LAYERS = {
@@ -196,24 +291,13 @@ local function setMapFilter(key, on)
     AzerothAtlas.db.profile.MapFilters[key] = on
 end
 
-local function addHeader(parent, y, text)
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fs:SetPoint("TOPLEFT", 6, y)
-    fs:SetText(text)
-    return y - 20
+local function mapLocals()
+    return AzerothAtlas.Modules.Map.MinimapEngine, AzerothAtlas.Modules.Map.FilterMenu
 end
 
-local function buildMap(panel)
-    local scroll = Widget.CreateScrollFrame(panel, "AzerothAtlasMapOptionsScroll")
-    scroll:SetPoint("TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
-    local content = scroll.ScrollChild
-    content:SetWidth(340)
-
-    local MinimapEngine = AzerothAtlas.Modules.Map.MinimapEngine
-    local FilterMenu = AzerothAtlas.Modules.Map.FilterMenu
+local function buildMapLayers(content)
+    local MinimapEngine, FilterMenu = mapLocals()
     local y = -6
-
     y = addHeader(content, y, "Map layers")
     for _, layer in ipairs(MAP_LAYERS) do
         local key = layer.key
@@ -264,7 +348,11 @@ local function buildMap(panel)
         function() return AzerothAtlas.db.profile.ShareFriendPosition ~= false end,
         function(value) AzerothAtlas.db.profile.ShareFriendPosition = value end)
     y = y - 26
+    return y
+end
 
+local function buildMapControls(content)
+    local y = -6
     -- 2026-11-18 (user request, from Carbonite): Map/MouseActions.lua.
     -- A button per click; clicking it lists the jobs it can have.
     local MouseActions = AzerothAtlas.Modules.Map.MouseActions
@@ -273,7 +361,7 @@ local function buildMap(panel)
         y = addHeader(content, y, "Mouse clicks on the map")
         local note = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         note:SetPoint("TOPLEFT", 6, y)
-        note:SetWidth(320)
+        note:SetWidth(PAGE_W - 16)
         note:SetJustifyH("LEFT")
         note:SetText("Each of these does nothing until you give it a job. Plain left-drag "
             .. "still moves the map and plain right-click still opens its menu.")
@@ -326,6 +414,116 @@ local function buildMap(panel)
         end
     end
 
+    -- 2026-11-18 (user request, from Carbonite): Map/CombatState.lua.
+    y = y - 8
+    y = addHeader(content, y, "In combat")
+    for _, o in ipairs({
+        { key = "CombatShrinkMap",      label = "Big map drops to the small map when combat starts" },
+        { key = "CombatCloseQuestList", label = "Quest Journal closes when combat starts" },
+        { key = "CombatRestore",        label = "Put them back the way they were when combat ends" },
+    }) do
+        local key = o.key
+        addCheckbox(content, y, o.label,
+            function() return AzerothAtlas.db.profile[key] ~= false end,
+            function(value) AzerothAtlas.db.profile[key] = value end)
+        y = y - 26
+    end
+
+    -- 2026-11-17: the big map (M) - Map/BigMap.lua.
+    y = y - 8
+    y = addHeader(content, y, "Big map (M)")
+    addCheckbox(content, y, "Player and cursor coordinates",
+        function() return minimapDB().BigMapCoords ~= false end,
+        function(value) minimapDB().BigMapCoords = value end)
+    y = y - 26
+    addCheckbox(content, y, "Zone name and level range under the cursor",
+        function() return minimapDB().BigMapZoneLevels ~= false end,
+        function(value) minimapDB().BigMapZoneLevels = value end)
+    y = y - 26
+    return y
+end
+
+local function buildNavigation(content)
+    local y = -6
+    y = y - 8
+    y = addHeader(content, y, "Navigation")
+    -- 2026-11-18 (user request, from Carbonite): Map/Travel.lua.
+    addCheckbox(content, y, "Travel routes: use flight paths, boats and portals",
+        function() return AzerothAtlas.db.profile.TravelRoute ~= false end,
+        function(value)
+            AzerothAtlas.db.profile.TravelRoute = value
+            local Travel = AzerothAtlas.Modules.Map.Travel
+            if Travel then Travel.CacheKey = nil end
+        end)
+    y = y - 26
+    addCheckbox(content, y, "Follow your flight: the arrow points where it lands",
+        function() return AzerothAtlas.db.profile.TrackFlight ~= false end,
+        function(value) AzerothAtlas.db.profile.TrackFlight = value end)
+    y = y - 26
+    -- 2026-11-18 (user request, from Carbonite): Map/Waypoints.lua.
+    addCheckbox(content, y, "Act as TomTom: /way, and waypoints from other addons (/reload)",
+        function() return AzerothAtlas.db.profile.EmulateTomTom ~= false end,
+        function(value) AzerothAtlas.db.profile.EmulateTomTom = value end)
+    y = y - 26
+    addCheckbox(content, y, "Center: keep you in the middle of the map",
+        function() return minimapDB().AutoFollow ~= false end,
+        function(value)
+            minimapDB().AutoFollow = value
+            local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
+            if MinimapWindow and MinimapWindow.CenterCB then MinimapWindow.CenterCB:SetChecked(value) end
+        end)
+    y = y - 26
+    addCheckbox(content, y, "Follow: zoom to keep you and your destination in view",
+        function() return minimapDB().AutoScale ~= false end,
+        function(value)
+            minimapDB().AutoScale = value
+            local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
+            if MinimapWindow and MinimapWindow.FollowCB then MinimapWindow.FollowCB:SetChecked(value) end
+        end)
+    y = y - 26
+    addCheckbox(content, y, "M: map size, L: Quest Journal (Alt+M / Alt+L: Blizzard's)",
+        function() return minimapDB().OverrideMLKeys ~= false end,
+        function(value)
+            minimapDB().OverrideMLKeys = value
+            local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
+            if MinimapWindow then MinimapWindow:ApplyKeys() end
+        end)
+    y = y - 26
+
+    local hint = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("TOPLEFT", 4, y - 6)
+    hint:SetWidth(PAGE_W - 16)
+    hint:SetJustifyH("LEFT")
+    hint:SetText("Follow fits one destination at a time, in this order: "
+        .. "your goto point, then your corpse, then the quest you're routed to. "
+        .. "Center and Follow are also the two checkboxes on the map's header.\n\n"
+        .. "With the M / L option on, Alt+M and Alt+L open the game's own world map and "
+        .. "quest log. Unticking it gives plain M and L back to them.")
+
+    -- 2026-11-18 (user request, from Carbonite): MinimapEngine:UpdateTrail.
+    y = y - 8
+    y = addHeader(content, y, "Movement trail")
+    addCheckbox(content, y, "Show a trail of dots where you've walked",
+        function() return AzerothAtlas.db.profile.ShowTrail ~= false end,
+        function(value) AzerothAtlas.db.profile.ShowTrail = value end)
+    y = y - 26
+    addSlider(content, y, "Yards between dots", 2, 50, 1,
+        function() return AzerothAtlas.db.profile.TrailYards or 10 end,
+        function(v) AzerothAtlas.db.profile.TrailYards = v end, "%d")
+    y = y - 46
+    addSlider(content, y, "Most dots", 10, 300, 10,
+        function() return AzerothAtlas.db.profile.TrailCount or 100 end,
+        function(v) AzerothAtlas.db.profile.TrailCount = v end, "%d")
+    y = y - 46
+    addSlider(content, y, "Seconds a dot lasts", 10, 600, 10,
+        function() return AzerothAtlas.db.profile.TrailSeconds or 90 end,
+        function(v) AzerothAtlas.db.profile.TrailSeconds = v end, "%d")
+    y = y - 46
+    return y
+end
+
+local function buildGathering(content)
+    local y = -6
     -- 2026-11-18 (user request, from Carbonite): Map/GatherRecorder.lua.
     local Recorder = AzerothAtlas.Modules.Map.GatherRecorder
     if Recorder then
@@ -377,7 +575,7 @@ local function buildMap(panel)
         rem:SetText("Remove import")
         local status = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         status:SetPoint("TOPLEFT", 8, y - 26)
-        status:SetWidth(440)
+        status:SetWidth(PAGE_W - 16)
         status:SetJustifyH("LEFT")
         local function showStatus(msg)
             local info = Recorder:ImportInfo()
@@ -404,201 +602,109 @@ local function buildMap(panel)
         showStatus()
         y = y - 56
     end
-
-    -- 2026-11-18 (user request, from Carbonite): MinimapEngine:UpdateTrail.
-    y = y - 8
-    y = addHeader(content, y, "Movement trail")
-    addCheckbox(content, y, "Show a trail of dots where you've walked",
-        function() return AzerothAtlas.db.profile.ShowTrail ~= false end,
-        function(value) AzerothAtlas.db.profile.ShowTrail = value end)
-    y = y - 26
-    addSlider(content, y, "Yards between dots", 2, 50, 1,
-        function() return AzerothAtlas.db.profile.TrailYards or 10 end,
-        function(v) AzerothAtlas.db.profile.TrailYards = v end, "%d")
-    y = y - 46
-    addSlider(content, y, "Most dots", 10, 300, 10,
-        function() return AzerothAtlas.db.profile.TrailCount or 100 end,
-        function(v) AzerothAtlas.db.profile.TrailCount = v end, "%d")
-    y = y - 46
-    addSlider(content, y, "Seconds a dot lasts", 10, 600, 10,
-        function() return AzerothAtlas.db.profile.TrailSeconds or 90 end,
-        function(v) AzerothAtlas.db.profile.TrailSeconds = v end, "%d")
-    y = y - 46
-
-    -- 2026-11-18 (user request, from Carbonite): Map/CombatState.lua.
-    y = y - 8
-    y = addHeader(content, y, "In combat")
-    for _, o in ipairs({
-        { key = "CombatShrinkMap",      label = "Big map drops to the small map when combat starts" },
-        { key = "CombatCloseQuestList", label = "Quest Journal closes when combat starts" },
-        { key = "CombatRestore",        label = "Put them back the way they were when combat ends" },
-    }) do
-        local key = o.key
-        addCheckbox(content, y, o.label,
-            function() return AzerothAtlas.db.profile[key] ~= false end,
-            function(value) AzerothAtlas.db.profile[key] = value end)
-        y = y - 26
-    end
-
-    -- 2026-11-17: the big map (M) - Map/BigMap.lua.
-    y = y - 8
-    y = addHeader(content, y, "Big map (M)")
-    addCheckbox(content, y, "Player and cursor coordinates",
-        function() return minimapDB().BigMapCoords ~= false end,
-        function(value) minimapDB().BigMapCoords = value end)
-    y = y - 26
-    addCheckbox(content, y, "Zone name and level range under the cursor",
-        function() return minimapDB().BigMapZoneLevels ~= false end,
-        function(value) minimapDB().BigMapZoneLevels = value end)
-    y = y - 26
-
-    y = y - 8
-    y = addHeader(content, y, "Navigation")
-    -- 2026-11-18 (user request, from Carbonite): Map/Travel.lua.
-    addCheckbox(content, y, "Travel routes: use flight paths, boats and portals",
-        function() return AzerothAtlas.db.profile.TravelRoute ~= false end,
-        function(value)
-            AzerothAtlas.db.profile.TravelRoute = value
-            local Travel = AzerothAtlas.Modules.Map.Travel
-            if Travel then Travel.CacheKey = nil end
-        end)
-    y = y - 26
-    addCheckbox(content, y, "Follow your flight: the arrow points where it lands",
-        function() return AzerothAtlas.db.profile.TrackFlight ~= false end,
-        function(value) AzerothAtlas.db.profile.TrackFlight = value end)
-    y = y - 26
-    -- 2026-11-18 (user request, from Carbonite): Map/Waypoints.lua.
-    addCheckbox(content, y, "Act as TomTom: /way, and waypoints from other addons (/reload)",
-        function() return AzerothAtlas.db.profile.EmulateTomTom ~= false end,
-        function(value) AzerothAtlas.db.profile.EmulateTomTom = value end)
-    y = y - 26
-    addCheckbox(content, y, "Center: keep you in the middle of the map",
-        function() return minimapDB().AutoFollow ~= false end,
-        function(value)
-            minimapDB().AutoFollow = value
-            local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
-            if MinimapWindow and MinimapWindow.CenterCB then MinimapWindow.CenterCB:SetChecked(value) end
-        end)
-    y = y - 26
-    addCheckbox(content, y, "Follow: zoom to keep you and your destination in view",
-        function() return minimapDB().AutoScale ~= false end,
-        function(value)
-            minimapDB().AutoScale = value
-            local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
-            if MinimapWindow and MinimapWindow.FollowCB then MinimapWindow.FollowCB:SetChecked(value) end
-        end)
-    y = y - 26
-    addCheckbox(content, y, "M: map size, L: Quest Journal (Alt+M / Alt+L: Blizzard's)",
-        function() return minimapDB().OverrideMLKeys ~= false end,
-        function(value)
-            minimapDB().OverrideMLKeys = value
-            local MinimapWindow = AzerothAtlas.Modules.Map.MinimapWindow
-            if MinimapWindow then MinimapWindow:ApplyKeys() end
-        end)
-    y = y - 26
-
-    local hint = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", 4, y - 6)
-    hint:SetWidth(330)
-    hint:SetJustifyH("LEFT")
-    hint:SetText("Follow fits one destination at a time, in this order: "
-        .. "your goto point, then your corpse, then the quest you're routed to. "
-        .. "Center and Follow are also the two checkboxes on the map's header.\n\n"
-        .. "With the M / L option on, Alt+M and Alt+L open the game's own world map and "
-        .. "quest log. Unticking it gives plain M and L back to them.")
-
-    content:SetHeight(-y + 90)
+    return y
 end
 
 ---------------------------------------------------------------------------------------
--- Quests tab (quest companion, 2026-11-15)
+-- QUESTS
 ---------------------------------------------------------------------------------------
 
--- Every option here is a plain on/off stored through the Quest
--- module's own Core:Opt/SetOpt (see Quest/Quest.lua) - SetOpt fires
--- the EventBus message each piece listens for, so a click takes
--- effect at once with no per-option wiring in this file.
-local QUEST_OPTIONS = {
-    { key = "TrackerShown",     label = "Show quest tracker" },
-    { key = "TrackerLocked",    label = "Lock quest tracker (no drag or resize)" },
-    { key = "HideBlizzTracker", label = "Hide Blizzard's quest tracker" },
-    { gap = true },
-    { key = "ArrowShown",       label = "Show quest arrow" },
-    { key = "ArrowLocked",      label = "Lock quest arrow (click-through)" },
-    { key = "AutoTrack",        label = "Auto-track the closest quest" },
-    { key = "RouteTrail",       label = "Show the route trail on the map" },
-    { gap = true },
-    { key = "TrackerGroupByZone", label = "Tracker: group quests by zone / dungeon" },
-    { key = "TrackerCollapsed",   label = "Tracker: rolled up to its title bar" },
-    { key = "TrackerItemButtons", label = "Tracker: buttons for usable quest items" },
-    { gap = true },
-    { key = "ShowQuestAreas",   label = "Map: shade the areas where quests are done" },
-    { key = "ShowPatrolPaths",  label = "Map: draw the path a wandering quest NPC walks" },
-    { key = "ShowLowLevel",     label = "Map: show low-level (gray) quests to pick up" },
-    { key = "ShowEventQuests",  label = "Map: show holiday/event quests to pick up" },
-    { gap = true },
-    { key = "SuperTrackSync",   label = "Keep Blizzard's tracked quest in step" },
-}
-
-local function buildQuests(panel)
-    -- Scrolls, like the Style tab: there are more options than fit.
-    local scroll = Widget.CreateScrollFrame(panel, "AzerothAtlasQuestOptionsScroll")
-    scroll:SetPoint("TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
-    local content = scroll.ScrollChild
-    content:SetWidth(340)       -- window 380, less its insets and the scroll bar
-
-    local Core = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Core
-    if not Core then
-        local msg = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        msg:SetPoint("TOPLEFT", 8, -10)
-        msg:SetText("The quest module failed to load.")
-        content:SetHeight(40)
-        return
-    end
-
-    local y = -6
-    for _, opt in ipairs(QUEST_OPTIONS) do
-        if opt.gap then
-            y = y - 10
+local function optList(content, y, list)
+    for _, o in ipairs(list) do
+        if o.gap then
+            y = y - 8
         else
-            local key = opt.key
-            addCheckbox(content, y, opt.label,
-                function() return Core:Opt(key) end,
-                function(value) Core:SetOpt(key, value) end)
+            optBox(content, y, o.key, o.label, o.tip)
             y = y - 26
         end
     end
+    return y
+end
 
-    -- 2026-11-18 (user request, from Carbonite's HUD options): the arrow.
-    -- Its look is on the Style tab ("Quest Arrow").
-    -- 2026-11-28: the Dungeon Journal (Quest Journal's second tab) and the
-    -- tracker's Dungeon mode.
-    y = y - 10
-    y = addHeader(content, y, "Dungeon Journal")
-    for _, opt in ipairs({
-        { key = "DungeonAutoFocus",  label = "Entering a dungeon puts the tracker in Dungeon mode" },
-        { key = "DungeonRunPanel",   label = "Show the run (time, XP, gold, bosses) on the tracker" },
-        { key = "DungeonRunSummary", label = "Chat summary when the last boss dies" },
-        { key = "DungeonShareKills", label = "Share boss kills with Azeroth Atlas users in the group" },
-        { key = "DungeonWishSound",    label = "Wanted loot: play a sound when it drops" },
-        { key = "DungeonWishAnnounce", label = "Wanted loot: tell the group you're rolling Need on it" },
-        { key = "DungeonRareAlert",    label = "Rares: alert when one is nearby (chat and screen)" },
-        { key = "DungeonRareSound",    label = "Rares: play a sound" },
-        { key = "DungeonRarePopup",    label = "Rares: pop up a window to click and target it" },
-        { key = "RareScanWorld",       label = "Rares: scan the open world too, not only dungeons" },
-        { key = "DungeonQuestsDoneAnnounce", label = "Dungeons: tell the group when all my quests in there are done" },
-        { key = "DungeonFastest",      label = "Dungeon mode: Fastest order for gathering (the tracker's Fast button)" },
-    }) do
-        local key = opt.key
-        addCheckbox(content, y, opt.label,
-            function() return Core:Opt(key) ~= false end,
-            function(value) Core:SetOpt(key, value) end)
-        y = y - 26
+local function buildTracker(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    y = addHeader(content, y, "The tracker")
+    y = optList(content, y, {
+        { key = "TrackerShown",       label = "Show the Quest Tracker" },
+        { key = "TrackerLocked",      label = "Lock it (no dragging or resizing)" },
+        { key = "TrackerCollapsed",   label = "Rolled up to its title bar" },
+        { key = "HideBlizzTracker",   label = "Hide Blizzard's quest tracker" },
+        { key = "SuperTrackSync",     label = "Keep Blizzard's tracked quest in step" },
+    })
+    y = y - 6
+    y = addHeader(content, y, "What it shows")
+    y = optList(content, y, {
+        { key = "TrackerGroupByZone", label = "Group quests by zone / dungeon" },
+        { key = "TrackerItemButtons", label = "Buttons for usable quest items" },
+        { key = "TrackerNotesDefault", label = "Notes open by default (where to turn in, where an inside quest is)",
+          tip = "Off: a quest with a note shows a + - click it (or right-click the quest) to open the note. Hover always shows it." },
+    })
+    y = y - 8
+    local trackAll = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    trackAll:SetSize(150, 22)
+    trackAll:SetPoint("TOPLEFT", 4, y)
+    trackAll:SetText("Track all quests")
+    trackAll:SetScript("OnClick", function()
+        local State = AzerothAtlas.Modules.Quest.State
+        if State then State:WatchAll() end
+    end)
+
+    local list = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    list:SetSize(150, 22)
+    list:SetPoint("TOPLEFT", 162, y)
+    list:SetText("Open the Quest Journal")
+    list:SetScript("OnClick", function()
+        local List = AzerothAtlas.Modules.Quest.List
+        if List then List:Toggle() end
+    end)
+
+    local unhide = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    unhide:SetSize(308, 22)
+    unhide:SetPoint("TOPLEFT", 4, y - 26)
+    local function unhideLabel()
+        local Pins = AzerothAtlas.Modules.Quest.Pins
+        local n = Pins and Pins:NumHidden() or 0
+        unhide:SetText(n > 0 and ("Show the %d hidden quest%s on the map again"):format(n, n == 1 and "" or "s")
+            or "No quests hidden from the map")
+        unhide:SetEnabled(n > 0)
     end
+    unhide:SetScript("OnClick", function()
+        local Pins = AzerothAtlas.Modules.Quest.Pins
+        if Pins then Pins:UnhideAll() end
+        unhideLabel()
+    end)
+    unhide:SetScript("OnShow", unhideLabel)
+    unhideLabel()
+    y = y - 26
 
-    y = y - 10
-    y = addHeader(content, y, "Arrow")
+    local hint = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("TOPLEFT", 4, y - 30)
+    hint:SetWidth(PAGE_W - 16)
+    hint:SetJustifyH("LEFT")
+    hint:SetText("Tracker: click a quest to route to it, right-click to collapse, "
+        .. "Shift-click to untrack. Click a zone heading to fold it, Shift-click it to "
+        .. "untrack the whole zone. Right-click a quest pin on the map to hide one of its quests.\n\n"
+        .. "Quest item hotkey: Key Bindings > Azeroth Atlas > \"Use the nearest quest's item\", "
+        .. "or type /aatlas quest key F.\n\n"
+        .. "Quest map pins are toggled from the map's Filter button.")
+    return y - 150
+end
+
+local function buildArrow(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    y = addHeader(content, y, "The quest arrow")
+    y = optList(content, y, {
+        { key = "ArrowShown",  label = "Show the quest arrow" },
+        { key = "ArrowLocked", label = "Lock it (click-through)" },
+        { key = "AutoTrack",   label = "Point at the closest quest by itself" },
+        { key = "RouteTrail",  label = "Show the route trail on the map" },
+    })
+    y = y - 6
+    y = addHeader(content, y, "Arrow extras")
     for _, opt in ipairs({
         { key = "ArrowDirText",      label = "Show how many degrees you're off course" },
         { key = "ArrowTargetButton", label = "Click the arrow to target who you're heading to" },
@@ -645,9 +751,14 @@ local function buildQuests(panel)
         function() return arrowOffset("y") end,
         function(v) setArrowOffset("y", v) end, "%d")
     y = y - 46
+    return y
+end
 
+local function buildQuestJournal(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
     -- 2026-11-18 (user request, from Carbonite): quest IDs, chain parts.
-    y = y - 10
     y = addHeader(content, y, "Quest Journal and Quest Tracker")
     addCheckbox(content, y, "Show which part of a chain a quest is (part 2/4)",
         function() return Core:Opt("ListShowChain") ~= false end,
@@ -667,11 +778,83 @@ local function buildQuests(panel)
         function() return Core:Opt("QuestLinkExtras") ~= false end,
         function(value) Core:SetOpt("QuestLinkExtras", value) end)
     y = y - 26
+    y = y - 6
+    y = addHeader(content, y, "Quest pins on the map")
+    y = optList(content, y, {
+        { key = "ShowQuestAreas",  label = "Shade the areas where quests are done" },
+        { key = "ShowPatrolPaths", label = "Draw the path a wandering quest NPC walks" },
+        { key = "ShowLowLevel",    label = "Show low-level (gray) quests to pick up" },
+        { key = "ShowEventQuests", label = "Show holiday / event quests to pick up" },
+    })
+    y = addNote(content, y - 2, "Which pins show at all: the map's Filter button.")
+    return y
+end
 
+local function buildQuestText(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    -- 2026-11-18 (user request, from Carbonite): Quest/QuestDetails.lua.
+    y = addHeader(content, y, "Quest text")
+    addCheckbox(content, y, "Show quest text in a panel beside the Quest Journal",
+        function() return Core:Opt("ListTextSide") ~= false end,
+        function(value) Core:SetOpt("ListTextSide", value) end)
+    y = y - 26
+    -- 2026-11-18 (user: "make the quest scroll window dark mode, see
+    -- darkmode addon, darkmode is default"): on by default.
+    addCheckbox(content, y, "Dark mode (dimmed like the DarkMode addon)",
+        function() return Core:Opt("DetailsDark") ~= false end,
+        function(value) Core:SetOpt("DetailsDark", value) end)
+    y = y - 26
+    addCheckbox(content, y, "Parchment background",
+        function() return Core:Opt("DetailsParchment") ~= false end,
+        function(value) Core:SetOpt("DetailsParchment", value) end)
+    y = y - 28
+    do
+        local Details = AzerothAtlas.Modules.Quest.Details
+        local label = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetPoint("TOPLEFT", 8, y - 4)
+        label:SetText("Text colour")
+        local btn = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+        btn:SetSize(210, 20)
+        btn:SetPoint("TOPLEFT", 110, y)
+        local function refresh()
+            local cur = Core:Opt("DetailsColor") or "auto"
+            for _, c in ipairs(Details and Details.COLOR_CHOICES or {}) do
+                if c.id == cur then btn:SetText(c.label) end
+            end
+        end
+        refresh()
+        btn:SetScript("OnShow", refresh)
+        btn:SetScript("OnClick", function(self)
+            local BigMap = AzerothAtlas.Modules.Map.BigMap
+            if not (BigMap and BigMap.OpenMenu and Details) then return end
+            local cur = Core:Opt("DetailsColor") or "auto"
+            local items = {}
+            for _, c in ipairs(Details.COLOR_CHOICES) do
+                items[#items + 1] = { c.label, function()
+                    Core:SetOpt("DetailsColor", c.id)
+                    refresh()
+                end, c.id == cur }
+            end
+            BigMap.OpenMenu(self, items)
+        end)
+        y = y - 30
+    end
+    addSlider(content, y, "Quest text size", 0.7, 1.5, 0.05,
+        function() return Core:Opt("DetailsScale") or 1 end,
+        function(v) Core:SetOpt("DetailsScale", v) end, "%.2f")
+    y = y - 46
+    return y
+end
+
+local function buildProgress(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
     -- 2026-11-18 (user request, from Carbonite): Quest/QuestNotify.lua.
     local Notify = AzerothAtlas.Modules.Quest.Notify
     if Notify then
-        y = y - 10
         y = addHeader(content, y, "Quest progress")
         local label = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         label:SetPoint("TOPLEFT", 8, y - 4)
@@ -741,115 +924,195 @@ local function buildQuests(panel)
             function(value) Core:SetOpt("AutoUnwatchDone", value) end)
         y = y - 26
     end
-
-    -- 2026-11-18 (user request, from Carbonite): Quest/QuestDetails.lua.
-    y = y - 10
-    y = addHeader(content, y, "Quest text")
-    addCheckbox(content, y, "Show quest text in a panel beside the Quest Journal",
-        function() return Core:Opt("ListTextSide") ~= false end,
-        function(value) Core:SetOpt("ListTextSide", value) end)
-    y = y - 26
-    -- 2026-11-18 (user: "make the quest scroll window dark mode, see
-    -- darkmode addon, darkmode is default"): on by default.
-    addCheckbox(content, y, "Dark mode (dimmed like the DarkMode addon)",
-        function() return Core:Opt("DetailsDark") ~= false end,
-        function(value) Core:SetOpt("DetailsDark", value) end)
-    y = y - 26
-    addCheckbox(content, y, "Parchment background",
-        function() return Core:Opt("DetailsParchment") ~= false end,
-        function(value) Core:SetOpt("DetailsParchment", value) end)
-    y = y - 28
-    do
-        local Details = AzerothAtlas.Modules.Quest.Details
-        local label = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetPoint("TOPLEFT", 8, y - 4)
-        label:SetText("Text colour")
-        local btn = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-        btn:SetSize(210, 20)
-        btn:SetPoint("TOPLEFT", 110, y)
-        local function refresh()
-            local cur = Core:Opt("DetailsColor") or "auto"
-            for _, c in ipairs(Details and Details.COLOR_CHOICES or {}) do
-                if c.id == cur then btn:SetText(c.label) end
-            end
-        end
-        refresh()
-        btn:SetScript("OnShow", refresh)
-        btn:SetScript("OnClick", function(self)
-            local BigMap = AzerothAtlas.Modules.Map.BigMap
-            if not (BigMap and BigMap.OpenMenu and Details) then return end
-            local cur = Core:Opt("DetailsColor") or "auto"
-            local items = {}
-            for _, c in ipairs(Details.COLOR_CHOICES) do
-                items[#items + 1] = { c.label, function()
-                    Core:SetOpt("DetailsColor", c.id)
-                    refresh()
-                end, c.id == cur }
-            end
-            BigMap.OpenMenu(self, items)
-        end)
-        y = y - 30
-    end
-    addSlider(content, y, "Quest text size", 0.7, 1.5, 0.05,
-        function() return Core:Opt("DetailsScale") or 1 end,
-        function(v) Core:SetOpt("DetailsScale", v) end, "%.2f")
-    y = y - 46
-
-
-    y = y - 8
-    local trackAll = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    trackAll:SetSize(150, 22)
-    trackAll:SetPoint("TOPLEFT", 4, y)
-    trackAll:SetText("Track all quests")
-    trackAll:SetScript("OnClick", function()
-        local State = AzerothAtlas.Modules.Quest.State
-        if State then State:WatchAll() end
-    end)
-
-    local list = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    list:SetSize(150, 22)
-    list:SetPoint("TOPLEFT", 162, y)
-    list:SetText("Open the Quest Journal")
-    list:SetScript("OnClick", function()
-        local List = AzerothAtlas.Modules.Quest.List
-        if List then List:Toggle() end
-    end)
-
-    local unhide = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    unhide:SetSize(308, 22)
-    unhide:SetPoint("TOPLEFT", 4, y - 26)
-    local function unhideLabel()
-        local Pins = AzerothAtlas.Modules.Quest.Pins
-        local n = Pins and Pins:NumHidden() or 0
-        unhide:SetText(n > 0 and ("Show the %d hidden quest%s on the map again"):format(n, n == 1 and "" or "s")
-            or "No quests hidden from the map")
-        unhide:SetEnabled(n > 0)
-    end
-    unhide:SetScript("OnClick", function()
-        local Pins = AzerothAtlas.Modules.Quest.Pins
-        if Pins then Pins:UnhideAll() end
-        unhideLabel()
-    end)
-    unhide:SetScript("OnShow", unhideLabel)
-    unhideLabel()
-    y = y - 26
-
-    local hint = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", 4, y - 30)
-    hint:SetWidth(330)
-    hint:SetJustifyH("LEFT")
-    hint:SetText("Tracker: click a quest to route to it, right-click to collapse, "
-        .. "Shift-click to untrack. Click a zone heading to fold it, Shift-click it to "
-        .. "untrack the whole zone. Right-click a quest pin on the map to hide one of its quests.\n\n"
-        .. "Quest item hotkey: Key Bindings > Azeroth Atlas > \"Use the nearest quest's item\", "
-        .. "or type /aatlas quest key F.\n\n"
-        .. "Quest map pins are toggled from the map's Filter button.")
-
-    content:SetHeight(-y + 30 + 130)
+    return y
 end
 
 ---------------------------------------------------------------------------------------
--- Style tab
+-- DUNGEONS (2026-11-29: the Dungeon Journal, Dungeon mode, the Dungeon Run
+-- window, wanted loot and rares, dungeon maps - all in one place)
+---------------------------------------------------------------------------------------
+
+local function Q() return AzerothAtlas.Modules.Quest end
+
+local function buildDungeonJournal(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    y = addNote(content, y, "The Dungeon Journal is the Quest Journal's second tab: every dungeon's quests, bosses, loot, "
+        .. "rares and your runs.", 2)
+    addButton(content, 4, y, 200, "Open the Dungeon Journal", function()
+        local DJ = Q().DungeonJournal
+        if DJ then DJ:Open() end
+    end)
+    y = y - 32
+    y = addHeader(content, y, "Quests tab")
+    optBox(content, y, "DJCardsFolded", "Quest cards start folded to just the quest's name",
+        "Click a card's + to open its text and rewards. Each one you open or close stays that way.")
+    y = y - 26
+    y = y - 6
+    y = addHeader(content, y, "Finding a group")
+    optBox(content, y, "DJFindGroupButton", "Find group button (opens the game's Looking For Group window)")
+    y = y - 26
+    optBox(content, y, "DJLFGForeverButton", "LFG Forever button (searches it for the dungeon you're looking at)",
+        "Shown only when the LFG Forever addon is installed and on.")
+    y = y - 26
+    local status = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    status:SetPoint("TOPLEFT", 34, y)
+    local function refresh()
+        local DJ = Q().DungeonJournal
+        local has = DJ and DJ.LFGForever and DJ.LFGForever() ~= nil
+        status:SetText(has and "|cff40ff40LFG Forever is installed.|r" or "LFG Forever isn't loaded - its button stays hidden.")
+    end
+    refresh()
+    content:HookScript("OnShow", refresh)
+    y = y - 22
+    y = y - 6
+    y = addHeader(content, y, "Runs log")
+    y = addNote(content, y, "The Runs tab keeps each run: time, XP, gold, kills, drops. Right-click a run there to delete "
+        .. "it, or every run of that dungeon.", 2)
+    local function runCount() return #(Q().DungeonRun and Q().DungeonRun:Runs() or {}) end
+    local del
+    del = addDangerButton(content, 4, y, 260, "Delete every run, all dungeons", function()
+        local Run = Q().DungeonRun
+        if Run then Run:DeleteWhere() end
+        local DJ = Q().DungeonJournal
+        if DJ and DJ.Render then DJ:Render() end
+    end, "Forgets every run of every dungeon, for this character. Can't be undone.")
+    local count = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    count:SetPoint("LEFT", del, "RIGHT", 8, 0)
+    local function showCount() count:SetText(("%d runs kept"):format(runCount())) end
+    showCount()
+    del:HookScript("OnClick", showCount)
+    content:HookScript("OnShow", showCount)
+    y = y - 30
+    return y
+end
+
+local function buildDungeonMode(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    y = addNote(content, y, "Dungeon mode turns the Quest Tracker, map and arrow to one dungeon: first the quests to "
+        .. "gather and the chains leading to it, then (Ready) only its own quests, then the run inside.", 2)
+    y = addHeader(content, y, "Turning it on")
+    y = optList(content, y, {
+        { key = "DungeonAutoFocus", label = "Going into a dungeon puts the tracker in Dungeon mode" },
+        { key = "DungeonFastest",   label = "Gather in the Fastest order (the tracker's Fast button)",
+          tip = "The shortest path through the quests to pick up, instead of nearest first." },
+    })
+    y = y - 6
+    y = addHeader(content, y, "On the tracker")
+    y = optList(content, y, {
+        { key = "TrackerWantedLoot",   label = "Show your wanted loot (greyed once its boss is down, red if it dropped, gold if you won it)" },
+        { key = "TrackerNotesDefault", label = "Notes open by default (where to turn in, where an inside quest is)" },
+    })
+    y = y - 6
+    y = addHeader(content, y, "The group")
+    y = optList(content, y, {
+        { key = "DungeonQuestsDoneAnnounce", label = "Tell the group when all my quests in there are done" },
+        { key = "DungeonShareKills",          label = "Share boss kills with Azeroth Atlas users in the group" },
+    })
+    return y
+end
+
+local function buildRunWindow(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    y = addNote(content, y, "A small window of its own while you're inside a dungeon: time, XP, trash, gold and loot "
+        .. "value, the bosses and rares as portraits, your wanted loot as icons. Hover any of it for more.", 2)
+    y = addHeader(content, y, "The window")
+    optBox(content, y, "DungeonRunPanel", "Show the Dungeon Run window inside a dungeon")
+    y = y - 26
+    y = optList(content, y, {
+        { key = "RunWinStats",  label = "Numbers: Time, XP, Trash, Gold, Loot value" },
+        { key = "RunWinRares",  label = "Rares (a green dot: nearby, yellow: seen)" },
+        { key = "RunWinWanted", label = "Wanted loot icons" },
+    })
+    addSlider(content, y, "Portrait size", 0.6, 1.6, 0.05,
+        function() return Core:Opt("RunWinPortraitScale") or 1 end,
+        function(v) Core:SetOpt("RunWinPortraitScale", v) end,
+        function(v) return ("%d%%"):format(math.floor(v * 100 + 0.5)) end)
+    y = y - 50
+    local RW = function() return Q().DungeonRunWindow end
+    addButton(content, 4, y, 170, "Show it now", function() if RW() then RW():ShowNow() end end,
+        "Brings it back after closing it with its x (it comes back by itself the next time you go in).")
+    addButton(content, 178, y, 170, "Put it back in place", function() if RW() then RW():ResetPosition() end end,
+        "Moves it back to its starting spot and width.")
+    y = y - 32
+    y = addHeader(content, y, "The run")
+    optBox(content, y, "DungeonRunSummary", "Chat summary when the last boss dies")
+    y = y - 30
+    addDangerButton(content, 4, y, 220, "Reset the current run", function()
+        local Run = Q().DungeonRun
+        if Run then Run:ResetCurrent() end
+        if RW() and RW().Render then RW():Render() end
+    end, "Ends the run (it stays in the Runs log) and starts a new one with the next kill - the window's reset button does the same.")
+    y = y - 30
+    return y
+end
+
+local function buildLootRares(content)
+    local Core = questCore()
+    if not Core then return noQuestModule(content) end
+    local y = -6
+    y = addHeader(content, y, "Wanted loot")
+    y = addNote(content, y, "Tick items you want on the Dungeon Journal's Loot tab (or right-click an item). They show on the "
+        .. "tracker and the Dungeon Run window, and you're told when one drops.", 2)
+    y = optList(content, y, {
+        { key = "DungeonWishSound",    label = "Play a sound when wanted loot drops" },
+        { key = "DungeonWishAnnounce", label = "Tell the group I'm rolling Need on it" },
+    })
+    local function wishCount()
+        local Wish = Q().DungeonWishlist
+        return Wish and Wish:Count() or 0
+    end
+    local clear
+    clear = addDangerButton(content, 4, y - 2, 240, "Clear the wanted loot list", function()
+        local Wish = Q().DungeonWishlist
+        if not Wish then return end
+        for _, w in ipairs(Wish:List()) do Wish:Remove(w.id) end
+    end, "Unticks every wanted item, every dungeon.")
+    local n = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    n:SetPoint("LEFT", clear, "RIGHT", 8, 0)
+    local function showN() n:SetText(("%d items wanted"):format(wishCount())) end
+    showN()
+    clear:HookScript("OnClick", showN)
+    content:HookScript("OnShow", showN)
+    y = y - 34
+    y = addHeader(content, y, "Rares")
+    y = optList(content, y, {
+        { key = "DungeonRareAlert", label = "Alert when a rare is nearby (chat and screen)" },
+        { key = "DungeonRareSound", label = "Play a sound" },
+        { key = "DungeonRarePopup", label = "Pop up a window to click and target it" },
+        { key = "RareScanWorld",    label = "Watch for rares out in the world too, not only in dungeons" },
+    })
+    return y
+end
+
+local function buildDungeonMaps(content)
+    local MinimapEngine = AzerothAtlas.Modules.Map.MinimapEngine
+    local y = -6
+    y = addHeader(content, y, "Dungeon maps")
+    addCheckbox(content, y, "Show dungeon maps inside dungeons and raids",
+        function() return MinimapEngine:IsLayerShown("Dungeon") end,
+        function(value) MinimapEngine:SetLayerShown("Dungeon", value) end)
+    y = y - 26
+    if questCore() then
+        optBox(content, y, "DungeonQuestMarks", "Numbered quest spots (Sunken Temple's statues, in the order to light them)")
+        y = y - 26
+    end
+    addSlider(content, y, "Zoom in when a dungeon map opens (clicks of +)", 0, 6, 1,
+        function() return AzerothAtlas.db.profile.DungeonMapZoom or MinimapEngine.DUNGEON_OPEN_CLICKS or 3 end,
+        function(v) AzerothAtlas.db.profile.DungeonMapZoom = v end, "%d")
+    y = y - 50
+    y = addNote(content, y, "Bosses show with their portrait and a gold dragon - gold when a quest needs them. "
+        .. "Hover a boss for its quests and loot.", 2)
+    return y
+end
+
+---------------------------------------------------------------------------------------
+-- STYLE
 ---------------------------------------------------------------------------------------
 
 local SWATCH_SIZE = 28
@@ -858,7 +1121,7 @@ local SWATCH_GAP = 6
 -- set explicitly below (see buildStyle), and GetWidth() on a frame
 -- sized purely by anchors isn't reliably resolved yet on the same
 -- frame it's built in.
-local SCROLL_CHILD_WIDTH = 380 - 8 - 8 - 24
+local SCROLL_CHILD_WIDTH = PAGE_W - 8
 
 -- Re-run after every swatch click (any category) so the one just
 -- picked lights up and every other swatch in that same row goes back
@@ -998,13 +1261,7 @@ local function buildTextureItems(categoryKey)
     return items
 end
 
-local function buildStyle(panel)
-    local scroll = Widget.CreateScrollFrame(panel, "AzerothAtlasStyleScroll")
-    scroll:SetPoint("TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
-
-    local child = scroll.ScrollChild
-    child:SetWidth(SCROLL_CHILD_WIDTH)
+local function buildStyle(child)
 
     local y = -4
     swatchRefreshers = {}
@@ -1059,26 +1316,15 @@ local function buildStyle(panel)
             function(id) AzerothAtlas.UI.StyleOptions:SetChoice(cat.key, id) end)
     end
 
-    child:SetHeight(math.max(-y, 1))
+    return y
 end
 
----------------------------------------------------------------------------------------
-
 
 ---------------------------------------------------------------------------------------
--- Debug tab (2026-11-22, user: "put buttons for this in a new tab in
--- settings ... also add a button to enable a new quest debug mode").
--- Quest debug mode (Quest/QuestDebug.lua), recorded quest data
--- (Quest/QuestCollector.lua), and the look-ups /aatlas collect and
--- /aatlas quest dump do - their results go to chat.
+-- ADVANCED
 ---------------------------------------------------------------------------------------
 
-local function buildDebug(panel)
-    local scroll = Widget.CreateScrollFrame(panel, "AzerothAtlasDebugOptionsScroll")
-    scroll:SetPoint("TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
-    local content = scroll.ScrollChild
-    content:SetWidth(340)
+local function buildDebug(content, panel)
 
     local QM = AzerothAtlas.Modules.Quest
     local Core = QM and QM.Core
@@ -1086,8 +1332,7 @@ local function buildDebug(panel)
         local msg = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         msg:SetPoint("TOPLEFT", 8, -10)
         msg:SetText("The quest module failed to load.")
-        content:SetHeight(40)
-        return
+        return -40
     end
     local Debug, Collector = QM.Debug, QM.Collector
     local refreshers = {}
@@ -1276,12 +1521,153 @@ local function buildDebug(panel)
         end
     end
 
-    content:SetHeight(-y + 20)
     panel:SetScript("OnShow", refreshAll)
     refreshAll()
     AzerothAtlas.Core.EventBus:Subscribe("QUEST_DEBUG_CHANGED", function()
         if panel:IsShown() then refreshAll() end
     end)
+    return y
+end
+
+---------------------------------------------------------------------------------------
+-- The window: the sidebar and its pages
+---------------------------------------------------------------------------------------
+
+local GROUPS = {
+    { label = "General", pages = {
+        { id = "general", label = "General", build = buildGeneral,
+          desc = "The minimap, the icon bar and debug logging." },
+        { id = "style", label = "Style", build = buildStyle,
+          desc = "Window skins, map themes and every icon set. Click a swatch - it changes at once." },
+    } },
+    { label = "Map", pages = {
+        { id = "map", label = "Layers & icons", build = buildMapLayers,
+          desc = "What the map draws: its layers, icons and other players." },
+        { id = "mapcontrols", label = "Map controls", build = buildMapControls,
+          desc = "Mouse clicks, brightness and opacity, combat, and the big map (M)." },
+        { id = "navigation", label = "Navigation", build = buildNavigation,
+          desc = "Travel routes, TomTom waypoints, keeping you in view, and your movement trail." },
+        { id = "gathering", label = "Gathering", build = buildGathering,
+          desc = "Herbs, ore and treasure you gather, and importing GatherMate2's." },
+    } },
+    { label = "Quests", pages = {
+        { id = "quests", label = "Quest Tracker", build = buildTracker,
+          desc = "The Quest Tracker window: showing, locking and what it lists." },
+        { id = "arrow", label = "Arrow", build = buildArrow,
+          desc = "The quest arrow: when it shows, its size and where it sits." },
+        { id = "journal", label = "Quest Journal", build = buildQuestJournal,
+          desc = "The Quest Journal's lists, quest links in chat, and quest pins on the map." },
+        { id = "questtext", label = "Quest text", build = buildQuestText,
+          desc = "The quest text panel: dark mode, parchment, colour and size." },
+        { id = "progress", label = "Progress & group", build = buildProgress,
+          desc = "Sounds and party messages as objectives fill up, tooltips and auto-tracking." },
+    } },
+    { label = "Dungeons", pages = {
+        { id = "dungeons", label = "Dungeon Journal", build = buildDungeonJournal,
+          desc = "The Dungeon Journal: its quest cards, finding a group, and the runs log." },
+        { id = "dungeonmode", label = "Dungeon mode", build = buildDungeonMode,
+          desc = "The tracker following one dungeon: when it starts and what it shows." },
+        { id = "runwindow", label = "Dungeon Run window", build = buildRunWindow,
+          desc = "The live window inside a dungeon: what's in it, its size, and the run itself." },
+        { id = "lootrares", label = "Loot & rares", build = buildLootRares,
+          desc = "Wanted loot alerts, and rare spawn alerts in dungeons and out in the world." },
+        { id = "dungeonmaps", label = "Dungeon maps", build = buildDungeonMaps,
+          desc = "Inside a dungeon: its map, how far it zooms in, and quest spots." },
+    } },
+    { label = "Advanced", pages = {
+        { id = "debug", label = "Debug", build = buildDebug,
+          desc = "Quest debug mode, looking up a quest, and recorded quest data." },
+    } },
+}
+SettingsWindow.GROUPS = GROUPS
+
+local pageById = {}
+for _, g in ipairs(GROUPS) do
+    for _, p in ipairs(g.pages) do pageById[p.id] = p end
+end
+-- Old tab ids (saved before the redesign) land on their nearest page.
+local OLD_TAB = { quests = "quests", map = "map", style = "style", debug = "debug", general = "general" }
+
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+local function buildPage(p, host)
+    if p.frame then return p.frame end
+    local frame = CreateFrame("Frame", nil, host)
+    frame:SetAllPoints()
+    frame:Hide()
+    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 6, -4)
+    title:SetText(p.label)
+    local desc = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    desc:SetWidth(PAGE_W)
+    desc:SetJustifyH("LEFT")
+    desc:SetText(p.desc or "")
+    desc:SetTextColor(0.75, 0.75, 0.75)
+    local line = frame:CreateTexture(nil, "ARTWORK")
+    line:SetHeight(1)
+    line:SetPoint("TOPLEFT", 0, -(PAGE_TOP - 6))
+    line:SetPoint("TOPRIGHT", 0, -(PAGE_TOP - 6))
+    line:SetColorTexture(1, 1, 1, 0.12)
+    local scroll = Widget.CreateScrollFrame(frame, "AzerothAtlasSettingsPage_" .. p.id)
+    scroll:SetPoint("TOPLEFT", 0, -PAGE_TOP)
+    scroll:SetPoint("BOTTOMRIGHT", -SCROLLBAR, 0)
+    local content = scroll.ScrollChild
+    content:SetWidth(PAGE_W)
+    local ok, y = pcall(p.build, content, frame)
+    if not ok then
+        local err = content:CreateFontString(nil, "OVERLAY", "GameFontRedSmall")
+        err:SetPoint("TOPLEFT", 8, -10)
+        err:SetWidth(PAGE_W - 16)
+        err:SetJustifyH("LEFT")
+        err:SetText("This page failed to build: " .. tostring(y))
+        y = -60
+        local log = AzerothAtlas.Core and AzerothAtlas.Core.Logger
+        if log and log.Error then pcall(log.Error, log, "Settings page %s: %s", p.id, tostring(y)) end
+    end
+    content:SetHeight(math.max(1, -(tonumber(y) or -40) + 20))
+    p.frame = frame
+    return frame
+end
+
+local function navButton(parent, label)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(22)
+    b.sel = b:CreateTexture(nil, "BACKGROUND")
+    b.sel:SetAllPoints()
+    b.sel:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.18)
+    b.sel:Hide()
+    b.bar = b:CreateTexture(nil, "ARTWORK")
+    b.bar:SetPoint("TOPLEFT")
+    b.bar:SetPoint("BOTTOMLEFT")
+    b.bar:SetWidth(3)
+    b.bar:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+    b.bar:Hide()
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.08)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    b.text:SetPoint("LEFT", 16, 0)
+    b.text:SetText(label)
+    return b
+end
+
+function SettingsWindow:ShowPage(id)
+    id = OLD_TAB[id] or id
+    local p = pageById[id] or pageById.general
+    if not win then return end
+    for _, other in pairs(pageById) do
+        if other.frame and other ~= p then other.frame:Hide() end
+        if other.nav then
+            local on = other == p
+            other.nav.sel:SetShown(on)
+            other.nav.bar:SetShown(on)
+            if on then other.nav.text:SetTextColor(1, 1, 1) else other.nav.text:SetTextColor(0.8, 0.8, 0.8) end
+        end
+    end
+    buildPage(p, win.pageHost):Show()
+    self.Page = p.id
+    if AzerothAtlas.db and AzerothAtlas.db.profile then AzerothAtlas.db.profile.SettingsPage = p.id end
 end
 
 local function create()
@@ -1290,71 +1676,52 @@ local function create()
     win = AzerothAtlas.UI.Window:Create{
         name   = "AzerothAtlasSettingsWindow",
         title  = "Azeroth Atlas Settings",
-        width  = 380,
-        height = 440,
+        width  = WIN_W,
+        height = WIN_H,
         -- 2026-11-16: above the map, which now sits in DIALOG strata.
         strata = "FULLSCREEN_DIALOG",
     }
 
-    -- Both panels sit below the 30px-tall tab bar (anchored at the top
-    -- of win.content, see below) - same insets, so switching tabs
-    -- never shifts anything.
-    local generalPanel = CreateFrame("Frame", nil, win.content)
-    generalPanel:SetPoint("TOPLEFT", 0, -30)
-    generalPanel:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The sidebar.
+    local nav = CreateFrame("Frame", nil, win.content, "BackdropTemplate")
+    nav:SetPoint("TOPLEFT", 0, 0)
+    nav:SetPoint("BOTTOMLEFT", 0, 0)
+    nav:SetWidth(NAV_W)
+    if nav.SetBackdrop then
+        nav:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        nav:SetBackdropColor(0, 0, 0, 0.35)
+        nav:SetBackdropBorderColor(1, 1, 1, 0.1)
+    end
+    win.nav = nav
+    local y = -8
+    for _, g in ipairs(GROUPS) do
+        local h = nav:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        h:SetPoint("TOPLEFT", 10, y)
+        h:SetText(g.label:upper())
+        h:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        y = y - 16
+        for _, p in ipairs(g.pages) do
+            local b = navButton(nav, p.label)
+            b:SetPoint("TOPLEFT", 1, y)
+            b:SetPoint("TOPRIGHT", -1, y)
+            b:SetScript("OnClick", function() SettingsWindow:ShowPage(p.id) end)
+            p.nav = b
+            y = y - 22
+        end
+        y = y - 8
+    end
+    local ver = nav:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    ver:SetPoint("BOTTOMLEFT", 10, 8)
+    ver:SetText("Changes save as you click.")
 
-    local stylePanel = CreateFrame("Frame", nil, win.content)
-    stylePanel:SetPoint("TOPLEFT", 0, -30)
-    stylePanel:SetPoint("BOTTOMRIGHT", 0, 0)
-
-    local questsPanel = CreateFrame("Frame", nil, win.content)
-    questsPanel:SetPoint("TOPLEFT", 0, -30)
-    questsPanel:SetPoint("BOTTOMRIGHT", 0, 0)
-
-    local mapPanel = CreateFrame("Frame", nil, win.content)
-    mapPanel:SetPoint("TOPLEFT", 0, -30)
-    mapPanel:SetPoint("BOTTOMRIGHT", 0, 0)
-
-    -- 2026-11-22: the Debug tab (buildDebug).
-    local debugPanel = CreateFrame("Frame", nil, win.content)
-    debugPanel:SetPoint("TOPLEFT", 0, -30)
-    debugPanel:SetPoint("BOTTOMRIGHT", 0, 0)
-
-    local panels = { general = generalPanel, map = mapPanel, quests = questsPanel, style = stylePanel,
-        debug = debugPanel }
-
-    local tabBar = AzerothAtlas.UI.TabBar:New{
-        parent = win.content,
-        name = "AzerothAtlasSettingsTabs",
-        width = 364,
-        anchor = { point = "TOPLEFT", x = 0, y = 0 },
-        tabs = {
-            { id = "general", label = "General" },
-            { id = "map",     label = "Map" },
-            { id = "quests",  label = "Quests" },
-            { id = "style",   label = "Style" },
-            { id = "debug",   label = "Debug" },
-        },
-        selected = "general",
-        onSelect = function(_, id)
-            for panelId, panel in pairs(panels) do
-                if panelId == id then panel:Show() else panel:Hide() end
-            end
-        end,
-    }
-    stylePanel:Hide()
-    questsPanel:Hide()
-    mapPanel:Hide()
-    debugPanel:Hide()
-
-    buildGeneral(generalPanel)
-    buildMap(mapPanel)
-    buildQuests(questsPanel)
-    buildStyle(stylePanel)
-    buildDebug(debugPanel)
+    -- Where the pages go.
+    local host = CreateFrame("Frame", nil, win.content)
+    host:SetPoint("TOPLEFT", NAV_W + 12, 0)
+    host:SetPoint("BOTTOMRIGHT", 0, 0)
+    win.pageHost = host
 
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent, { point = "CENTER", relPoint = "CENTER", x = 0, y = 0 })
-
+    SettingsWindow:ShowPage(AzerothAtlas.db and AzerothAtlas.db.profile and AzerothAtlas.db.profile.SettingsPage or "general")
     return win
 end
 
@@ -1370,8 +1737,10 @@ function SettingsWindow:IsShown()
     return win ~= nil and win:IsShown()
 end
 
-function SettingsWindow:Open()
+-- `page`: a page id to open on ("runwindow", "dungeons", ...).
+function SettingsWindow:Open(page)
     create():Show()
+    if page then self:ShowPage(page) end
 end
 
 function SettingsWindow:Close()
@@ -1382,9 +1751,11 @@ function SettingsWindow:Toggle()
     if self:IsShown() then self:Close() else self:Open() end
 end
 
-AzerothAtlas.Core.SlashCommands:Register("settings", function()
+AzerothAtlas.Core.SlashCommands:Register("settings", function(arg)
+    arg = type(arg) == "string" and arg:match("^%s*(%S+)") or nil
+    if arg and pageById[arg:lower()] then return SettingsWindow:Open(arg:lower()) end
     SettingsWindow:Toggle()
-end, "open the settings window")
+end, "open the settings window (or a page: /aatlas settings runwindow)")
 
 -- Quest options also change from outside this window (the tracker's
 -- own close and Auto buttons, /aatlas quest ...); keep the Quests tab's

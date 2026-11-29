@@ -80,6 +80,7 @@ end
 -- 2026-11-29 (user: "wanted loot list should be at the bottom of the
 -- tracker"): last, under everything else.
 function Panel:WantedSection(addRow)
+    if Q.Core:Opt("TrackerWantedLoot") == false then return end
     local e = Q.DungeonFocus:Entry()
     if e then self:WantedRows(addRow, e) end
 end
@@ -112,18 +113,17 @@ function Panel:InsideRows(addRow, e, list)
     ih.text:SetTextColor(0.6, 0.8, 1)
     -- 2026-11-29 (user: notes "collapsible hidden by default"): where it
     -- is shows when opened (click the quest); hover always shows it.
-    local open = Q.Core:Char("TrackerNotesOpen")
     for _, p in ipairs(list) do
         local h = Catalog:GetHeader(p.step)
         local title = h and Q.Pins:ColoredTitle(h.level, h.name, p.step) or Q.Menu.QuestTitle(p.step)
         local where = Panel.InsideWhere(e, p.step)
         local k = "p" .. p.step
-        local shown = where and open[k]
+        local shown = where and Q.Core:NoteOpen(k)
         local row = addRow({ what = "pickup", questID = p.step, goal = p.goal, inside = true }, GameFontNormalSmall,
             (where and ("|cffa0a0a0" .. (shown and "-" or "+") .. "|r ") or "") .. "|cff66b3ff!|r " .. title, "", 4)
         if where and Q.Tracker and Q.Tracker.SetFold and row.fold then
             Q.Tracker:SetFold(row, 4, function()
-                open[k] = (not open[k]) and true or nil
+                Q.Core:ToggleNote(k)
                 Q.Tracker:Render()
             end, shown and "Hide where it is" or "Show where it is")
         end
@@ -139,9 +139,9 @@ function Panel:WantedRows(addRow, e)
     local Run = Q.DungeonRun
     -- 2026-11-28: the loot you want from here (DungeonWishlist.lua).
     local Wish = Q.DungeonWishlist
-    local wanted = Wish and Wish:List(e.id) or EMPTY
+    local cur = Run:Current()
+    local wanted = Wish and Wish:RunList(e.id, cur) or EMPTY
     if #wanted > 0 then
-        local cur = Run:Current()
         local wh = addRow({ what = "wishhead" }, GameFontNormalSmall, ("Wanted loot (%d)"):format(#wanted), nil)
         wh.text:SetTextColor(1, 0.82, 0)
         for _, w in ipairs(wanted) do
@@ -149,8 +149,14 @@ function Panel:WantedRows(addRow, e)
                 or (GetItemIcon and GetItemIcon(w.id)) or "Interface\\Icons\\INV_Misc_QuestionMark"
             local q = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[w.q or 1]
             local name = (GetItemInfo and (GetItemInfo(w.id))) or w.name or ("item " .. w.id)
-            local label = ("|T%s:14:14|t %s%s|r"):format(icon, q and q.hex or "|cffffffff", name)
-            local down = cur and Run:IsInside() and w.from and cur.bosses and cur.bosses[w.from]
+            -- 2026-11-29: greyed once its boss is down without it, red when it
+            -- dropped, gold when you won it (Wish:State).
+            local st = Wish:State(w, cur, e.inst)
+            local hex = Wish.STATE_HEX[st] or (q and q.hex) or "|cffffffff"
+            local tex = st == "missed" and ("|T%s:14:14:0:0:64:64:4:60:4:60:110:110:110|t"):format(icon)
+                or ("|T%s:14:14|t"):format(icon)
+            local label = ("%s %s%s|r"):format(tex, hex, name)
+            local down = st == "missed" or (cur and w.from and cur.bosses and cur.bosses[w.from])
             local right = w.from and ((down and "|cff808080" or "|cffa0a0a0") .. w.from .. (down and " (down)" or "") .. "|r") or ""
             addRow({ what = "wish", wish = w }, GameFontHighlightSmall, label, right, 4)
         end
@@ -284,68 +290,9 @@ function Panel:Render(addRow, width)
         addRow({ what = "entrance" }, GameFontNormalSmall, "|cffffd100>|r Entrance: " .. e.name, dist)
     end
 
-    -- The run.
-    local run = Run:Current()
-    if Q.Core:Opt("DungeonRunPanel") ~= false and run and Run:IsInside() then
-        local bosses = Run:BossList(run)
-        local main, down = 0, 0
-        for _, b in ipairs(bosses) do
-            if not b.rare and not b.optional then
-                main = main + 1
-                if run.bosses[b.name] then down = down + 1 end
-            end
-        end
-        local r1 = addRow({ what = "run" }, GameFontNormalSmall,
-            ("Run %s - %d/%d bosses%s"):format(Run.FormatTime(Run:Elapsed(run)), down, main,
-                run.finish and " |cff40ff40done|r" or ""), nil)
-        r1.text:SetTextColor(1, 0.82, 0)
-        local deaths = run.deaths or 0
-        local r2 = addRow({ what = "run" }, GameFontHighlightSmall,
-            ("%s XP - %s - %d trash%s"):format(bigNumber(run.xp), Run.FormatMoney(run.money or 0), run.trash or 0,
-                deaths > 0 and (" - |cffff6060%d death%s|r"):format(deaths, deaths == 1 and "" or "s") or ""), nil, 4)
-        r2.text:SetTextColor(0.85, 0.85, 0.85)
-        for _, b in ipairs(bosses) do
-            local killed = run.bosses[b.name]
-            if not b.rare then
-                local icon = (DJ and DJ:PortraitFile(e, b)) or SKULL
-                local label = ("|T%s:14:14|t %s"):format(icon, b.name)
-                local nDrops = killed and #Run:DropsOf(run, b.name) or 0
-                local right = killed and (TICK .. (nDrops > 0 and (" " .. nDrops) or "")) or ""
-                local row = addRow({ what = "boss", boss = b, entry = Run.EntryFor(run) or e, run = run },
-                    GameFontHighlightSmall, label, right, 4)
-                if killed then row.text:SetTextColor(0.5, 0.5, 0.5) else row.text:SetTextColor(1, 1, 1) end
-            end
-        end
-    end
-    -- 2026-11-28 (user: "the dungeon journal tracker does not accurately
-    -- track rares"): every rare of the dungeon, killed / nearby / seen / not
-    -- seen (DungeonRares.lua) - also before the run's first kill.
-    local Rares = Q.DungeonRares
-    if Rares and Run:IsInside() and Q.Core:Opt("DungeonRunPanel") ~= false then
-        local entry = (run and Run.EntryFor(run)) or e
-        local list = Rares:Known(entry)
-        if #list > 0 then
-            local hr = addRow({ what = "rarehead" }, GameFontHighlightSmall, ("|cffc080ffRares|r |cffa0a0a0(%d)|r"):format(#list), nil, 4)
-            hr.text:SetTextColor(0.75, 0.5, 1)
-            for _, b in ipairs(list) do
-                local st, at = Rares:State(b, run)
-                local icon = (DJ and DJ:PortraitFile(entry, b)) or SKULL
-                local label = ("|T%s:14:14|t %s"):format(icon, b.name)
-                local right
-                if st == "killed" then
-                    local nDrops = run and #Run:DropsOf(run, b.name) or 0
-                    right = TICK .. (nDrops > 0 and (" " .. nDrops) or "")
-                elseif st == "near" then right = "|cff40ff40nearby|r"
-                elseif st == "seen" then right = "|cffffd100seen|r"
-                else right = "|cff707070not seen|r" end
-                local row = addRow({ what = "rare", boss = b, entry = entry, run = run, state = st }, GameFontHighlightSmall, label, right, 8)
-                if st == "killed" then row.text:SetTextColor(0.5, 0.5, 0.5)
-                elseif st == "near" then row.text:SetTextColor(0.6, 1, 0.6)
-                elseif st == "seen" then row.text:SetTextColor(1, 0.9, 0.6)
-                else row.text:SetTextColor(0.7, 0.7, 0.7) end
-            end
-        end
-    end
+    -- 2026-11-29 (user: "the active run dungeon tracker should be in its own
+    -- window not the regular tracker where all the quests are"): the run
+    -- and the rares are in the Dungeon Run window (DungeonRunWindow.lua).
 end
 
 function Panel:Enter(row)
@@ -459,9 +406,7 @@ function Panel:Click(row, button)
     elseif dp.what == "insidehead" then
         if DJ and e then DJ:Open(e.id) end
     elseif dp.what == "pickup" and dp.inside and button ~= "RightButton" and not IsControlKeyDown() then
-        local open = Q.Core:Char("TrackerNotesOpen")
-        local k = "p" .. dp.questID
-        open[k] = (not open[k]) and true or nil
+        Q.Core:ToggleNote("p" .. dp.questID)
         if Q.Tracker then Q.Tracker:Render() end
     elseif dp.what == "pickup" then
         -- 2026-11-28 (user: "the same things with a quest from right clicking

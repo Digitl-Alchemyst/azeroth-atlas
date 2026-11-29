@@ -509,6 +509,37 @@ end
 -- Bosses
 ---------------------------------------------------------------------------------------
 
+-- 2026-11-29 (user: "in ST also group the bosses together ... the 4
+-- dragon bosses, the 6 altar bosses, the 2 troll bosses in the lair of the
+-- chosen, jammal and ogom, and order them in the typical common order"):
+-- the order a usual run meets them, by the journal's name (e.fdj). Bosses
+-- not named keep their place after these.
+local BOSS_ORDER = {
+    ["Sunken Temple"] = {
+        "Atal'alarion",                 -- the statue ring, first in
+        "Altar Bosses",                 -- the six trolls on the balconies
+        "Jammal'an the Prophet",        -- the Lair of the Chosen: both trolls
+        "Ogom the Wretched",
+        "Avatar of Hakkar",             -- the egg (optional)
+        "Dreamscythe & Weaver",         -- the four dragons
+        "Morphaz & Hazzas",
+        "Shade of Eranikus",            -- last
+    },
+}
+local function ordered(e, list)
+    local order = BOSS_ORDER[e.fdj or ""] or BOSS_ORDER[e.name or ""]
+    if not order then return list end
+    local rank = {}
+    for i, n in ipairs(order) do rank[n] = i end
+    local pos = {}
+    for i, b in ipairs(list) do pos[b] = i end
+    table.sort(list, function(a, b)
+        local ra, rb = rank[a.name] or (#order + pos[a]), rank[b.name] or (#order + pos[b])
+        return ra < rb
+    end)
+    return list
+end
+
 -- { { name, npc, rare, level, aliases, loot = { {id, quality, slot, name}, ... } }, ... }
 -- in the journal's order, trash and hidden ones left out.
 function Index:Bosses(e)
@@ -545,8 +576,8 @@ function Index:Bosses(e)
             end
         end
     end
-    e.bosses = list
-    return list
+    e.bosses = ordered(e, list)
+    return e.bosses
 end
 
 -- The trash-drops record (FDJ's "Trash Drops"), if any.
@@ -575,7 +606,32 @@ function Index:BossFor(e, npc, name)
             end
         end
     end
+    -- 2026-11-29: one of a group shown as one boss (Gasher, of Sunken
+    -- Temple's Altar Bosses) - a boss kill of its own, not trash.
+    for _, b in ipairs((e and e.data and e.data.bosses) or EMPTY) do
+        if b.childOf and ((npc and b.npc == npc) or (want and lower(b.name) == want)) then return b end
+        if b.childOf and want then
+            for _, a in ipairs(b.aliases or EMPTY) do
+                if lower(a) == want then return b end
+            end
+        end
+    end
     return nil
+end
+
+-- 2026-11-29 (user: "make the altar bosses in st function the same as in
+-- dungeon journal"): the bosses a group stands for (Sunken Temple's Altar
+-- Bosses: the six troll guardians), or EMPTY - it's down when they all are.
+function Index:Children(e, b)
+    if not (e and b and b.name) then return EMPTY end
+    local out
+    for _, c in ipairs((e.data and e.data.bosses) or EMPTY) do
+        if c.childOf == b.name then
+            out = out or {}
+            out[#out + 1] = c
+        end
+    end
+    return out or EMPTY
 end
 
 -- The boss an encounter id stands for: entry, boss - from FDJ's encounter

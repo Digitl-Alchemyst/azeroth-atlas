@@ -37,6 +37,7 @@ end
 local function store()
     local s = Q.Core:Char("DungeonWishlist")
     s.items = s.items or {}
+    s.got = s.got or {}         -- [itemID] = the record, with .gotAt: off the list
     return s
 end
 
@@ -88,6 +89,57 @@ function Wish:List(entryId)
 end
 
 function Wish:Count(entryId) return #self:List(entryId) end
+
+-- 2026-11-29 (user: "add icons for the want list of gear to the live
+-- tracker too, keep them in the regular tracker as well; once the boss is
+-- killed grey them out, if the loot dropped make the name red, if we won
+-- make the name gold"). The wanted loot of a dungeon for a run: the list,
+-- and what you got off it during that run.
+function Wish:RunList(entryId, run)
+    local out = self:List(entryId)
+    local since = run and run.start
+    if since then
+        for _, w in pairs(store().got) do
+            if w.entry == entryId and (w.gotAt or 0) >= since then out[#out + 1] = w end
+        end
+        table.sort(out, function(a, b) return tostring(a.name) < tostring(b.name) end)
+    end
+    return out
+end
+
+-- How a wanted item stands in a run: "won" (you got it), "dropped" (it
+-- dropped - someone else's, or not rolled yet), "missed" (its boss is down,
+-- it didn't drop), or nil (still to come).
+function Wish:State(w, run, inst)
+    if not w then return nil end
+    if w.gotAt and run and run.start and w.gotAt >= run.start then return "won" end
+    if not run then return nil end
+    local Run = Q.DungeonRun
+    local dropped
+    for _, d in ipairs(run.drops or {}) do
+        if d.id == w.id then
+            if d.w and Run.IsMe and Run.IsMe(d.w) then return "won" end
+            dropped = true
+        end
+    end
+    if dropped then return "dropped" end
+    if w.from then
+        local down = run.bosses and run.bosses[w.from]
+        if not down and Run.BossDownByNames then
+            down = Run:BossDownByNames(inst or run.inst, nil, w.from)
+        end
+        if down then return "missed" end
+    end
+    return nil
+end
+
+-- The name's colour for a state ("|cff......"), or nil for the item's own.
+Wish.STATE_HEX = { won = "|cffffd100", dropped = "|cffff3030", missed = "|cff707070" }
+Wish.STATE_TEXT = {
+    won = "You won it",
+    dropped = "It dropped - not to you",
+    missed = "Its boss is down - it didn't drop",
+}
 
 local function itemLink(id, fallback)
     local link
@@ -180,6 +232,10 @@ function Wish:OnLootChat(msg)
     if not mine then return end
     local id = itemIdOf(msg)
     if id and self:IsWanted(id) then
+        -- Kept aside, so the run you got it in still shows it (in gold).
+        local w = store().items[id]
+        w.gotAt = (GetServerTime and GetServerTime()) or time()
+        store().got[id] = w
         self:Remove(id)
         Q.Core.Say("Got %s - off your wanted loot.", itemLink(id, msg:match("(|c.-|r)")))
         if self.Popup and self.Popup.id == id then self.Popup:Hide() end

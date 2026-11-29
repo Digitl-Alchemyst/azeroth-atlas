@@ -14,6 +14,7 @@ lupa) on stubbed game APIs (harness.lua), then runs:
   collector.lua   quest data recorded while questing (QuestCollector.lua)
   debug.lua       quest debug mode: zones, chains, simulated quests (QuestDebug.lua)
   dungeon_journal the Dungeon Journal: dungeons, quest plan, Dungeon mode, run recorder
+  settings.lua    the settings window: every page builds, the sidebar
   standalone.lua  the standalone collector addon (Companion/AzerothAtlas_Collector)
 Exit status 1 if anything fails. No game client needed - and none of this
 replaces a look in game.
@@ -62,6 +63,29 @@ AzerothAtlas.VERSION_STRING = "test"
 DEFAULT_CHAT_FRAME = { AddMessage = function() end }
 AzerothAtlas.Core.SlashCommands = { Register = function(_, cmd, fn) if cmd == "errors" then SLASH_ERRORS = fn end end }
 """
+# 2026-11-29: the settings window - the pieces it reaches for, stood in.
+SETTINGS_SETUP = """
+AzerothAtlas.Modules.Settings = {}
+AzerothAtlas.db = { profile = {}, global = {} }
+function AzerothAtlas:GetModule() return nil end
+AzerothAtlas.Core.SlashCommands = { Register = function() end }
+AzerothAtlas.Core.Logger = { LEVEL = { DEBUG = 1, INFO = 2 }, minLevel = 2, SetLevel = function() end }
+AzerothAtlas.UI.Window = { Create = function(_, spec)
+    local f = CreateFrame("Frame", spec.name); f.content = CreateFrame("Frame"); return f end }
+AzerothAtlas.UI.Mixins = { Draggable = { RestoreAnchor = function() end } }
+AzerothAtlas.UI.StyleOptions = { Categories = {}, GetChoice = function() end, SetChoice = function() end }
+AzerothAtlas.Skin = { Names = {}, Skins = {}, Set = function() end }
+AzerothAtlas.Modules.Map.MinimapEngine = { IsLayerShown = function() return true end, SetLayerShown = function() end,
+    DUNGEON_OPEN_CLICKS = 3 }
+local Q = AzerothAtlas.Modules.Quest
+Q.Core.SetOpt = function(_, k, v) HOPTS[k] = v end
+"""
+def _quest_defaults():
+    src = (ROOT / "Quest/Quest.lua").read_text(encoding="utf-8")
+    i = src.index("local DEFAULTS = {")
+    j = src.index("\n}\n", i)
+    return "QUEST_DEFAULTS = " + src[i + len("local DEFAULTS = "):j + 2] + "\n"
+SETTINGS_SETUP += _quest_defaults()
 STANDALONE_SETUP = """
 AzerothAtlas = nil
 LOADED, UNITS, LOOT, QLOG, SAID, TIMERS = {}, {}, {}, {}, {}, {}
@@ -167,7 +191,7 @@ if __name__ == "__main__":
         ("collector.lua", lambda: suite("collector.lua", QUEST_FILES, build=True)),
         ("debug.lua", lambda: suite("debug.lua", QUEST_FILES, build=True)),
         ("dungeon_journal.lua", lambda: suite("dungeon_journal.lua", ["Tools/tests/ui_mock.lua"] + DUNGEON_FILES
-                                              + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua", "Quest/QuestTracker.lua"], build=True)),
+                                              + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua", "Quest/QuestTracker.lua", "Quest/DungeonRunWindow.lua"], build=True)),
         ("dungeon_maps.lua", lambda: suite("dungeon_maps.lua", MAP_FILES, permissive=True)),
         ("battlegrounds.lua", lambda: suite("battlegrounds.lua", MAP_FILES, permissive=True)),
         ("caves.lua", lambda: suite("caves.lua", MAP_FILES, permissive=True)),
@@ -178,6 +202,8 @@ if __name__ == "__main__":
                                          setup=STANDALONE_SETUP)),
         ("gather.lua", lambda: suite("gather.lua", ["Map/Data/GatherNodeInfo.lua", "Map/GatherRecorder.lua"],
                                      setup="ROOT_DIR = %r" % ROOT.as_posix())),
+        ("settings.lua", lambda: suite("settings.lua", ["Tools/tests/ui_mock.lua", "Settings/SettingsWindow.lua"],
+                                       permissive=True, setup=SETTINGS_SETUP)),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),
     ]:

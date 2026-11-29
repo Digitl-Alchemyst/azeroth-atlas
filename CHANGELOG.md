@@ -5,7 +5,154 @@ in progress goes under **Unreleased** until a version ships; it then gets
 that version's number and date. Within a version, entries are dated and
 grouped by area.
 
-## 1.1.1 (in progress)
+## 1.1.1 (2026-11-29)
+
+- **2026-11-29: Wanted loot by Shift-right-click - clearer; a boss's whole
+  loot table from its menu.** User: "on the loot tab shift right click is
+  linking item in chat not marking as wanted"; "the left click menu in the
+  dungeon journal should support linking the bosses entire loot table to
+  chat". The confirmation said "Wanted: [item link]" - in chat that read as
+  the item being linked; now it names the item plainly and says where it
+  shows (the tracker in Dungeon mode, the Dungeon Run window). Linking a
+  boss's loot table (its right-click menu) takes the entire table the
+  journal lists - shared and probable drops too, not only the boss's own.
+  (Left-clicking a boss's heading opening the menu was tried and taken
+  back - user: "right click opens the menu, left click should not open the
+  right click menu, it's annoying". Left-click goes to the Enemies tab, as
+  before.)
+
+- **2026-11-29: Shift-right-click an item in the Dungeon Journal to want
+  it.** User: "in journal on loot tab shift right click should flag loot as
+  wanted". Again to stop wanting it; chat says which. Filed under the
+  dungeon and boss it drops from, like ticking it. The item's hover and
+  its right-click menu say so. (Shift-left-click still links it.)
+
+- **2026-11-29: Link a boss's loot table to chat.** User: "in both
+  trackers and the journal can our right click menu also have an option to
+  link the loot table to chat". Right-clicking a boss - in the Dungeon
+  Journal, on the Quest Tracker, or a portrait in the Dungeon Run window -
+  now offers "Link the loot table to the group" (in a group: one message
+  per line of links to party / raid / instance chat) and "Put the loot
+  table in the chat box"; out of a group it goes into the chat box to send
+  where you like. "Lord Cobrahn loot: [item] [item] ...", split into lines
+  under the chat limit, never inside a link. A group (Sunken Temple's Altar
+  Bosses) links every member's loot, each item once.
+
+- **2026-11-29: The settings window, redesigned - and every dungeon
+  setting in it.** User: "everything we have been working on today and the
+  entire dungeon journal system need settings exposed in our settings menu
+  which is getting a bit cluttered can you make it bigger and redesign it
+  to be more intuitive". 820x620 (was 380x440), with a sidebar of short
+  pages in five groups instead of five long tabs: General (General, Style),
+  Map (Layers & icons, Map controls, Navigation, Gathering), Quests (Quest
+  Tracker, Arrow, Quest Journal, Quest text, Progress & group), Dungeons
+  (Dungeon Journal, Dungeon mode, Dungeon Run window, Loot & rares, Dungeon
+  maps) and Advanced (Debug). Each page has a title and a line on what's on
+  it, gold section headings, and hover tips on the new switches. It opens
+  on the page you left it on; `/aatlas settings runwindow` (or any page id)
+  jumps straight to one. New switches: quest cards start folded; the Find
+  group and LFG Forever buttons; tracker notes open by default; wanted loot
+  on the tracker; the run window's numbers, rares and wanted loot, and its
+  portrait size; dungeon maps' opening zoom and their numbered quest spots.
+  New buttons: open the Dungeon Journal, delete every run, show the run
+  window now, put it back in place, reset the current run, clear the
+  wanted loot list (the last three ask for a second click).
+- **2026-11-29: Delete runs from the Runs log.** User: "add the ability to
+  delete runs from the runs log". Right-click a run: show / hide its
+  details, delete it, or delete every run of that dungeon; a "Delete all
+  runs here" line under the totals does the last. Each asks first.
+  Shift-right-click still deletes one at once (after asking).
+- **2026-11-29: Sunken Temple: Fetish of Hakkar and Atal'ai Haze off the
+  map.** User: "both zapper fuel and fetishes of hakkar drop from mobs all
+  over st no need to mark these 2 on the map it confused just note on the
+  tracker". No more shaded area or marker for them; the tracker says
+  "(Atal'ai trolls all over the temple)" / "(worms, lurkers, oozes all over
+  the temple)" after the objective.
+- **2026-11-29: All four dragons in the bottom room.** User: "still only
+  showing 2/4 of the dragon bosses that are in the bottom room". Dreamscythe
+  and Weaver moved from the ring down beside Morphaz and Hazzas, two by
+  two, as the game's own map has them.
+
+- **2026-11-29: Find a group from the Dungeon Journal.** User: "add a
+  find group button to the journal that will open blizzards group finder,
+  and another one that will open our own lfg forever addon instead if
+  installed otherwise hide the button". Two buttons at the right of the
+  journal's header: Find group opens the game's Looking For Group window;
+  LFG Forever (shown only when that addon is loaded) searches it for the
+  dungeon you're looking at - or just opens it, when it has no listing by
+  that name. Sunken Temple is found under its listing's name, The Temple of
+  Atal'Hakkar.
+
+- **2026-11-29: Sunken Temple's four dragons, a pin each; the run window's
+  wanted loot as icons.** User: "2 of the 4 dragons are not on the map",
+  then "on the live tracker just loot icons for the wanted list, we can
+  hover over for the full item info". The map pinned each pair once
+  (Dreamscythe & Weaver, Morphaz & Hazzas); now all four have their own
+  portrait and dragon - Dreamscythe and Weaver side by side on the ring
+  they fly round, Morphaz and Hazzas together before the Shade of Eranikus
+  (vmangos spawns, fitted to the map). Morphaz turns gold for Blood of
+  Morphaz on his own. The Dungeon Run window's wanted loot is a row of item
+  icons: the edge is the item's quality, red when it dropped to someone
+  else, gold when you won it; greyed once its boss is down without it.
+  Hover for the item. The tracker keeps its icon-and-name lines.
+
+- **2026-11-29: Dungeon Run window was empty - fixed.** User: "our new
+  dungeon tracker window for runs is empty now". Its rows were laid out
+  against the journal's own page (hidden) instead of the window's.
+- **2026-11-29: Sunken Temple's bosses in run order, the altar trolls on
+  the map.** User: "group the bosses together ... the 4 dragon bosses, the
+  6 altar bosses, the 2 troll bosses in the lair of the chosen ... and order
+  them in the typical common order. lets get portraits and dragons for the
+  6 altar bosses and place them where they go". Everywhere the bosses are
+  listed (journal, run window): Atal'alarion, the Altar Bosses, Jammal'an
+  and Ogom, the Avatar of Hakkar, the four dragons (Dreamscythe & Weaver,
+  Morphaz & Hazzas), the Shade of Eranikus. On the map each of the six
+  trolls has its portrait and gold dragon at its own altar on the balcony
+  ring - which troll stands where worked out from the vmangos spawns,
+  fitted to this map through the six statues. The statues' numbers moved to
+  Forever Dungeon Journal's exact spots.
+
+- **2026-11-29: Dungeon Run window - no rings, bigger portraits, a reset,
+  trash, loot value, wanted loot.** User: "no rings bigger portraits add a
+  reset button keep the trash mob count color should match our regular
+  quest tracker window", "add loot value separate it from gold", "add icons
+  for the want list of gear to the live tracker too keep them in the
+  regular tracker as well, once the boss is killed grey them out, if the
+  loot dropped make the name in red if we won make the name in gold".
+  Portraits are bigger and have no rings (a rare gets a small dot: green
+  nearby, yellow seen). The title is the tracker's Dungeon-mode blue, the
+  headings its gold. Numbers: Time, XP, Trash, then Gold (coin looted) and
+  Loot value (what the items you received sell for) apart. A reset button
+  by the close button ends the run (kept in the Runs tab) and starts a new
+  one with the next kill. Wanted loot: icon and name in the window and in
+  the tracker - grey once its boss is down without it, red when it dropped
+  to someone else, gold when you won it (an item you loot stays shown,
+  gold, for the rest of that run).
+- **2026-11-29: The Dungeon Run window, restyled.** User: "style the live
+  dungeon tracker way more like dungeon journal, this is too much -
+  portraits only, info on hover". Now laid out like Forever Dungeon
+  Journal's live tracker: the dungeon and bosses down in the title, Time /
+  XP / Gold in columns, then round portraits - the bosses, a group's
+  members in a strip of their own (Sunken Temple's six Altar Bosses), the
+  rares ringed by what's known of them (green nearby, yellow seen). Killed
+  ones are greyed and ticked. Everything else is on hover (kill time, drops,
+  a rare's state; the numbers: the run's summary). The window's height fits
+  what's in it; its width is yours.
+- **2026-11-29: The run has its own window.** User: "the active run
+  dungeon tracker should be in its own window not the regular tracker where
+  all the quests are, we want it to look similar to the one in dungeon
+  journal". The Dungeon Run window opens inside a dungeon: a card with the
+  time, bosses down, XP, gold, trash and deaths, then every boss as the
+  journal's Enemies page draws it (portrait, greyed and ticked once down,
+  its drops under it), the rares, and drops from no boss. Click a boss for
+  it in the journal; right-click for its menu. Drag and resize it (saved);
+  its close button hides it until you next go in. The quest tracker keeps
+  the quests. Settings: "Show the Dungeon Run window inside a dungeon".
+- **2026-11-29: Sunken Temple's Altar Bosses are one boss.** User: "make
+  the altar bosses in st function the same as in dungeon journal". The six
+  troll guardians (Gasher, Hukku, Loro, Mijan, Zolo, Zul'Lor) count as one
+  boss, down when all six are, with "2/6 down (Gasher, Hukku)" until then
+  and all six's drops under it. Each troll's kill used to count as trash.
 
 - **2026-11-29: Sunken Temple's map shows the quests done inside.** User:
   "the only quests showing on the map inside ST are the 2 turn in ones ...

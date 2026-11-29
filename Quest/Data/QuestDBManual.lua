@@ -279,20 +279,10 @@ QuestData.DungeonObjectiveAreas = {
     -- Nagas there", to Tidemistress Ca'zass at the end (two Enchantresses
     -- with her); "head left ... That direction is crawling with Defias
     -- personnel", to Overseer Wrex's room and its cells.
-    -- 2026-11-29 (user, Sunken Temple: "we need 2 collection quests from
-    -- trash" - not flagged). Both drop all over the temple (map 220), so
-    -- the area shows while the quest is hovered in the Quest Journal and a
-    -- marker (`pin`) always says where to look. Mobs: DungeonLootData's
-    -- notes ("Atal'ai trolls; outer-temple trolls also drop them"; "the
-    -- temple's worms, lurkers and oozes").
-    [109] = {
-        { match = "fetish of hakkar", hover = true, map = 220, x = 0.50, y = 0.55, w = 0.70, h = 0.80,
-          pin = { 0.34, 0.27 },
-          text = "Drops from the Atal'ai trolls all over the temple" },
-        { match = "atal'ai haze", hover = true, map = 220, x = 0.50, y = 0.55, w = 0.70, h = 0.80,
-          pin = { 0.66, 0.27 },
-          text = "Drops from the temple's worms, lurkers and oozes" },
-    },
+    -- Sunken Temple (109): the Fetish of Hakkar and the Atal'ai Haze aren't
+    -- marked on the map - 2026-11-29 (user: "both zapper fuel and fetishes
+    -- of hakkar drop from mobs all over ST, no need to mark these 2 on the
+    -- map, it confused, just note on the tracker"). See ObjectiveNotes.
     [2994] = {
         { match = "strashaz", floor = 1, x = 0.355, y = 0.58, w = 0.30, h = 0.66,
           text = "The Strashaz naga hold the corridor south from the entrance, down to Tidemistress Ca'zass" },
@@ -304,17 +294,18 @@ QuestData.DungeonObjectiveAreas = {
 -- 2026-11-29 (user: "my blizzard map shows all statues on the map and the
 -- order"): numbered spots for a quest in the log, on a dungeon level
 -- (Map/DungeonPins.lua questMarks). Secret of the Circle: the six Atal'ai
--- statues on the balcony ring, in the order they're lit - read off the
--- game's own map of Sunken Temple (220), which numbers them: 1 south,
--- 2 north, 3 south-west, 4 south-east, 5 north-west, 6 north-east.
+-- statues round the ring, in the order they're lit - the game's own map of
+-- Sunken Temple (220) numbers them: 1 south, 2 north, 3 south-west, 4
+-- south-east, 5 north-west, 6 north-east. Spots: Forever Dungeon Journal's
+-- statue markers (DUNGEON_MAPS["Sunken Temple"].markers).
 QuestData.DungeonQuestMarks = {
     [109] = {
         { quest = 3447, map = 220, title = "Statue",
           text = "Click the statues in this order, then the Idol of Hakkar in the middle answers",
           marks = {
-            { 0.499, 0.592, "south" }, { 0.499, 0.310, "north" },
-            { 0.421, 0.526, "south-west" }, { 0.577, 0.526, "south-east" },
-            { 0.421, 0.392, "north-west" }, { 0.577, 0.392, "north-east" },
+            { 0.4985, 0.5908, "south" }, { 0.4985, 0.3094, "north" },
+            { 0.4207, 0.5234, "south-west" }, { 0.5763, 0.5234, "south-east" },
+            { 0.4207, 0.3887, "north-west" }, { 0.5763, 0.3887, "north-east" },
           } },
     },
 }
@@ -608,6 +599,20 @@ QuestData.TurnInNotes = {
 }
 
 QuestData.ObjectiveNotes = {
+    -- 2026-11-29 (user: these "drop from mobs all over ST ... just note on
+    -- the tracker"): the tracker's "(...)" after the objective.
+    [1445] = {
+        { match = "fetish of hakkar", note = "Atal'ai trolls all over the temple",
+          tip = "Drops from the Atal'ai trolls everywhere in the Sunken Temple - no one spot" },
+    },
+    [4146] = {
+        { match = "atal'ai haze", note = "worms, lurkers, oozes all over the temple",
+          tip = "Drops from the temple's worms, lurkers and oozes everywhere in the Sunken Temple - no one spot" },
+    },
+    [4143] = {
+        { match = "atal'ai haze", note = "worms, lurkers, oozes all over the temple",
+          tip = "Drops from the temple's worms, lurkers and oozes everywhere in the Sunken Temple - no one spot" },
+    },
     -- 2026-11-28, Sunken Temple chains (user's test notes).
     [4787] = {
         { match = "ancient egg", note = "cave atop Jintha'Alor, back room",

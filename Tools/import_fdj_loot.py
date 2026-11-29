@@ -96,6 +96,9 @@ for _, name in ipairs(sortedKeys(NS.DB or {})) do
         if b.trash then f[#f + 1] = "trash = true" end
         if b.optional then f[#f + 1] = "optional = true" end
         if b.trackerHidden then f[#f + 1] = "hidden = true" end
+        -- 2026-11-29: one of a group the journal shows as one boss
+        -- (Sunken Temple's six Altar Bosses).
+        if type(b.childOf) == "string" then f[#f + 1] = "childOf = " .. q(b.childOf) end
         if type(b.aliases) == "table" and #b.aliases > 0 then
           local a = {} for _, s in ipairs(b.aliases) do if type(s) == "string" then a[#a + 1] = q(s) end end
           f[#f + 1] = "aliases = {" .. table.concat(a, ",") .. "}"

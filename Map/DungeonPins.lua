@@ -143,6 +143,49 @@ local DUNGEON_RARES = {
               note = "Paths up the ramp toward Nar'gurk - turn right going up" },
         },
     },
+    -- 2026-11-29 (user: "lets get portraits and dragons for the 6 altar
+    -- bosses and place them where they go"). FDJ's map of Sunken Temple has
+    -- no pin for them, Leatrix stacks all six on one spot. Each stands at one
+    -- of the six altars round the balcony ring (the emblems in the art):
+    -- which troll at which, from the vmangos world database's spawns (all
+    -- six at the balcony height, z -67), turned into map positions by
+    -- fitting the six Atal'ai Statues' spawns to their spots on this map
+    -- (FDJ's statue markers, within 0.6%) - each troll lands out from one
+    -- altar, so the pin sits on that altar's emblem. displayID: Leatrix's.
+    ["Sunken Temple"] = {
+        -- 2026-11-29 (user: "2 of the 4 dragons are not on the map"): FDJ
+        -- pins each pair once; the four get a pin each (below), FDJ's
+        -- combined pin goes. Spots: vmangos spawns on the upper level,
+        -- fitted to this map through Jammal'an, Ogom, Eranikus and the
+        -- Morphaz/Hazzas pair (within 3%). Then (user: "still only showing
+        -- 2/4 of the dragon bosses that are in the bottom room") all four in
+        -- the bottom room, two by two, as the game's own map has them -
+        -- Dreamscythe and Weaver are fought there; in the database they
+        -- start out flying the circle round the ring. displayID: Leatrix's.
+        split = { ["Dreamscythe & Weaver"] = true, ["Morphaz & Hazzas"] = true },
+        extra = {
+            { name = "Dreamscythe", floor = 1, x = 0.482, y = 0.835, displayID = 7553, npcID = 5721,
+              of = "Dreamscythe & Weaver", note = "With Weaver - they fly round the ring until you come down here" },
+            { name = "Weaver", floor = 1, x = 0.516, y = 0.835, displayID = 6375, npcID = 5720,
+              of = "Dreamscythe & Weaver", note = "With Dreamscythe - they fly round the ring until you come down here" },
+            { name = "Morphaz", floor = 1, x = 0.482, y = 0.893, displayID = 7975, npcID = 5719,
+              of = "Morphaz & Hazzas", note = "With Hazzas, before the Shade of Eranikus" },
+            { name = "Hazzas", floor = 1, x = 0.516, y = 0.893, displayID = 9584, npcID = 5722,
+              of = "Morphaz & Hazzas", note = "With Morphaz, before the Shade of Eranikus" },
+            { name = "Mijan", floor = 1, x = 0.449, y = 0.324, displayID = 6707, npcID = 5717,
+              note = "One of the six Altar Bosses: the north-west altar" },
+            { name = "Hukku", floor = 1, x = 0.551, y = 0.324, displayID = 6702, npcID = 5715,
+              note = "One of the six Altar Bosses: the north-east altar" },
+            { name = "Zul'Lor", floor = 1, x = 0.396, y = 0.459, displayID = 6701, npcID = 5716,
+              note = "One of the six Altar Bosses: the west altar" },
+            { name = "Loro", floor = 1, x = 0.604, y = 0.459, displayID = 6700, npcID = 5714,
+              note = "One of the six Altar Bosses: the east altar" },
+            { name = "Zolo", floor = 1, x = 0.450, y = 0.592, displayID = 6699, npcID = 5712,
+              note = "One of the six Altar Bosses: the south-west altar" },
+            { name = "Gasher", floor = 1, x = 0.553, y = 0.592, displayID = 6698, npcID = 5713,
+              note = "One of the six Altar Bosses: the south-east altar" },
+        },
+    },
     ["Zul'Farrak"] = {
         rares = { ["Zerillis"] = true, ["Sandarr Dunereaver"] = true, ["Dustwraith"] = true },
         extra = {
@@ -942,6 +985,8 @@ local function questMarks(pts, engine, place, maps)
     local Quest = AzerothAtlas.Modules.Quest
     local State, Pins = Quest and Quest.State, Quest and Quest.Pins
     if type(defs) ~= "table" or not State or not State.GetQuest then return end
+    -- 2026-11-29: a setting (Dungeon maps, settings window).
+    if Quest.Core and Quest.Core.Opt and Quest.Core:Opt("DungeonQuestMarks") == false then return end
     local onLevel = {}
     for i = 1, 4 do
         if maps[i] then onLevel[maps[i]] = true end
@@ -1022,8 +1067,11 @@ local function collect(engine)
         local rares = extras and extras.rares or {}
         local have = {}
         local moved = extras and extras.moved or {}
+        local split = extras and extras.split or {}
+        local byName = {}
         for _, b in ipairs(type(data.bosses) == "table" and data.bosses or {}) do
-            if (b.floor or 1) == floor and type(b.x) == "number" and type(b.y) == "number" then
+            byName[b.name] = b
+            if (b.floor or 1) == floor and type(b.x) == "number" and type(b.y) == "number" and not split[b.name] then
                 local name, names = bossNames(b.name)
                 have[name] = true
                 local at = moved[name] or b
@@ -1035,7 +1083,7 @@ local function collect(engine)
             if e.floor == floor and not have[e.name] then
                 blist[#blist + 1] = { x = e.x, y = e.y, name = e.name, names = { e.name }, npcID = e.npcID or journalNpcID(e.name),
                     rare = rares[e.name] or nil, note = e.note, starts = e.starts, item = e.item,
-                    displayID = e.displayID }
+                    displayID = e.displayID, fdjBoss = e.of and byName[e.of] or nil }
             end
         end
     end

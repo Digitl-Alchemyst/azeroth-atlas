@@ -556,11 +556,11 @@ local function createRow(parent)
     row.cardFoldBtn = CreateFrame("Button", nil, row)
     row.cardFoldBtn:SetSize(14, 16)
     row.cardFoldBtn:SetScript("OnClick", function()
-        if row.cardFold then DJ:ToggleFold(row.cardFold, true) end
+        if row.cardFold then DJ:ToggleFold(row.cardFold, Q.Core:Opt("DJCardsFolded") ~= false) end
     end)
     row.cardFoldBtn:SetScript("OnEnter", function(b)
         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-        GameTooltip:SetText(DJ:IsFolded(row.cardFold, true) and "Show the quest's details" or "Hide the quest's details")
+        GameTooltip:SetText(DJ:IsFolded(row.cardFold, Q.Core:Opt("DJCardsFolded") ~= false) and "Show the quest's details" or "Hide the quest's details")
         GameTooltip:Show()
     end)
     row.cardFoldBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -634,7 +634,9 @@ local function place(row, y, width, o)
         row.check:Show()
     end
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", DJ.Child, "TOPLEFT", indent, -y)
+    -- 2026-11-29: its own frame's top (the journal's, or the Dungeon Run window's -
+    -- user: "our new dungeon tracker window for runs is empty").
+    row:SetPoint("TOPLEFT", row:GetParent() or DJ.Child, "TOPLEFT", indent, -y)
     row:SetSize(width - indent, h)
     row:Show()
     return h
@@ -886,6 +888,16 @@ function DJ:Render()
     local focused = Focus:Dungeon() == e.id and Focus:Mode() == "dungeon"
     self.TrackBtn:SetText(focused and "Stop tracking" or "Track on tracker")
     self.ReadyCheck:SetChecked(Focus:IsManualReady(e.id))
+    -- LFG Forever's button only with the addon; Find group to its left.
+    local hasLFGF = DJ.LFGForever() ~= nil and Q.Core:Opt("DJLFGForeverButton") ~= false
+    self.LFGForeverBtn:SetShown(hasLFGF)
+    self.FindGroupBtn:SetShown(Q.Core:Opt("DJFindGroupButton") ~= false)
+    self.FindGroupBtn:ClearAllPoints()
+    if hasLFGF then
+        self.FindGroupBtn:SetPoint("RIGHT", self.LFGForeverBtn, "LEFT", -4, 0)
+    else
+        self.FindGroupBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
+    end
     local c = plan.counts
     local gatherLeft = (c.pickup or 0) + (c.chain or 0) + (c.turnin or 0)
     if e.chain then
@@ -898,10 +910,31 @@ function DJ:Render()
     end
 
     -- The page.
+    local ctx = self:NewCtx(self, e, plan, width)
+
+    local tab = self:Tab()
+    local page = self["Page_" .. tab] or self.Page_overview
+    local ok, err = pcall(page, self, ctx)
+    if not ok then
+        ctx.note("|cffff6060Couldn't draw this page:|r " .. tostring(err))
+        if Q.Core.log then Q.Core.log:error("Dungeon Journal %s: %s", tab, tostring(err)) end
+    end
+
+    for n = ctx.used + 1, #self.Rows do self.Rows[n]:Hide() end
+    self.Child:SetHeight(math.max(ctx.y, 1))
+end
+
+-- 2026-11-29: the journal's way of laying out rows, for any frame (`host`
+-- has Rows, Child and AcquireRow - DJ.RowHost).
+function DJ.RowHost(child)
+    return { Rows = {}, Child = child, AcquireRow = DJ.AcquireRow }
+end
+
+function DJ:NewCtx(host, e, plan, width)
     local ctx = { e = e, plan = plan, width = width, used = 0, y = 2 }
     function ctx.add(fields, o)
         ctx.used = ctx.used + 1
-        local row = self:AcquireRow(ctx.used)
+        local row = host:AcquireRow(ctx.used)
         for k, v in pairs(fields) do row[k] = v end
         ctx.y = ctx.y + place(row, ctx.y, width, o) + (o.gap or 1)
         return row
@@ -921,17 +954,7 @@ function DJ:Render()
         return row
     end
     function ctx.gap(n) ctx.y = ctx.y + (n or 6) end
-
-    local tab = self:Tab()
-    local page = self["Page_" .. tab] or self.Page_overview
-    local ok, err = pcall(page, self, ctx)
-    if not ok then
-        ctx.note("|cffff6060Couldn't draw this page:|r " .. tostring(err))
-        if Q.Core.log then Q.Core.log:error("Dungeon Journal %s: %s", tab, tostring(err)) end
-    end
-
-    for n = ctx.used + 1, #self.Rows do self.Rows[n]:Hide() end
-    self.Child:SetHeight(math.max(ctx.y, 1))
+    return ctx
 end
 
 -- The plan's row for a quest, or one made up for a quest only FDJ's chain
@@ -994,7 +1017,7 @@ function DJ:QuestCard(ctx, r, full, indent)
     local foldKey
     if full then
         foldKey = "card:" .. tostring(r.id)
-        if self:IsFolded(foldKey, true) then
+        if self:IsFolded(foldKey, Q.Core:Opt("DJCardsFolded") ~= false) then
             full = false
             sub = nil
             title = "|cffa0a0a0+|r " .. title
@@ -1221,6 +1244,16 @@ function DJ:BossCard(ctx, b, o)
     if #loot > 0 then meta[#meta + 1] = #loot .. " items" end
     if downAt and run then meta[#meta + 1] = ("|cff60ff60killed %s in|r"):format(Run.FormatTime(downAt - (run.start or downAt))) end
     if #meta > 0 then lines[#lines + 1] = "|cffa0a0a0" .. table.concat(meta, " - ") .. "|r" end
+    -- 2026-11-29: a group (Sunken Temple's Altar Bosses) - which are down.
+    local kids = Index:Children(e, b)
+    if #kids > 0 and not downAt then
+        local cur = Run:Current()
+        local down = (cur and Run:IsInside() and cur.inst == e.inst) and Run:ChildrenDown(cur, b.name) or EMPTY
+        local names = {}
+        for _, c in ipairs(kids) do names[#names + 1] = c.name end
+        lines[#lines + 1] = ("|cffa0a0a0%d/%d down|r %s"):format(#down, #kids,
+            #down > 0 and ("|cff909090(" .. table.concat(down, ", ") .. ")|r") or ("|cff707070" .. table.concat(names, ", ") .. "|r"))
+    end
     if o.quest then lines[#lines + 1] = "|cffffd100Needed for:|r |cffe0e0e0" .. o.quest .. "|r" end
     local _, danger = Index:BossAbilities(b)
     local tags = self:DangerTags(danger)
@@ -1588,6 +1621,68 @@ function DJ:PodiumRows(ctx, pod)
     end
 end
 
+-- 2026-11-29 (user: "add the ability to delete runs from the runs log"):
+-- right-click a run - delete it, or every run of the dungeon; both ask
+-- first.
+StaticPopupDialogs["AZEROTHATLAS_DELETE_RUNS"] = {
+    text = "%s",
+    button1 = DELETE or "Delete",
+    button2 = CANCEL or "Cancel",
+    OnAccept = function(_, data)
+        if data and data.fn then data.fn() end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    showAlert = true,
+    preferredIndex = 3,
+}
+
+function DJ:ConfirmDelete(text, fn)
+    if StaticPopup_Show then
+        local dlg = StaticPopup_Show("AZEROTHATLAS_DELETE_RUNS", text)
+        if dlg then dlg.data = { fn = fn } return end
+    end
+    fn()
+end
+
+function DJ:DeleteRun(r)
+    local Run = Q.DungeonRun
+    local when = date and date("%b %d %H:%M", r.start or 0) or ""
+    self:ConfirmDelete(("Delete the %s run of %s?"):format(when, r.name or "this dungeon"), function()
+        Run:Delete(r)
+        self.OpenRuns[r.id] = nil
+        self:Render()
+    end)
+end
+
+function DJ:DeleteRunsOf(e)
+    local Run = Q.DungeonRun
+    local mine = {}
+    for _, r in ipairs(self:RunsOf(e)) do mine[r] = true end
+    local n = 0
+    for _ in pairs(mine) do n = n + 1 end
+    if n == 0 then return end
+    self:ConfirmDelete(("Delete all %d runs of %s? This can't be undone."):format(n, e.name), function()
+        Run:DeleteWhere(function(r) return mine[r] end)
+        self:Render()
+    end)
+end
+
+function DJ:RunMenu(row)
+    local BigMap = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.BigMap
+    local r, e = row.run, self:Entry()
+    if not (BigMap and BigMap.OpenMenu) then return self:DeleteRun(r) end
+    BigMap.OpenMenu(row, {
+        { self.OpenRuns[r.id] and "Hide its details" or "Show its details", function()
+            self.OpenRuns[r.id] = not self.OpenRuns[r.id] or nil
+            self:Render()
+        end },
+        { "|cffff6060Delete this run|r", function() self:DeleteRun(r) end },
+        e and { ("|cffff6060Delete every %s run|r"):format(e.name), function() self:DeleteRunsOf(e) end } or nil,
+    })
+end
+
 -- Runs: totals, then each run (click: its details).
 function DJ:Page_runs(ctx)
     local Run = Q.DungeonRun
@@ -1614,6 +1709,8 @@ function DJ:Page_runs(ctx)
         text = ("|cffffd100%d runs|r, %d finished\n|cffa0a0a0Best|r %s   |cffa0a0a0Average|r %s\n|cffa0a0a0XP|r %s   |cffa0a0a0Gold|r %s   |cffa0a0a0Items won|r %d"):format(
             #runs, done, best and Run.FormatTime(best) or "-", done > 0 and Run.FormatTime(sum / done) or "-",
             big(xp), Run.FormatMoney(money), won) .. (awards > 0 and ("   |cffa0a0a0Podium awards|r %d"):format(awards) or "") })
+    ctx.add({ kind = "delruns" }, { font = GameFontHighlightSmall, indent = 4,
+        text = ("|cffff6060Delete all %d runs here|r  |cffa0a0a0(or right-click one run)|r"):format(#runs), gap = 4 })
     for _, r in ipairs(runs) do
         local secs = Run:Elapsed(r)
         local nb = 0
@@ -1742,7 +1839,10 @@ function DJ:RowEnter(row)
         self:AddBossTooltip(GameTooltip, { entry = row.entry, boss = row.boss, noAbilities = true })
         local abil = Q.DungeonIndex:BossAbilities(row.boss)
         self:AbilitiesTooltip(abil)
-        GameTooltip:AddLine(self:Tab() == "enemies" and "Click: fold / unfold" or "Click: the Enemies tab", 0.6, 0.6, 0.6)
+        -- 2026-11-29 (user: "right click opens the menu, left click should
+        -- not open the right click menu").
+        GameTooltip:AddLine((self:Tab() == "enemies" and "Click: fold / unfold" or "Click: the Enemies tab")
+            .. "    Right-click: menu (link its loot table)", 0.6, 0.6, 0.6)
     elseif row.kind == "mob" then
         local m = row.mob
         GameTooltip:SetText(m.name, 1, 0.82, 0)
@@ -1779,6 +1879,7 @@ function DJ:RowEnter(row)
                 stats.won > 0 and (", you won it " .. stats.won) or ""), 0.7, 0.7, 0.7)
         end
         GameTooltip:AddLine("Shift-click: link    Ctrl-click: try it on", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Shift-right-click: want it / stop wanting it", 0.6, 0.6, 0.6)
         if IsShiftKeyDown() and GameTooltip_ShowCompareItem then pcall(GameTooltip_ShowCompareItem, GameTooltip) end
     elseif row.kind == "run" then
         self:RunTooltip(GameTooltip, row.run)
@@ -1824,7 +1925,7 @@ function DJ:RunTooltip(tip, r)
         end
     end
     tip:AddLine(" ")
-    tip:AddLine("Click: details    Shift-right-click: delete this run", 0.6, 0.6, 0.6)
+    tip:AddLine("Click: details    Right-click: menu (delete)", 0.6, 0.6, 0.6)
 end
 
 
@@ -1874,7 +1975,22 @@ function DJ:MobInfoText(m, e, isBoss)
 end
 
 function DJ:MobMenu(m, e, isBoss, extra)
-    Q.Menu:MobMenu({ title = m.name, text = self:MobInfoText(m, e, isBoss), extra = extra })
+    -- 2026-11-29: its loot, to link in chat (a group's: all its members' too).
+    local loot = {}
+    local seen = {}
+    local function add(list)
+        for _, it in ipairs(list or EMPTY) do
+            if it[1] and not seen[it[1]] then seen[it[1]] = true; loot[#loot + 1] = it end
+        end
+    end
+    -- The whole table (2026-11-29, user: "the bosses entire loot table"):
+    -- its own drops, shared and probable ones, as the journal lists them.
+    local Index = Q.DungeonIndex
+    add(isBoss and Index.BossLoot and Index:BossLoot(m) or m.loot)
+    if isBoss and e and Index.Children then
+        for _, c in ipairs(Index:Children(e, m)) do add(Index.BossLoot and Index:BossLoot(c) or c.loot) end
+    end
+    Q.Menu:MobMenu({ title = m.name, text = self:MobInfoText(m, e, isBoss), loot = loot, extra = extra })
 end
 
 function DJ:RowClick(row, button)
@@ -1932,13 +2048,16 @@ function DJ:RowClick(row, button)
         -- 2026-11-28: Shift-click link, Ctrl-click try on, right-click menu
         -- (link, try on, want it, Wowhead).
         Q.Menu:ItemClick(row.item, button, {
-            wish = { entry = row.wishEntry, from = row.wishFrom or row.fromBoss and row.fromBoss.name },
+            wish = { entry = row.wishEntry or (self:Entry() and self:Entry().id), from = row.wishFrom or row.fromBoss and row.fromBoss.name },
             onChanged = function() self:Render() end,
         })
+    elseif row.kind == "delruns" then
+        local e = self:Entry()
+        if e then self:DeleteRunsOf(e) end
     elseif row.kind == "run" then
-        if button == "RightButton" and IsShiftKeyDown() then
-            Q.DungeonRun:Delete(row.run)
+        if button == "RightButton" then
             GameTooltip:Hide()
+            if IsShiftKeyDown() then self:DeleteRun(row.run) else self:RunMenu(row) end
         else
             self.OpenRuns[row.run.id] = not self.OpenRuns[row.run.id] or nil
             self:Render()
@@ -1966,6 +2085,94 @@ local function flatButton(parent, w, h, label)
     hl:SetPoint("BOTTOMRIGHT", -1, 1)
     hl:SetColorTexture(1, 1, 1, 0.08)
     return b
+end
+
+---------------------------------------------------------------------------------------
+-- Finding a group
+---------------------------------------------------------------------------------------
+
+-- 2026-11-29 (user: "add a find group button to the journal that will open
+-- blizzards group finder, and another one that will open our own lfg
+-- forever addon instead if installed, otherwise hide the button").
+
+-- The game's Looking For Group window (Forever: LFGParentFrame, opened
+-- through whichever of these the client has). Stops once it's up, so a
+-- toggle further down the list can't shut it again.
+local function lfgShown()
+    local f = _G.LFGParentFrame or _G.PVEFrame
+    return f and f.IsVisible and f:IsVisible() or false
+end
+function DJ.OpenGroupFinder()
+    if lfgShown() then return true end
+    local G = _G
+    local tries = {
+        G.GroupFinderVanillaStyle_LoadUI,
+        G.LFGVanilla_ToggleFrame,
+        G.ToggleGroupFinderFrame,
+        G.ToggleLFGParentFrame,
+        G.PVEFrame_ToggleFrame,
+        G.LFGParentFrame and function() ShowUIPanel(G.LFGParentFrame) end,
+        G.LFGParentFrame and function() G.LFGParentFrame:Show() end,
+    }
+    for i = 1, 7 do
+        local fn = tries[i]
+        if type(fn) == "function" then
+            pcall(fn)
+            if lfgShown() then return true end
+        end
+    end
+    return lfgShown()
+end
+
+-- LFG Forever (the addon), if it's loaded.
+function DJ.LFGForever()
+    local ns = _G.LFGForever
+    if type(ns) == "table" and type(ns.Toggle) == "function" then return ns end
+    return nil
+end
+
+local function norm(s)
+    if type(s) ~= "string" then return "" end
+    return (s:lower():gsub("^the ", ""):gsub("[^%w]", ""))
+end
+
+-- The group finder's activity for a dungeon: { id, name } from LFG Forever's
+-- lists, by name ("The Temple of Atal'Hakkar" for Sunken Temple too).
+function DJ.FindActivity(ns, e)
+    if not ns or not e or type(ns.GetCategories) ~= "function" or type(ns.GetActivities) ~= "function" then return nil end
+    local want = {}
+    for _, n in ipairs({ e.name, e.fdj, e.zone }) do
+        local k = norm(n)
+        if #k >= 4 then want[#want + 1] = k end
+    end
+    if e.name == "Sunken Temple" then want[#want + 1] = norm("Temple of Atal'Hakkar") end
+    local okC, cats = pcall(ns.GetCategories)
+    local loose
+    for _, c in ipairs(okC and type(cats) == "table" and cats or EMPTY) do
+        local okA, acts = pcall(ns.GetActivities, c.id)
+        for _, a in ipairs(okA and type(acts) == "table" and acts or EMPTY) do
+            local an = norm(a.name)
+            for _, k in ipairs(want) do
+                if an == k then return a end
+                if not loose and #k >= 6 and (an:find(k, 1, true) or k:find(an, 1, true)) and #an >= 6 then loose = a end
+            end
+        end
+    end
+    return loose
+end
+
+-- LFG Forever: a search for this dungeon (a click, as it needs), else
+-- just its window.
+function DJ:OpenLFGForever(e)
+    local ns = DJ.LFGForever()
+    if not ns then return false end
+    local a = DJ.FindActivity(ns, e)
+    if a and type(ns.SearchActivity) == "function" then
+        local ok = pcall(ns.SearchActivity, a.id)
+        if ok then return true, a end
+    end
+    if not (ns.frame and ns.frame:IsShown()) then pcall(ns.Toggle) end
+    return true
 end
 
 function DJ:Build(content)
@@ -2029,6 +2236,43 @@ function DJ:Build(content)
     rl:SetPoint("LEFT", ready, "RIGHT", 0, 1)
     rl:SetText("Ready")
     self.ReadyCheck = ready
+
+    -- Find a group: the game's window, and LFG Forever's (only when loaded).
+    local lfgf = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    lfgf:SetSize(92, 20)
+    lfgf:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
+    lfgf:SetText("LFG Forever")
+    lfgf:SetScript("OnClick", function()
+        local e = self:Entry()
+        local _, a = self:OpenLFGForever(e)
+        if e and not a then Q.Core.Say("LFG Forever: no listing for %s - pick it in the window.", e.name) end
+    end)
+    lfgf:SetScript("OnEnter", function(b)
+        local e = self:Entry()
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        GameTooltip:SetText("LFG Forever")
+        GameTooltip:AddLine(("Search for %s groups in LFG Forever."):format(e and e.name or "dungeon"), 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    lfgf:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    lfgf:Hide()
+    self.LFGForeverBtn = lfgf
+
+    local find = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    find:SetSize(84, 20)
+    find:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
+    find:SetText("Find group")
+    find:SetScript("OnClick", function()
+        if not DJ.OpenGroupFinder() then Q.Core.Say("The game's group finder didn't open.") end
+    end)
+    find:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Find group")
+        GameTooltip:AddLine("Opens the game's Looking For Group window.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    find:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.FindGroupBtn = find
 
     local summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     summary:SetPoint("TOPLEFT", 2, -47)

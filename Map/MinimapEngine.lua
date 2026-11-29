@@ -1991,7 +1991,10 @@ function MinimapEngine.DungeonOpenScale(mapW, mapH, zw, zh)
     local scale = math.min(mapW / zw, mapH / zh) * .9
     local ScrollScale = AzerothAtlas.Modules.Map.ScrollScale
     if ScrollScale then
-        for _ = 1, MinimapEngine.DUNGEON_OPEN_CLICKS * 2 do scale = ScrollScale:Compute(scale, 1) end
+        -- 2026-11-29: the clicks are a setting (Dungeon maps, settings window).
+        local clicks = tonumber(AzerothAtlas.db and AzerothAtlas.db.profile and AzerothAtlas.db.profile.DungeonMapZoom)
+            or MinimapEngine.DUNGEON_OPEN_CLICKS
+        for _ = 1, math.max(0, math.min(8, clicks)) * 2 do scale = ScrollScale:Compute(scale, 1) end
     end
     return scale
 end

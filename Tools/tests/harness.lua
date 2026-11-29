@@ -71,6 +71,13 @@ Q.Core = {
     Opt = function(_, k) return OPTS[k] end,
     ProfileTable = function(_, k) LOGS[k] = LOGS[k] or {}; return LOGS[k] end,
     Char = function(_, k) LOGS[k] = LOGS[k] or {}; return LOGS[k] end,
+    -- as Quest/Quest.lua's
+    NoteOpen = function(self, key)
+        local v = self:Char("TrackerNotesOpen")[key]
+        if v == nil then return self:Opt("TrackerNotesDefault") == true end
+        return v and true or false
+    end,
+    ToggleNote = function(self, key) self:Char("TrackerNotesOpen")[key] = not self:NoteOpen(key) end,
     After = function(_, d, fn) end,
     SafeRegisterEvent = function() end,
     HiddenSerial = 0,

@@ -145,6 +145,9 @@ local function number(s)
 end
 
 local patterns
+-- (Tests: the game's strings set after the patterns were first built.)
+function Run.ResetPatterns() patterns = nil end
+
 local function P()
     if patterns then return patterns end
     local G = _G
@@ -289,6 +292,21 @@ local function enter(inst)
     else
         current = nil
     end
+    lastMoney = GetMoney and plain(GetMoney()) or nil
+    changed()
+end
+
+-- 2026-11-29 (user: "add a reset button" on the Dungeon Run window): the
+-- run so far is closed (kept in the journal's Runs tab as it is) and the
+-- next kill starts a new one - after an instance reset, a wipe you'd
+-- rather not count, a new group.
+function Run:ResetCurrent()
+    if current then
+        current.closed = true
+        current = nil
+    end
+    for k in pairs(killedGUID) do killedGUID[k] = nil end
+    for i = #recent, 1, -1 do recent[i] = nil end
     lastMoney = GetMoney and plain(GetMoney()) or nil
     changed()
 end
@@ -499,7 +517,28 @@ function Run:BossDownByNames(inst, names, name)
             if want[lower(a) or ""] then return t, run end
         end
     end
+    -- 2026-11-29: a group (the Altar Bosses) is down when all of it is.
+    local down, total, last = Run:ChildrenDown(run, name)
+    if total > 0 and #down == total then return last, run end
     return nil
+end
+
+-- A group boss's members killed in a run: { names }, how many it has, and
+-- the last kill's time. total 0: not a group.
+function Run:ChildrenDown(run, groupName)
+    local Index = Q.DungeonIndex
+    local e = entryFor(run)
+    local g = e and Index and groupName and Index:BossFor(e, nil, groupName)
+    local kids = g and Index:Children(e, g) or EMPTY
+    local down, last = {}, nil
+    for _, c in ipairs(kids) do
+        local t = run and run.bosses and run.bosses[c.name]
+        if t then
+            down[#down + 1] = c.name
+            if not last or t > last then last = t end
+        end
+    end
+    return down, #kids, last
 end
 
 -- The kill record of a boss in a run, for its drops.
@@ -596,6 +635,8 @@ local function playerName()
     return type(n) == "string" and n or (_G.YOU or "You")
 end
 
+Run.PlayerName = playerName
+
 local function isMe(name)
     name = lower(name)
     if not name then return false end
@@ -603,6 +644,7 @@ local function isMe(name)
     if name == me or name == lower(_G.YOU or "You") then return true end
     return name:sub(1, #me + 1) == me .. "-"
 end
+Run.IsMe = isMe
 
 local function setChoice(link, name, kind)
     local id = itemIdOf(link)
@@ -793,6 +835,14 @@ function Run:OnLootChat(text)
     -- Who received it: free-for-all and master loot have no roll.
     a = match(p.lootSelfMulti, text) or match(p.lootSelf, text)
     if a then
+        -- 2026-11-29 (user: "add loot value, separate it from gold"): every
+        -- item you receive, for what it sells for (Run:LootValue).
+        local id = itemIdOf(a[1])
+        if current and id then
+            current.looted = current.looted or {}
+            table.insert(current.looted, { id = id, n = number(a[2]) or 1 })
+            changed()
+        end
         local d = self:AddDrop(a[1], { winner = playerName() })
         if d and not d.c then d.c = "looted" end
         return
@@ -884,6 +934,25 @@ function Run.FormatTime(secs)
     return ("%d:%02d"):format(m, s)
 end
 
+-- What the items you received this run sell to a vendor for, in copper
+-- (coin looted is run.money, apart). An item the client hasn't described
+-- yet counts once it has.
+local function sellPrice(id)
+    local fn = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if type(fn) ~= "function" then return nil end
+    local ok, price = pcall(function() return select(11, fn(id)) end)
+    price = ok and plain(price) or nil
+    return type(price) == "number" and price or nil
+end
+function Run:LootValue(run)
+    local total = 0
+    for _, l in ipairs((run and run.looted) or EMPTY) do
+        if not l.v then l.v = sellPrice(l.id) end
+        total = total + (l.v or 0) * (l.n or 1)
+    end
+    return total
+end
+
 function Run.FormatMoney(copper)
     copper = math.floor(copper or 0)
     local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
@@ -914,6 +983,23 @@ function Run:Delete(run)
             return
         end
     end
+end
+
+-- 2026-11-29 (user: "add the ability to delete runs from the runs log"):
+-- every run `drop(run)` says to drop (all of them, without one); how many.
+function Run:DeleteWhere(drop)
+    local runs = store().runs
+    local n = 0
+    for i = #runs, 1, -1 do
+        local r = runs[i]
+        if not drop or drop(r) then
+            table.remove(runs, i)
+            if current == r then current = nil end
+            n = n + 1
+        end
+    end
+    if n > 0 then changed() end
+    return n
 end
 
 -- The game says the dungeon was reset: its runs are over.

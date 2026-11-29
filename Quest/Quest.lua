@@ -72,7 +72,7 @@ local DEFAULTS = {
     DungeonAutoFocus = true,    -- entering a dungeon puts the tracker in Dungeon mode for it
     DungeonRunSummary = true,   -- a chat line when the last boss dies
     DungeonShareKills = true,   -- tell other Azeroth Atlas users in the group about boss kills
-    DungeonRunPanel = true,     -- the run (time, XP, gold, bosses) on the tracker in Dungeon mode
+    DungeonRunPanel = true,     -- the Dungeon Run window (time, XP, gold, bosses, rares) inside a dungeon
     DungeonWishSound = true,    -- a sound when wanted loot drops (DungeonWishlist.lua)
     DungeonWishAnnounce = true, -- tell the group "Rolling Need on [item]" when wanted loot comes up
     DungeonRareAlert = true,    -- a chat line and warning when a dungeon rare is nearby (DungeonRares.lua)
@@ -80,7 +80,20 @@ local DEFAULTS = {
     DungeonRarePopup = true,    -- ... and the click-to-target window
     RareScanWorld = true,
     DungeonFastest = false,
-    DungeonQuestsDoneAnnounce = true, -- inside: tell the group when all your quests for the dungeon are done     -- Dungeon mode: the tracker's Fast - the shortest order to gather in (DungeonRoute.lua)       -- rares out in the world too, not only in dungeons
+    DungeonQuestsDoneAnnounce = true, -- inside: tell the group when all your quests for the dungeon are done
+    -- 2026-11-29 (user: "everything we have been working on today and the
+    -- entire dungeon journal system need settings exposed in our settings
+    -- menu"): the switches the settings window's Dungeons pages show.
+    DJCardsFolded = true,       -- Dungeon Journal: quest cards start folded to their name
+    DJFindGroupButton = true,   -- Dungeon Journal: the Find group button
+    DJLFGForeverButton = true,  -- Dungeon Journal: the LFG Forever button (when it's loaded)
+    TrackerNotesDefault = false, -- tracker: turn-in / "where it is" notes start open
+    TrackerWantedLoot = true,   -- tracker (Dungeon mode): the wanted loot
+    RunWinStats = true,         -- Dungeon Run window: Time, XP, Trash, Gold, Loot value
+    RunWinRares = true,         -- Dungeon Run window: the rares
+    RunWinWanted = true,        -- Dungeon Run window: the wanted loot
+    RunWinPortraitScale = 1,    -- Dungeon Run window: portrait size
+    DungeonQuestMarks = true,   -- dungeon maps: numbered quest spots (Sunken Temple's statues)     -- Dungeon mode: the tracker's Fast - the shortest order to gather in (DungeonRoute.lua)       -- rares out in the world too, not only in dungeons
 }
 
 local Core = Module:New("Quest", {
@@ -95,6 +108,17 @@ local Core = Module:New("Quest", {
 })
 Q.Core = Core
 Core.DEFAULTS = DEFAULTS
+
+-- 2026-11-29: whether a tracker note is open - the one you opened or shut,
+-- else the TrackerNotesDefault option. `key`: a questID, or "p"..questID.
+function Core:NoteOpen(key)
+    local v = self:Char("TrackerNotesOpen")[key]
+    if v == nil then return self:Opt("TrackerNotesDefault") == true end
+    return v and true or false
+end
+function Core:ToggleNote(key)
+    self:Char("TrackerNotesOpen")[key] = not self:NoteOpen(key)
+end
 
 function Core:Opt(key)
     local v = self:DB().profile[key]

@@ -87,6 +87,7 @@
     <Script file="DungeonJournal.lua" />
     <Script file="DungeonPanel.lua" />
     <Script file="DungeonRoute.lua" />
+    <Script file="DungeonRunWindow.lua" />
     <!-- 2026-11-18: the quest text side panel. -->
     <Script file="QuestDetails.lua" />
     <!-- 2026-11-18: quest-complete sound, progress messages. -->

@@ -356,20 +356,42 @@ setLog({
 LOG[#LOG + 1] = { questID = 3446, title = "Into the Depths", ready = true, objectives = {} }
 LOG[#LOG + 1] = { questID = 3447, title = "Secret of the Circle", ready = true, objectives = {} }
 pts = browse(109, 1)
-for _, n in ipairs({ "Morphaz & Hazzas", "Jammal'an the Prophet", "Avatar of Hakkar", "Shade of Eranikus" }) do
+for _, n in ipairs({ "Morphaz", "Jammal'an the Prophet", "Avatar of Hakkar", "Shade of Eranikus" }) do
     local b = boss(pts, n)
     check("ST: " .. n .. " gold", b and b.quest, b and table.concat(b.lines or {}, " | "))
 end
 check("ST: Shade says it starts the Essence", anyLine({ boss(pts, "Shade of Eranikus") }, "starts The Essence of Eranikus"))
 check("ST: Ogom not gold", not boss(pts, "Ogom the Wretched").quest)
-check("ST: Fetish of Hakkar marked", anyLine(spots(pts, "questroomdot"), "Fetish of Hakkar"))
-check("ST: Atal'ai Haze marked", anyLine(spots(pts, "questroomdot"), "Atal'ai Haze"))
+-- 2026-11-29 (user: "no need to mark these 2 on the map ... just note on the tracker").
+check("ST: Fetish of Hakkar not on the map", not anyLine(spots(pts, "questroomdot"), "Fetish of Hakkar"))
+check("ST: Atal'ai Haze not on the map", not anyLine(spots(pts, "questroomdot"), "Atal'ai Haze"))
 local marks = spots(pts, "questmark")
 check("ST: six numbered statues", #marks == 6 and marks[1].label == "1" and marks[6].label == "6", #marks)
 check("ST: statue 1 south, 2 north", marks[1] and marks[2] and marks[1].y > marks[2].y)
+-- 2026-11-29 (user: "portraits and dragons for the 6 altar bosses and place
+-- them where they go").
+local altarSpots = 0
+for _, n in ipairs({ "Gasher", "Hukku", "Loro", "Mijan", "Zolo", "Zul'Lor" }) do
+    local bp = boss(pts, n)
+    -- (the dragon is every boss pin's; the harness has no atlas to draw it)
+    if bp and bp.displayID then altarSpots = altarSpots + 1 end
+end
+check("ST: the six altar trolls, each with a portrait", altarSpots == 6, altarSpots)
+local mj, gs = boss(pts, "Mijan"), boss(pts, "Gasher")
+check("ST: Mijan north-west of Gasher", mj and gs and mj.x < gs.x and mj.y < gs.y)
+-- 2026-11-29 (user: "2 of the 4 dragons are not on the map").
+local dragons = 0
+for _, n in ipairs({ "Dreamscythe", "Weaver", "Morphaz", "Hazzas" }) do
+    local bp = boss(pts, n)
+    if bp and bp.displayID then dragons = dragons + 1 end
+end
+check("ST: the four dragons, a pin each", dragons == 4, dragons)
+local dr, mo = boss(pts, "Dreamscythe"), boss(pts, "Morphaz")
+check("ST: all four dragons in the bottom room", dr and mo and math.abs(dr.y - mo.y) < math.abs(dr.y - (boss(pts, "Atal'alarion") or dr).y))
+check("ST: no combined dragon pins", not boss(pts, "Dreamscythe & Weaver") and not boss(pts, "Morphaz & Hazzas"))
 LOG[#LOG] = nil
 check("ST: no statues without Secret of the Circle", #spots(browse(109, 1), "questmark") == 0)
 setLog({})
-check("ST: nothing gold with an empty log", not boss(browse(109, 1), "Morphaz & Hazzas").quest)
+check("ST: nothing gold with an empty log", not boss(browse(109, 1), "Morphaz").quest)
 
 print(("%d passed, %d failed"):format(pass, fail))

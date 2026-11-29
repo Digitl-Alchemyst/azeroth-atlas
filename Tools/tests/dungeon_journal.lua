@@ -455,12 +455,126 @@ NOW = NOW + 10
 Run:OnEncounterEnd(586, "Lord Cobrahn", 1)
 rows = {}
 ok("panel renders in a run", function() Panel:Render(addRow, 230) end)
-local bossRows, runRow = 0, false
+local inTracker = false
 for _, r in ipairs(rows) do
-    if r.dp.what == "boss" then bossRows = bossRows + 1 end
-    if r.dp.what == "run" then runRow = true end
+    if r.dp.what == "boss" or r.dp.what == "run" or r.dp.what == "rare" then inTracker = true end
 end
-check("panel: the run and its bosses", runRow and bossRows >= 6, bossRows)
+-- 2026-11-29 (user: "the active run dungeon tracker should be in its own
+-- window not the regular tracker ... look similar to the one in dungeon
+-- journal"): the Dungeon Run window, drawn with the journal's rows.
+check("tracker: the run isn't in it any more", not inTracker)
+local RW = Q.DungeonRunWindow
+-- 2026-11-29 (user: "style the live dungeon tracker way more like dungeon
+-- journal, this is too much - portraits only, info on hover").
+local function runWindowRows()
+    local win = NEW_FRAME()
+    win.content = NEW_FRAME()
+    win.GetWidth = function() return 230 end
+    win.SetTitle = function(_, t) win._title = t end
+    win.SetHeight = function(_, h) win._h = h end
+    RW.Win, RW.Btns, RW.Strips = win, nil, {}
+    RW.Stats = NEW_FRAME()
+    RW.TimeL, RW.TimeV = NEW_FRAME(), NEW_FRAME()
+    RW.XPL, RW.XPV = NEW_FRAME(), NEW_FRAME()
+    RW.GoldL, RW.GoldV = NEW_FRAME(), NEW_FRAME()
+    RW.TrashL, RW.TrashV = NEW_FRAME(), NEW_FRAME()
+    RW.TrashV.SetText = function(f, v) rawset(f, "_t", v) end
+    RW.LootL, RW.LootV = NEW_FRAME(), NEW_FRAME()
+    RW.LootV.SetText = function(f, v) rawset(f, "_t", v) end
+    RW.Line = NEW_FRAME()
+    local ok, err = pcall(RW.Render, RW)
+    local L = RW.Last or { main = {}, groups = {}, rares = {} }
+    local out = { ok = ok, err = err, L = L, bosses = {}, count = RW.Count or 0, title = win._title, h = win._h,
+        trash = rawget(RW.TrashV, "_t"), loot = rawget(RW.LootV, "_t") }
+    for _, p in ipairs(L.main) do out.bosses[p.boss.name] = p end
+    for _, p in ipairs(L.rares) do out.bosses[p.boss.name] = p end
+    for _, g in ipairs(L.groups) do for _, p in ipairs(g.pins) do out.bosses[p.boss.name] = p end end
+    return out
+end
+check("run window: wanted inside", RW:Wanted())
+local rw = runWindowRows()
+check("run window: draws", rw.ok, tostring(rw.err))
+check("run window: titled with the dungeon and bosses down",
+    rw.title and rw.title:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("^Wailing Caverns  %d+/%d+$") ~= nil, rw.title)
+check("run window: a portrait for each boss", #rw.L.main >= 6 and rw.count >= #rw.L.main, #rw.L.main)
+check("run window: Cobrahn down", rw.bosses["Lord Cobrahn"] and rw.bosses["Lord Cobrahn"].down == true)
+check("run window: its height fits", rw.h and rw.h > 60, rw.h)
+-- 2026-11-29 (user: "keep the trash mob count", "add a reset button").
+check("run window: the trash count", rw.trash == tostring(Run:Current().trash or 0), rw.trash)
+check("run window: title in the tracker's Dungeon-mode blue", rw.title and rw.title:find("^|cff66b3ff") ~= nil, rw.title)
+-- 2026-11-29 (user: "add loot value, separate it from gold").
+do
+    local savedGII = C_Item and C_Item.GetItemInfo
+    C_Item = C_Item or {}
+    C_Item.GetItemInfo = function(id)
+        local price = ({ [2589] = 13, [4306] = 150 })[id]
+        return "x", nil, 1, 1, 1, "", "", 20, "", "", price
+    end
+    local cur = Run:Current()
+    local coinBefore = cur.money or 0
+    LOOT_ITEM_SELF, LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %s.", "You receive loot: %sx%d."
+    Run.ResetPatterns()
+    Run:OnLootChat(LOOT_ITEM_SELF_MULTIPLE:format("|cffffffff|Hitem:2589::::::::::::|h[Linen Cloth]|h|r", 3))
+    Run:OnLootChat(LOOT_ITEM_SELF:format("|cffffffff|Hitem:4306::::::::::::|h[Silk Cloth]|h|r"))
+    check("loot value: what the items sell for", Run:LootValue(cur) == 3 * 13 + 150, Run:LootValue(cur))
+    check("loot value: apart from coin", (cur.money or 0) == coinBefore)
+    local rw3 = runWindowRows()
+    check("run window: loot value shown", rw3.loot == Run.FormatMoney(3 * 13 + 150), rw3.loot)
+    C_Item.GetItemInfo = savedGII
+end
+-- 2026-11-29 (user: wanted gear "grey them out" once the boss is down,
+-- "red" when it dropped, "gold" when we won).
+do
+    local Wish = Q.DungeonWishlist
+    local cur = Run:Current()
+    local cob = Index:BossFor(wc, nil, "Lord Cobrahn")
+    local other = Index:BossFor(wc, nil, "Lady Anacondra")
+    local cobIt, otherIt = cob.loot[1], other.loot[1]
+    Wish:Add(cobIt, wc.id, cob.name)
+    Wish:Add(otherIt, wc.id, other.name)
+    cur.bosses[other.name] = nil
+    local saved = cur.drops
+    cur.drops = {}
+    check("want: Cobrahn down, not dropped: grey", Wish:State(Wish:Get(cobIt[1]), cur, wc.inst) == "missed",
+        tostring(Wish:State(Wish:Get(cobIt[1]), cur, wc.inst)))
+    check("want: its boss still up: nothing yet", Wish:State(Wish:Get(otherIt[1]), cur, wc.inst) == nil)
+    cur.drops = { { id = cobIt[1], b = cob.name, w = "Bob" } }
+    check("want: dropped to someone else: red", Wish:State(Wish:Get(cobIt[1]), cur, wc.inst) == "dropped")
+    cur.drops = { { id = cobIt[1], b = cob.name, w = Run.PlayerName() } }
+    check("want: won: gold", Wish:State(Wish:Get(cobIt[1]), cur, wc.inst) == "won")
+    local L = RW:Layout(wc, cur)
+    local inWin = {}
+    for _, it in ipairs(L.wanted) do inWin[it.wish.id] = it.state end
+    check("run window: the wanted loot, with its state", inWin[cobIt[1]] == "won" and inWin[otherIt[1]] == nil
+        and #L.wanted >= 2, #L.wanted)
+    local rw4 = runWindowRows()
+    check("run window: draws the wanted loot", rw4.ok, tostring(rw4.err))
+    -- Looted: off the list, but this run still shows it, in gold.
+    Wish.patterns = nil
+    LOOT_ITEM_SELF = "You receive loot: %s."
+    local link = "|cff1eff00|Hitem:" .. cobIt[1] .. "::::::::18:::::|h[x]|h|r"
+    cur.drops = {}
+    Wish:OnLootChat("You receive loot: " .. link .. ".")
+    check("want: looted - off the list", not Wish:IsWanted(cobIt[1]))
+    local still
+    for _, w in ipairs(Wish:RunList(wc.id, cur)) do if w.id == cobIt[1] then still = Wish:State(w, cur, wc.inst) end end
+    check("want: looted - still shown this run, gold", still == "won", tostring(still))
+    cur.drops = saved
+    Wish:Remove(otherIt[1])
+    Q.Core:Char("DungeonWishlist").got = {}
+end
+ok("run window: portraits' tooltips and clicks", function()
+    for _, b in ipairs(RW.Btns or {}) do
+        b:GetScript("OnEnter")(b)
+    end
+end)
+RW.Closed = true
+check("run window: closed stays closed inside", not RW:Wanted())
+RW.Closed = nil
+local savedOpt = Q.Core.Opt
+Q.Core.Opt = function(self2, k) if k == "DungeonRunPanel" then return false end return savedOpt(self2, k) end
+check("run window: off with the option", not RW:Wanted())
+Q.Core.Opt = savedOpt
 
 -- Rares (2026-11-28, "the dungeon journal tracker does not accurately track
 -- rares ... pop up a window like rare scanner"), inside Wailing Caverns.
@@ -532,15 +646,10 @@ do
     check("rares: a learned rare's kill is a rare kill", Run:Current().bosses["Mystery Raptor"] ~= nil
         and Run:Current().trash == trashBefore)
     check("rares: killed", Rares:State(mystery) == "killed")
-    -- The tracker lists them all.
-    rows = {}
-    Panel:Render(addRow, 230)
-    local rareRows = {}
-    for _, r in ipairs(rows) do if r.dp.what == "rare" then rareRows[r.dp.boss.name] = r.dp.state or "none" end end
-    check("tracker: every rare with its state", rareRows["Deviate Faerie Dragon"] ~= nil and rareRows["Mystery Raptor"] == "killed")
-    ok("tracker: rare rows' tooltips and clicks", function()
-        for _, r in ipairs(rows) do if r.dp.what == "rare" or r.dp.what == "rarehead" then Panel:Enter(r); Panel:Click(r, "LeftButton") end end
-    end)
+    -- The Dungeon Run window shows them all, killed ones ticked.
+    local rw2 = runWindowRows()
+    check("run window: every rare", rw2.bosses["Deviate Faerie Dragon"] ~= nil and rw2.bosses["Mystery Raptor"] ~= nil)
+    check("run window: a killed rare is down", rw2.bosses["Mystery Raptor"] and rw2.bosses["Mystery Raptor"].down == true)
     -- Out in the world (2026-11-28, "enable rare scanning across the entire map").
     local savedInside, savedMap = Run.IsInside, C_Map
     Run.IsInside = function() return false end
@@ -1246,6 +1355,234 @@ do
     for _, cd in ipairs(cards) do if cd.fold then anyFold = true end end
     check("overview cards don't fold", not anyFold)
     Q.DungeonFocus:SetJournal(wc.id)
+end
+
+-- 2026-11-29 (user: "make the altar bosses in st function the same as in
+-- dungeon journal"): the six troll guardians are one boss, down when all are.
+do
+    local st = Index:Get(810)
+    local altar
+    for _, b in ipairs(Index:Bosses(st)) do if b.name == "Altar Bosses" then altar = b end end
+    check("ST: Altar Bosses is one boss", altar ~= nil)
+    -- 2026-11-29 (user: keep the groups together, "in the typical common order").
+    local names = {}
+    for _, b in ipairs(Index:Bosses(st)) do if not b.rare then names[#names + 1] = b.name end end
+    local want = { "Atal'alarion", "Altar Bosses", "Jammal'an the Prophet", "Ogom the Wretched", "Avatar of Hakkar",
+        "Dreamscythe & Weaver", "Morphaz & Hazzas", "Shade of Eranikus" }
+    local same = #names >= #want
+    for i, n in ipairs(want) do if names[i] ~= n then same = false end end
+    check("ST: bosses in the usual order, groups together", same, table.concat(names, ", "))
+    local kids = Index:Children(st, altar)
+    check("ST: its six trolls", #kids == 6, #kids)
+    local g = Index:BossFor(st, 5713)
+    check("ST: Gasher's kill is a boss kill", g and g.name == "Gasher" and g.childOf == "Altar Bosses")
+    local run = { entry = st.id, inst = st.inst, bosses = { Gasher = 100, Hukku = 120 } }
+    local down, total = Run:ChildrenDown(run, "Altar Bosses")
+    check("ST: 2 of 6 down", #down == 2 and total == 6)
+    for _, k in ipairs(kids) do run.bosses[k.name] = run.bosses[k.name] or 130 end
+    local down2, total2, last = Run:ChildrenDown(run, "Altar Bosses")
+    check("ST: all six down, last at 130", #down2 == 6 and total2 == 6 and last == 130)
+    check("ST: not a group", select(2, Run:ChildrenDown(run, "Morphaz & Hazzas")) == 0)
+    -- The run window: the six as a group strip of their own.
+    local L = RW:Layout(st, run)
+    check("run window ST: one group of six", #L.groups == 1 and #L.groups[1].pins == 6, #L.groups)
+    local inMain = false
+    for _, p in ipairs(L.main) do if p.boss.name == "Altar Bosses" then inMain = true end end
+    check("run window ST: the group isn't a portrait itself", not inMain)
+    -- The journal's card, partway: "2/6 down".
+    Q.DungeonFocus:SetJournal(st.id)
+    DJ:SetTab("enemies")
+    ok("ST: enemies page with the Altar Bosses", function() DJ:Render() end)
+    Q.DungeonFocus:SetJournal(wc.id)
+end
+
+-- 2026-11-29 (user: "add a reset button"): the run closes, the next kill
+-- starts a new one.
+do
+    local before = Run:Current()
+    if before then
+        Run:ResetCurrent()
+        check("reset: no run until the next kill", Run:Current() == nil)
+        check("reset: the old run is kept, closed", before.closed == true)
+    end
+end
+
+-- 2026-11-29 (user: a find group button for the game's group finder, and
+-- one for LFG Forever "if installed otherwise hide the button").
+do
+    local saved = _G.LFGForever
+    _G.LFGForever = nil
+    check("lfg: no LFG Forever, none found", DJ.LFGForever() == nil)
+    local searched, toggled
+    _G.LFGForever = {
+        Toggle = function() toggled = true end,
+        SearchActivity = function(id) searched = id end,
+        GetCategories = function() return { { id = 2, name = "Dungeons" } } end,
+        GetActivities = function(c)
+            if c ~= 2 then return {} end
+            return { { id = 796, name = "Wailing Caverns" }, { id = 810, name = "The Temple of Atal'Hakkar" } }
+        end,
+    }
+    check("lfg: LFG Forever found", DJ.LFGForever() ~= nil)
+    DJ:OpenLFGForever(wc)
+    check("lfg: searches the dungeon", searched == 796, tostring(searched))
+    local stE
+    for _, x in ipairs(Index:List()) do if x.name == "Sunken Temple" then stE = x end end
+    searched = nil
+    if stE then
+        DJ:OpenLFGForever(stE)
+        check("lfg: Sunken Temple is the Temple of Atal'Hakkar", searched == 810, tostring(searched))
+    end
+    searched, toggled = nil, nil
+    DJ:OpenLFGForever({ name = "Nowhere Keep" })
+    check("lfg: no listing - just the window", searched == nil and toggled == true)
+    local opened
+    _G.ToggleGroupFinderFrame = function() opened = true end
+    ok("lfg: the game's finder", function() DJ.OpenGroupFinder() end)
+    check("lfg: the game's finder opened", opened == true)
+    _G.ToggleGroupFinderFrame = nil
+    _G.LFGForever = saved
+end
+
+-- 2026-11-29 (user: "add the ability to delete runs from the runs log").
+do
+    local runs = Run:Runs()
+    local a = { id = "delA", entry = wc.id, inst = wc.inst, start = 1, bosses = {}, drops = {} }
+    local b = { id = "delB", entry = wc.id, inst = wc.inst, start = 2, bosses = {}, drops = {} }
+    local other = { id = "delC", entry = "elsewhere", inst = -5, start = 3, bosses = {}, drops = {} }
+    table.insert(runs, a); table.insert(runs, b); table.insert(runs, other)
+    local savedPopup = StaticPopup_Show
+    StaticPopup_Show = function() return nil end   -- no popup: straight through
+    DJ:DeleteRun(a)
+    local has = function(r) for _, x in ipairs(Run:Runs()) do if x == r then return true end end return false end
+    check("delete: the one run goes", not has(a) and has(b) and has(other))
+    DJ:DeleteRunsOf(wc)
+    check("delete: every run of the dungeon goes, others stay", not has(b) and has(other) and #DJ:RunsOf(wc) == 0)
+    -- with the popup: nothing until it's accepted
+    local shown
+    StaticPopup_Show = function(which, text) shown = { which = which, text = text }; return {} end
+    DJ:DeleteRun(other)
+    check("delete: asks first", shown and shown.which == "AZEROTHATLAS_DELETE_RUNS" and has(other))
+    StaticPopupDialogs.AZEROTHATLAS_DELETE_RUNS.OnAccept(nil, { fn = function() Run:Delete(other) end })
+    check("delete: gone once accepted", not has(other))
+    StaticPopup_Show = savedPopup
+end
+
+-- 2026-11-29 (user: right-click "an option to link the loot table to chat").
+do
+    local cob = Index:BossFor(wc, nil, "Lord Cobrahn")
+    local lines = Q.Menu.LootLines(cob.name, cob.loot)
+    check("loot links: a line", #lines >= 1 and lines[1]:find("^Lord Cobrahn loot: ") ~= nil, lines[1])
+    local links = 0
+    for _, l in ipairs(lines) do for _ in l:gmatch("|Hitem:") do links = links + 1 end end
+    check("loot links: every item", links == #cob.loot, links)
+    -- many items: split under the limit, never inside a link
+    local many = {}
+    for i = 1, 30 do many[i] = { 1000 + i, 3, "x", "Some Long Item Name Number " .. i } end
+    local ml = Q.Menu.LootLines("Big", many)
+    local okLen, okLinks, n = true, true, 0
+    for _, l in ipairs(ml) do
+        if #l > 255 then okLen = false end
+        local opens = select(2, l:gsub("|H", "")); local closes = select(2, l:gsub("|h|r", ""))
+        if opens ~= closes then okLinks = false end
+        for _ in l:gmatch("|Hitem:") do n = n + 1 end
+    end
+    check("loot links: lines under the chat limit", #ml > 1 and okLen, #ml)
+    check("loot links: no link cut in two, none lost", okLinks and n == 30, n)
+    -- the menu has it
+    local shown
+    local realShow = Q.Menu.MobMenu
+    Q.Menu.MobMenu = function(_, info) shown = info end
+    DJ:MobMenu(cob, wc, true)
+    check("menu: the boss's loot goes with it", shown and shown.loot and #shown.loot == #cob.loot)
+    local st
+    for _, x in ipairs(Index:List()) do if x.name == "Sunken Temple" then st = x end end
+    local altar = st and Index:BossFor(st, nil, "Altar Bosses")
+    if altar then
+        DJ:MobMenu(altar, st, true)
+        local uniq, n = {}, 0
+        for _, it in ipairs(altar.loot or {}) do if not uniq[it[1]] then uniq[it[1]] = true; n = n + 1 end end
+        for _, c in ipairs(Index:Children(st, altar)) do
+            for _, it in ipairs(c.loot or {}) do if not uniq[it[1]] then uniq[it[1]] = true; n = n + 1 end end
+        end
+        check("menu: a group's loot includes its members', once each", shown.loot and #shown.loot == n, (shown.loot and #shown.loot or 0) .. "/" .. n)
+    end
+    Q.Menu.MobMenu = realShow
+    local sent = {}
+    IsInGroup = function() return true end
+    SendChatMessage = function(msg, ch) sent[#sent + 1] = { msg, ch } end
+    Q.Menu:ShareLines(ml)
+    check("share: each line to the party", #sent == #ml and sent[1][2] == "PARTY", #sent)
+    IsInGroup, SendChatMessage = nil, nil
+end
+
+-- 2026-11-29 (user: "in journal on loot tab shift right click should flag loot as wanted").
+do
+    local Wish = Q.DungeonWishlist
+    local cob = Index:BossFor(wc, nil, "Lord Cobrahn")
+    local it = cob.loot[2]
+    Wish:Remove(it[1])
+    local savedSay = Q.Core.Say
+    Q.Core.Say = function() end
+    SHIFT = true
+    local changed = false
+    Q.Menu:ItemClick(it, "RightButton", { wish = { entry = wc.id, from = cob.name }, onChanged = function() changed = true end })
+    check("shift-right-click: wanted", Wish:IsWanted(it[1]) and changed)
+    check("shift-right-click: knows its boss", Wish:Get(it[1]) and Wish:Get(it[1]).from == cob.name)
+    Q.Menu:ItemClick(it, "RightButton", { wish = { entry = wc.id, from = cob.name } })
+    check("shift-right-click again: not wanted", not Wish:IsWanted(it[1]))
+    -- without a dungeon to file it under: Shift still links
+    local linked
+    local realInsert = Q.Menu.InsertText
+    Q.Menu:ItemClick(it, "RightButton", {})
+    check("shift-right-click elsewhere: not wanted", not Wish:IsWanted(it[1]))
+    SHIFT = false
+    Q.Core.Say = savedSay
+end
+
+-- The real Loot tab: a rendered row, Shift-right-clicked.
+do
+    local Wish = Q.DungeonWishlist
+    Q.DungeonFocus:SetJournal(wc.id)
+    Q.Core:Char("DungeonFocus").lootFilter = "all"
+    for _, r in ipairs(DJ.Rows) do r.kind = nil end
+    DJ:SetTab("loot")
+    DJ:Render()
+    local row
+    for _, r in ipairs(DJ.Rows) do if r.kind == "item" and r.item and not row then row = r end end
+    check("loot tab: an item row", row ~= nil)
+    if row then
+        Wish:Remove(row.item[1])
+        local savedSay, said = Q.Core.Say, nil
+        Q.Core.Say = function(fmt, ...) said = fmt:format(...) end
+        local inserted
+        local realInsert = Q.Menu.InsertText
+        SHIFT = true
+        DJ:RowClick(row, "RightButton")
+        SHIFT = false
+        check("loot tab: shift-right-click wants it", Wish:IsWanted(row.item[1]))
+        check("loot tab: filed under this dungeon", Wish:Get(row.item[1]) and Wish:Get(row.item[1]).entry == wc.id)
+        check("loot tab: the message isn't a link", said and said:find("wanted loot") and not said:find("|H", 1, true), said)
+        Wish:Remove(row.item[1])
+        Q.Core.Say = savedSay
+    end
+end
+
+-- 2026-11-29 (user: "the left click menu ... linking the bosses entire loot table").
+do
+    local cob = Index:BossFor(wc, nil, "Lord Cobrahn")
+    local shown
+    local realMob = Q.Menu.MobMenu
+    Q.Menu.MobMenu = function(_, info) shown = info end
+    DJ:SetTab("loot")
+    DJ:RowClick({ kind = "boss", boss = cob, entry = wc }, "LeftButton")
+    check("loot tab: left-click a boss - no menu (user: \"left click should not open the right click menu\")",
+        shown == nil and DJ:Tab() == "enemies", DJ:Tab())
+    DJ:SetTab("loot")
+    DJ:RowClick({ kind = "boss", boss = cob, entry = wc }, "RightButton")
+    check("loot tab: right-click a boss - its menu", shown and shown.title == cob.name)
+    check("menu: the entire loot table", shown and #shown.loot == #Index:BossLoot(cob), shown and #shown.loot)
+    Q.Menu.MobMenu = realMob
 end
 
 print(("%d passed, %d failed"):format(pass, fail))
