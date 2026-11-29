@@ -130,7 +130,10 @@ function Details:Create()
         Q.State:SetWatched(questID, not Q.State:IsWatched(questID))
     end)
     action("routeBtn", "Route", function(questID)
-        if Q.Routing then Q.Routing:ToggleManualQuest(questID) end
+        if Q.Routing and not Q.State:GetQuest(questID) then
+            local point = Q.Routing.PickupPoint and Q.Routing:PickupPoint(questID)
+            if point then Q.Routing:ToggleManualPoint(point) else Q.Core.Say("No place is known for that quest.") end
+        elseif Q.Routing then Q.Routing:ToggleManualQuest(questID) end
         if Q.List and Q.List.Render then Q.List:Render() end
         self:Refresh()
     end)
@@ -244,6 +247,32 @@ function Details:Toggle(questID)
     if self:IsShowing(questID) then self:Hide() else self:Show(questID) end
 end
 
+-- 2026-11-28 (user: "in the quest tab of the dungeon journal clicking on a
+-- quest should bring up its quest text to the side like the quest journal"):
+-- any quest, in the log or not. One not in the log shows what's known of it:
+-- where it's picked up and turned in, its objective, notes and rewards, and
+-- whether you can take it now (and if not, why).
+function Details:ShowAny(questID)
+    self.Preview = (not Q.State:GetQuest(questID)) and questID or nil
+    self:Show(questID)
+end
+
+function Details:ToggleAny(questID)
+    if self:IsShowing(questID) then self:Hide() else self:ShowAny(questID) end
+end
+
+local function previewQuest(questID)
+    local Catalog = Q.Catalog
+    local h = Catalog and Catalog:GetHeader(questID)
+    local info = Q.DungeonIndex and Q.DungeonIndex:QuestInfo(questID)
+    if not h and not info then return nil end
+    return {
+        questID = questID, title = (h and h.name ~= "?" and h.name) or (info and info.name) or ("Quest " .. questID),
+        level = (h and h.level and h.level > 0 and h.level) or (info and info.level) or 0,
+        objectives = {}, preview = true, info = info,
+    }
+end
+
 local function hex(c)
     return ("|cff%02x%02x%02x"):format(c[1] * 255, c[2] * 255, c[3] * 255)
 end
@@ -334,6 +363,19 @@ local function layoutRewards(f, questID, width, textColor)
     box:SetWidth(width)
 
     local r = Q.Api.GetRewards and Q.Api:GetRewards(questID)
+    -- 2026-11-28: a quest shown from the Dungeon Journal, not in the log:
+    -- the client may have nothing for it - Forever Dungeon Journal's list.
+    local info = Details.Preview == questID and Q.DungeonIndex and Q.DungeonIndex:QuestInfo(questID)
+    if info and (not r or (#r.items == 0 and #r.choices == 0 and (r.money or 0) == 0)) and info.rewards then
+        local list = {}
+        for _, it in ipairs(info.rewards) do
+            local name, link, quality, _, _, _, _, _, _, texture = GetItemInfo(it[1])
+            list[#list + 1] = { name = name or it[3], link = link, quality = quality or it[2], itemID = it[1],
+                texture = texture or (GetItemIcon and GetItemIcon(it[1])) }
+        end
+        r = { items = info.rewardChoice and {} or list, choices = info.rewardChoice and list or {}, money = 0,
+            xp = info.xp or 0, complete = true }
+    end
     local xp = r and r.xp or 0
     if xp <= 0 and Q.Catalog then
         -- The client's figure is the one to trust; QuestieDB's only fills a
@@ -403,6 +445,8 @@ function Details:Refresh()
     if not f or not f:IsShown() then return end
     local questID = self.QuestID
     local q = questID and Q.State:GetQuest(questID)
+    if q then self.Preview = nil end
+    if not q and questID and self.Preview == questID then q = previewQuest(questID) end
     if not q then
         -- Turned in or abandoned.
         self:Hide()
@@ -437,7 +481,9 @@ function Details:Refresh()
         and Q.Routing.Target.questID == questID
     f.trackBtn:SetText(Q.State:IsWatched(questID) and "Untrack" or "Track")
     f.routeBtn:SetText(routed and "Unroute" or "Route")
-    f.shareBtn:SetEnabled(Q.Api:CanShare(questID))
+    f.shareBtn:SetEnabled((not q.preview) and Q.Api:CanShare(questID))
+    f.trackBtn:SetEnabled(not q.preview)
+    f.abandonBtn:SetEnabled(not q.preview)
     for _, b in ipairs(f.buttons) do tintButton(b, dark) end
     local text, head = colors()
     local scale = Q.Core:Opt("DetailsScale") or 1
@@ -468,6 +514,20 @@ function Details:Refresh()
     end
     if Q.List and Q.List.IsDaily and Q.List.IsDaily(q) then sub[#sub + 1] = "Daily" end
     sub[#sub + 1] = "ID " .. questID
+    -- Not in the log: can you take it now?
+    if q.preview then
+        if Q.Api:IsFlaggedCompleted(questID) then
+            sub[#sub + 1] = "|cff20a020Done|r"
+        else
+            local ok, _, why = Q.Catalog:IsAvailableNow(questID, Q.DungeonPlan and Q.DungeonPlan:Opts() or nil)
+            if ok then
+                sub[#sub + 1] = "|cff20a020You can pick it up now|r"
+            else
+                local DJ = Q.DungeonJournal
+                sub[#sub + 1] = "|cffff4040Not available:|r " .. (DJ and DJ.WhyText and DJ:WhyText(why) or tostring(why))
+            end
+        end
+    end
     f.sub:SetText(table.concat(sub, "  -  "))
 
     local lines = {}
@@ -479,9 +539,26 @@ function Details:Refresh()
     end
     if #lines == 0 then lines[1] = q.ready and "Ready to turn in." or "No listed objectives." end
     f.objHead:SetText("Progress")
+    local desc, summary = Q.Api:GetQuestText(questID)
+    if q.preview then
+        local info = q.info or {}
+        local Index = Q.DungeonIndex
+        local giver = (Q.DungeonJournal and Q.DungeonJournal.GiverText and Q.DungeonJournal.GiverText(questID))
+            or info.pickup or (Index and Index:PickupText(nil, questID))
+        lines = {}
+        if info.warning then lines[#lines + 1] = info.warning end
+        if giver then lines[#lines + 1] = "Picked up from: " .. giver end
+        if info.turnin then lines[#lines + 1] = "Turned in to: " .. info.turnin end
+        if #lines == 0 then lines[1] = "Not in your log." end
+        f.objHead:SetText("Where")
+        summary = summary or info.objective
+        desc = desc or info.note
+        if info.rewardSummary and info.rewardSummary ~= "" then
+            desc = (desc and (desc .. "\n\n") or "") .. "Rewards: " .. info.rewardSummary:gsub("\n", " - ")
+        end
+    end
     f.objs:SetText(table.concat(lines, "\n"))
 
-    local desc, summary = Q.Api:GetQuestText(questID)
     f.sumHead:SetText("Quest Objectives")
     f.summary:SetText(summary or "-")
     f.descHead:SetText("Description")

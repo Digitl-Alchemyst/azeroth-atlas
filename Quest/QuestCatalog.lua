@@ -199,6 +199,9 @@ function Catalog:IsBlacklisted(questID)
     if not blacklist then
         blacklist = {}
         for id in tostring(QuestData.Blacklist or ""):gmatch("%d+") do blacklist[tonumber(id)] = true end
+        -- 2026-11-28: quests Questie drops that this server has after all
+        -- (QuestDBManual's BlacklistKeep).
+        for id in pairs(QuestData.BlacklistKeep or EMPTY) do blacklist[id] = nil end
     end
     return blacklist[questID] == true
 end
@@ -391,8 +394,14 @@ end
 -- instance 230, and 230 is also Uldaman's first map, Uldaman's key - so
 -- `Instances[id]` alone named BRD "Uldaman" (in the big map's dungeon
 -- list, and for "already inside it" in routing).
+-- 2026-11-28: dungeons whose quests and entrance are filed under an old
+-- zone id none of their floors use (Carbonite's): Scarlet Monastery's floors
+-- are 302-305, its key 435; Dire Maul's 234.
+local INSTANCE_ALIAS = { [189] = 435, [429] = 234 }
+
 function Catalog:InstanceKey(id)
     if not id then return nil end
+    if INSTANCE_ALIAS[id] and Instances[INSTANCE_ALIAS[id]] then return INSTANCE_ALIAS[id] end
     local data = AzerothAtlas.DungeonRoomData
     local maps = data and data.ClientFloors and data.ClientFloors[id]
     for _, mapId in ipairs(maps or {}) do
@@ -1192,6 +1201,43 @@ function Catalog:IsEligible(questID, opts)
     local _, _, _, trivial = Q.Core:Difficulty(h.level, questID)
     if trivial and not opts.showLowLevel then return false, true end
     return true, trivial
+end
+
+-- 2026-11-28 (Dungeon Journal): "could this character pick the quest up
+-- right now?" - moved here from QuestPins.lua's giver pins so the pins and
+-- the dungeon planner (DungeonPlan.lua) never disagree. ok, trivial, why.
+-- opts: Catalog:IsEligible's (faction, class, level, showLowLevel,
+-- showEvents); opts.ignoreHidden skips the player's hidden-quests list.
+function Catalog:IsAvailableNow(questID, opts)
+    local Core, State, Api, Rules = Q.Core, Q.State, Q.Api, Q.Rules
+    if not opts.ignoreHidden and Core and Core:ProfileTable("HiddenQuests")[questID] then
+        return false, nil, "hidden"
+    end
+    if self:IsBlacklisted(questID) then return false, nil, "not offered" end
+    local ok, trivial = self:IsEligible(questID, opts)
+    if not ok then return false, trivial, "not eligible" end
+    if State and State:IsInLog(questID) then return false, trivial, "in log" end
+    if Api and Api:IsFlaggedCompleted(questID) then return false, trivial, "done" end
+    if Rules then
+        local okRule, why = Rules:Check(questID, opts.level)
+        if not okRule then return false, trivial, why end
+    else
+        local prereq = self:GetPrerequisite(questID)
+        if prereq and not (Api and Api:IsFlaggedCompleted(prereq)) then return false, trivial, "needs quest " .. prereq end
+    end
+    return true, trivial
+end
+
+-- The IsEligible / IsAvailableNow options for this character.
+function Catalog:PlayerOpts(showLowLevel)
+    local _, classToken = UnitClass("player")
+    return {
+        faction = UnitFactionGroup("player"),
+        class = classToken,
+        level = UnitLevel("player") or 1,
+        showLowLevel = showLowLevel,
+        showEvents = Q.Core and Q.Core:Opt("ShowEventQuests"),
+    }
 end
 
 -- 2026-11-18 (user: the Magram / Gelkis quests - "highlight those items

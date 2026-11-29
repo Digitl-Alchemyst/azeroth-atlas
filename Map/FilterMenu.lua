@@ -62,6 +62,8 @@ AzerothAtlas.Modules.Map.FilterMenu = FilterMenu
 local FILTERS = {
     { key = "Gathering",       label = "Gathering Nodes" },
     { key = "Treasure",        label = "Treasure" },
+    -- 2026-11-28 (user): rare spawns (Map/RarePins.lua).
+    { key = "Rares",           label = "Rare Spawns" },
     { key = "FlightMaster",    label = "Flight Masters" },
     { key = "Innkeeper",       label = "Innkeepers" },
     { key = "Mailbox",         label = "Mailboxes" },
@@ -128,7 +130,10 @@ local function SetFilterOn(key, on)
     -- has ever been opened, when there are no icon pools yet - the
     -- first open reads the saved filters anyway.
     if not MinimapEngine or not MinimapEngine.Frm then return end
-    if key == "Gathering" or key == "Treasure" then
+    if key == "Rares" then
+        MinimapEngine:RefreshRareIcons()
+        MinimapEngine:UpdateRareIcons()
+    elseif key == "Gathering" or key == "Treasure" then
         MinimapEngine:RefreshGatherIcons()
         MinimapEngine:UpdateGatherIcons()
     elseif QUEST_FILTERS[key] then

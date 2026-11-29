@@ -572,6 +572,29 @@ local function buildQuests(panel)
 
     -- 2026-11-18 (user request, from Carbonite's HUD options): the arrow.
     -- Its look is on the Style tab ("Quest Arrow").
+    -- 2026-11-28: the Dungeon Journal (Quest Journal's second tab) and the
+    -- tracker's Dungeon mode.
+    y = y - 10
+    y = addHeader(content, y, "Dungeon Journal")
+    for _, opt in ipairs({
+        { key = "DungeonAutoFocus",  label = "Entering a dungeon puts the tracker in Dungeon mode" },
+        { key = "DungeonRunPanel",   label = "Show the run (time, XP, gold, bosses) on the tracker" },
+        { key = "DungeonRunSummary", label = "Chat summary when the last boss dies" },
+        { key = "DungeonShareKills", label = "Share boss kills with Azeroth Atlas users in the group" },
+        { key = "DungeonWishSound",    label = "Wanted loot: play a sound when it drops" },
+        { key = "DungeonWishAnnounce", label = "Wanted loot: tell the group you're rolling Need on it" },
+        { key = "DungeonRareAlert",    label = "Rares: alert when one is nearby (chat and screen)" },
+        { key = "DungeonRareSound",    label = "Rares: play a sound" },
+        { key = "DungeonRarePopup",    label = "Rares: pop up a window to click and target it" },
+        { key = "RareScanWorld",       label = "Rares: scan the open world too, not only dungeons" },
+    }) do
+        local key = opt.key
+        addCheckbox(content, y, opt.label,
+            function() return Core:Opt(key) ~= false end,
+            function(value) Core:SetOpt(key, value) end)
+        y = y - 26
+    end
+
     y = y - 10
     y = addHeader(content, y, "Arrow")
     for _, opt in ipairs({

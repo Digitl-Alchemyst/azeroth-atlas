@@ -199,6 +199,7 @@ function Pins:GetGivers(mapId)
         mapId, State.Serial, UnitLevel("player") or 0, Catalog.Count, Catalog.Version or 0,
         tostring(Core:Opt("ShowLowLevel")), tostring(Core:Opt("ShowEventQuests")),
         Rules and Rules.Serial or 0, Core.HiddenSerial or 0,
+        Q.DungeonFocus and Q.DungeonFocus:Serial() or 0,
         -- "Already turned in" is asked of the client, which can still be
         -- filling that in just after login: don't trust one answer forever.
         math.floor(GetTime() / 30),
@@ -220,21 +221,19 @@ function Pins:GetGivers(mapId)
         }
         local Map = AzerothAtlas.Map
 
-        local hidden = Core:ProfileTable("HiddenQuests")
+        -- 2026-11-28: the tracker's Dungeon mode (Quest/DungeonFocus.lua)
+        -- keeps only the givers of the focused dungeon's next pickups.
+        local Focus = Q.DungeonFocus
+        local onlyThese = Focus and Focus:IsActive() and Focus:PickupSet() or nil
+        local optsAll = setmetatable({ showLowLevel = true }, { __index = opts })
 
         -- ok, trivial: could this character pick the quest up right now?
+        -- (Catalog:IsAvailableNow - the dungeon planner asks the same.)
         local function available(questID)
-            if hidden[questID] or Catalog:IsBlacklisted(questID) then return false end
-            local ok, trivial = Catalog:IsEligible(questID, opts)
-            if not ok or State:IsInLog(questID) or Api:IsFlaggedCompleted(questID) then
-                return false
-            end
-            if Rules then
-                if not Rules:Check(questID, opts.level) then return false end
-            else
-                local prereq = Catalog:GetPrerequisite(questID)
-                if prereq and not Api:IsFlaggedCompleted(prereq) then return false end
-            end
+            if onlyThese and not onlyThese[questID] then return false end
+            -- A dungeon chain step shows even when it's grey to you.
+            local ok, trivial = Catalog:IsAvailableNow(questID, onlyThese and optsAll or opts)
+            if not ok then return false end
             return true, trivial
         end
 
@@ -406,9 +405,16 @@ function Pins:Collect(engine, pts)
     local turnInSpec = StyleOptions:GetOption("QuestIcon")
     local objectiveSpec = StyleOptions:GetOption("QuestObjectiveIcon")
 
+    -- 2026-11-28: Dungeon mode shows only the focused dungeon's quests.
+    local DFocus = Q.DungeonFocus
+    local allow = DFocus and DFocus:IsActive() and DFocus:AllowSet() or nil
+
     for _, q in ipairs(State.Quests) do
         local questID = q.questID
         local scale = (questID == focus and FOCUS_SCALE) or (questID == activeQuest and ACTIVE_SCALE) or 1
+        if allow and not allow[questID] and questID ~= focus then
+            -- not this dungeon's
+        else
 
         if q.ready then
             if showTurnIn or questID == focus then
@@ -544,6 +550,7 @@ function Pins:Collect(engine, pts)
                 end
             end
         end
+        end -- not filtered out by Dungeon mode
     end
 
     if cont and Catalog.Ready and isFilterOn("QuestGiver") then

@@ -37,6 +37,16 @@
     <!-- 2026-11-22: quest data recorded by players while questing, merged by
          Tools\import_collected.py. Applied by QuestCollector.lua. -->
     <Script file="Data\QuestDBCollected.lua" />
+    <!-- 2026-11-28: the Dungeon Journal's data. Every dungeon and wing with
+         its level range and boss encounters (Tools\gen_dungeon_list.py, from
+         the client's own tables), and each dungeon's bosses, loot and quests
+         (Tools\import_fdj_loot.py, from Forever Dungeon Journal). -->
+    <Script file="Data\DungeonList.lua" />
+    <Script file="Data\DungeonLootData.lua" />
+    <!-- Dungeon Questie's reviewed dungeon quest lists, prerequisites and
+         giver pins (Tools\import_dgf_quests.py). -->
+    <Script file="Data\DungeonQuestsDGF.lua" />
+    <Script file="Data\DungeonMobData.lua" />
 
     <!-- Order matters below: each file reads the ones above it at file
          scope. QuestApi (no dependencies) -> Quest (the module shell,
@@ -62,9 +72,20 @@
     <Script file="QuestPins.lua" />
     <Script file="QuestOverlay.lua" />
     <Script file="QuestItems.lua" />
+    <!-- 2026-11-28: the Dungeon Journal - its dungeons, where you stand with
+         their quests, the tracker's Dungeon mode, the run recorder. -->
+    <Script file="DungeonIndex.lua" />
+    <Script file="DungeonPlan.lua" />
+    <Script file="DungeonFocus.lua" />
+    <Script file="DungeonRun.lua" />
+    <Script file="DungeonPodium.lua" />
+    <Script file="DungeonWishlist.lua" />
+    <Script file="DungeonRares.lua" />
     <Script file="QuestMenu.lua" />
     <Script file="QuestTracker.lua" />
     <Script file="QuestList.lua" />
+    <Script file="DungeonJournal.lua" />
+    <Script file="DungeonPanel.lua" />
     <!-- 2026-11-18: the quest text side panel. -->
     <Script file="QuestDetails.lua" />
     <!-- 2026-11-18: quest-complete sound, progress messages. -->

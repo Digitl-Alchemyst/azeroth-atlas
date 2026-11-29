@@ -146,13 +146,14 @@ function Links:Get(questID)
     if get then
         local ok, link = pcall(get, questID)
         if ok and type(link) == "string" and link:find("|Hquest:") then return link end
-        local idx = Q.Api:GetLogIndexForQuestID(questID)
+        local idx = Q.Api.GetLogIndexForQuestID and Q.Api:GetLogIndexForQuestID(questID)
         if idx then
             ok, link = pcall(get, idx)
             if ok and type(link) == "string" and link:find("|Hquest:") then return link end
         end
     end
-    local title = (q and q.title) or Q.Api:GetTitle(questID) or ("Quest " .. questID)
+    local title = (q and q.title) or (Q.Api.GetTitle and Q.Api:GetTitle(questID))
+        or (Menu.QuestTitle and Menu.QuestTitle(questID)) or ("Quest " .. questID)
     return ("|cffffff00|Hquest:%d:%d|h[%s]|h|r"):format(questID, (q and q.level) or 0, title)
 end
 
@@ -203,8 +204,7 @@ StaticPopupDialogs["AZEROTHATLAS_COPY_URL"] = {
 }
 
 function Links:CopyWowhead(questID)
-    local q = Q.State:GetQuest(questID)
-    StaticPopup_Show("AZEROTHATLAS_COPY_URL", (q and q.title) or ("Quest " .. questID), nil,
+    StaticPopup_Show("AZEROTHATLAS_COPY_URL", Menu.QuestTitle and Menu.QuestTitle(questID) or ("Quest " .. questID), nil,
         WOWHEAD:format(questID))
 end
 
@@ -216,7 +216,8 @@ end
 function Menu:Open(questID, opts)
     local State, Routing, Api = Q.State, Q.Routing, Q.Api
     local q = questID and State:GetQuest(questID)
-    if not q then return end
+    -- 2026-11-28: one not in your log (a dungeon quest to gather) has a menu too.
+    if not q then return questID and self:OpenAny(questID, opts) end
     opts = opts or {}
     local items = {}
     if opts.onText then
@@ -260,4 +261,264 @@ function Menu:Open(questID, opts)
         if dialog then dialog.data = questID end
     end }
     show(q.title, items)
+end
+
+---------------------------------------------------------------------------------------
+-- 2026-11-28 (user: "make sure we can do the same things with a quest from
+-- right clicking them and shift control click all the mods like that as we
+-- can with the quest journal and then support linking for items and support
+-- right clicking and an option to copy info about mobs ... give a copy option
+-- and a share mob info to chat option"). Shared by the Dungeon Journal, the
+-- tracker's Dungeon mode and the map's rare spawns.
+---------------------------------------------------------------------------------------
+
+Menu.Show = show
+
+local function questTitle(questID)
+    local q = Q.State:GetQuest(questID)
+    if q and q.title then return q.title end
+    local name = Q.Catalog and Q.Catalog.GetName and Q.Catalog:GetName(questID)
+    if name and name ~= "" then return name end
+    local info = Q.DungeonIndex and Q.DungeonIndex:QuestInfo(questID)
+    return (info and info.name) or ("Quest " .. tostring(questID))
+end
+Menu.QuestTitle = questTitle
+
+-- Where to pick a quest up, as the arrow's point (on / off).
+local function routePickup(questID)
+    local Routing = Q.Routing
+    if not Routing then return end
+    if Q.State:IsInLog(questID) then
+        Routing:ToggleManualQuest(questID)
+        return
+    end
+    local point = Routing.PickupPoint and Routing:PickupPoint(questID)
+    if point then
+        Routing:ToggleManualPoint(point)
+    else
+        Q.Core.Say("No place is known for %s.", questTitle(questID))
+    end
+end
+Menu.RoutePickup = routePickup
+
+-- The menu of a quest that isn't in your log (yet): its text, the way to its
+-- giver, links.
+function Menu:OpenAny(questID, opts)
+    opts = opts or {}
+    local Details = Q.Details
+    local items = {}
+    if Details and Details.ToggleAny then
+        local showing = Details.IsShowing and Details:IsShowing(questID)
+        items[#items + 1] = { showing and "Hide quest text" or "Show quest text", function() Details:ToggleAny(questID) end }
+    end
+    items[#items + 1] = { "Route to its giver  |cff9d9d9d(Shift-click)|r", function()
+        (opts.route or routePickup)(questID)
+        if opts.redraw then opts.redraw() end
+    end }
+    items[#items + 1] = { "Link in chat  |cff9d9d9d(Shift-right-click)|r", function() Links:InsertInChat(questID) end }
+    items[#items + 1] = { "Copy Wowhead link", function() Links:CopyWowhead(questID) end }
+    items[#items + 1] = { "Track (not in your log)", nil, true }
+    show(questTitle(questID), items)
+end
+
+-- A quest row's clicks, the Quest Journal's way (QuestList.lua):
+--   click               quest text (the side panel)
+--   Shift-click         route the arrow there (its giver, when not in your log) / stop
+--   Ctrl-click          track / untrack
+--   right-click         the menu
+--   Shift-right-click   link in chat
+-- opts: route (function(questID), the way to it when not in the log), redraw.
+function Menu:QuestClick(questID, button, opts)
+    if not questID or questID <= 0 then return end
+    opts = opts or {}
+    local State, Details = Q.State, Q.Details
+    local inLog = State:GetQuest(questID) ~= nil
+    if button == "RightButton" then
+        if IsShiftKeyDown() then return Links:InsertInChat(questID) end
+        if inLog then
+            local showing = Details and Details.IsShowing and Details:IsShowing(questID)
+            return self:Open(questID, {
+                textShown = showing,
+                onText = Details and function() Details:ToggleAny(questID) end or nil,
+                redraw = opts.redraw,
+            })
+        end
+        return self:OpenAny(questID, opts)
+    end
+    if IsShiftKeyDown() then
+        if inLog and Q.Routing then Q.Routing:ToggleManualQuest(questID) else (opts.route or routePickup)(questID) end
+        if opts.redraw then opts.redraw() end
+    elseif IsControlKeyDown() then
+        if inLog then
+            State:SetWatched(questID, not State:IsWatched(questID))
+        else
+            Q.Core.Say("%s isn't in your log - pick it up first.", questTitle(questID))
+        end
+    elseif Details and Details.ToggleAny then
+        Details:ToggleAny(questID)
+    end
+end
+
+-- Items ------------------------------------------------------------------------------
+
+local WOWHEAD_ITEM = "https://www.wowhead.com/classic/item=%d"
+
+local function itemLink(itemID, fallback)
+    local link = GetItemInfo and select(2, GetItemInfo(itemID))
+    if not link and type(fallback) == "string" and fallback:find("|Hitem:") then link = fallback end
+    return link
+end
+Menu.ItemLink = itemLink
+
+local function insertText(text)
+    if not text then return end
+    local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+    if box and ChatEdit_InsertLink then
+        ChatEdit_InsertLink(text)
+    elseif ChatFrame_OpenChat then
+        ChatFrame_OpenChat(text)
+    end
+end
+Menu.InsertText = insertText
+
+-- it: { itemID, quality, slot, name or link }. opts: wish = { entry, from }
+-- (the wanted-loot box), name, onChanged.
+function Menu:ItemMenu(it, opts)
+    opts = opts or {}
+    local id = it[1]
+    local name = opts.name or (GetItemInfo and GetItemInfo(id)) or (type(it[4]) == "string" and it[4]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h%[?(.-)%]?|h", "%1")) or ("Item " .. id)
+    local link = itemLink(id, it[4])
+    local items = {}
+    items[#items + 1] = { "Link in chat  |cff9d9d9d(Shift-click)|r", function() insertText(link or ("[" .. name .. "]")) end }
+    items[#items + 1] = { "Try it on  |cff9d9d9d(Ctrl-click)|r", function()
+        if link and DressUpItemLink then pcall(DressUpItemLink, link) end
+    end, not (link and DressUpItemLink) }
+    local Wish = Q.DungeonWishlist
+    if Wish then
+        local wanted = Wish:IsWanted(id)
+        items[#items + 1] = { wanted and "Stop wanting it" or "Want it (tell me when it drops)", function()
+            local w = opts.wish or {}
+            Wish:Toggle({ id, it[2], it[3], name }, w.entry, w.from)
+            if opts.onChanged then opts.onChanged() end
+        end }
+    end
+    items[#items + 1] = { "Copy Wowhead link", function()
+        StaticPopup_Show("AZEROTHATLAS_COPY_URL", name, nil, WOWHEAD_ITEM:format(id))
+    end }
+    show(name, items)
+end
+
+-- An item row's clicks: Shift-click link, Ctrl-click try on, right-click menu.
+-- True when the click was taken.
+function Menu:ItemClick(it, button, opts)
+    if not it or not it[1] then return false end
+    if IsShiftKeyDown() then
+        local link = itemLink(it[1], it[4])
+        insertText(link)
+        return true
+    elseif IsControlKeyDown() then
+        local link = itemLink(it[1], it[4])
+        if link and DressUpItemLink then pcall(DressUpItemLink, link) end
+        return true
+    elseif button == "RightButton" then
+        self:ItemMenu(it, opts)
+        return true
+    end
+    return false
+end
+
+-- Mobs -------------------------------------------------------------------------------
+
+StaticPopupDialogs["AZEROTHATLAS_COPY_TEXT"] = {
+    text = "%s\n\nPress Ctrl+C to copy.",
+    button1 = CLOSE or "Close",
+    hasEditBox = true,
+    editBoxWidth = 420,
+    maxLetters = 4000,
+    OnShow = function(self, data)
+        local box = self.editBox or self.EditBox
+        if box then
+            if box.SetMaxLetters then box:SetMaxLetters(4000) end
+            box:SetText(data or "")
+            box:HighlightText()
+            box:SetFocus()
+        end
+    end,
+    EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+
+function Menu:CopyText(title, text)
+    StaticPopup_Show("AZEROTHATLAS_COPY_TEXT", title or "Copy", nil, text or "")
+end
+
+-- Chat lines are 255 characters at most: split at "; " (else at spaces).
+local CHAT_MAX = 250
+function Menu.SplitChat(text)
+    local out = {}
+    text = tostring(text or "")
+    while #text > CHAT_MAX do
+        local cut
+        local from = 1
+        while true do
+            local s = text:find("; ", from, true)
+            if not s or s > CHAT_MAX then break end
+            cut, from = s, s + 2
+        end
+        if not cut then
+            from = 1
+            while true do
+                local s = text:find(" ", from, true)
+                if not s or s > CHAT_MAX then break end
+                cut, from = s, s + 1
+            end
+        end
+        cut = cut or CHAT_MAX
+        out[#out + 1] = text:sub(1, cut):gsub("[;%s]+$", "")
+        text = text:sub(cut + 1):gsub("^[;%s]+", "")
+    end
+    if text ~= "" then out[#out + 1] = text end
+    return out
+end
+
+local function groupChannel()
+    if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+    if IsInRaid and IsInRaid() then return "RAID" end
+    if IsInGroup and IsInGroup() then return "PARTY" end
+    return nil
+end
+
+-- To your group's chat (line by line); out of a group, into the chat box to
+-- send where you like.
+function Menu:ShareText(text)
+    local lines = self.SplitChat(text)
+    local channel = groupChannel()
+    if not channel then
+        insertText(lines[1])
+        if #lines > 1 then Q.Core.Say("Not in a group: the first line is in your chat box. Copy info has all of it.") end
+        return nil
+    end
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    for _, line in ipairs(lines) do
+        local ok = send and pcall(send, line, channel)
+        if not ok then
+            insertText(line)
+            return nil
+        end
+    end
+    return channel
+end
+
+-- info: { title, text, extra = { {label, fn}, ... } }
+function Menu:MobMenu(info)
+    local items = {}
+    items[#items + 1] = { IsInGroup and IsInGroup() and "Share info with the group" or "Share info in chat",
+        function() Menu:ShareText(info.text) end }
+    items[#items + 1] = { "Put info in the chat box", function() insertText(self.SplitChat(info.text)[1]) end }
+    items[#items + 1] = { "Copy info", function() Menu:CopyText(info.title, info.text) end }
+    for _, x in ipairs(info.extra or {}) do items[#items + 1] = x end
+    show(info.title, items)
 end

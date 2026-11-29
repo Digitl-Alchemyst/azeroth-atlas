@@ -2,8 +2,9 @@
 ## Title: Azeroth Atlas
 ## Notes: Map window and questing companion (tracker, quest pins, routing arrow), built by porting Carbonite's real code.
 ## Author: Digital Alchemyst
-## Version: 1.0.1
+## Version: 1.1.0
 ## SavedVariables: AzerothAtlasDB
+## OptionalDeps: Podium
 ## DefaultState: Enabled
 # Gathering-node field (step 9e, MinimapEngine.lua). Static Wowhead
 # data (Map/Data/Gather{Herb,Mining,Fish,Treasure}.lua), no runtime

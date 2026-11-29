@@ -5,7 +5,274 @@ in progress goes under **Unreleased** until a version ships; it then gets
 that version's number and date. Within a version, entries are dated and
 grouped by area.
 
-## Unreleased
+## 1.1.0 (2026-11-28)
+
+- **Quest, item and mob clicks everywhere.** User: "make sure we can do the
+  same things with a quest from right clicking them and shift control click
+  ... as we can with the quest journal and then support linking for items ...
+  give a copy option and a share mob info to chat option".
+  - Dungeon Journal quests: click for quest text, Shift-click to route,
+    Ctrl-click to track, right-click for the menu, Shift-right-click to link.
+    Quests not in your log get a menu too (text, route to the giver, link,
+    Wowhead link).
+  - Tracker Dungeon mode pickups: click routes, right-click opens the menu,
+    Shift-right-click links, Ctrl-click opens the quest text.
+  - Items (journal loot, tracker wanted loot): Shift-click links, Ctrl-click
+    tries the item on. Right-click opens a menu: link, try on, want / stop
+    wanting, Wowhead link.
+  - Mobs and bosses (journal Enemies, tracker boss / rare rows, map rare
+    pins): right-click for "Share info with the group" (split into
+    chat-sized lines; into the chat box when solo), "Put info in the chat
+    box" and "Copy info". The info is the name, level, dungeon and its
+    dangerous abilities.
+
+- **2026-11-28: Tracker title bar.** User: "give the - button that collapses
+  it ... a - button that looks like the x button and move it next to the x
+  then it should be skull journal and auto". The roll-up button is now the
+  game's own minimize button, from the same art as the close X; it shows the
+  expand button while rolled up. Title bar, right to left: X, roll up, skull
+  (Dungeon mode), Journal, Auto.
+
+- **2026-11-28: Rares across the whole world, and on the zone maps.** User:
+  "enable rare scanning across the entire map and add rare spawn locations to
+  the world zone maps with option to turn off resize and change opacity in the
+  right click menu".
+  - The rare scanner (`Quest/DungeonRares.lua`) now works out in the world too
+    (Settings: "Rares: scan the open world too"). It uses the same nameplate,
+    mouseover, target and minimap detection, the same alert and the same
+    click-to-target window. A rare that's out of sight for 5 minutes and then
+    seen again alerts again. Friendly "rares" are ignored. Last seen / killed
+    is kept per character.
+  - New data `Map/Data/RareSpawns.lua` (from `Tools/gen_rare_spawns.py`): 399
+    world rares from QuestieDB's Forever data with 1,486 spawn points on 44
+    zone maps, plus 3D models and notable loot from the vmangos database.
+    Rares the game calls rare that the data lacks are learned, along with the
+    spots where you saw them.
+  - New map layer `Map/RarePins.lua`: the game's rare star (gold for rare
+    elites). It pulses green when the rare is nearby, glows yellow when seen
+    in the last half hour, and greys out when killed. Hover for level, status
+    and loot; click for a waypoint. Every zone of your continent is drawn when
+    zoomed in, only your own zone when zoomed out.
+  - Right-click menu: "Rare spawns: shown / hidden", plus "Rare icons"
+    (opacity) and "Rare icon size" sliders. Also in the Filter menu ("Rare
+    Spawns") and Settings > Map.
+- **2026-11-28: Dungeon quests to gather say where; dungeon pickups apart.**
+  User: "in the quest tracker and quest list the quest to gather outside each
+  quest name put (zone - subzone)"; "separate out from the gathering list
+  quests that are picked up in dungeon give them their own section".
+  - Each quest to pick up shows "(Zone - Subzone)" for its giver (or its
+    chain's first giver), in the tracker and the Dungeon Journal. The subzone
+    is the map's area label holding that spot (`DungeonIndex.PlaceName`).
+  - Quests picked up inside the dungeon have their own section, "Picked up
+    inside <dungeon>", in the journal and the tracker.
+
+- **2026-11-28: Dungeon rares - accurate tracking and a click-to-target window.**
+  User: "look at rare scanner and how it works to detect rares in dungeons, we
+  want to be accurate ... pop up a window like rare scanner where we can notify
+  the player the rare is nearby and can target the rare". New
+  `Quest/DungeonRares.lua` (our own code, studied RareScanner's approach only).
+  - Detection like RareScanner's: nameplates, mouseover, target, focus and
+    minimap vignettes, keyed by the npc id from the unit's GUID, with
+    `issecretvalue` guards and a fallback to the unit's name. Plus a sweep of
+    visible nameplates every second while inside.
+  - Which npcs are rares: Forever Dungeon Journal's rares, the mob data's rare
+    ranks (adds Razorfen Spearhide, Verek), and anything the game itself
+    calls rare / rareelite - learned and remembered per character.
+  - A learned rare's kill counts as a rare kill, not trash.
+  - Tracker: a **Rares** section lists every rare of the dungeon as
+    killed / nearby / seen / not seen, from the moment you're inside. Click a
+    seen one to reopen the target window.
+  - Popup: a secure click-to-target window (`/cleartarget` +
+    `/targetexact <name>`) with the rare's 3D model, level, danger tags, loot
+    count and a "drops wanted loot" note. Found in combat: the alert comes at
+    once and the window opens when combat ends. Right-click closes, Shift-drag
+    moves; it closes itself once the rare dies or is gone 90 seconds.
+  - Settings: alert, sound and popup toggles in the Dungeon Journal section.
+
+- **2026-11-28: Enemies tab, chain steps, quest text, Podium, wanted loot.**
+  - **Enemies tab (was Bosses).** User: "make it enemies tab, show all the
+    trash mobs and their loot tables put an ! on the picture of any one of
+    them that has dangerous abilities like cc heals or enrages"; "for the
+    bosses include their abilities, make them collapse separately".
+    - Bosses and rares: each card has its abilities (icon, name, what it
+      does) and its loot under it, folding separately. A red **!** on the
+      portrait, and CC / Heals / Enrages tags, when it has dangerous casts.
+    - Trash: every trash mob in the dungeon (or wing) with portrait, level,
+      Elite, spawn count, abilities and its own drops with drop chances.
+      Dangerous ones come first and carry the **!**.
+    - Forever's own dungeons: what your runs killed shows there.
+    - Overview gains a "Dangerous trash" line. Boss tooltips (journal, map
+      pins, tracker) list abilities with the dangerous ones marked.
+    - Data: `Tools/import_vmangos_mobs.py` builds `Quest/Data/DungeonMobData.lua`
+      from the VMaNGOS world database (classic 1.12): 446 trash mobs (159
+      dangerous) in 26 dungeons and wings, 150 bosses' casts, 771 spells.
+      World-drop tables are left out of trash loot.
+  - **Chains:** "it shows cenarion aid as done, we want to just hide the
+    first parts of the chains that are done and show ... the current quest
+    we are on ... leads to sunken temple".
+    - An earlier step of another of the dungeon's quests is folded into
+      that quest instead of listed on its own: Cenarion Aid into Blood of
+      Morphaz, Test of Lore into Final Passage.
+    - A new **Leads to <dungeon>** section shows the step in your log
+      (e.g. Of Coursers We Know) with its progress, "leads to Blood of
+      Morphaz in Sunken Temple - step 2 of 4", and the remaining path.
+      Done steps collapse into "N earlier quests of the chain done".
+    - Forever Dungeon Journal's fixed chains now also include the quest
+      data's prerequisites of their first step (FDJ leaves out "optional"
+      intros the game still requires).
+  - **Why a quest isn't available** (user: "if a quest is not available
+    say why"): every blocked quest says why in words: the earlier quest by
+    name, the profession, the reputation faction, race, level range, an
+    exclusive quest already taken, or "no reason known". Also in its
+    tooltip and in the quest text panel.
+  - **Quest text beside the window** (user: "clicking on a quest should
+    bring up its quest text to the side like the quest journal"). Click a
+    quest in the Dungeon Journal: the Quest Journal's side panel opens for
+    it, even when it isn't in your log. It shows where it's picked up and
+    turned in, its objective, notes, reward items, and whether you can take
+    it now (if not, why). Its Route button goes to the pickup.
+    Right-click now routes the arrow; Shift-click links it.
+  - **Podium support** (user: "log its awards to each run ... optional
+    dependency"): with Dalorrian's Podium installed, each end screen's
+    awards are copied onto the matching run (same map, time inside the
+    run). They're kept with the run, so every run's awards are kept, not
+    just Podium's last 5. The Runs tab shows your award on each run, the
+    whole screen when a run is opened, and "Podium awards" in the totals.
+    `## OptionalDeps: Podium`.
+  - **Wanted loot** (user: "be able to track any piece of gear ... give it
+    a check box add it to the tracker window give notifications via sound
+    and chat alert, make the player auto say in party or raid that they are
+    rolling need on it and pop up a small window ... give a roll need
+    button").
+    - Every loot row (Loot, Enemies, Overview) has a checkbox. Ticked items
+      are highlighted, and a "Wanted" filter on the Loot tab shows only them.
+    - Tracker (Dungeon mode): a "Wanted loot" list for the dungeon, each
+      with its boss ("(down)" once killed in the current run). Right-click
+      takes one off.
+    - When a wanted item comes up for a roll: a raid-warning sound, a chat
+      line and on-screen warning, "Rolling Need on [item] - it's on my
+      list." to party / raid / instance chat, and a small movable window
+      with the item, its time left, and Need / Greed / Pass buttons. In a
+      loot window without a roll: the alert and the window without buttons.
+    - "You receive loot: [item]" takes it off the list.
+    - Settings, Dungeon Journal: sound on / off, tell the group on / off.
+
+- **2026-11-28: Dungeon Journal tabs, chain pages, richer bosses and loot.**
+  User: "give the dungeon journal ... 5 tabs the first should show all of
+  the main 3 quest bosses and loot, look at the dungeon journal addon
+  display chains in the same drop down enhance the boss and loot view".
+  - **Five tabs:** Overview | Quests | Bosses | Loot | Runs.
+    - **Overview:** the dungeon's location and description, its quests,
+      compact boss cards, the best loot (blue and up, with a link to the
+      Loot tab) and a one-line summary of your runs.
+    - **Quests:** a card per quest with Forever Dungeon Journal's
+      objective, pickup, turn-in, reward summary, reward items, notes and
+      warnings. The chain's steps are listed under each quest: done, in
+      your log, or next.
+    - **Bosses:** a card per boss with its portrait, level, RARE and
+      killed tags, item count, the quest that needs it, and the game's own
+      encounter-journal text where the client has it. Its loot sits under
+      it (click to fold), tagged shared, probable and "for you".
+    - **Loot:** every item grouped by boss, as cards with an icon and a
+      quality-coloured edge. Filters: All, For me (your best armour type,
+      your class's weapons, jewellery, cloaks, trinkets), Recipes, and
+      Blue+. Each item shows how often it dropped in your runs and how
+      often you won it. Ctrl-click tries an item on.
+    - **Runs:** totals (runs, finished, best and average time, XP, gold,
+      items won), then each run. Click a run to see its kills in order,
+      with every drop and its winner.
+  - **Quest chains in the dungeon list:** Forever Dungeon Journal's chain
+    pages (Alterac Valley Quests, Cozy Sleeping Bag, Tier 0.5, Onyxia
+    Attunement, Mallet of Zul'Farrak) appear under a "Quest chains" header,
+    in FDJ's step order, filtered to your faction and class. These pages
+    have only the Overview and Quests tabs.
+  - `Tools/import_fdj_loot.py` now also exports dungeon descriptions and
+    locations, full quest details with reward items, and the chain pages.
+
+- **2026-11-28: The Dungeon Journal.** User: "our own stand alone version
+  of dungeon journal dungeon questie and forever dungeon routes rolled
+  into one". Plan in Docs/DungeonJournalPlan.md.
+  - **The Quest Journal has tabs:** Quest Journal | Dungeon Journal. The
+    Quest Journal tab is unchanged.
+  - **Dungeon Journal tab:**
+    - **Dungeon list:** every dungeon and wing in level order, from the
+      client's own tables. Grey dungeons and ones whose quests are too
+      high are hidden until "Show all". Dungeons you hold quests for show
+      a count.
+    - **Quests:** this dungeon's quests, inside and out, each with its
+      next step: pick up, the earlier quest of its chain to do or turn in,
+      pick up inside, level N, in your log, turn in, or done. Click a
+      quest to route the arrow to its giver; hover it to see the chain.
+    - **Bosses and rares:** portraits, loot (click a boss to open it;
+      Shift-click an item to link it), and a mark on bosses a quest
+      needs.
+    - **Trash drops, and your runs:** each run's time, XP, gold, deaths
+      and drops; Shift-right-click deletes one.
+    - **Buttons:** "Track on tracker", and a Ready check (done gathering).
+  - **Tracker Dungeon mode:** the skull in its title bar, or
+    `/aatlas dungeon <name>`.
+    - Only the focused dungeon's quests show on the tracker, the map pins,
+      the quest areas, the item buttons and the arrow.
+    - While gathering: the quests to pick up, nearest first, with the
+      arrow taking you to them. Once nothing is left to gather it turns
+      Ready by itself (chat line and sound), and then only the dungeon's
+      own quests show, plus the way in. Quests that need a higher level
+      never hold Ready back.
+    - Quests mode is exactly as before.
+  - **Inside:** entering a dungeon switches the tracker to Dungeon mode for
+    it, and leaving puts it back (option).
+    - **Run recorder:** starts with the first kill.
+      - Records: boss kills (by encounter, GUID, the XP and death lines,
+        corpses, a boss's own loot, and other Azeroth Atlas users in the
+        group), XP, money looted, deaths and trash.
+      - Drops are tied to their boss, with who won them, Need/Greed/
+        Disenchant and the roll. Shift-hover shows everyone's rolls.
+      - Re-entering within 90 minutes (20 once done) carries the same run
+        on; a reset starts a new one. 100 runs are kept per character.
+    - The tracker shows the run's time, XP, gold and bosses.
+    - The dungeon map greys and ticks downed bosses. Hovering a boss pin
+      shows its loot, or after the kill what dropped and who won it.
+  - **Data:**
+    - `Tools/gen_dungeon_list.py` writes Quest/Data/DungeonList.lua (37
+      dungeons and wings, 295 encounters) from wago.tools' WoW Forever
+      client tables.
+    - `Tools/import_fdj_loot.py` writes Quest/Data/DungeonLootData.lua
+      (38 dungeons, 326 bosses, 2907 loot rows) from Forever Dungeon
+      Journal 2.1.7. Boss loot is public game data, free to ship.
+    - `Tools/import_dgf_quests.py` writes Quest/Data/DungeonQuestsDGF.lua
+      from Dungeon Questie: its reviewed quest list for each dungeon,
+      prerequisites, pickup text and giver pins.
+      - The journal gained 25 quests FDJ and our database missed, plus
+        Dire Maul's and Stratholme's.
+      - Chains fall back to its prerequisites.
+      - The arrow uses its giver pin where we have no giver position.
+    - QuestDBManual: The Glowing Shard, The Last Element and Krol'dok No
+      More! added as rows. The Glowing Shard and The Darkreaver Menace
+      come off the Questie blacklist (`BlacklistKeep`).
+  - **One availability check:** pickup pins and the planner now share
+    `Catalog:IsAvailableNow`.
+  - **Settings, Quests tab:** a Dungeon Journal section (auto Dungeon
+    mode, run panel, kill summary, sharing kills).
+  - **First in-game fixes (2026-11-28):**
+    - User: "tabs overlap". The journal's tabs are now our own fixed-width
+      tabs.
+    - User: "clicking the button opens and closes the dungeon selector".
+      BigMap.lua closed every popup menu each frame while the map was
+      small; now only the map bar's own menus close with it, and a menu
+      closes when its button is hidden.
+    - User: "default dungeon it shows me is sm lib but im lvl 50 its grey
+      to me". A dungeon is grey once you're past its top level, as the
+      dungeon finder shows it. Those are hidden and never the default;
+      the default is the dungeon your level sits best in.
+    - User: "it doesnt show the sm quest ive already done as completed".
+      The Done section is open by default, with ticks. A quest counts as
+      done when a later quest of its chain is done or in your log.
+      Journal quest tooltips show the quest id.
+    - Scarlet Monastery and Dire Maul now find their quest and entrance
+      data (instance 189 → 435, 429 → 234). "Inside" and the way in work
+      for them.
+  - **Tests:** `Tools/tests/dungeon_journal.lua` (117), including the
+    journal and tracker panel on mock frames.
 
 - **2026-11-27: Alcaz Prison's quests on the dungeon map.** User: "quest
   are not showing properly in the dungeon map for alcaz prison". Our

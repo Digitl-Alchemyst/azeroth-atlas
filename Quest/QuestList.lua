@@ -579,7 +579,44 @@ function List:UpdateTrackerButton()
     if up then b.text:SetTextColor(1, 0.82, 0) else b.text:SetTextColor(0.6, 0.6, 0.6) end
 end
 
+-- 2026-11-28: the window's tabs - "Quest Journal" (everything below) and
+-- "Dungeon Journal" (DungeonJournal.lua, which takes the window's content
+-- over while it's selected).
+function List:Tab()
+    return Q.Core:Opt("ListTab") == "dungeons" and "dungeons" or "quests"
+end
+
+function List:PaintTabs()
+    for _, tab in ipairs(self.Tabs or {}) do
+        local on = tab.id == self:Tab()
+        if tab.SetBackdropColor then
+            tab:SetBackdropColor(on and 0.16 or 0.05, on and 0.14 or 0.05, on and 0.08 or 0.05, 0.95)
+            tab:SetBackdropBorderColor(on and 0.8 or 0.35, on and 0.65 or 0.35, on and 0.2 or 0.35, 1)
+        end
+        if on then tab.text:SetTextColor(1, 0.82, 0) else tab.text:SetTextColor(0.65, 0.65, 0.65) end
+    end
+end
+
+function List:SetTab(id)
+    id = (id == "dungeons") and "dungeons" or "quests"
+    if Q.Core:Opt("ListTab") ~= id then Q.Core:SetOpt("ListTab", id) end
+    if not self.Win then return end
+    self:PaintTabs()
+    local dj = Q.DungeonJournal and Q.DungeonJournal:Build(self.Win.content)
+    local quests = id == "quests"
+    for _, w in ipairs(self.QuestWidgets or {}) do w:SetShown(quests) end
+    if dj then dj:SetShown(not quests) end
+    if quests then
+        self:UpdateBar()
+        self:Render()
+    else
+        self.Win:SetTitle("Dungeon Journal")
+        Q.DungeonJournal:Render()
+    end
+end
+
 function List:UpdateBar()
+    if self:Tab() == "dungeons" then return end
     local debug = Q.Debug and Q.Debug:IsOn()
     local party = not debug and Q.Core:Opt("ListView") == "party"
     if self.TrackAllBtn then self.TrackAllBtn:SetShown(not party and not debug) end
@@ -611,6 +648,7 @@ end
 function List:Render()
     local win = self.Win
     if not win or not win:IsShown() then return end
+    if self:Tab() == "dungeons" then return end
     -- 2026-11-22: quest debug mode (QuestDebug.lua) browses the database instead.
     if Q.Debug and Q.Debug:IsOn() then
         local width = win:GetWidth() - 16 - SCROLLBAR_W
@@ -1197,7 +1235,48 @@ function List:Create()
     self.Scroll = scroll
     self.Child = scroll.ScrollChild
 
-    win:HookScript("OnShow", function() self:Render() end)
+    -- 2026-11-28: the tabs, hanging under the window as the game's own do.
+    self.QuestWidgets = { search, summary, scroll }
+    for _, b in ipairs({ self.TrackAllBtn, self.TrackNoneBtn, self.SharedBtn, self.ViewBtn }) do
+        table.insert(self.QuestWidgets, b)
+    end
+    for _, b in ipairs(self.DebugButtons) do table.insert(self.QuestWidgets, b) end
+    -- 2026-11-28 (user: "tabs overlap"): our own fixed-width tabs - the
+    -- game's PanelTabButtonTemplate sized them wrong on this client.
+    self.Tabs = {}
+    local TAB_W, TAB_H = 118, 22
+    local prevTab
+    for _, spec in ipairs({ { id = "quests", label = "Quest Journal" }, { id = "dungeons", label = "Dungeon Journal" } }) do
+        local tab = CreateFrame("Button", nil, win, "BackdropTemplate")
+        tab:SetSize(TAB_W, TAB_H)
+        if prevTab then
+            tab:SetPoint("LEFT", prevTab, "RIGHT", 4, 0)
+        else
+            tab:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 8, 1)
+        end
+        if tab.SetBackdrop then
+            tab:SetBackdrop({
+                bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8",
+                edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 },
+            })
+        end
+        tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        tab.text:SetPoint("CENTER", 0, 1)
+        tab.text:SetText(spec.label)
+        local hl = tab:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetPoint("TOPLEFT", 1, -1)
+        hl:SetPoint("BOTTOMRIGHT", -1, 1)
+        hl:SetColorTexture(1, 1, 1, 0.08)
+        tab.id = spec.id
+        tab:SetScript("OnClick", function() self:SetTab(spec.id) end)
+        self.Tabs[#self.Tabs + 1] = tab
+        prevTab = tab
+    end
+    self:PaintTabs()
+
+    win:HookScript("OnShow", function()
+        if self:Tab() == "dungeons" then self:SetTab("dungeons") else self:Render() end
+    end)
     return win
 end
 

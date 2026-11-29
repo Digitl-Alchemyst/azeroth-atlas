@@ -241,11 +241,20 @@ function State:IsWatched(questID)
 end
 
 -- Tracked quests, in log order. A fresh list each call; callers sort it.
+-- 2026-11-28: with the tracker in Dungeon mode (DungeonFocus.lua), only the
+-- focused dungeon's quests - the tracker, routing, quest areas and item
+-- buttons all come through here. Quests mode is untouched.
 function State:GetWatchedQuests()
     local unwatched = Q.Core:Char("Unwatched")
+    local Focus = Q.DungeonFocus
+    local allow = Focus and Focus:IsActive() and Focus:AllowSet() or nil
     local list = {}
     for _, q in ipairs(self.Quests) do
-        if not unwatched[q.questID] then list[#list + 1] = q end
+        if allow then
+            if allow[q.questID] then list[#list + 1] = q end
+        elseif not unwatched[q.questID] then
+            list[#list + 1] = q
+        end
     end
     return list
 end

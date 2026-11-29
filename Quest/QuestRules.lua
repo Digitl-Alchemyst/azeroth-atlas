@@ -249,6 +249,24 @@ function Rules:Check(questID, level)
     return true
 end
 
+-- 2026-11-28 (Dungeon Journal, Quest/DungeonPlan.lua): the quests that must
+-- be turned in first - all, any - and whether each is met yet. all/any are
+-- lists of quest ids (nil when there are none). Falls back to Carbonite's
+-- QuestPrev for quests QuestieDB has no rule for.
+function Rules:Prereqs(questID)
+    local r = rule(questID)
+    if not r or r.unknown then
+        local prev = Prev[questID]
+        return prev and { prev } or nil, nil
+    end
+    return r.g, r.s
+end
+
+-- A prerequisite counts as met (turned in, or its exclusive twin was).
+function Rules:IsMet(questID)
+    return met(questID)
+end
+
 -- The level a quest asks for, where QuestieDB disagrees with the row.
 function Rules:GetMinLevel(questID)
     local r = rule(questID)

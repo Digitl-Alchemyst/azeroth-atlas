@@ -6109,6 +6109,8 @@ function MinimapEngine:RefreshCurrentZone()
     -- rebuilding here, not every tick - see RefreshGatherIcons' own
     -- header comment.
     self:RefreshGatherIcons()
+    -- 2026-11-28: rare spawns (Map/RarePins.lua).
+    if self.RefreshRareIcons then pcall(self.RefreshRareIcons, self) end
 
     if not cont then
         -- Not in Carbonite's static catalog for this flavor (an
@@ -7784,6 +7786,13 @@ function MinimapEngine:Update(elapsed)
     if not self.GatherUpdateAt or now >= self.GatherUpdateAt then
         self.GatherUpdateAt = now + 0.1
         self:UpdateGatherIcons()
+        if self.UpdateRareIcons then
+            local ok, err = pcall(self.UpdateRareIcons, self)
+            if not ok and self.RarePinError ~= err then
+                self.RarePinError = err
+                AzerothAtlas.Core.Logger:Get("Map"):error("rare pins failed: %s", tostring(err))
+            end
+        end
     end
 
     -- Build-order step 17: gathering-tracking gate for the live-widget

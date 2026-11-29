@@ -61,6 +61,8 @@ local function createMenu()
     menu:EnableMouse(true)
     menu.rows = {}
     menu:SetScript("OnUpdate", function(self)
+        -- 2026-11-28: its button gone (window closed, tab switched): gone too.
+        if self.owner and not self.owner:IsVisible() then closeMenu() return end
         if (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton"))
             and not self:IsMouseOver() and not (self.owner and self.owner:IsMouseOver()) then
             closeMenu()
@@ -430,7 +432,15 @@ function BigMap:Update()
     end
 
     self.Bar:SetShown(big)
-    if not big then closeMenu() end
+    -- 2026-11-28 (user: "clicking the button opens and closes the dungeon
+    -- selector the next frame"): this ran every frame with the map small,
+    -- closing menus other windows open (the Dungeon Journal's). Only the
+    -- map bar's own menus close with the big map.
+    if not big and menu and menu:IsShown() and menu.owner then
+        local f = menu.owner
+        while f and f ~= self.Bar do f = f:GetParent() end
+        if f == self.Bar then closeMenu() end
+    end
     if self.WasBig and not big then
         self:CloseDockedList()
         -- 2026-11-17 (user request): back to the minimap is always back

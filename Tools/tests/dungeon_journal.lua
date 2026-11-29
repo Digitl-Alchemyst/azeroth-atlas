@@ -1,0 +1,812 @@
+-- The Dungeon Journal (2026-11-28): DungeonIndex, DungeonPlan, DungeonFocus,
+-- DungeonRun - on the real dungeon list, FDJ loot and quest data.
+local Q = AzerothAtlas.Modules.Quest
+local C, Index, Plan, Focus, Run = Q.Catalog, Q.DungeonIndex, Q.DungeonPlan, Q.DungeonFocus, Q.DungeonRun
+local pass, fail = 0, 0
+local function check(name, ok, detail)
+    if ok then pass = pass + 1 else fail = fail + 1 end
+    print((ok and "PASS " or "FAIL ") .. name .. (detail and ("  [" .. tostring(detail) .. "]") or ""))
+end
+
+-- 1. The index ---------------------------------------------------------------------
+local list = Index:List()
+check("dungeons listed", #list >= 30, #list)
+local sorted = true
+for i = 2, #list do if list[i].min < list[i - 1].min then sorted = false end end
+check("ordered by level", sorted)
+local wc, mara
+for _, e in ipairs(list) do
+    if e.name == "Wailing Caverns" then wc = e end
+    if e.name == "Maraudon" then mara = e end
+end
+check("Wailing Caverns known", wc ~= nil and wc.data ~= nil)
+check("Maraudon known", mara ~= nil and mara.data ~= nil)
+local sm = Index.byInst[189]
+check("Scarlet Monastery's four wings share an instance", sm and #sm == 4, sm and #sm)
+check("a wing knows the others", sm and sm[1].wings == sm)
+local lo, hi = Index:Levels(wc)
+check("levels without the game's list: ours", lo == 15 and hi == 24, lo .. "-" .. hi)
+check("Get by activity id", Index:Get(wc.id) == wc)
+
+local cob = Index:BossFor(wc, 3669, nil)
+check("boss by npc id", cob and cob.name == "Lord Cobrahn")
+check("boss by name, any case", Index:BossFor(wc, nil, "lord cobrahn") == cob)
+local e2, b2 = Index:BossForEncounter(586)
+check("boss by encounter id", e2 == wc and b2 == cob)
+check("boss loot", #Index:BossLoot(cob) >= 3, #Index:BossLoot(cob))
+check("only that boss drops it", Index:OnlyDropper(wc, 6460) == cob)
+check("a recipe is no proof of the boss", Index:OnlyDropper(wc, 252782) == nil)
+local bosses = Index:Bosses(wc)
+local trashListed = false
+for _, b in ipairs(bosses) do if b.trash then trashListed = true end end
+check("bosses without the trash entry", #bosses >= 6 and not trashListed, #bosses)
+
+-- 2. The dungeon's quests and chains ---------------------------------------------------
+PLAYER.level = 18
+local goals, set = Index:Goals(wc)
+check("Wailing Caverns has quests", #goals >= 4, #goals)
+local ordered = true
+for _, id in ipairs(goals) do
+    local chain = Index:Chain(id)
+    for i, step in ipairs(chain) do if step == id then ordered = false end end
+    local _ = i
+end
+check("a quest is never its own chain step", ordered)
+
+-- Dungeon Questie's lists (2026-11-28).
+check("Dungeon Questie's quest added", set[1489] == true)
+check("a quest added by hand from Dungeon Questie", set[3366] == true)
+local dmWing
+for _, e in ipairs(list) do if e.inst == 429 then dmWing = e break end end
+local _, dmSet = Index:Goals(dmWing)
+local dmAny = false
+for _, id in ipairs(AzerothAtlas.QuestData.DGF.ByInstance[429]) do if dmSet[id] then dmAny = true end end
+check("whole-dungeon list reaches a Dire Maul wing", dmAny)
+check("pickup text from Dungeon Questie", Index:PickupText(wc, 5728) ~= nil or Index:DGFQuest(5728).pickup ~= nil)
+local pm, px, py = Index:PickupPin(5728)
+check("giver pin", pm == 1454 and px == 31.7, pm)
+
+local plan = Plan:Evaluate(wc)
+check("plan evaluated", plan ~= nil and plan.phase ~= nil, plan and plan.phase)
+local valid = true
+for _, r in ipairs(plan.quests) do if not Plan.LABELS[r.state] then valid = false end end
+check("every quest has a known state", valid)
+check("outside, not done: gather or ready", plan.phase == "gather" or plan.phase == "ready", plan.phase)
+local mine = true
+for _, r in ipairs(plan.quests) do if Plan:NotForMe(r.id) then mine = false end end
+check("no other-faction quests", mine)
+local pickups = 0
+for step in pairs(plan.pickups) do
+    pickups = pickups + 1
+    local ok = C:IsAvailableNow(step, Plan:Opts())
+    if not ok then valid = false end
+end
+check("something to pick up at 18", pickups > 0, pickups)
+check("every pickup can be picked up", valid)
+
+-- One of its quests in the log: held, shown in Dungeon mode.
+local goal
+for _, r in ipairs(plan.quests) do if r.state == "pickup" and r.step == r.id then goal = r.id break end end
+check("a quest with no chain before it", goal ~= nil)
+LOG[#LOG + 1] = { questID = goal, title = "goal", objectives = { { text = "x", finished = false } }, level = 18 }
+LOG[#LOG + 1] = { questID = 99999901, title = "unrelated", objectives = {}, level = 18 }
+Q.State.Serial = Q.State.Serial + 1
+plan = Plan:Evaluate(wc)
+local row
+for _, r in ipairs(plan.quests) do if r.id == goal then row = r end end
+check("in the log: packed", row and row.state == "packed", row and row.state)
+check("allowed in Dungeon mode", plan.allow[goal] == true)
+check("unrelated quest not allowed", not plan.allow[99999901])
+check("held count", Plan:HeldCount(wc) >= 1)
+
+-- 3. Focus -----------------------------------------------------------------------------
+check("quests mode: nothing filtered", Focus:Allows(99999901) and not Focus:IsActive())
+Focus:SetDungeon(wc.id, true)
+check("a dungeon picked, still Quests mode", not Focus:IsActive())
+Focus:SetMode("dungeon")
+check("Dungeon mode on", Focus:IsActive())
+check("its quest shows", Focus:Allows(goal))
+check("other quests don't", not Focus:Allows(99999901))
+local wasPhase = Focus:Phase()
+Focus:SetManualReady(wc.id, true)
+check("manual Ready", Focus:Phase() == "ready" or Focus:Phase() == "handin", wasPhase .. " -> " .. tostring(Focus:Phase()))
+check("Ready: nothing more to pick up", next(Focus:PickupSet() or {}) == nil)
+Focus:SetManualReady(wc.id, false)
+local groups = Focus:GroupQuests({ Q.State:GetQuest(goal) })
+check("tracker heading names the dungeon", groups[1] and groups[1].name:find("Wailing Caverns", 1, true) ~= nil,
+    groups[1] and groups[1].name)
+Focus:SetMode("quests")
+check("back to Quests mode", Focus:Allows(99999901) and not Focus:IsActive())
+LOG[#LOG] = nil
+LOG[#LOG] = nil
+
+-- 4. The run recorder ---------------------------------------------------------------------
+check("positional format to pattern", (function()
+    local p = Run.MakePattern("%2$s gets %1$d")
+    local caps = { ("Bob gets 12"):match(p.pattern) }
+    return p.order[1] == 2 and p.order[2] == 1 and caps[1] == "Bob" and caps[2] == "12"
+end)())
+check("time format", Run.FormatTime(75) == "1:15" and Run.FormatTime(3725) == "1:02:05")
+check("money format", Run.FormatMoney(12345) == "1g 23s 45c" and Run.FormatMoney(99) == "99c")
+
+UNITDIESOTHER = "%s dies."
+COMBATLOG_XPGAIN_FIRSTPERSON = "%s dies, you gain %d experience."
+LOOT_ROLL_WON = "%s won: %s"
+LOOT_ROLL_ROLLED_NEED = "Need Roll - %d for %s by %s"
+LOOT_ROLL_ROLLED_GREED = "Greed Roll - %d for %s by %s"
+LOOT_ROLL_NEED = "%s has selected Need for: %s"
+INSTANCE_RESET_SUCCESS = "%s has been reset."
+SERVER_T = 50000
+function GetServerTime() return SERVER_T end
+function UnitName() return "Tester" end
+local XP = { xp = 1000, max = 5000, level = 18 }
+function UnitXP() return XP.xp end
+function UnitXPMax() return XP.max end
+INST = 43
+function IsInInstance() return INST ~= nil, INST and "party" or "none" end
+function GetInstanceInfo() return "Wailing Caverns", "party", 1, "", 5, 0, false, INST end
+
+check("XP over a level-up", (function()
+    Run:XPDelta(4900, 5000, 18)
+    return Run:XPDelta(150, 5200, 19) == 250
+end)())
+
+Run:CheckZone()
+check("inside", Run:IsInside())
+check("no run before the first kill", Run:Current() == nil)
+Run:AddKill({ name = "Lord Cobrahn", boss = cob }, "corpse")
+check("an old corpse starts no run", Run:Current() == nil)
+local GUID = "Creature-0-1-43-77-3669-0001"
+Run:OnEncounterEnd(586, "Lord Cobrahn", 1)
+local run = Run:Current()
+check("first kill starts the run", run ~= nil and run.entry == wc.id)
+check("boss down", run and run.bosses["Lord Cobrahn"] ~= nil)
+check("boss down on the map", Run:BossDownByNames(43, { "Lord Cobrahn" }) ~= nil)
+check("another boss still up", Run:BossDownByNames(43, { "Mutanus the Devourer" }) == nil)
+Run:OnChat("Lord Cobrahn dies, you gain 120 experience.")
+Run:AddKill({ guid = GUID }, "guid")
+check("one death told three ways counts once", #run.kills == 1 and run.trash == 0, #run.kills .. " kills, " .. run.trash .. " trash")
+check("the kill learns its npc", run.kills[1].n == 3669)
+NOW = NOW + 10
+Run:OnChat("Deviate Slayer dies, you gain 40 experience.")
+Run:OnChat("Deviate Slayer dies.")
+check("trash, merged with its death line", run.trash == 1, run.trash)
+NOW = NOW + 10
+Run:OnChat("Deviate Slayer dies.")
+check("a second one is another kill", run.trash == 2, run.trash)
+
+-- XP from a kill
+XP.xp = 1000
+Run:XPDelta(1000, 5000, 18)
+XP.xp = 1120
+Run:OnXP()
+check("XP counted", run.xp == 120, run.xp)
+
+-- A drop, the rolls, the winner
+local link = "|cff0070dd|Hitem:6460::::::::18:::::|h[Cobrahn's Grasp]|h|r"
+Run:OnLootChat("Bob has selected Need for: " .. link)
+Run:OnLootChat("Need Roll - 87 for " .. link .. " by Bob")
+Run:OnLootChat("Need Roll - 12 for " .. link .. " by Tester")
+Run:OnLootChat("Bob won: " .. link)
+local drops = Run:DropsOf(run, "Lord Cobrahn")
+check("drop put on its boss", #drops == 1, #drops)
+local d = drops[1] or {}
+check("winner", d.w == "Bob", d.w)
+check("need", d.c == "need", d.c)
+check("winning roll", d.n == 87, d.n)
+check("everyone's rolls, best first", d.rolls and #d.rolls == 2 and d.rolls[1].name == "Bob")
+
+-- Leave and come back: the same run. A reset: a new one.
+INST = nil
+Run:CheckZone()
+check("outside", not Run:IsInside())
+SERVER_T = SERVER_T + 600
+INST = 43
+Run:CheckZone()
+check("back within the hour: the same run carries on", Run:Current() == run, #Run:Runs())
+NOW = NOW + 10
+Run:OnChat("Deviate Slayer dies.")
+check("still one run", #Run:Runs() == 1, #Run:Runs())
+check("time outside logged", #run.outside == 1)
+Run:OnSystem("Wailing Caverns has been reset.")
+INST = nil
+Run:CheckZone()
+INST = 43
+Run:CheckZone()
+NOW = NOW + 10
+Run:OnChat("Deviate Slayer dies.")
+check("after a reset, a new run", Run:Current() ~= run and #Run:Runs() == 2, #Run:Runs())
+check("the boss is up again", Run:BossDownByNames(43, { "Lord Cobrahn" }) == nil)
+INST = nil
+Run:CheckZone()
+
+-- 4b. User reports, 2026-11-28 ---------------------------------------------------------------
+check("Scarlet Monastery has its quest key", Index:Get(829).key == 435, Index:Get(829).key)
+check("Dire Maul has its quest key", Q.Catalog:InstanceKey(429) == 234)
+-- "it doesnt show the sm quest ive already done as completed": Final Passage
+-- in the log means Test of Lore, before it, is done.
+PLAYER.level = 40
+local lib = Index:Get(829)
+LOG[#LOG + 1] = { questID = 1394, title = "Final Passage", objectives = {}, level = 36 }
+Q.State.Serial = Q.State.Serial + 1
+local lp = Plan:Evaluate(lib)
+local lore, passage
+for _, r in ipairs(lp.quests) do if r.id == 1160 then lore = r end if r.id == 1394 then passage = r end end
+-- 2026-11-28 ("hide the first parts of the chains that are done"): it folds
+-- into the later quest instead of a row of its own.
+check("an earlier quest of a held one folds into it", lore == nil and lp.folded[1160] == 1394 and passage ~= nil,
+    lore and lore.state)
+LOG[#LOG] = nil
+Q.State.Serial = Q.State.Serial + 1
+
+-- "for the sunken temple dungeon there is a priest quest it starts with
+-- cenarion aid and moves into of course we know ... the journal shows
+-- cenarion aid as done": Cenarion Aid done, Of Coursers We Know in the log.
+do
+    local st = Index:Get(810)
+    local savedClass, savedFaction, savedLevel = PLAYER.class, PLAYER.faction, PLAYER.level
+    PLAYER.class, PLAYER.level = "PRIEST", 52
+    DONE[8254] = true
+    LOG[#LOG + 1] = { questID = 8255, title = "Of Coursers We Know", objectives = { { text = "Healthy Courser Gland: 0/5", finished = false } }, level = 52 }
+    Q.State.Serial = Q.State.Serial + 1
+    local sp = Plan:Evaluate(st)
+    local aid, morphaz
+    for _, r in ipairs(sp.quests) do
+        if r.id == 8254 then aid = r end
+        if r.id == 8257 then morphaz = r end
+    end
+    check("ST: Cenarion Aid isn't a row of its own", aid == nil, aid and aid.state)
+    check("ST: Blood of Morphaz is on its way, at the quest in the log", morphaz and morphaz.state == "chain" and morphaz.step == 8255,
+        morphaz and (tostring(morphaz.state) .. " " .. tostring(morphaz.step)))
+    DONE[8254] = nil
+    LOG[#LOG] = nil
+    Q.State.Serial = Q.State.Serial + 1
+    PLAYER.class, PLAYER.faction, PLAYER.level = savedClass, savedFaction, savedLevel
+end
+
+-- Enemies (2026-11-28): Sunken Temple's trash, with the dangerous ones flagged.
+do
+    local st = Index:Get(810)
+    local trash = Index:Trash(st)
+    check("ST has its trash", #trash > 10, #trash)
+    local doctor
+    for _, m in ipairs(trash) do if m.name == "Atal'ai Witch Doctor" then doctor = m end end
+    check("the Witch Doctor heals and hexes", doctor and doctor.danger.heal and doctor.danger.cc)
+    check("dangerous trash first", trash[1] and next(trash[1].danger) ~= nil)
+    local noBoss = true
+    for _, m in ipairs(trash) do for _, b in ipairs(Index:Bosses(st)) do if b.name == m.name then noBoss = false end end end
+    check("no boss among the trash", noBoss)
+    local withAbil = 0
+    for _, b in ipairs(Index:Bosses(st)) do if #Index:BossAbilities(b) > 0 then withAbil = withAbil + 1 end end
+    check("ST's bosses have abilities", withAbil >= 3, withAbil)
+    local fetish = false
+    for _, m in ipairs(trash) do for _, it in ipairs(m.loot) do if it[1] == 6181 and it.quest then fetish = true end end end
+    check("trash loot: the Fetish of Hakkar quest drop", fetish)
+end
+
+-- Podium's end screens onto our runs (2026-11-28).
+do
+    local Podium, Run = Q.DungeonPodium, Q.DungeonRun
+    local r = Run:Runs()[1]
+    PodiumCharDB = { history = { {
+        kind = "pve", inst = tostring(r.inst) .. ":1", when = (r.last or r.start) + 30, title = r.name, sub = "3 bosses down",
+        slots = {
+            { name = "Bob", class = "WARRIOR", award = { id = "tank", name = "Unbreakable", desc = "Took the most hits" }, stat = "12,000 taken" },
+            { name = "Tester", me = true, class = "PRIEST", award = { id = "heal", name = "Lifeline", desc = "Most healing" }, stat = "30,000 healed" },
+        }, mid = 2,
+    } } }
+    check("Podium screen copied onto its run", Podium:Scan() and r.podium and #r.podium.awards == 2)
+    check("the gold award first", r.podium and r.podium.awards[1].award == "Lifeline" and r.podium.awards[1].center)
+    check("your awards", #Podium:MyAwards(r) == 1)
+    check("a second scan changes nothing", not Podium:Scan())
+    PodiumCharDB.history[1].when = -999999
+    PodiumCharDB.history[1].t = 5
+    Podium:Scan()
+    check("a screen of no run of ours is left alone", r.podium.stamp ~= nil)
+    PodiumCharDB = nil
+end
+
+-- 5. The journal tab, the tracker's panel, boss tooltips (on mock frames) -----------------
+local DJ, Panel = Q.DungeonJournal, Q.DungeonPanel
+local function ok(name, fn, ...)
+    local good, err = pcall(fn, ...)
+    check(name, good, not good and err or nil)
+end
+Q.Core.Say = function() end
+ok("journal builds", function() DJ:Build(NEW_FRAME()) end)
+-- "default dungeon it shows me is sm lib but im lvl 50 its grey to me"
+PLAYER.level = 50
+local fd = Q.Core:Char("DungeonFocus")
+local savedD, savedJ = fd.dungeon, fd.journal
+fd.dungeon, fd.journal = nil, nil
+local def = DJ:Entry()
+fd.dungeon, fd.journal = savedD, savedJ
+local dlo, dhi = Index:Levels(def)
+check("at 50 the default dungeon is in range", dlo <= 50 and dhi >= 50, def.name)
+check("SM Library is grey at 50", DJ:IsGrey(Index:Get(829)) and not DJ:Visible(Index:Get(829)))
+PLAYER.level = 18
+DJ.OpenBosses = DJ.OpenBosses or {}
+Q.DungeonFocus:SetJournal(wc.id)
+ok("journal renders a dungeon", function() DJ:Render() end)
+check("journal shows rows", #DJ.Rows > 5, #DJ.Rows)
+-- every boss opened: its loot rows
+for _, b in ipairs(Index:Bosses(wc)) do DJ.OpenBosses[b.name] = true end
+ok("journal renders open loot", function() DJ:Render() end)
+-- 2026-11-28: the five tabs.
+local function kindsOf()
+    local k = {}
+    for _, r in ipairs(DJ.Rows) do if r.kind and r.shownNow then k[r.kind] = (k[r.kind] or 0) + 1 end end
+    return k
+end
+local realAcquire = DJ.AcquireRow
+DJ.AcquireRow = function(self, i)
+    local r = realAcquire(self, i)
+    r.shownNow = true
+    return r
+end
+local function renderTab(id)
+    for _, r in ipairs(DJ.Rows) do r.shownNow = nil end
+    DJ:SetTab(id)
+    return kindsOf()
+end
+local kinds = renderTab("overview")
+check("overview: quest, boss and item rows", (kinds.quest or 0) > 0 and (kinds.boss or 0) > 0 and (kinds.item or 0) > 0, kinds)
+check("overview: a link to the runs", (kinds["goto"] or 0) >= 1)
+kinds = renderTab("quests")
+check("quests tab: quest cards", (kinds.quest or 0) > 0 and not kinds.boss)
+kinds = renderTab("enemies")
+check("enemies tab: bosses with their loot", (kinds.boss or 0) > 0 and (kinds.item or 0) > (kinds.boss or 0))
+check("enemies tab: abilities and trash", (kinds.spell or 0) > 0 and (kinds.mob or 0) > 0, kinds)
+check("enemies tab: folds", (kinds.fold or 0) > 0)
+kinds = renderTab("loot")
+local allItems = kinds.item or 0
+check("loot tab: every item", allItems > 0)
+Q.Core:Char("DungeonFocus").lootFilter = "recipe"
+kinds = renderTab("loot")
+check("loot filter narrows the list", (kinds.item or 0) < allItems, kinds.item)
+Q.Core:Char("DungeonFocus").lootFilter = nil
+Q.Core:Char("DungeonFocus").lootBlue = true
+kinds = renderTab("loot")
+check("Blue+ narrows the list", (kinds.item or 0) < allItems, kinds.item)
+Q.Core:Char("DungeonFocus").lootBlue = nil
+kinds = renderTab("runs")
+check("the run is listed", (kinds.run or 0) >= 1, kinds.run)
+for _, r in ipairs(DJ.Rows) do if r.kind == "run" and r.shownNow and r.run == run then DJ:RowClick(r, "LeftButton") break end end
+kinds = kindsOf()
+check("a run opens to its kills", (kinds.note or 0) >= 2, kinds.note)
+for _, tab in ipairs({ "overview", "quests", "enemies", "loot", "runs" }) do
+    renderTab(tab)
+    ok("every row's tooltip and click on " .. tab, function()
+        for _, r in ipairs(DJ.Rows) do
+            if r.kind and r.shownNow and r.kind ~= "run" and r.kind ~= "goto" and r.kind ~= "section" and r.kind ~= "fold" then
+                DJ:RowEnter(r)
+            end
+        end
+    end)
+end
+DJ.AcquireRow = realAcquire
+DJ:SetTab("bosses")
+check("the old Bosses tab opens as Enemies", DJ:Tab() == "enemies")
+DJ:SetTab("overview")
+check("why: an earlier quest", DJ:WhyText("needs quest 1160"):find("Test of Lore", 1, true) ~= nil, DJ:WhyText("needs quest 1160"))
+check("why: a profession", DJ:WhyText("needs profession 171") == "Needs Alchemy.")
+check("why: nothing known", DJ:WhyText(nil):find("no reason", 1, true) ~= nil)
+check("Classify: armor / weapon / recipe", DJ.Classify("Waist, Mail") == "armor" and select(2, DJ.Classify("One-Hand, Sword")) == "Sword"
+    and DJ.Classify("Pattern: Black Silk Pack") == "recipe")
+-- Quest chain pages in the dropdown.
+local chains = Index:Chains()
+check("FDJ's chain pages are indexed", #chains >= 4, #chains)
+local bag
+for _, c in ipairs(chains) do if c.name == "Cozy Sleeping Bag" then bag = c end end
+check("Cozy Sleeping Bag is a chain page", bag and bag.chain and #(bag.data.quests or {}) > 0)
+if bag then
+    Q.DungeonFocus:SetJournal(bag.id)
+    ok("a chain page renders", function() DJ:Render() end)
+    check("a chain page keeps to Overview / Quests", DJ:Tab() == "overview" or DJ:Tab() == "quests")
+    DJ:SetTab("loot")
+    check("a chain page has no loot tab", DJ:Tab() == "quests")
+    DJ:SetTab("overview")
+    Q.DungeonFocus:SetJournal(wc.id)
+end
+check("QuestInfo has FDJ's objective", (Index:QuestInfo(1486) or {}).objective ~= nil or (Index:QuestInfo(914) or {}).objective ~= nil)
+ok("boss tooltip after the kill shows the drop", function()
+    GameTooltip.texts = {}
+    DJ:AddBossTooltip(GameTooltip, { entry = wc, boss = cob, run = run })
+    local all = table.concat(GameTooltip.texts, "\n")
+    assert(all:find("Cobrahn's Grasp", 1, true), all)
+end)
+ok("boss tooltip before a kill lists loot", function()
+    GameTooltip.texts = {}
+    DJ:AddBossTooltip(GameTooltip, { inst = 43, names = { "Mutanus the Devourer" } })
+    assert(#GameTooltip.texts > 0)
+end)
+ok("dungeon menu", function() DJ:OpenDungeonMenu(NEW_FRAME()) end)
+local menu = MENUS[#MENUS] or {}
+check("menu hides dungeons out of range at 18", #menu > 2 and #menu < #list + 1, #menu .. " of " .. #list)
+Q.Core:Char("DungeonFocus").showAll = true
+DJ:OpenDungeonMenu(NEW_FRAME())
+check("Show all lists every dungeon and the chains", #MENUS[#MENUS] == #list + 2 + (#Index:Chains() > 0 and #Index:Chains() + 1 or 0), #MENUS[#MENUS])
+Q.Core:Char("DungeonFocus").showAll = nil
+for _, e in ipairs(list) do
+    ok("journal renders " .. e.name, function() Q.DungeonFocus:SetJournal(e.id); DJ:Render() end)
+end
+Q.DungeonFocus:SetJournal(wc.id)
+
+-- The tracker panel, gathering and in a run.
+local rows = {}
+local function addRow(dp, font, text, dist)
+    local r = NEW_FRAME()
+    r.dp, r.text, r.active = dp, NEW_FRAME(), NEW_FRAME()
+    r.label = text
+    rows[#rows + 1] = r
+    return r
+end
+Focus:SetDungeon(wc.id, true)
+Focus:SetMode("dungeon")
+ok("panel renders outside", function() Panel:Render(addRow, 230) end)
+check("panel: header first", rows[1] and rows[1].dp.what == "header")
+ok("panel rows' tooltips and clicks", function()
+    for _, r in ipairs(rows) do Panel:Enter(r) end
+    for _, r in ipairs(rows) do if r.dp.what ~= "header" then Panel:Click(r, "LeftButton") end end
+end)
+INST = 43
+Run:CheckZone()
+NOW = NOW + 10
+Run:OnEncounterEnd(586, "Lord Cobrahn", 1)
+rows = {}
+ok("panel renders in a run", function() Panel:Render(addRow, 230) end)
+local bossRows, runRow = 0, false
+for _, r in ipairs(rows) do
+    if r.dp.what == "boss" then bossRows = bossRows + 1 end
+    if r.dp.what == "run" then runRow = true end
+end
+check("panel: the run and its bosses", runRow and bossRows >= 6, bossRows)
+
+-- Rares (2026-11-28, "the dungeon journal tracker does not accurately track
+-- rares ... pop up a window like rare scanner"), inside Wailing Caverns.
+do
+    local Rares = Q.DungeonRares
+    local UNITS = {}
+    local savedGUID, savedName = UnitGUID, UnitName
+    local saved = { UnitExists, UnitClassification, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitLevel, InCombatLockdown }
+    UnitExists = function(u) return UNITS[u] ~= nil end
+    UnitGUID = function(u) return UNITS[u] and UNITS[u].guid end
+    UnitName = function(u) return UNITS[u] and UNITS[u].name end
+    UnitClassification = function(u) return UNITS[u] and UNITS[u].class or "normal" end
+    UnitIsDead = function(u) return UNITS[u] and UNITS[u].dead or false end
+    UnitIsPlayer = function() return false end
+    UnitCanAttack = function() return true end
+    UnitLevel = function() return 20 end
+    local combat = false
+    InCombatLockdown = function() return combat end
+    local said = {}
+    local savedSay = Q.Core.Say
+    Q.Core.Say = function(fmt, ...) said[#said + 1] = select("#", ...) > 0 and fmt:format(...) or fmt end
+    local f = Rares:CreatePopup()
+    f.attrs = {}
+    f.SetAttribute = function(self, k, v) self.attrs[k] = v end
+    Rares:Reset()
+    local dragon = Index:BossFor(wc, 5912)
+    check("rares: the Deviate Faerie Dragon is one", dragon and dragon.rare)
+    check("rares: not seen yet", Rares:State(dragon) == nil)
+    -- Its nameplate comes up.
+    UNITS.nameplate3 = { guid = "Creature-0-1-43-77-5912-0009", name = "Deviate Faerie Dragon", class = "rareelite" }
+    Rares:Consider("nameplate3", "nameplate")
+    check("rares: nearby", Rares:State(dragon) == "near")
+    check("rares: told", said[#said] and said[#said]:find("Rare nearby: Deviate Faerie Dragon", 1, true) ~= nil, said[#said])
+    check("rares: the window targets it", f.rareName == "Deviate Faerie Dragon"
+        and f.attrs.macrotext1 == "/cleartarget\n/targetexact Deviate Faerie Dragon", f.attrs.macrotext1)
+    local n = #said
+    Rares:Consider("nameplate3", "nameplate")
+    check("rares: told once", #said == n)
+    -- Its plate goes: seen, not nearby.
+    UNITS.nameplate3 = nil
+    Rares:Sweep()
+    Rares.near["Deviate Faerie Dragon"].clock = -100
+    Rares:Sweep()
+    check("rares: seen after it's out of sight", Rares:State(dragon) == "seen")
+    -- A secret GUID: matched by its name instead.
+    Rares:Reset()
+    UNITS.target = { guid = nil, name = "Deviate Faerie Dragon" }
+    Rares:Consider("target", "target")
+    check("rares: found by name when the GUID is hidden", Rares:State(dragon) == "near")
+    UNITS.target = nil
+    -- One the lists don't know, but the game calls rare: learned, and its
+    -- kill is a rare kill.
+    Rares:Reset()
+    combat = true
+    UNITS.nameplate4 = { guid = "Creature-0-1-43-77-99001-0001", name = "Mystery Raptor", class = "rare" }
+    Rares:Consider("nameplate4", "nameplate")
+    local mystery = Rares:LearnedRecord(43, 99001)
+    check("rares: learned from the game", mystery and mystery.name == "Mystery Raptor")
+    local inList = false
+    for _, b in ipairs(Rares:Known(wc)) do if b == mystery then inList = true end end
+    check("rares: listed with the dungeon's rares", inList)
+    check("rares: in combat the window waits", f.rareName ~= "Mystery Raptor" and Rares.pending ~= nil)
+    combat = false
+    Rares:OnCombatEnd()
+    check("rares: after the fight it opens", f.rareName == "Mystery Raptor"
+        and f.attrs.macrotext1 == "/cleartarget\n/targetexact Mystery Raptor")
+    local trashBefore = Run:Current().trash
+    Run:AddKill({ guid = "Creature-0-1-43-77-99001-0001", name = "Mystery Raptor" }, "guid")
+    check("rares: a learned rare's kill is a rare kill", Run:Current().bosses["Mystery Raptor"] ~= nil
+        and Run:Current().trash == trashBefore)
+    check("rares: killed", Rares:State(mystery) == "killed")
+    -- The tracker lists them all.
+    rows = {}
+    Panel:Render(addRow, 230)
+    local rareRows = {}
+    for _, r in ipairs(rows) do if r.dp.what == "rare" then rareRows[r.dp.boss.name] = r.dp.state or "none" end end
+    check("tracker: every rare with its state", rareRows["Deviate Faerie Dragon"] ~= nil and rareRows["Mystery Raptor"] == "killed")
+    ok("tracker: rare rows' tooltips and clicks", function()
+        for _, r in ipairs(rows) do if r.dp.what == "rare" or r.dp.what == "rarehead" then Panel:Enter(r); Panel:Click(r, "LeftButton") end end
+    end)
+    -- Out in the world (2026-11-28, "enable rare scanning across the entire map").
+    local savedInside, savedMap = Run.IsInside, C_Map
+    Run.IsInside = function() return false end
+    C_Map = { GetBestMapForUnit = function() return 1429 end,
+        GetPlayerMapPosition = function() return { x = 0.70, y = 0.10 } end }
+    Rares:Reset()
+    local db = AzerothAtlasRareDB
+    check("world: rare data loaded", db and db.Npcs[61] and db.Zones[1429] and db.Zones[1429][61])
+    local thuros = Rares:WorldRecord(61)
+    check("world: a record from the data", thuros and thuros.name == "Thuros Lightfingers" and thuros.world)
+    check("world: found by name too", Rares:WorldRecord(nil, "thuros lightfingers") == thuros)
+    UNITS.nameplate5 = { guid = "Creature-0-1-0-12-61-0001", name = "Thuros Lightfingers", class = "rare" }
+    n = #said
+    Rares:Consider("nameplate5", "nameplate")
+    check("world: nearby", Rares:State(thuros) == "near")
+    check("world: told", #said == n + 1 and said[#said]:find("Thuros", 1, true) ~= nil, said[#said])
+    check("world: popup targets it", f.rareName == "Thuros Lightfingers"
+        and f.attrs.macrotext1 == "/cleartarget\n/targetexact Thuros Lightfingers")
+    local st = Rares:WorldStatus(thuros)
+    check("world: where it was seen", st and st.map == 1429 and st.x == 70 and st.y == 10)
+    local learnedSpot = Rares:LearnedSpots(1429)
+    check("world: a sighting away from its spawns is learned", learnedSpot and learnedSpot[61] and learnedSpot[61][1] == 70)
+    Rares:Consider("nameplate5", "nameplate")
+    check("world: told once while in sight", #said == n + 1)
+    UNITS.nameplate5.dead = true
+    Rares:Consider("nameplate5", "nameplate")
+    check("world: killed", Rares:State(thuros) == "killed")
+    UNITS.nameplate5 = nil
+    -- One the data doesn't have, the game calls rare elite: learned.
+    UNITS.nameplate6 = { guid = "Creature-0-1-0-12-99555-0001", name = "Forever Beast", class = "rareelite" }
+    Rares:Consider("nameplate6", "nameplate")
+    local beast = Rares:WorldRecord(99555)
+    check("world: learned", beast and beast.learned and beast.elite)
+    UNITS.nameplate6 = nil
+    -- Not a rare: nothing.
+    UNITS.nameplate7 = { guid = "Creature-0-1-0-12-299-0001", name = "Young Wolf", class = "normal" }
+    check("world: a normal mob isn't one", Rares:Consider("nameplate7", "nameplate") == nil)
+    UNITS.nameplate7 = nil
+    ok("world: tooltip", function()
+        local tt = setmetatable({}, { __index = function() return function() end end })
+        Rares:WorldTooltip(tt, thuros)
+        Rares:WorldTooltip(tt, beast)
+    end)
+    local savedOpt = Q.Core.Opt
+    Q.Core.Opt = function(self, k) if k == "RareScanWorld" then return false end return savedOpt(self, k) end
+    UNITS.nameplate8 = { guid = "Creature-0-1-0-12-79-0001", name = "Narg the Taskmaster", class = "rare" }
+    check("world: off in settings", Rares:Consider("nameplate8", "nameplate") == nil)
+    Q.Core.Opt = savedOpt
+    UNITS.nameplate8 = nil
+    Run.IsInside, C_Map = savedInside, savedMap
+    local ws = Rares.WorldStore()
+    ws.world, ws.status, ws.spots = {}, {}, {}
+    Q.Core.Say = savedSay
+    UnitGUID, UnitName = savedGUID, savedName
+    UnitExists, UnitClassification, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitLevel, InCombatLockdown =
+        saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7]
+    Q.Core:Char("DungeonRares").learned = {}
+    Rares:Reset()
+end
+ok("panel boss tooltip", function() for _, r in ipairs(rows) do Panel:Enter(r) end end)
+INST = nil
+Run:CheckZone()
+
+-- Wanted loot (2026-11-28): tick it, it's on the tracker, a roll for it
+-- alerts, tells the group and pops the Need window; looting it takes it off.
+do
+    local Wish = Q.DungeonWishlist
+    local cobLoot = Index:BossLoot(cob)[1]
+    Wish:Toggle(cobLoot, wc.id, cob.name)
+    check("wanted: ticked on", Wish:IsWanted(cobLoot[1]) and Wish:Count(wc.id) == 1)
+    rows = {}
+    Panel:Render(addRow, 230)
+    local wishRow
+    for _, r in ipairs(rows) do if r.dp.what == "wish" then wishRow = r end end
+    check("wanted: on the tracker", wishRow ~= nil and wishRow.dp.wish.id == cobLoot[1])
+    ok("wanted: tracker row tooltip", function() Panel:Enter(wishRow) end)
+    local said, sounds = {}, 0
+    local savedSay = Q.Core.Say
+    Q.Core.Say = function(fmt, ...) said[#said + 1] = select("#", ...) > 0 and fmt:format(...) or fmt end
+    PlaySound = function() sounds = sounds + 1 end
+    local sent = {}
+    SendChatMessage = function(text, ch) sent[#sent + 1] = { text, ch } end
+    IsInGroup = function() return true end
+    IsInRaid = function() return false end
+    local link = "|cff1eff00|Hitem:" .. cobLoot[1] .. "::::::::18:::::|h[" .. tostring(cobLoot[4]) .. "]|h|r"
+    GetLootRollItemLink = function(id) return id == 7 and link or nil end
+    GetLootRollItemInfo = function() return "tex", "name", 1, 2, false, true, true end
+    local rolled
+    RollOnLoot = function(id, kind) rolled = { id, kind } end
+    Wish:OnRoll(7, 60000)
+    check("wanted: a sound", sounds == 1)
+    check("wanted: a chat alert", said[1] and said[1]:find("roll Need", 1, true) ~= nil, said[1])
+    check("wanted: the group is told", sent[1] and sent[1][2] == "PARTY" and sent[1][1]:find("Rolling Need", 1, true) ~= nil)
+    check("wanted: the window has its roll", Wish.Frm and Wish.Frm.rollID == 7)
+    Wish.Frm.need:GetScript("OnClick")()
+    check("wanted: Need rolls need", rolled and rolled[1] == 7 and rolled[2] == 1)
+    Wish:OnRoll(7, 60000)
+    check("wanted: one alert per roll", sounds == 1)
+    GetLootRollItemLink = function() return "|cff1eff00|Hitem:999999::::::::18:::::|h[Junk]|h|r" end
+    Wish:OnRoll(8, 60000)
+    check("wanted: other items don't alert", sounds == 1)
+    LOOT_ITEM_SELF = "You receive loot: %s."
+    Wish.patterns = nil
+    Wish:OnLootChat("Bob receives loot: " .. link .. ".")
+    check("wanted: someone else's loot keeps it", Wish:IsWanted(cobLoot[1]))
+    Wish:OnLootChat("You receive loot: " .. link .. ".")
+    check("wanted: looting it takes it off", not Wish:IsWanted(cobLoot[1]))
+    Q.Core.Say = savedSay
+    SendChatMessage, IsInGroup, IsInRaid, GetLootRollItemLink, GetLootRollItemInfo, RollOnLoot = nil, nil, nil, nil, nil, nil
+    -- The loot tab's Wanted filter.
+    Wish:Toggle(cobLoot, wc.id, cob.name)
+    Q.Core:Char("DungeonFocus").lootFilter = "wanted"
+    for _, r in ipairs(DJ.Rows) do r.shownNow = nil end
+    local realAcquire2 = DJ.AcquireRow
+    DJ.AcquireRow = function(self, i) local r = realAcquire2(self, i); r.shownNow = true; return r end
+    DJ:SetTab("loot")
+    local n = 0
+    for _, r in ipairs(DJ.Rows) do if r.shownNow and r.kind == "item" then n = n + 1 end end
+    check("Wanted filter: only the wanted item", n == 1, n)
+    DJ.AcquireRow = realAcquire2
+    Q.Core:Char("DungeonFocus").lootFilter = nil
+    Wish:Remove(cobLoot[1])
+    DJ:SetTab("overview")
+end
+Focus:SetMode("quests")
+
+-- Where to pick quests up, and the dungeon's own pickups apart (2026-11-28,
+-- "(zone - subzone)"; "separate out ... quests that are picked up in dungeon").
+do
+    local savedMap = C_Map
+    AzerothAtlas.Map.AreaLabels = AzerothAtlas.Map.AreaLabels or {}
+    local savedLabels = AzerothAtlas.Map.AreaLabels[1429]
+    AzerothAtlas.Map.AreaLabels[1429] = { { 87, 42.0, 65.0, 10, 10 }, { 88, 70.0, 80.0, 6, 6 } }
+    C_Map = { GetMapInfo = function(m) return m == 1429 and { name = "Elwynn Forest" } or nil end,
+        GetAreaInfo = function(id) return ({ [87] = "Goldshire", [88] = "Tower of Azora" })[id] end }
+    local Index = Q.DungeonIndex
+    check("place: zone - subzone", Index.PlaceName(1429, 43, 66) == "Elwynn Forest - Goldshire", Index.PlaceName(1429, 43, 66))
+    check("place: the nearest subzone", Index.PlaceName(1429, 66, 77) == "Elwynn Forest - Tower of Azora", Index.PlaceName(1429, 66, 77))
+    check("place: far from any, just the zone", Index.PlaceName(1429, 10, 10) == "Elwynn Forest", Index.PlaceName(1429, 10, 10))
+    AzerothAtlas.Map.AreaLabels[1429] = savedLabels
+    C_Map = savedMap
+    -- A dungeon with a quest picked up inside: its own section.
+    local found
+    for _, e in ipairs(Index:List()) do
+        local pl = Plan:Evaluate(e)
+        for _, r in ipairs(pl and pl.quests or {}) do
+            if r.state == "inside" then found = e break end
+        end
+        if found then break end
+    end
+    if found then
+        DJ:Open(found.id)
+        DJ:SetTab("quests")
+        local headers = {}
+        ok("journal: renders with an inside quest", function() DJ:Render() end)
+        for _, r in ipairs(DJ.Rows or {}) do
+            if r.kind == "section" and r.shownNow and r.section then headers[r.section] = true end
+        end
+        local list = {}
+        for k in pairs(headers) do list[#list + 1] = k end
+        local inside = false
+        for k in pairs(headers) do if k:find("inside$") then inside = true end end
+        check("journal: quests picked up inside have their own section", inside, found.name .. ": " .. table.concat(list, ","))
+    else
+        check("some dungeon has a quest picked up inside", false)
+    end
+end
+
+-- Clicks and menus like the Quest Journal's; item links; mob info to chat
+-- (2026-11-28).
+do
+    local M = Q.Menu
+    local shown
+    local savedShow = M.Show
+    -- The menu itself: what it would list.
+    for i = 1, 60 do
+        local n, v = debug.getupvalue(M.OpenAny, i)
+        if not n then break end
+        if n == "show" then
+            debug.setupvalue(M.OpenAny, i, function(title, items) shown = { title = title, items = items } end)
+            break
+        end
+    end
+    local function labels()
+        local out = {}
+        for _, it in ipairs(shown and shown.items or {}) do out[#out + 1] = it[1] end
+        return table.concat(out, " | ")
+    end
+    -- A quest not in the log: right-click opens its menu.
+    local notInLog
+    for _, r in ipairs(Plan:Evaluate(wc).quests) do
+        if not Q.State:IsInLog(r.id) then notInLog = r.id break end
+    end
+    if notInLog then
+        shown = nil
+        M:QuestClick(notInLog, "RightButton")
+        check("quest menu for one not in the log", shown and labels():find("Route to its giver", 1, true) ~= nil
+            and labels():find("Link in chat", 1, true) ~= nil and labels():find("Copy Wowhead", 1, true) ~= nil, labels())
+        local said = {}
+        local savedSay = Q.Core.Say
+        Q.Core.Say = function(fmt, ...) said[#said + 1] = select("#", ...) > 0 and fmt:format(...) or fmt end
+        CTRL = true
+        M:QuestClick(notInLog, "LeftButton")
+        CTRL = nil
+        check("Ctrl-click on one not in the log: says why it can't be tracked", said[1] and said[1]:find("isn't in your log", 1, true) ~= nil, said[1])
+        Q.Core.Say = savedSay
+        local linked
+        local savedOpen = ChatFrame_OpenChat
+        ChatFrame_OpenChat = function(t) linked = t end
+        SHIFT = true
+        M:QuestClick(notInLog, "RightButton")
+        SHIFT = nil
+        ChatFrame_OpenChat = savedOpen
+        check("Shift-right-click: a quest link in chat", linked and linked:find("|Hquest:" .. notInLog, 1, true) ~= nil, linked)
+    else
+        check("WC has a quest not in the log", false)
+    end
+    -- Mob info, in words.
+    local mobs = Index:Trash(wc)
+    local danger
+    for _, m in ipairs(mobs) do if next(m.danger or {}) then danger = m break end end
+    if danger then
+        local text = DJ:MobInfoText(danger, wc, false)
+        check("mob info: name, dungeon, danger", text:find(danger.name, 1, true) == 1 and text:find("in Wailing Caverns", 1, true)
+            and text:find("DANGER:", 1, true) ~= nil, text)
+    end
+    local cob = Index:BossFor(wc, 3669)
+    local btext = DJ:MobInfoText(cob, wc, true)
+    check("boss info", btext:find("Lord Cobrahn", 1, true) == 1 and btext:find("boss", 1, true) ~= nil, btext)
+    -- Long info: chat-sized pieces.
+    local long = "Name - DANGER: " .. string.rep("Spell Name (CC); ", 30)
+    local parts = M.SplitChat(long)
+    local fits = #parts > 1
+    for _, l in ipairs(parts) do if #l > 255 then fits = false end end
+    check("long info split into chat lines", fits, #parts)
+    -- Shared with the group: every line to party chat.
+    local sent = {}
+    local savedSend, savedGroup = SendChatMessage, IsInGroup
+    C_ChatInfo = nil
+    SendChatMessage = function(msg, ch) sent[#sent + 1] = ch .. ":" .. msg end
+    IsInGroup = function(cat) return cat == nil end
+    IsInRaid = function() return false end
+    check("shared to party", M:ShareText(long) == "PARTY" and #sent == #parts, #sent)
+    IsInGroup = function() return false end
+    local boxed
+    local savedOpen = ChatFrame_OpenChat
+    ChatFrame_OpenChat = function(t) boxed = t end
+    check("solo: into the chat box", M:ShareText("short info") == nil and boxed == "short info", boxed)
+    ChatFrame_OpenChat = savedOpen
+    SendChatMessage, IsInGroup = savedSend, savedGroup
+    -- Copy: the copy box with the text.
+    STATIC_POPUP = nil
+    M:CopyText("Lord Cobrahn", btext)
+    check("copy info opens the copy box", STATIC_POPUP and STATIC_POPUP[1] == "AZEROTHATLAS_COPY_TEXT" and STATIC_POPUP[4] == btext)
+    -- Items: Shift-click links.
+    local linked
+    local savedInsert, savedActive = ChatEdit_InsertLink, ChatEdit_GetActiveWindow
+    ChatEdit_GetActiveWindow = function() return {} end
+    ChatEdit_InsertLink = function(t) linked = t end
+    SHIFT = true
+    local took = M:ItemClick({ 6460, 3, "Waist", "|cff0070dd|Hitem:6460::::::::|h[Cobrahn's Grasp]|h|r" }, "LeftButton")
+    SHIFT = nil
+    ChatEdit_InsertLink, ChatEdit_GetActiveWindow = savedInsert, savedActive
+    check("item Shift-click: its link in chat", took and linked and linked:find("|Hitem:6460", 1, true) ~= nil, linked)
+    ok("item right-click menu", function() M:ItemClick({ 6460, 3, "Waist", "Cobrahn's Grasp" }, "RightButton") end)
+    ok("mob right-click menu", function() DJ:MobMenu(cob, wc, true) end)
+end
+
+print(("%d passed, %d failed"):format(pass, fail))

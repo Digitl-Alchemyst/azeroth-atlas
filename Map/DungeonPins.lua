@@ -52,7 +52,9 @@ local SPEC = {
     raid     = { atlas = "Raid", fallback = "Interface\\Icons\\INV_Misc_Bone_Skull_02" },
     level    = { atlas = "Garr_LevelUpgradeArrow", fallback = "Interface\\Icons\\INV_Misc_Map_01" },
     ring     = { tex = GFX .. "IconRing" },
+    tick     = { tex = "Interface\RaidFrame\ReadyCheck-Ready" },
 }
+local DOWN_ALPHA = 0.55                   -- a boss killed this run (2026-11-28)
 -- 2026-11-19 (user: "put a gold dragon around bosses and silver dragon
 -- around rares"). The game's own target-frame dragons, which are only
 -- the dragon (no frame): gold for an elite / boss, silver for a rare
@@ -984,6 +986,18 @@ local function collect(engine)
             level = b.level, rare = b.rare, skullLevel = b.skullLevel, questIDs = needIDs, objKeys = needKeys,
         }
         pts[#pts + 1] = bossPt
+        -- 2026-11-28 (user: "we also want to gray out downed bosses on our
+        -- map"): killed this run (Quest/DungeonRun.lua) - grey, faded, ticked.
+        local Run = AzerothAtlas.Modules.Quest.DungeonRun
+        local downAt = Run and Run.BossDownByNames and Run:BossDownByNames(engine.DungeonInstance, b.names, b.name)
+        if downAt then
+            bossPt.down, bossPt.desat, bossPt.alpha = downAt, true, DOWN_ALPHA
+            pts[#pts + 1] = {
+                x = wx, y = wy, kind = "tick", iconSpec = SPEC.tick, size = size * 0.55,
+                ox = size * 0.32, oy = size * 0.32, nomouse = true, levelUp = 3, anchor = bossPt,
+            }
+        end
+        bossPt.inst = engine.DungeonInstance
         -- Gold dragon round a boss, silver round a rare, over the portrait
         -- (the frame's hole shows it), letting the mouse through to it.
         -- The dragon and the quest ring go wherever the boss is drawn
@@ -996,6 +1010,7 @@ local function collect(engine)
                 x = wx, y = wy, kind = "dragon", iconSpec = dg.spec,
                 w = dg.w * s, h = dg.h * s, ox = dg.ox * s, oy = dg.oy * s,
                 nomouse = true, levelUp = need and 2 or 1, anchor = bossPt,
+                desat = downAt and true or nil, alpha = downAt and DOWN_ALPHA or nil,
             }
         end
         if need then
@@ -1151,6 +1166,13 @@ local function PinOnEnter(frm)
     end
     if pt.kind == "you" and not pt.near then
         GameTooltip:AddLine("The game names the room you're in, not the spot.", 0.9, 0.9, 0.9, true)
+    end
+    -- 2026-11-28: its loot - or, killed this run, what dropped and who won it.
+    if pt.kind == "boss" then
+        local DJ = AzerothAtlas.Modules.Quest.DungeonJournal
+        if DJ and DJ.AddBossTooltip then
+            pcall(DJ.AddBossTooltip, DJ, GameTooltip, { inst = pt.inst, fdj = pt.fdjName, names = pt.names, name = pt.title })
+        end
     end
     for _, line in ipairs(pt.lines or {}) do
         if pt.plain then

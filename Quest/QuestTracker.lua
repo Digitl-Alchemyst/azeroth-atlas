@@ -54,6 +54,8 @@ local floor = math.floor
 
 local function rowOnClick(row, button)
     local State, Routing, Core = Q.State, Q.Routing, Q.Core
+    -- 2026-11-28: Dungeon mode's rows (DungeonPanel.lua).
+    if row.kind == "dpanel" then return Q.DungeonPanel:Click(row, button) end
     if row.kind == "footer" then
         if row.restores then State:WatchAll() end
         return
@@ -94,6 +96,7 @@ local function rowOnClick(row, button)
 end
 
 local function rowOnEnter(row)
+    if row.kind == "dpanel" then return Q.DungeonPanel:Enter(row) end
     if row.kind == "footer" then
         if not row.restores then return end
         GameTooltip:SetOwner(row, "ANCHOR_LEFT")
@@ -250,13 +253,21 @@ function Tracker:Render()
     local content = win.content
     local quests = State:GetWatchedQuests()
     local total = #quests
+    -- 2026-11-28: Dungeon mode (DungeonFocus.lua) - only the focused
+    -- dungeon's quests (GetWatchedQuests already filtered them), under the
+    -- dungeon's own rows (DungeonPanel.lua).
+    local Focus = Q.DungeonFocus
+    local dungeonMode = Focus and Focus:IsActive() and Q.DungeonPanel ~= nil
+    self:UpdateModeButton()
 
     -- 2026-11-22: say so when debug mode's simulated quests are in the list.
     local simulated = 0
     for _, q in ipairs(quests) do
         if q.simulated then simulated = simulated + 1 end
     end
-    if simulated > 0 then
+    if dungeonMode then
+        win:SetTitle(Q.DungeonPanel:Title(total) or "Dungeon")
+    elseif simulated > 0 then
         win:SetTitle(("Quest Tracker (%d, |cffff9933%d debug|r)"):format(total, simulated))
     else
         win:SetTitle(total > 0 and ("Quest Tracker (%d)"):format(total) or "Quest Tracker")
@@ -281,7 +292,9 @@ function Tracker:Render()
     -- One group per zone / dungeon heading, the group holding the
     -- nearest quest first - or a single unnamed group with the option off.
     local groups
-    if Core:Opt("TrackerGroupByZone") then
+    if dungeonMode then
+        groups = Focus:GroupQuests(quests)
+    elseif Core:Opt("TrackerGroupByZone") then
         groups = State:GroupQuests(quests)      -- keeps the nearest-first order
     else
         groups = { { quests = quests } }
@@ -291,12 +304,28 @@ function Tracker:Render()
     local activeQuest = target and target.kind == "quest" and target.questID or nil
     local collapsed = Core:Char("Collapsed")
     local folded = Core:Char("CollapsedZones")
-    local unwatched = State:GetNumUnwatched()
+    local unwatched = dungeonMode and 0 or State:GetNumUnwatched()
     local maxQuests = Core:Opt("TrackerMaxQuests") or 12
 
     local used, y, shown, hidden = 0, 0, 0, 0
     local itemRows = {}
     local full = false
+
+    if dungeonMode then
+        local function addRow(dp, font, text, dist, indent)
+            used = used + 1
+            local row = self:AcquireRow(used)
+            row.kind, row.questID, row.restores, row.zone, row.dp = "dpanel", nil, nil, nil, dp
+            y = y + placeRow(row, content, y, width, indent or 0, font, text, dist) + ROW_GAP
+            row.text:SetTextColor(1, 1, 1)
+            row.swatch:Hide()
+            row.active:Hide()
+            return row
+        end
+        local ok, err = pcall(Q.DungeonPanel.Render, Q.DungeonPanel, addRow, width)
+        if not ok and Core.log then Core.log:error("DungeonPanel: %s", tostring(err)) end
+        y = y + QUEST_GAP
+    end
 
     for _, group in ipairs(groups) do
         if full then break end
@@ -415,7 +444,9 @@ function Tracker:Render()
 
     local more = total - hidden - shown
     local footer
-    if total == 0 and unwatched == 0 then
+    if dungeonMode and total == 0 then
+        footer = nil
+    elseif total == 0 and unwatched == 0 then
         footer = State.Scanned and "No quests in your log" or "Reading quest log..."
     elseif more > 0 and unwatched > 0 then
         footer = ("+%d more, %d untracked (click to restore)"):format(more, unwatched)
@@ -439,6 +470,15 @@ function Tracker:Render()
     end
 
     if Items then Items:Layout(win, itemRows) end
+end
+
+-- 2026-11-28: the skull in the title bar - Dungeon mode on or off.
+function Tracker:UpdateModeButton()
+    local b = self.ModeBut
+    if not b then return end
+    local on = Q.DungeonFocus and Q.DungeonFocus:Mode() == "dungeon"
+    b.icon:SetDesaturated(not on)
+    b.icon:SetAlpha(on and 1 or 0.6)
 end
 
 function Tracker:UpdateAutoButton()
@@ -485,9 +525,60 @@ function Tracker:ApplyCollapsed()
         win:SetHeight(Q.Core:ProfileTable("TrackerSize").h or 300)
         win.content:Show()
     end
-    if self.FoldBut then self.FoldBut.text:SetText(collapsed and "+" or "-") end
+    if self.FoldBut then self.FoldBut:SetFolded(collapsed) end
     self:ApplyLock()
     self:Render()
+end
+
+-- 2026-11-28 (user: "give the - button that collapses it ... a - button that
+-- looks like the x button and move it next to the x"): the game's own
+-- minimize / expand button, the same family of art as the close button
+-- (UIPanelCloseButton) - its red atlases on clients that draw the X that
+-- way, else the classic panel button files.
+local function hasAtlas(name)
+    return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
+end
+
+local function foldButton(win, onClick)
+    local but = CreateFrame("Button", nil, win)
+    local close = win.closeButton
+    but:SetSize(close and close:GetWidth() or 20, close and close:GetHeight() or 20)
+    if close then
+        but:SetPoint("RIGHT", close, "LEFT", 2, 0)
+    else
+        but:SetPoint("TOPRIGHT", -24, -4)
+    end
+    -- The close button drawn from atlases (newer clients): the matching ones.
+    local closeTex = close and close.GetNormalTexture and close:GetNormalTexture()
+    local closeAtlas = closeTex and closeTex.GetAtlas and closeTex:GetAtlas()
+    local useAtlas = type(closeAtlas) == "string" and closeAtlas:find("^RedButton")
+        and hasAtlas("RedButton-Condense") and hasAtlas("RedButton-Expand")
+    function but:SetFolded(folded)
+        if useAtlas then
+            local base = folded and "RedButton-Expand" or "RedButton-Condense"
+            self:SetNormalAtlas(base)
+            self:SetPushedAtlas(base .. "-Pressed")
+            if hasAtlas(base .. "-Disabled") then self:SetDisabledAtlas(base .. "-Disabled") end
+            self:SetHighlightAtlas("RedButton-Highlight", "ADD")
+        else
+            local base = folded and "Interface\\Buttons\\UI-Panel-BiggerButton-"
+                or "Interface\\Buttons\\UI-Panel-MinimizeButton-"
+            self:SetNormalTexture(base .. "Up")
+            self:SetPushedTexture(base .. "Down")
+            self:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
+        end
+        self.folded = folded
+    end
+    but:SetScript("OnClick", onClick)
+    but:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+        GameTooltip:SetText(b.folded and "Roll down" or "Roll up")
+        GameTooltip:AddLine("Roll the tracker up to its title bar, or back down.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    but:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    but:SetFolded(false)
+    return but
 end
 
 -- A small text button in the title bar, `x` in from the right edge.
@@ -545,22 +636,40 @@ function Tracker:Create()
     AzerothAtlas.UI.Mixins.Resizable.RestoreSize(win)
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent)
 
-    -- Title bar, right to left: close, Auto, Journal, roll up.
-    self.AutoBut = titleButton(win, -26, 34, "Auto", "Auto-track",
+    -- Title bar, right to left (2026-11-28, user: "move it next to the x then
+    -- it should be skull journal and auto"): close, roll up, Dungeon mode
+    -- (skull), Journal, Auto.
+    self.FoldBut = foldButton(win,
+        function() Core:SetOpt("TrackerCollapsed", not Core:Opt("TrackerCollapsed")) end)
+    self.AutoBut = titleButton(win, -110, 34, "Auto", "Auto-track",
         "On: the arrow follows whichever tracked quest is closest. Off: it only follows a quest you click.",
         function() Core:SetOpt("AutoTrack", not Core:Opt("AutoTrack")) end)
-    local listBut = titleButton(win, -62, 44, "Journal", "Quest Journal",
+    local listBut = titleButton(win, -64, 44, "Journal", "Quest Journal",
         "Every quest in your log by zone, with tracking on or off for each one or for a whole zone.",
         function() if Q.List then Q.List:Toggle() end end)
     listBut.text:SetTextColor(0.8, 0.8, 0.8)
-    self.FoldBut = titleButton(win, -108, 16, "-", "Roll up",
-        "Roll the tracker up to its title bar, or back down.",
-        function() Core:SetOpt("TrackerCollapsed", not Core:Opt("TrackerCollapsed")) end)
-    self.FoldBut.text:SetTextColor(0.8, 0.8, 0.8)
+    -- 2026-11-28 (user: "on the tracker we want to be able to switch to
+    -- dungeon"): Dungeon mode (DungeonFocus.lua). Right-click: the journal.
+    local modeBut = titleButton(win, -46, 16, "", "Dungeon mode",
+        "On: only the focused dungeon's quests - the ones to gather, then (Ready) its own - and the run inside. Off: all your quests, as always. Right-click: the Dungeon Journal.",
+        function(_, button)
+            if button == "RightButton" then
+                if Q.DungeonJournal then Q.DungeonJournal:Open() end
+            elseif Q.DungeonFocus then
+                Q.DungeonFocus:ToggleMode()
+            end
+        end)
+    modeBut:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    modeBut.icon = modeBut:CreateTexture(nil, "ARTWORK")
+    modeBut.icon:SetSize(14, 14)
+    modeBut.icon:SetPoint("CENTER")
+    modeBut.icon:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
+    self.ModeBut = modeBut
+    self:UpdateModeButton()
     -- The longer "Quest Tracker (12)" title stops short of the buttons on a
     -- narrow tracker instead of running under them.
     if win.titleText then
-        win.titleText:SetPoint("RIGHT", self.FoldBut, "LEFT", -4, 0)
+        win.titleText:SetPoint("RIGHT", self.AutoBut, "LEFT", -4, 0)
         win.titleText:SetJustifyH("LEFT")
         if win.titleText.SetWordWrap then win.titleText:SetWordWrap(false) end
     end
@@ -604,6 +713,9 @@ function Tracker:Start()
     EventBus:Subscribe("QUEST_PARTY_CHANGED", redraw)
     EventBus:Subscribe("QUEST_ROUTE_CHANGED", redraw)
     EventBus:Subscribe("QUEST_CATALOG_READY", redraw)
+    EventBus:Subscribe("DUNGEON_FOCUS_CHANGED", redraw)
+    EventBus:Subscribe("DUNGEON_RUN_CHANGED", redraw)
+    EventBus:Subscribe("DUNGEON_WISHLIST_CHANGED", redraw)
     EventBus:Subscribe("QUEST_OPTION_CHANGED", function(_, key)
         if key == "TrackerShown" then
             self:ApplyShown()

@@ -68,6 +68,10 @@ QuestData.QuestDungeons = {
     -- the other Maraudon quests showed the entrance): no source linked it
     -- to Maraudon (280) - the row has no objectives at all.
     [96776] = "280",    -- An'she's Radiance (Horde, Olana Brighthoof, Mulgore)
+    -- 2026-11-28: the three rows added from Dungeon Questie (ManualRows).
+    [3366] = "279",     -- The Glowing Shard, Wailing Caverns
+    [3911] = "242",     -- The Last Element, Blackrock Depths
+    [95056] = "3039",   -- Krol'dok No More!, Krol'dok Stronghold
     -- 2026-11-25, from the first collected-data export (Docs/
     -- CollectedReport.md): objectives recorded inside a dungeon no source
     -- named. Neither row has an objective line at all.
@@ -521,6 +525,13 @@ QuestData.ManualRules = {
     -- (2026-11-20) - the earlier s=95420 lock came from not finding him.
 }
 
+-- 2026-11-28: quests on Questie's blacklist that WoW Forever has - Dungeon
+-- Questie's reviewed dungeon lists (data of 2026-11-13) show them live.
+QuestData.BlacklistKeep = {
+    [3366] = true,      -- The Glowing Shard (Wailing Caverns, from Mutanus)
+    [7668] = true,      -- The Darkreaver Menace (Scholomance, Horde)
+}
+
 -- Whole rows, in the generated rows' shape, for quests no source has a
 -- row for. Added only when the quest has no row.
 QuestData.ManualRows = {
@@ -531,6 +542,12 @@ QuestData.ManualRows = {
         Start = "253097|1443|32|70.47|70.39",
         End = "253097|1443|32|70.47|70.39",
     },
+    -- 2026-11-28: dungeon quests only Dungeon Questie lists (its LocalData,
+    -- data of 2026-11-13); levels from there. No giver position known yet -
+    -- the quest collector fills that in once someone picks them up.
+    [3366] = { Quest = "The Glowing Shard|3|25|15|0|0|0" },     -- dropped by Mutanus, Wailing Caverns
+    [3911] = { Quest = "The Last Element|3|54|48|0|0|0" },      -- Blackrock Depths (Vivian Lagrave)
+    [95056] = { Quest = "Krol'dok No More!|2|42|40|0|0|0" },    -- Krol'dok Stronghold, Horde
 }
 
 -- Quest id -> { { match = lower-case objective text, note = short tag,

@@ -119,6 +119,13 @@ MapContextMenu.SLIDERS = {
       min = 0, max = 1, step = 0.05, default = 0.35 },
     { col = 1, key = "QuestAreaOpacity", field = "QuestAreaOpacity", label = "Quest areas",
       min = 0, max = 3, step = 0.1, default = 1, changed = questOverlayChanged },
+    -- 2026-11-28 (user: "add rare spawn locations to the world zone maps
+    -- with option to turn off resize and change opacity in the right click
+    -- menu"): Map/RarePins.lua. The on/off is the row above the sliders.
+    { col = 1, key = "RareIconOpacity", field = "RareOpacity", label = "Rare icons",
+      min = 0, max = 1, step = 0.05, default = 1 },
+    { col = 1, key = "RareIconScale", field = "RareIconScale", label = "Rare icon size",
+      min = 0.5, max = 3, step = 0.1, default = 1 },
     -- Icons
     { col = 2, key = "PoiOpacity", field = "PoiOpacity", label = "Map icons",
       min = 0, max = 1, step = 0.05, default = 1 },
@@ -199,6 +206,7 @@ local function createMenuRow(parent, text, yOffset, onClick)
     fs:SetPoint("LEFT", row, "LEFT", 4, 0)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
+    row.label = fs
 
     row:SetScript("OnClick", onClick)
     return row
@@ -276,6 +284,13 @@ local function create()
         end
     end)
     menu.clearGotoRow = row("Clear goto", function(E) E:ClearGoto() end)
+    -- 2026-11-28: rare spawns on / off (the map Filter menu's "Rare Spawns").
+    menu.rareRow = row("Rare spawns", function()
+        local FilterMenu = AzerothAtlas.Modules.Map.FilterMenu
+        if FilterMenu and FilterMenu.SetFilterOn then
+            FilterMenu.SetFilterOn("Rares", not FilterMenu.IsFilterOn("Rares"))
+        end
+    end)
 
     -- A thin divider, then the two columns.
     y = y - 4
@@ -330,6 +345,9 @@ end
 
 function MapContextMenu:Open()
     local m = create()
+    local FilterMenu = AzerothAtlas.Modules.Map.FilterMenu
+    local on = not FilterMenu or FilterMenu.IsFilterOn("Rares")
+    m.rareRow.label:SetText(on and "Rare spawns: |cff40ff40shown|r (click to hide)" or "Rare spawns: |cffff6060hidden|r (click to show)")
 
     for _, slider in ipairs(m.sliders) do
         local v = MapContextMenu.SliderValue(slider.def)

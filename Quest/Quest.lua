@@ -67,6 +67,18 @@ local DEFAULTS = {
     -- use what was recorded on the map and tracker.
     CollectData = true,
     UseCollected = true,
+    -- 2026-11-28: the Dungeon Journal (DungeonFocus / DungeonRun / DungeonJournal.lua).
+    ListTab = "quests",         -- the Quest Journal window's tab
+    DungeonAutoFocus = true,    -- entering a dungeon puts the tracker in Dungeon mode for it
+    DungeonRunSummary = true,   -- a chat line when the last boss dies
+    DungeonShareKills = true,   -- tell other Azeroth Atlas users in the group about boss kills
+    DungeonRunPanel = true,     -- the run (time, XP, gold, bosses) on the tracker in Dungeon mode
+    DungeonWishSound = true,    -- a sound when wanted loot drops (DungeonWishlist.lua)
+    DungeonWishAnnounce = true, -- tell the group "Rolling Need on [item]" when wanted loot comes up
+    DungeonRareAlert = true,    -- a chat line and warning when a dungeon rare is nearby (DungeonRares.lua)
+    DungeonRareSound = true,    -- ... with a sound
+    DungeonRarePopup = true,    -- ... and the click-to-target window
+    RareScanWorld = true,       -- rares out in the world too, not only in dungeons
 }
 
 local Core = Module:New("Quest", {
@@ -210,7 +222,8 @@ end
 
 local STARTUP = {
     "Catalog", "Rules", "State", "Collector", "Debug", "Export", "TrackerHider", "Routing", "SuperTrack", "Pins", "Overlay",
-    "Items", "Tracker", "List", "Details", "Notify", "Tooltips", "HUD",
+    "Items", "DungeonIndex", "DungeonPlan", "DungeonFocus", "DungeonRun", "DungeonPodium", "DungeonWishlist", "DungeonRares", "Tracker", "List", "DungeonJournal",
+    "Details", "Notify", "Tooltips", "HUD",
 }
 
 function Core:Start()
@@ -246,6 +259,10 @@ function Core:OnEnable()
     AzerothAtlas.Core.SlashCommands:Register("quest", function(rest)
         self:Slash(rest)
     end, "quest tracker / arrow / pins (try /aatlas quest help)")
+    -- 2026-11-28: the Dungeon Journal.
+    AzerothAtlas.Core.SlashCommands:Register("dungeon", function(rest)
+        self:DungeonSlash(rest)
+    end, "Dungeon Journal and the tracker's Dungeon mode (try /aatlas dungeon help)")
 end
 
 ---------------------------------------------------------------------------------------
@@ -357,6 +374,59 @@ function Core:DumpQuest(questID)
     else
         say("  not in the quest log")
     end
+end
+
+-- /aatlas dungeon [name | off | quests | ready | run | reset | help]
+function Core:DungeonSlash(rest)
+    rest = strtrim(rest or "")
+    local cmd = rest:lower()
+    local Focus, Index, Run, DJ = Q.DungeonFocus, Q.DungeonIndex, Q.DungeonRun, Q.DungeonJournal
+    if not (Focus and Index) then return end
+    if cmd == "help" then
+        say("/aatlas dungeon - open the Dungeon Journal")
+        say("/aatlas dungeon <name> - focus a dungeon and put the tracker in Dungeon mode")
+        say("/aatlas dungeon off - tracker back to all quests")
+        say("/aatlas dungeon ready - toggle Ready (done gathering) for the focused dungeon")
+        say("/aatlas dungeon run - this run so far, in chat")
+        return
+    end
+    if cmd == "" then
+        if DJ then DJ:Open() end
+        return
+    end
+    if cmd == "off" or cmd == "quests" then
+        Focus:SetMode("quests")
+        say("Tracker: all quests.")
+        return
+    end
+    if cmd == "ready" then
+        local e = Focus:Entry()
+        if not e then say("No dungeon focused.") return end
+        local on = not Focus:IsManualReady(e.id)
+        Focus:SetManualReady(e.id, on)
+        say("%s: Ready %s.", e.name, on and "on" or "off")
+        return
+    end
+    if cmd == "run" then
+        local r = Run and Run:Current()
+        if not r then say("No run being recorded.") return end
+        local n = 0
+        for _ in pairs(r.bosses or {}) do n = n + 1 end
+        say("%s: %s, %d bosses, %d trash, %d deaths, %s XP, %s", r.name or "?", Run.FormatTime(Run:Elapsed(r)), n,
+            r.trash or 0, r.deaths or 0, tostring(r.xp or 0), Run.FormatMoney(r.money or 0))
+        return
+    end
+    local best
+    for _, e in ipairs(Index:List()) do
+        local name = e.name:lower()
+        if name == cmd then best = e break end
+        if not best and name:find(cmd, 1, true) then best = e end
+    end
+    if not best then say("No dungeon called \"%s\".", rest) return end
+    Focus:SetDungeon(best.id, true)
+    Focus:SetMode("dungeon")
+    Focus:SetJournal(best.id)
+    say("Tracker: Dungeon mode for %s.", best.name)
 end
 
 function Core:Slash(rest)

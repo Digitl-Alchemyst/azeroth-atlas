@@ -13,6 +13,7 @@ lupa) on stubbed game APIs (harness.lua), then runs:
   dungeon_pins    boss rings, quest spots and rooms in dungeons
   collector.lua   quest data recorded while questing (QuestCollector.lua)
   debug.lua       quest debug mode: zones, chains, simulated quests (QuestDebug.lua)
+  dungeon_journal the Dungeon Journal: dungeons, quest plan, Dungeon mode, run recorder
   standalone.lua  the standalone collector addon (Companion/AzerothAtlas_Collector)
 Exit status 1 if anything fails. No game client needed - and none of this
 replaces a look in game.
@@ -32,6 +33,10 @@ QUEST_FILES = [
     "Map/Data/DungeonRoomData.lua",
     "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestCollector.lua", "Quest/QuestDebug.lua", "Quest/QuestExport.lua", "Quest/QuestPins.lua",
     "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua",
+]
+DUNGEON_FILES = QUEST_FILES + [
+    "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonQuestsDGF.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",
+    "Quest/DungeonIndex.lua", "Quest/DungeonPlan.lua", "Quest/DungeonFocus.lua", "Quest/DungeonRun.lua", "Quest/DungeonPodium.lua", "Quest/DungeonWishlist.lua", "Quest/DungeonRares.lua",
 ]
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
@@ -161,9 +166,13 @@ if __name__ == "__main__":
         ("quests.lua", lambda: suite("quests.lua", QUEST_FILES, build=True)),
         ("collector.lua", lambda: suite("collector.lua", QUEST_FILES, build=True)),
         ("debug.lua", lambda: suite("debug.lua", QUEST_FILES, build=True)),
+        ("dungeon_journal.lua", lambda: suite("dungeon_journal.lua", ["Tools/tests/ui_mock.lua"] + DUNGEON_FILES
+                                              + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua"], build=True)),
         ("dungeon_maps.lua", lambda: suite("dungeon_maps.lua", MAP_FILES, permissive=True)),
         ("battlegrounds.lua", lambda: suite("battlegrounds.lua", MAP_FILES, permissive=True)),
         ("caves.lua", lambda: suite("caves.lua", MAP_FILES, permissive=True)),
+        ("rare_pins.lua", lambda: suite("rare_pins.lua", MAP_FILES + ["Map/FilterMenu.lua", "Map/Data/RareSpawns.lua",
+                                                                      "Map/RarePins.lua"], permissive=True)),
         ("dungeon_pins.lua", lambda: suite("dungeon_pins.lua", QUEST_ROWS + MAP_FILES, permissive=True, build=True)),
         ("standalone.lua", lambda: suite("standalone.lua", ["Companion/AzerothAtlas_Collector/Collector.lua"],
                                          setup=STANDALONE_SETUP)),

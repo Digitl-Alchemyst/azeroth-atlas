@@ -512,6 +512,30 @@ function Routing:Recalc()
     end
     self.QuestInfo = info
 
+    -- 2026-11-28: the tracker's Dungeon mode (DungeonFocus.lua) - quests to
+    -- pick up for the focused dungeon are destinations too, nearest first
+    -- with the rest. Routing.PickupInfo[questID] is their distance column.
+    local pickupInfo, closestPickup = {}, nil
+    local Focus = Q.DungeonFocus
+    local focusOn = px and Focus and Focus:IsActive()
+    if focusOn then
+        for step in pairs(Focus:PickupSet() or {}) do
+            local res = self.PickupRes(step, px, py, cont)
+            if res then
+                local entry = { res = res, objIndex = 0, pickup = true }
+                if res.cont == cont then
+                    local d = res.inside and 0 or ((res.x - px) ^ 2 + (res.y - py) ^ 2) ^ .5
+                    entry.dist, entry.yards = d, d * YARDS_PER_WORLDUNIT
+                    if not closestD or d < closestD then closest, closestD, closestPickup = nil, d, step end
+                else
+                    entry.far = true
+                end
+                pickupInfo[step] = entry
+            end
+        end
+    end
+    self.PickupInfo = pickupInfo
+
     local target
 
     local point = self.ManualPoint
@@ -555,6 +579,10 @@ function Routing:Recalc()
             end
         end
 
+        if not questID and closestPickup and Q.Core:Opt("AutoTrack") then
+            target = self:PickupTarget(closestPickup, pickupInfo[closestPickup])
+        end
+
         if questID then
             local q = State:GetQuest(questID)
             local entry = info[questID]
@@ -569,7 +597,76 @@ function Routing:Recalc()
         end
     end
 
+    -- Dungeon mode with nothing else to do: the way in.
+    if not target and focusOn and Q.Core:Opt("AutoTrack") then
+        local e = Focus:Entry()
+        local phase = Focus:Phase()
+        if e and e.key and (phase == "ready" or phase == "gather") then
+            local res = EntranceTarget({ e.key }, px, py, cont)
+            if res and not res.inside then
+                target = {
+                    kind = "entrance", x = res.x, y = res.y, mId = res.mId, cont = res.cont,
+                    name = e.name, detail = "Dungeon entrance", entrance = true, source = res.source, auto = true,
+                }
+            end
+        end
+    end
+
     self:SetTarget(target)
+end
+
+-- 2026-11-28: where to pick a quest up, for Dungeon mode: our data's giver,
+-- else Dungeon Questie's pin for it (DungeonIndex:PickupPin), else the
+-- entrance when it's picked up inside. res, inside.
+local function PickupRes(questID, px, py, cont)
+    local res, inside = EndpointTarget(questID, false, px, py, cont)
+    if not res and Q.DungeonIndex then
+        local m, x, y, giver = Q.DungeonIndex:PickupPin(questID)
+        local wx, wy = m and Map:GetWorldPos(m, x, y)
+        if wx then
+            res = { mId = m, cont = Catalog:GetContinent(m), x = wx, y = wy, name = giver ~= "" and giver or "?", source = "dgf" }
+        end
+    end
+    if not res and inside then res = EntranceTarget(inside, px, py, cont) end
+    return res, inside
+end
+Routing.PickupRes = PickupRes
+
+-- 2026-11-28: a quest to pick up (Dungeon mode) as a destination.
+function Routing:PickupTarget(questID, entry)
+    local res = entry and entry.res
+    if not res then return nil end
+    local detail
+    if res.entrance then
+        detail = "Pick up inside " .. tostring(res.name)
+    else
+        detail = (res.name and res.name ~= "?") and ("Pick up: " .. res.name) or "Pick up"
+    end
+    return {
+        kind = "pickup", questID = questID, objIndex = 0,
+        x = res.x, y = res.y, mId = res.mId, cont = res.cont,
+        name = Catalog:GetName(questID) or "Quest", detail = detail,
+        inside = res.inside, entrance = res.entrance, source = res.source, auto = true,
+        npc = (res.source == "db-se") and res.name ~= "?" and res.name or nil,
+    }
+end
+
+-- Where to go to pick a quest up (or a dungeon's entrance), as a manual
+-- point for Routing:SetManualPoint - the tracker's and journal's clicks.
+function Routing:PickupPoint(questID)
+    local px, py, cont = self:GetPlayerPos()
+    local res = PickupRes(questID, px or 0, py or 0, cont)
+    if not res or res.inside then return nil end
+    return { x = res.x, y = res.y, mId = res.mId, name = Catalog:GetName(questID) or "Quest",
+        detail = res.entrance and ("Pick up inside " .. tostring(res.name))
+            or ((res.name and res.name ~= "?") and ("Pick up: " .. res.name) or "Pick up") }
+end
+
+function Routing:EntrancePoint(key, label)
+    local px, py, cont = self:GetPlayerPos()
+    local res = EntranceTarget({ key }, px or 0, py or 0, cont)
+    if not res or res.inside then return nil end
+    return { x = res.x, y = res.y, mId = res.mId, name = label or res.name, detail = "Dungeon entrance" }
 end
 
 -- Between full passes, keep just the active quest destination fresh:
