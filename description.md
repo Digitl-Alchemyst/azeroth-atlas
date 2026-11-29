@@ -158,6 +158,8 @@ Azeroth Atlas is inspired by the work of these projects:
 *   [**VMaNGOS**](https://github.com/vmangos/core): dungeon mob, ability and drop data (GPL)
 *   **[GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) / [GatherMate2\_Data](https://www.curseforge.com/wow/addons/gathermate2_data)**: gathering node positions and icons (GPL)
 *   [**ForeverDungeonRoutes**](https://www.curseforge.com/wow/addons/forever-dungeon-routes) by Checkov23: dungeon room data (MIT)
+*   [**FarmHud**](https://www.curseforge.com/wow/addons/farmhud): showed the way to the minimap's gathering dots for nodes that are up right now
+*   [**RareScanner**](https://www.curseforge.com/wow/addons/rarescanner): inspired better rare detection in dungeons
 *   [**Ace3** libraries](https://www.curseforge.com/wow/addons/ace3)
 
 Created by: Digital Alchemyst aka [@Aldamir Nocturna] (https://github.com/Digitl-Alchemyst) - Horde/PVP
