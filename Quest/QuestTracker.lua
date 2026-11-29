@@ -79,10 +79,19 @@ local function rowOnClick(row, button)
         -- 2026-11-16: the quest menu (Quest/QuestMenu.lua) - collapse,
         -- route, track, share, abandon.
         local collapsed = Core:Char("Collapsed")
+        -- 2026-11-29: a quest handed in inside with a note: show / hide it.
+        local q = State:GetQuest(questID)
+        local note = q and q.ready and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(questID)
+        local open = Core:Char("TrackerNotesOpen")
         Q.Menu:Open(questID, {
-            foldText = collapsed[questID] and "Expand" or "Collapse",
+            foldText = note and (open[questID] and "Hide where to turn in" or "Show where to turn in")
+                or (collapsed[questID] and "Expand" or "Collapse"),
             onFold = function()
-                collapsed[questID] = (not collapsed[questID]) and true or nil
+                if note then
+                    open[questID] = (not open[questID]) and true or nil
+                else
+                    collapsed[questID] = (not collapsed[questID]) and true or nil
+                end
                 Tracker:Render()
             end,
             redraw = function() Tracker:Render() end,
@@ -139,6 +148,9 @@ local function rowOnEnter(row)
             end
         end
     end
+    -- The turn-in note, hidden on the tracker by default (2026-11-29).
+    local turnNote = q.ready and Q.Catalog and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(q.questID)
+    if turnNote then GameTooltip:AddLine("Turn in: " .. turnNote, 0.4, 0.8, 1, true) end
     local t = Q.Routing and Q.Routing.Target
     if t and t.kind == "quest" and t.questID == q.questID and t.detail then
         GameTooltip:AddLine("Arrow: " .. t.detail, 1, 0.82, 0.2, true)
@@ -192,10 +204,35 @@ local function createRow(parent)
     if dist.SetMaxLines then dist:SetMaxLines(1) end
     row.dist = dist
 
+    -- 2026-11-29 (user: "it expands by the right click option but the +
+    -- button doesnt work"): the "+" / "-" before a title is its own button
+    -- over the mark - open / close what's folded (Tracker:SetFold).
+    local fold = CreateFrame("Button", nil, row)
+    fold:SetSize(12, 14)
+    fold:SetFrameLevel((tonumber(row:GetFrameLevel()) or 1) + 2)
+    fold:SetScript("OnClick", function() if row.onFold then row.onFold() end end)
+    fold:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+        GameTooltip:SetText(row.foldTip or "Show / hide")
+        GameTooltip:Show()
+    end)
+    fold:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    fold:Hide()
+    row.fold = fold
+
     row:SetScript("OnClick", rowOnClick)
     row:SetScript("OnEnter", rowOnEnter)
     row:SetScript("OnLeave", rowOnLeave)
     return row
+end
+
+-- The "+" / "-" at the start of a row's text (indent as placeRow's) as a
+-- button: fn on click, tip on hover.
+function Tracker:SetFold(row, indent, fn, tip)
+    row.onFold, row.foldTip = fn, tip
+    row.fold:ClearAllPoints()
+    row.fold:SetPoint("TOPLEFT", row, "TOPLEFT", TEXT_X + (indent or 0) - 2, 0)
+    row.fold:Show()
 end
 
 function Tracker:AcquireRow(index)
@@ -209,6 +246,10 @@ end
 
 -- Lays one row out at vertical offset y and returns its height.
 local function placeRow(row, parent, y, width, indent, fontObject, text, distText)
+    if row.fold then
+        row.fold:Hide()
+        row.onFold, row.foldTip = nil, nil
+    end
     row.text:SetFontObject(fontObject)
     row.text:ClearAllPoints()
     row.text:SetPoint("TOPLEFT", TEXT_X + indent, -1)
@@ -301,14 +342,6 @@ function Tracker:Render()
     -- into "+N more" - they never resize the window.
     local height = win:GetHeight() - CHROME_H
 
-    -- 2026-11-29 (user: "wanted loot list should be at the bottom of the
-    -- tracker"): Dungeon mode keeps room under the quests for it (and the
-    -- quests picked up inside) - the quests fold into "+N more" first.
-    if dungeonMode and Q.DungeonPanel.AfterRows then
-        local ok, n = pcall(Q.DungeonPanel.AfterRows, Q.DungeonPanel)
-        if ok and n and n > 0 then height = height - n * 14 - QUEST_GAP end
-    end
-
     local info = (Routing and Routing.QuestInfo) or {}
     sortByDistance(quests, info)
 
@@ -351,7 +384,37 @@ function Tracker:Render()
         y = y + QUEST_GAP
     end
 
+    -- 2026-11-29 (user: the order "gathering, leads to, outside dungeon
+    -- quest, pick up quest inside, inside dungeon quest, turn in inside, turn
+    -- in elsewhere, loot want list"; "in a smaller window it should eat up from
+    -- the bottom always - currently it eats quests before loot"). Dungeon
+    -- mode's own sections sit among the quest groups, and a row that doesn't
+    -- fit ends the list there - whatever is lowest goes first.
+    local function sectionRow(dp, font, text, dist, indent)
+        if full then return self:AcquireRow(used + 1) end
+        local startUsed, startY = used, y
+        local row = addPanelRow(dp, font, text, dist, indent)
+        if y > height then
+            row:Hide()
+            used, y = startUsed, startY
+            full = true
+        end
+        return row
+    end
+    local function section(fn)
+        if full or not (dungeonMode and Q.DungeonPanel[fn]) then return end
+        local ok, err = pcall(Q.DungeonPanel[fn], Q.DungeonPanel, sectionRow, width)
+        if not ok and Core.log then Core.log:error("DungeonPanel: %s", tostring(err)) end
+        if not full and used > 0 then y = y + QUEST_GAP end
+    end
+    local pickInsideDone = false
+
     for _, group in ipairs(groups) do
+        -- Quests picked up inside: after "Outside", before "Inside".
+        if not pickInsideDone and (group.rank or 0) >= 3 then
+            pickInsideDone = true
+            section("InsideSection")
+        end
         if full then break end
         local groupUsed, groupY, groupShown = used, y, 0
 
@@ -389,6 +452,10 @@ function Tracker:Render()
                 if q.simulated then title = title .. " |cffff9933(debug)|r" end
                 if q.isFailed then
                     title = title .. " |cffff4040(Failed)|r"
+                elseif q.ready and Q.Catalog.TurnInInside and Q.Catalog:TurnInInside(questID) then
+                    -- 2026-11-29 (user: Into the Depths / Secret of the Circle
+                    -- "showing done not quite"): handed in inside a dungeon.
+                    title = title .. " |cff66b3ff(turn in inside)|r"
                 elseif q.ready then
                     title = title .. " |cff66ff66(Complete)|r"
                 end
@@ -399,12 +466,25 @@ function Tracker:Render()
                     local where = Q.DungeonIndex:QuestPlaceText(questID)
                     if where then title = title .. " |cff909090(" .. where .. ")|r" end
                 end
+                -- 2026-11-29 (user: "the notes in tracker lets make those
+                -- collapsible hidden by default it takes up a lot of room"):
+                -- a turn-in note shows only when opened (right-click menu);
+                -- "+" says there's one, hover shows it.
+                local turnNote = q.ready and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(questID)
+                local notesOpen = Core:Char("TrackerNotesOpen")
+                local foldFn, foldTip
                 if collapsed[questID] and not q.ready and #q.objectives > 0 then
                     title = "|cffa0a0a0+|r " .. title
+                    foldFn, foldTip = function() collapsed[questID] = nil; self:Render() end, "Show its objectives"
+                elseif turnNote then
+                    title = "|cffa0a0a0" .. (notesOpen[questID] and "-" or "+") .. "|r " .. title
+                    foldFn = function() notesOpen[questID] = (not notesOpen[questID]) and true or nil; self:Render() end
+                    foldTip = notesOpen[questID] and "Hide where to turn in" or "Show where to turn in"
                 end
                 local titleY = y
                 y = y + placeRow(row, content, y, width, 0, GameFontNormalSmall, title,
                     distanceText(info[questID])) + ROW_GAP
+                if foldFn then self:SetFold(row, 0, foldFn, foldTip) end
 
                 local r, g, b = Pins:QuestColor(questID)
                 row.swatch:SetColorTexture(r, g, b, 0.9)
@@ -420,6 +500,16 @@ function Tracker:Render()
                     row.active:Hide()
                 end
 
+                -- Where in the dungeon it's handed in, under it.
+                if turnNote and notesOpen[questID] then
+                    used = used + 1
+                    local orow = self:AcquireRow(used)
+                    orow.kind, orow.questID, orow.restores, orow.zone = "objective", questID, nil, nil
+                    y = y + placeRow(orow, content, y, width, OBJECTIVE_INDENT, GameFontHighlightSmall, turnNote, nil) + ROW_GAP
+                    orow.text:SetTextColor(0.6, 0.8, 1)
+                    orow.swatch:Hide()
+                    orow.active:Hide()
+                end
                 -- A finished quest's objectives are all ticked; the title's
                 -- "(Complete)" already says so.
                 if not q.ready and not collapsed[questID] then
@@ -472,12 +562,9 @@ function Tracker:Render()
         end
     end
 
-    -- 2026-11-28: Dungeon mode's quests picked up inside, under the quests.
-    if dungeonMode and Q.DungeonPanel.RenderAfter then
-        y = y + QUEST_GAP
-        local ok, err = pcall(Q.DungeonPanel.RenderAfter, Q.DungeonPanel, addPanelRow, width)
-        if not ok and Core.log then Core.log:error("DungeonPanel: %s", tostring(err)) end
-    end
+    if not pickInsideDone then section("InsideSection") end
+    -- Wanted loot: always last.
+    section("WantedSection")
 
     local more = total - hidden - shown
     local footer

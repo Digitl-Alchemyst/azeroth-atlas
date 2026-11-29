@@ -120,6 +120,19 @@ function Plan:StepFor(goal, key, opts)
     return "blocked", goal, detail
 end
 
+-- 2026-11-29: a quest in the log with work left outside the dungeon (an
+-- unfinished objective the data places on an outdoor map).
+function Plan.WorkOutside(q)
+    if not q then return false end
+    for i, o in ipairs(q.objectives or EMPTY) do
+        if not o.finished then
+            local geo = Q.Catalog:GetObjectiveGeo(q.questID, i)
+            if geo and geo.n and geo.n > 0 and not (geo.dungeons and geo.dungeons[1]) then return true end
+        end
+    end
+    return false
+end
+
 function Plan:Opts()
     local opts = Q.Catalog:PlayerOpts(true)
     opts.ignoreHidden = true
@@ -184,6 +197,13 @@ function Plan:Evaluate(e)
             -- A step that is itself one of this dungeon's quests is listed
             -- under its own name; this one just waits for it.
             local row = { id = id, state = st, step = step, detail = detail, inLog = State:IsInLog(id) }
+            -- 2026-11-29: turned in inside the dungeon (the journal's "Turn in
+            -- inside" section, the tracker's group).
+            if st == "packed" and row.inLog then row.outside = Plan.WorkOutside(State:GetQuest(id)) end
+            if (st == "ready" or st == "packed") and Catalog:TurnInInside(id, e.key) then
+                row.turnInInside = true
+                if st == "ready" then res.counts.insideTurnin = (res.counts.insideTurnin or 0) + 1 end
+            end
             res.quests[#res.quests + 1] = row
             res.counts[st] = (res.counts[st] or 0) + 1
             if row.inLog then res.allow[id] = true end
@@ -219,15 +239,17 @@ function Plan:Evaluate(e)
 
     local c = res.counts
     local gatherLeft = (c.pickup or 0) + (c.chain or 0) + (c.turnin or 0)
-    local unfinished = c.packed or 0
+    -- A quest handed in inside still needs the dungeon (2026-11-29).
+    local unfinished = (c.packed or 0) + (c.insideTurnin or 0)
+    local outsideReady = (c.ready or 0) - (c.insideTurnin or 0)
     local inside = here ~= nil and e.key ~= nil and here == e.key
     if inside then
         res.phase = "run"
     elseif manual then
-        res.phase = (unfinished == 0 and (c.ready or 0) > 0) and "handin" or "ready"
+        res.phase = (unfinished == 0 and outsideReady > 0) and "handin" or "ready"
     elseif gatherLeft > 0 then
         res.phase = "gather"
-    elseif unfinished == 0 and (c.ready or 0) > 0 then
+    elseif unfinished == 0 and outsideReady > 0 then
         res.phase = "handin"
     else
         res.phase = "ready"

@@ -69,4 +69,14 @@ local dupes = {}
 for n, c in pairs(names) do if c > 1 then dupes[#dupes + 1] = n .. " x" .. c end end
 check("no duplicate names", #dupes == 0, table.concat(dupes, ", "))
 
+-- 2026-11-29 (user: "default zoom on dungeon maps should be + 3 ticks of
+-- our button in"): the user's Sunken Temple window fit at 7.00; three "+"
+-- clicks (6 scroll steps of x1.3) in is ~33.8.
+do
+    local fit = 7.0
+    local zw = 313.5555 / (fit / .9)
+    local sc = E.DungeonOpenScale(313.5555, 1000, zw, zw)
+    check("dungeon opens 3 clicks in from fit", math.abs(sc - fit * 1.3 ^ 6) < 0.01, tostring(sc))
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

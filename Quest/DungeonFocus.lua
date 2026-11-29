@@ -146,20 +146,18 @@ function Focus:GroupFor(q, plan)
     local Catalog = Q.Catalog
     local _, set = Q.DungeonIndex:Goals(e)
     if not set[q.questID] then return "Leads to " .. e.name end
-    if q.ready then return "Turn in" end
+    -- 2026-11-29: handed in inside the dungeon - its own heading, so it isn't
+    -- missed on the way out.
+    if q.ready and Catalog:TurnInInside(q.questID, e.key) then return "Turn in inside " .. e.name end
+    if q.ready then return "Turn in elsewhere" end
     -- Objectives still to do outside the dungeon, or inside it.
-    for i, o in ipairs(q.objectives) do
-        if not o.finished then
-            local geo = Catalog:GetObjectiveGeo(q.questID, i)
-            if geo and geo.n and geo.n > 0 and not (geo.dungeons and geo.dungeons[1]) then
-                return "Outside " .. e.name
-            end
-        end
-    end
+    if Q.DungeonPlan.WorkOutside(q) then return "Outside " .. e.name end
     return "Inside " .. e.name
 end
 
-local GROUP_ORDER = { ["Turn in"] = 9 }
+-- 2026-11-29 (user): leads to, outside, [picked up inside], inside, turn in
+-- inside, turn in elsewhere, [wanted loot].
+local GROUP_ORDER = { ["Turn in elsewhere"] = 6 }
 function Focus:GroupQuests(quests)
     local plan = self:Plan()
     local groups, byName = {}, {}
@@ -176,10 +174,12 @@ function Focus:GroupQuests(quests)
     local function rank(name)
         if GROUP_ORDER[name] then return GROUP_ORDER[name] end
         if name:find("^Leads to") then return 1 end
+        if name:find("^Turn in inside") then return 5 end
         if name:find("^Outside") then return 2 end
         return 3
     end
-    table.sort(groups, function(a, b) return rank(a.name) < rank(b.name) end)
+    for _, g in ipairs(groups) do g.rank = rank(g.name) end
+    table.sort(groups, function(a, b) return a.rank < b.rank end)
     return groups
 end
 
@@ -235,6 +235,76 @@ function Focus:OnZone()
     changed()
 end
 
+---------------------------------------------------------------------------------------
+-- 2026-11-29 (user: "when they complete the final one announce to the chat
+-- all dungeon quests have been completed and let the group know if they
+-- missed something now is their time to get it before the group disbands").
+-- Inside a dungeon, the dungeon's own quests you hold whose work is in there
+-- (not "Outside <dungeon>") are watched for the run. Quests you don't hold -
+-- another class's, the other faction's, the level 60 one you skip - never
+-- count. When the last of them is done (objectives complete, or turned in
+-- inside), once a run: a line to the group, and a note to you.
+---------------------------------------------------------------------------------------
+
+local function questDone(id, key)
+    local q = Q.State:GetQuest(id)
+    -- Handed in inside the dungeon: done when it's handed in, not before.
+    if q and Q.Catalog:TurnInInside(id, key) then return false end
+    if q then return q.ready == true end
+    return Q.Api:IsFlaggedCompleted(id) and true or false
+end
+Focus.QuestDone = questDone
+
+-- This visit's watch: { inst, watch = { [questID] = true }, open, announced }.
+-- Leaving the dungeon ends it (a run back after a wipe starts a new one, but
+-- with everything already done there's nothing to say again).
+local doneWatch
+
+function Focus:CheckQuestsDone()
+    if Q.Core:Opt("DungeonQuestsDoneAnnounce") == false then return end
+    local Run = Q.DungeonRun
+    local e = Run and Run:IsInside() and Q.DungeonIndex:ForInstance()
+    if not e then doneWatch = nil return end
+    local plan = Q.DungeonPlan:Evaluate(e)
+    if not plan then return end
+    if not doneWatch or doneWatch.inst ~= e.inst then doneWatch = { inst = e.inst, watch = {} } end
+    local run = doneWatch
+    local watch = run.watch
+    -- The ones you hold now (picked up inside too).
+    for _, r in ipairs(plan.quests) do
+        local q = r.inLog and Q.State:GetQuest(r.id)
+        if q and not watch[r.id] and (r.state == "packed" or r.state == "ready") then
+            local group = self:GroupFor(q, plan) or ""
+            if not group:find("^Outside") then watch[r.id] = true end
+        end
+    end
+    local n, open = 0, false
+    for id in pairs(watch) do
+        if not Q.State:IsInLog(id) and not Q.Api:IsFlaggedCompleted(id) then
+            watch[id] = nil                         -- abandoned
+        else
+            n = n + 1
+            if not questDone(id, e.key) then open = true end
+        end
+    end
+    if open then run.open = true return end
+    -- All done - and one was still to do while you were in here.
+    if n == 0 or not run.open or run.announced then return end
+    run.announced = true
+    local cur = Run:Current()
+    local name = (cur and cur.name) or e.name
+    local inGroup = IsInGroup and IsInGroup()
+    if inGroup and Q.Menu and Q.Menu.ShareText then
+        Q.Menu:ShareText(("All my %s quests are done! If you still need a quest kill or item in here, now's the time - before the group heads out."):format(name))
+        say("All your %s quests are done (%d) - the group's been told, in case anyone still needs something.", name, n)
+    else
+        say("All your %s quests are done (%d).", name, n)
+    end
+    if PlaySound and SOUNDKIT and SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01 then
+        pcall(PlaySound, SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01)
+    end
+end
+
 function Focus:SetJournal(id) db().journal = id end
 function Focus:Journal() return db().journal end
 
@@ -258,6 +328,8 @@ function Focus:Start()
             pending = false
             local ok, err = pcall(self.CheckPhase, self)
             if not ok and Q.Core.log then Q.Core.log:error("DungeonFocus: %s", tostring(err)) end
+            ok, err = pcall(self.CheckQuestsDone, self)
+            if not ok and Q.Core.log then Q.Core.log:error("DungeonFocus quests done: %s", tostring(err)) end
         end)
     end
     EventBus:Subscribe("QUEST_STATE_CHANGED", soon)

@@ -155,6 +155,14 @@ local DUNGEON_RARES = {
     },
 }
 
+-- 2026-11-29 (user: "i do not see where to pick up essence of eranikus"):
+-- bosses whose drop starts a quest, by name, whichever list the map's
+-- bosses come from (DUNGEON_RARES' `extra` covers only the ones it adds).
+local BOSS_STARTS = {
+    ["Shade of Eranikus"] = { item = "Essence of Eranikus", starts = { 3373 },
+        note = "Loot the Essence of Eranikus from him; it starts a quest you hand in at the Essence Font next door" },
+}
+
 -- 2026-11-22 (user: "for zf the entrance icon should sit on 56.5 90.0"):
 -- entrances moved off the data's spot, in the order the data lists them
 -- (0-1 on the level's map): Leatrix's by the game map of the level, Forever
@@ -258,6 +266,23 @@ local function bossNames(name)
         if part ~= "" then names[#names + 1] = part end
     end
     if #names == 0 then names[1] = name end
+    -- 2026-11-29 (user, Sunken Temple: none of the quests needing a boss
+    -- were flagged): "Morphaz & Hazzas" is two bosses in one pin ("Blood of
+    -- Morphaz"), and "Head of Jammal'an" names Jammal'an the Prophet by his
+    -- name alone - each half, and the name before " the ", match too.
+    local n = #names
+    local function also(s)
+        if s and #s >= 4 then
+            for _, have in ipairs(names) do if have == s then return end end
+            names[#names + 1] = s
+        end
+    end
+    for i = 1, n do
+        if names[i]:find(" & ", 1, true) then
+            for part in (names[i] .. " & "):gmatch("(.-) & ") do also(part) end
+        end
+    end
+    for i = 1, #names do also(names[i]:match("^(.-) the ")) end
     return name, names
 end
 
@@ -395,7 +420,11 @@ local function needsFor(needs, b)
         local list = needs[n:lower()]
         if list then
             all, ids, keys = all or {}, ids or {}, keys or {}
-            for _, l in ipairs(list) do all[#all + 1] = l end
+            for _, l in ipairs(list) do
+                local dup = false
+                for _, have in ipairs(all) do if have == l then dup = true break end end
+                if not dup then all[#all + 1] = l end
+            end
             for id in pairs(list.q or {}) do ids[id] = true end
             for k in pairs(list.o or {}) do keys[k] = true end
         end
@@ -850,8 +879,25 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
                 local okey = objKey(q.questID, oi)
                 for _, d in ipairs(defs) do
                     local here = (d.map and onLevel[d.map]) or (d.floor and d.floor == fdjFloor)
+                    local focused = fq == q.questID and (not fo or fo == okey)
+                    -- 2026-11-29 (user, Sunken Temple: the trash collections
+                    -- weren't "flagged in any way"): `pin` = { x, y } - a
+                    -- hover-only area still keeps a marker there, always.
+                    if here and d.pin and d.hover and not focused and text:find(d.match, 1, true) and not made[d] then
+                        local cr, cg, cb = 1, 0.82, 0
+                        if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(q.questID) end
+                        local px, py = place(d.pin[1], d.pin[2])
+                        local keys = { [okey] = true }
+                        local m = { keys = keys, lines = { o.text, d.text } }
+                        made[d] = m
+                        pts[#pts + 1] = {
+                            x = px, y = py, kind = "questroomdot", tex = GFX .. "IconRing", size = 18,
+                            r = cr, g = cg, b = cb, quest = true, title = q.title,
+                            lines = m.lines, questIDs = { [q.questID] = true }, objKeys = keys,
+                        }
+                    end
                     local hit = here and text:find(d.match, 1, true)
-                        and (not d.hover or (fq == q.questID and (not fo or fo == okey)))
+                        and (not d.hover or focused)
                     local m = hit and made[d]
                     if m then
                         m.keys[okey] = true
@@ -881,6 +927,41 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
                         end
                     end
                 end
+            end
+        end
+    end
+end
+
+-- 2026-11-29 (user: "my blizzard map shows all statues on the map and the
+-- order"): numbered spots for a quest in the log (QuestData.DungeonQuestMarks,
+-- by instance): Secret of the Circle's six statues, numbered in the order
+-- they're lit. `map`: the game map of the level, 0-1 on it.
+local function questMarks(pts, engine, place, maps)
+    local QD = AzerothAtlas.QuestData or {}
+    local defs = engine.DungeonInstance and QD.DungeonQuestMarks and QD.DungeonQuestMarks[engine.DungeonInstance]
+    local Quest = AzerothAtlas.Modules.Quest
+    local State, Pins = Quest and Quest.State, Quest and Quest.Pins
+    if type(defs) ~= "table" or not State or not State.GetQuest then return end
+    local onLevel = {}
+    for i = 1, 4 do
+        if maps[i] then onLevel[maps[i]] = true end
+    end
+    for _, set in ipairs(defs) do
+        local q = State:GetQuest(set.quest)
+        if q and onLevel[set.map] then
+            local cr, cg, cb = 1, 0.82, 0
+            if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(set.quest) end
+            for i, m in ipairs(set.marks) do
+                local wx, wy = place(m[1], m[2])
+                local lines = {}
+                if m[3] then lines[1] = "|cffffd100" .. i .. ":|r the " .. m[3] .. " statue" end
+                if set.text then lines[#lines + 1] = "|cffa0a0a0" .. set.text .. "|r" end
+                pts[#pts + 1] = {
+                    x = wx, y = wy, kind = "questmark", tex = GFX .. "IconRing", size = 20,
+                    r = cr, g = cg, b = cb, quest = true, label = tostring(i),
+                    title = (set.title or q.title or "?") .. " " .. i, lines = lines,
+                    questIDs = { [set.quest] = true },
+                }
             end
         end
     end
@@ -964,6 +1045,8 @@ local function collect(engine)
         local wx, wy = place(b.x, b.y)
         local need, needIDs, needKeys = needsFor(needs, b)
         -- 2026-11-20: a mob whose drop starts a quest you can still take.
+        local bs = BOSS_STARTS[b.name]
+        if bs and not b.starts then b.starts, b.item, b.note = bs.starts, bs.item, b.note or bs.note end
         local starts = b.starts and startsFor(b.starts, b.item)
         if starts then
             local all = {}
@@ -1092,6 +1175,7 @@ local function collect(engine)
     -- 2026-11-22: areas of a dungeon with no rooms in our data.
     objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap },
         fdjName and floor or nil)
+    questMarks(pts, engine, place, { mapId, lkey, spec and spec.clientMap, winfo.PosMap })
 
     -- The quest (or one objective of it) hovered in the Quest Journal: its
     -- pins stand out over a glow, the rest fade - only when it has
@@ -1447,6 +1531,17 @@ function MinimapEngine:UpdateDungeonPins()
             portrait = false
         end
         frm.pin = pt
+        -- 2026-11-29: a number on the pin (the statues' order).
+        if pt.label then
+            if not frm.label then
+                frm.label = frm:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                frm.label:SetPoint("CENTER", frm, "CENTER", 0, 0)
+            end
+            frm.label:SetText(pt.label)
+            frm.label:Show()
+        elseif frm.label then
+            frm.label:Hide()
+        end
         local mul = pinScale(self, pt)
         local size = pt.size and pt.size * mul
         if pt.worldSize then size = math.max(pt.minSize or 16, pt.worldSize * sc) end

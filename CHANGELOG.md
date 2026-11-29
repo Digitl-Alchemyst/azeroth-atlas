@@ -7,6 +7,78 @@ grouped by area.
 
 ## 1.1.1 (in progress)
 
+- **2026-11-29: Sunken Temple's map shows the quests done inside.** User:
+  "the only quests showing on the map inside ST are the 2 turn in ones ...
+  I do not see where to pick up essence of eranikus ... my blizzard map
+  shows all statues on the map and the order". Now flagged (gold, with the
+  objective in the tooltip): Morphaz (Blood of Morphaz - "Morphaz & Hazzas"
+  is two bosses in one pin and each name counts now), Jammal'an the Prophet
+  ("Head of Jammal'an" names him without "the Prophet"; plus "kill the six
+  balcony guardians first"), the Avatar of Hakkar (filling the egg), and
+  the Shade of Eranikus (drops the Essence that starts The Essence of
+  Eranikus). Fetish of Hakkar and Atal'ai Haze, which drop all over the
+  temple, get a marker each (the whole area shows while the quest is
+  hovered in the Quest Journal). With Secret of the Circle in your log the
+  six statues are numbered 1-6 in the order to click them (from the game's
+  own map: south, north, south-west, south-east, north-west, north-east).
+- **2026-11-29: Dungeon Journal quest cards fold.** User: on the quest tab
+  "all the quest text and reward stuff should collapse so we can only see
+  the quest name and expand back". Quests-tab cards start folded to their
+  name (and state); the "+" before the name opens one, "-" closes it.
+
+- **2026-11-29: Dungeon maps open closer in.** User: "default zoom on
+  dungeon maps should be + 3 ticks of our button in from where it is". A
+  dungeon floor still fits the window first, then starts three "+" clicks
+  further in (Sunken Temple: 7.0 -> ~33.8). Leaving still brings back your
+  outdoor zoom; switching to another floor to look at it still fits it whole.
+
+- **2026-11-29: Tracker notes fold away.** User: "the notes in tracker
+  lets make those collapsible hidden by default it takes up a lot of room".
+  A turn-in-inside note (the Altar / Idol of Hakkar) and a "Pick up inside"
+  quest's "where it is" line are hidden; a grey "+" before the title says
+  there's one, and hovering the quest shows it. Click the "+" to open it
+  ("-" closes it; user: "the + button doesnt work" - it's a button now), or
+  right-click the quest, "Show where to turn in". A collapsed quest's "+"
+  opens its objectives the same way.
+
+- **2026-11-29: One order, top to bottom, in the tracker and the journal.**
+  User: "gathering, leads to, outside dungeon quest, pick up quest inside,
+  inside dungeon quest, turn in inside, turn in elsewhere, loot want list";
+  "when disappearing tracked stuff in a smaller window it should eat up from
+  the bottom always - currently it eats quests before loot". The tracker's
+  "Pick up inside" and "Wanted loot" now sit among the quest headings in
+  that order, and a window too small for everything cuts from the bottom
+  (wanted loot first, then the turn-ins ...), never quests ahead of loot.
+  The journal's Quests and Overview tabs use the same sections, plus a
+  Wanted loot section and Done last; "Turn in" is now "Turn in elsewhere".
+
+- **2026-11-29: Quests handed in inside a dungeon.** User: Into the Depths
+  and Secret of the Circle "showing done not quite to actually turn them
+  in"; "show them in a turn in section or a turn in inside the dungeon
+  section ... so players do not miss in dungeon turn ins". Neither lists an
+  objective, so the game calls them complete as soon as they're taken; both
+  are handed in at the Altar / Idol of Hakkar at the bottom of the temple.
+  - Dungeon Journal: "Turn in inside <dungeon>" (first, under Leads to),
+    "In your log", then "Turn in" (outside) - separate sections. Inside
+    turn-ins say where (new TurnInNotes data: the altar, and the six
+    statues' order for the Idol).
+  - Tracker: "(turn in inside)" instead of "(Complete)", the note under it,
+    and a "Turn in inside <dungeon>" heading near the top.
+  - They no longer count as done: no "Hand in" phase outside while they
+    wait, and "all my quests are done" waits for the hand-in.
+
+- **2026-11-29: "All my quests are done" for the group.** User: "when they
+  complete the final one announce to the chat all dungeon quest have been
+  completed and let the group know if they missed something now is their
+  time to get it before the group disbands". Inside a dungeon, the
+  dungeon's quests you hold whose work is in there are watched; quests you
+  don't hold (another class's, the other faction's, ST's level 60 one)
+  never count. When the last is done - objectives complete, or turned in
+  inside - the group gets one line ("All my Sunken Temple quests are done!
+  If you still need a quest kill or item in here, now's the time - before
+  the group heads out."), once a visit. Solo: just a note to you. Settings:
+  "Dungeons: tell the group when all my quests in there are done".
+
 - **2026-11-29: Sunken Temple test fixes.** From the user's in-game notes.
   - Horde: The Sunken Temple (Witch Doctor Uzer'i, Feralas) and the chain
     after it were missing, with no "!" on the map in Dungeon mode. Forever
@@ -33,7 +105,7 @@ grouped by area.
   - Tracker's right column (wanted loot's boss) stays on one line, growing
     left.
   - Wanted loot moved to the bottom of the tracker (user: "wanted loot list
-    should be at the bottom of the tracker"), with room kept for it.
+    should be at the bottom of the tracker").
   - Fast: a sea trip counted as a 2,500-yard walk, less than Ratchet to
     Tanaris, so the order hopped continents four times (the user's
     screenshot). A trip now outweighs any walk on one continent; the

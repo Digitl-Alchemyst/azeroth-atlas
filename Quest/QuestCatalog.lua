@@ -1302,6 +1302,24 @@ function Catalog:ObjectiveNote(questID, text)
     return base
 end
 
+-- 2026-11-29: turned in inside a dungeon? The instance ids its turn-in is
+-- in (Catalog:GetEndpointDungeons), and where in there in words
+-- (QuestDBManual.lua's TurnInNotes) - nil when it's turned in outside.
+function Catalog:TurnInInside(questID, key)
+    local list = questID and self:GetEndpointDungeons(questID, true)
+    if not (list and list[1]) then return nil end
+    if key then
+        local hit = false
+        for _, k in ipairs(list) do if k == key then hit = true end end
+        if not hit then return nil end
+    end
+    return list, (QuestData.TurnInNotes or EMPTY)[questID]
+end
+
+function Catalog:TurnInNote(questID)
+    return (QuestData.TurnInNotes or EMPTY)[questID]
+end
+
 -- 2026-11-20: the quest's first `hold` note, for a quest whose log lists
 -- no objectives (QuestRouting.lua holds it the same way). nil if none.
 function Catalog:QuestHoldNote(questID)

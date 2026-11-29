@@ -40,7 +40,7 @@ DUNGEON_FILES = QUEST_FILES + [
 ]
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
-    "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
+    "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
     "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
@@ -167,7 +167,7 @@ if __name__ == "__main__":
         ("collector.lua", lambda: suite("collector.lua", QUEST_FILES, build=True)),
         ("debug.lua", lambda: suite("debug.lua", QUEST_FILES, build=True)),
         ("dungeon_journal.lua", lambda: suite("dungeon_journal.lua", ["Tools/tests/ui_mock.lua"] + DUNGEON_FILES
-                                              + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua"], build=True)),
+                                              + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua", "Quest/QuestTracker.lua"], build=True)),
         ("dungeon_maps.lua", lambda: suite("dungeon_maps.lua", MAP_FILES, permissive=True)),
         ("battlegrounds.lua", lambda: suite("battlegrounds.lua", MAP_FILES, permissive=True)),
         ("caves.lua", lambda: suite("caves.lua", MAP_FILES, permissive=True)),

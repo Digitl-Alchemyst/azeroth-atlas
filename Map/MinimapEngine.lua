@@ -1981,6 +1981,20 @@ end
 
 local DUNGEON_CONT = 99
 MinimapEngine.DUNGEON_CONT = DUNGEON_CONT
+
+-- 2026-11-29 (user: "default zoom on dungeon maps should be + 3 ticks of
+-- our button in from where it is"): a dungeon opens fit to the window, then
+-- three clicks of the window's "+" further in (each click is two scroll
+-- steps - MinimapWindow's zoomIn, ZoomController:ScrollSteps(2)).
+MinimapEngine.DUNGEON_OPEN_CLICKS = 3
+function MinimapEngine.DungeonOpenScale(mapW, mapH, zw, zh)
+    local scale = math.min(mapW / zw, mapH / zh) * .9
+    local ScrollScale = AzerothAtlas.Modules.Map.ScrollScale
+    if ScrollScale then
+        for _ = 1, MinimapEngine.DUNGEON_OPEN_CLICKS * 2 do scale = ScrollScale:Compute(scale, 1) end
+    end
+    return scale
+end
 local DUNGEON_DEFAULT_SCALE = 1.5   -- ~690 yards across
 
 -- 2026-11-24 (user: "we currently have no maps in battlegrounds"): the
@@ -6150,7 +6164,7 @@ function MinimapEngine:RefreshCurrentZone()
         local scale
         if cont == self.DUNGEON_CONT and self.MapW and self.MapH and zw > 0 then
             if not self.ScaleBeforeDungeon then self.ScaleBeforeDungeon = self.Scale end
-            scale = min(self.MapW / zw, self.MapH / zh) * .9
+            scale = MinimapEngine.DungeonOpenScale(self.MapW, self.MapH, zw, zh)
         elseif self.ScaleBeforeDungeon then
             scale = self.ScaleBeforeDungeon
             self.ScaleBeforeDungeon = nil

@@ -550,6 +550,21 @@ local function createRow(parent)
     end)
     row.check:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row.check:Hide()
+    -- 2026-11-29 (user: "on the quest tab all the quest text and reward
+    -- stuff should collapse so we can only see the quest name and expand
+    -- back"): the "+" / "-" before a quest card's name opens / closes it.
+    row.cardFoldBtn = CreateFrame("Button", nil, row)
+    row.cardFoldBtn:SetSize(14, 16)
+    row.cardFoldBtn:SetScript("OnClick", function()
+        if row.cardFold then DJ:ToggleFold(row.cardFold, true) end
+    end)
+    row.cardFoldBtn:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        GameTooltip:SetText(DJ:IsFolded(row.cardFold, true) and "Show the quest's details" or "Hide the quest's details")
+        GameTooltip:Show()
+    end)
+    row.cardFoldBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    row.cardFoldBtn:Hide()
     row:SetScript("OnEnter", rowOnEnter)
     row:SetScript("OnLeave", rowOnLeave)
     row:SetScript("OnClick", rowOnClick)
@@ -557,7 +572,7 @@ local function createRow(parent)
 end
 
 local ROW_FIELDS = { "kind", "questID", "step", "state", "boss", "entry", "item", "run", "section", "sectionDefault",
-    "goto", "info", "fromBoss", "mob", "fold", "spell", "goal", "award" }
+    "goto", "info", "fromBoss", "mob", "fold", "spell", "goal", "award", "cardFold" }
 
 function DJ:AcquireRow(i)
     local row = self.Rows[i]
@@ -571,6 +586,7 @@ function DJ:AcquireRow(i)
     row.badge:Hide()
     row.alert:Hide()
     row.check:Hide()
+    row.cardFoldBtn:Hide()
     row.wishEntry, row.wishFrom = nil, nil
     row.bg:Hide()
     row.edge:Hide()
@@ -696,13 +712,24 @@ end
 -- 2026-11-28 (user: "show a section of the current quest we are on like the
 -- tracker windows does, leads to sunken temple"): a quest whose chain you're
 -- partway through shows under "Leads to <dungeon>" as the step in your log.
+-- 2026-11-29 (user: the order, journal and tracker alike: "gathering, leads
+-- to, outside dungeon quest, pick up quest inside, inside dungeon quest, turn
+-- in inside, turn in elsewhere, loot want list"). `outside` / `inside` pick rows by
+-- where the work is (DungeonPlan's row.outside) or where it's handed in
+-- (row.turnInInside).
 local SECTIONS = {
-    { id = "leads", label = "Leads to %s", states = { chain = 1, turnin = 1 } },
-    { id = "held", label = "In your log", states = { packed = 1, ready = 1 } },
     { id = "gather", label = "Quests to gather", states = { pickup = 1, level = 1, blocked = 1, info = 1 } },
+    { id = "leads", label = "Leads to %s", states = { chain = 1, turnin = 1 } },
+    { id = "outside", label = "Outside %s", states = { packed = 1 }, match = function(r) return r.outside == true end },
     -- 2026-11-28 (user: "separate out from the gathering list quests that are
     -- picked up in dungeon give them their own section").
-    { id = "inside", label = "Picked up inside %s", states = { inside = 1 } },
+    { id = "inside", label = "Pick up inside %s", states = { inside = 1 } },
+    { id = "held", label = "Inside %s", states = { packed = 1 }, match = function(r) return r.outside ~= true end },
+    -- 2026-11-29 (user: "a turn in section or a turn in inside the dungeon
+    -- section ... separate so players do not miss in dungeon turn ins").
+    { id = "turninside", label = "Turn in inside %s", states = { ready = 1 }, match = function(r) return r.turnInInside == true end },
+    { id = "turnin", label = "Turn in elsewhere", states = { ready = 1 }, match = function(r) return r.turnInInside ~= true end },
+    { id = "wanted", label = "Wanted loot", wanted = true },
     { id = "done", label = "Done", states = { done = 1 } },
 }
 
@@ -930,6 +957,15 @@ function DJ:QuestCard(ctx, r, full, indent)
     if level and not h then title = title .. (" |cffa0a0a0(%d)|r"):format(level) end
     local right, sub = self:StateText(r)
     if r.state == "info" then right = info and info.noPickUp and "|cffa0a0a0No quest to pick up|r" or "" end
+    -- 2026-11-29: handed in inside the dungeon - say so, and where.
+    if r.turnInInside then
+        right = "|cff66b3ffTurn in inside|r"
+        local note = Catalog:TurnInNote(r.id)
+        local ends = Catalog:GetEndpoints(r.id, true)
+        local who = ends and (Catalog:UnpackSE(ends[1])) or nil
+        if who == "?" or who == "" then who = nil end
+        sub = note or (who and ("at " .. who)) or ("inside " .. ((self:Entry() or {}).name or "the dungeon"))
+    end
     -- 2026-11-28 (user: "the quest to gather outside each quest name put
     -- (zone - subzone)"): where its giver (or its chain's first giver) is.
     -- 2026-11-28 (user: "in the gathering list of quest also give the dungeon
@@ -951,6 +987,20 @@ function DJ:QuestCard(ctx, r, full, indent)
         title = TICK_TAG .. " |cff909090" .. name .. "|r"
         sub = nil
         full = false
+    end
+    -- 2026-11-29 (user: on the Quests tab the text and rewards "collapse so
+    -- we can only see the quest name and expand back ... when we need"):
+    -- folded by default, one line; "+" / "-" opens and closes it.
+    local foldKey
+    if full then
+        foldKey = "card:" .. tostring(r.id)
+        if self:IsFolded(foldKey, true) then
+            full = false
+            sub = nil
+            title = "|cffa0a0a0+|r " .. title
+        else
+            title = "|cffa0a0a0-|r " .. title
+        end
     end
     local lines = { title }
     if sub then lines[#lines + 1] = "|cffb0b0b0" .. sub .. "|r" end
@@ -975,10 +1025,16 @@ function DJ:QuestCard(ctx, r, full, indent)
             end
         end
     end
-    ctx.add({ kind = "quest", questID = shown, goal = r.id, step = r.step, state = r.state, info = info }, {
+    local card = ctx.add({ kind = "quest", questID = shown, goal = r.id, step = r.step, state = r.state, info = info,
+        cardFold = foldKey }, {
         indent = indent or 0, font = GameFontNormalSmall, text = table.concat(lines, "\n"), right = right,
         bg = full and CARD_BG or nil, edge = full and { 0.45, 0.35, 0.15 } or nil, pad = full and 4 or 2,
         gap = full and 2 or 1 })
+    if foldKey and card.cardFoldBtn then
+        card.cardFoldBtn:ClearAllPoints()
+        card.cardFoldBtn:SetPoint("TOPLEFT", card, "TOPLEFT", (indent or 0) + 1, full and -2 or 0)
+        card.cardFoldBtn:Show()
+    end
     if not full then return end
     -- Reward items, each its own row (hover: the item).
     for _, it in ipairs((info and info.rewards) or EMPTY) do
@@ -1027,10 +1083,14 @@ function DJ:QuestSections(ctx, full, prefix)
     local plan = ctx.plan
     for _, sec in ipairs(SECTIONS) do
         local rows = {}
-        for _, r in ipairs(plan.quests) do
-            if sec.states[r.state] then rows[#rows + 1] = r end
+        for _, r in ipairs(sec.states and plan.quests or EMPTY) do
+            if sec.states[r.state] and (not sec.match or sec.match(r)) then
+                rows[#rows + 1] = r
+            end
         end
-        if #rows > 0 then
+        if sec.wanted then
+            self:WantedSection(ctx, (prefix or "") .. sec.id)
+        elseif #rows > 0 then
             local id = (prefix or "") .. sec.id
             local label = sec.label:find("%%s") and sec.label:format(ctx.e.name or "the dungeon") or sec.label
             -- 2026-11-28 (user: "when we are ready for the dungeon ... hide the
@@ -1046,6 +1106,21 @@ function DJ:QuestSections(ctx, full, prefix)
         ctx.note("No quests for this dungeon are known for your faction.")
         ctx.gap(4)
     end
+end
+
+-- 2026-11-29: the loot you want from this dungeon, after the quests (the
+-- tracker's order too).
+function DJ:WantedSection(ctx, id)
+    local Wish = Q.DungeonWishlist
+    local list = Wish and ctx.e and Wish:List(ctx.e.id) or EMPTY
+    if #list == 0 then return end
+    if not ctx.header(id, "Wanted loot", tostring(#list)) then
+        for _, w in ipairs(list) do
+            self:LootCard(ctx, { w.id, w.q, w.slot, w.name }, { compact = true, indent = 6,
+                boss = w.from and { name = w.from } or nil, right = w.from and ("|cff909090" .. w.from .. "|r") or nil })
+        end
+    end
+    ctx.gap(4)
 end
 
 -- Bosses that a quest you hold (or could hold) needs: [boss name] = quest name.

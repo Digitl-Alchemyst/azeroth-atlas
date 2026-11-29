@@ -339,4 +339,37 @@ PLAYER.faction = "Horde"
 setLog({})
 PLAYER.level = realLevel
 
+
+-- 2026-11-29 (user, in Sunken Temple: "the only quests showing on the map
+-- are the 2 turn in ones ... I do not see where to pick up essence of
+-- eranikus"; the statues and their order).
+function UnitLevel() return 52 end
+function UnitFactionGroup() return "Horde" end
+function UnitClass() return "Priest", "PRIEST" end
+setLog({
+    { 1445, "The Temple of Atal'Hakkar", "Fetish of Hakkar: 0/20" },
+    { 4146, "Zapper Fuel", "Atal'ai Haze: 0/5" },
+    { 8257, "Blood of Morphaz", "Blood of Morphaz: 0/1" },
+    { 1446, "Jammal'an the Prophet", "Head of Jammal'an: 0/1" },
+    { 3528, "The God Hakkar", "Filled Egg of Hakkar: 0/1" },
+})
+LOG[#LOG + 1] = { questID = 3446, title = "Into the Depths", ready = true, objectives = {} }
+LOG[#LOG + 1] = { questID = 3447, title = "Secret of the Circle", ready = true, objectives = {} }
+pts = browse(109, 1)
+for _, n in ipairs({ "Morphaz & Hazzas", "Jammal'an the Prophet", "Avatar of Hakkar", "Shade of Eranikus" }) do
+    local b = boss(pts, n)
+    check("ST: " .. n .. " gold", b and b.quest, b and table.concat(b.lines or {}, " | "))
+end
+check("ST: Shade says it starts the Essence", anyLine({ boss(pts, "Shade of Eranikus") }, "starts The Essence of Eranikus"))
+check("ST: Ogom not gold", not boss(pts, "Ogom the Wretched").quest)
+check("ST: Fetish of Hakkar marked", anyLine(spots(pts, "questroomdot"), "Fetish of Hakkar"))
+check("ST: Atal'ai Haze marked", anyLine(spots(pts, "questroomdot"), "Atal'ai Haze"))
+local marks = spots(pts, "questmark")
+check("ST: six numbered statues", #marks == 6 and marks[1].label == "1" and marks[6].label == "6", #marks)
+check("ST: statue 1 south, 2 north", marks[1] and marks[2] and marks[1].y > marks[2].y)
+LOG[#LOG] = nil
+check("ST: no statues without Secret of the Circle", #spots(browse(109, 1), "questmark") == 0)
+setLog({})
+check("ST: nothing gold with an empty log", not boss(browse(109, 1), "Morphaz & Hazzas").quest)
+
 print(("%d passed, %d failed"):format(pass, fail))

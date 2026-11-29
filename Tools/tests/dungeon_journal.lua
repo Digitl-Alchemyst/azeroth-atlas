@@ -951,4 +951,301 @@ do
         and keys[#keys - 1] == "t:1444" and keys[#keys] == "p:1445", table.concat(keys, ","))
 end
 
+
+-- 2026-11-29 (user: "when they complete the final one announce to the chat
+-- all dungeon quests have been completed ... before the group disbands").
+do
+    local F = Q.DungeonFocus
+    INST = 43
+    Run:CheckZone()
+    local wp = Plan:Evaluate(wc)
+    -- Two of Wailing Caverns' quests done inside, held and unfinished.
+    local held = {}
+    for _, r in ipairs(wp.quests) do
+        if #held < 2 and r.state ~= "done" and not Q.State:IsInLog(r.id) then
+            local q = { questID = r.id, title = "wc" .. r.id, objectives = { { text = "x: 0/1", finished = false } }, level = 20 }
+            if not (F:GroupFor(q, wp) or ""):find("^Outside") then held[#held + 1] = q end
+        end
+    end
+    check("two inside quests to hold", #held == 2, #held)
+    for _, q in ipairs(held) do LOG[#LOG + 1] = q end
+    Q.State.Serial = Q.State.Serial + 1
+    local sent, said = {}, {}
+    local savedSend, savedGroup, savedSay = SendChatMessage, IsInGroup, Q.Core.Say
+    SendChatMessage = function(text, ch) sent[#sent + 1] = { text, ch } end
+    IsInGroup = function() return true end
+    Q.Core.Say = function(fmt, ...) said[#said + 1] = select("#", ...) > 0 and fmt:format(...) or fmt end
+    F:CheckQuestsDone()
+    check("not done yet: nothing said", #sent == 0)
+    held[1].ready = true
+    Q.State.Serial = Q.State.Serial + 1
+    F:CheckQuestsDone()
+    check("one of two done: nothing said", #sent == 0)
+    held[2].ready = true
+    Q.State.Serial = Q.State.Serial + 1
+    F:CheckQuestsDone()
+    check("the last one done: the group is told", #sent == 1 and sent[1][1]:find("quests are done", 1, true) ~= nil,
+        sent[1] and sent[1][1])
+    check("... and you are", #said >= 1 and said[#said]:find("group's been told", 1, true) ~= nil, said[#said])
+    F:CheckQuestsDone()
+    check("only once", #sent == 1, #sent)
+    -- Everything already done on the way in: nothing to say.
+    INST = nil
+    Run:CheckZone()
+    F:CheckQuestsDone()
+    INST = 43
+    Run:CheckZone()
+    F:CheckQuestsDone()
+    check("back in with all done: quiet", #sent == 1, #sent)
+    SendChatMessage, IsInGroup, Q.Core.Say = savedSend, savedGroup, savedSay
+    for _ = 1, 2 do LOG[#LOG] = nil end
+    Q.State.Serial = Q.State.Serial + 1
+    INST = nil
+    Run:CheckZone()
+end
+
+
+-- 2026-11-29 (user: Into the Depths and Secret of the Circle "showing done
+-- not quite to actually turn them in"; "show them in a turn in section or a
+-- turn in inside the dungeon section").
+do
+    local st = Index:Get(810)
+    local F = Q.DungeonFocus
+    local savedFaction, savedLevel = PLAYER.faction, PLAYER.level
+    PLAYER.faction, PLAYER.level = "Horde", 51
+    DONE[3380], DONE[3444] = true, true
+    LOG[#LOG + 1] = { questID = 3446, title = "Into the Depths", objectives = {}, level = 51, ready = true }
+    LOG[#LOG + 1] = { questID = 3447, title = "Secret of the Circle", objectives = {}, level = 51, ready = true }
+    Q.State.Serial = Q.State.Serial + 1
+    local list, note = Q.Catalog:TurnInInside(3446, st.key)
+    check("Into the Depths: handed in inside", list ~= nil and note ~= nil and note:find("Altar of Hakkar", 1, true) ~= nil)
+    local sp = Plan:Evaluate(st)
+    local row
+    for _, r in ipairs(sp.quests) do if r.id == 3447 then row = r end end
+    check("Secret of the Circle: ready, to hand in inside", row and row.state == "ready" and row.turnInInside == true,
+        row and tostring(row.state))
+    check("not 'Hand in' outside while these wait inside", sp.phase ~= "handin", sp.phase)
+    local q = Q.State:GetQuest(3447)
+    check("tracker heading: Turn in inside", F:GroupFor(q, sp) == "Turn in inside " .. st.name, F:GroupFor(q, sp))
+    -- The journal: its own section, before "In your log".
+    Q.DungeonFocus:SetJournal(st.id)
+    DJ:SetTab("quests")
+    local labels = {}
+    ok("journal quests tab with inside turn-ins", function() DJ:Render() end)
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r:IsShown() and r.kind == "section" then labels[#labels + 1] = r.section end
+    end
+    local found = false
+    for _, id in ipairs(labels) do if id:find("turninside$") then found = true end end
+    check("journal: a Turn in inside section", found, table.concat(labels, ","))
+    for _ = 1, 2 do LOG[#LOG] = nil end
+    DONE[3380], DONE[3444] = nil, nil
+    Q.State.Serial = Q.State.Serial + 1
+    PLAYER.faction, PLAYER.level = savedFaction, savedLevel
+    Q.DungeonFocus:SetJournal(wc.id)
+end
+
+
+-- 2026-11-29 (user: tracker and journal top to bottom "gathering, leads to,
+-- outside dungeon, inside dungeon, pick up quest inside, turn in inside,
+-- turn in elsewhere, loot want list"; "in a smaller window it should eat up
+-- from the bottom always - currently it eats quests before loot").
+do
+    local T, F, Wish = Q.Tracker, Q.DungeonFocus, Q.DungeonWishlist
+    local st = Index:Get(810)
+    local savedFaction, savedLevel = PLAYER.faction, PLAYER.level
+    PLAYER.faction, PLAYER.level = "Horde", 52
+    local savedLog = {}
+    for i = #LOG, 1, -1 do savedLog[i] = LOG[i]; LOG[i] = nil end
+    DONE[3380], DONE[3444] = true, true
+    Q.State.Serial = Q.State.Serial + 1
+    local sp = Plan:Evaluate(st)
+    -- One quest for each heading, picked from the dungeon's own.
+    local function quest(id, ready, objText)
+        return { questID = id, title = "q" .. id, level = 52, ready = ready or nil,
+            objectives = objText and { { text = objText, finished = ready or false } } or {} }
+    end
+    LOG[#LOG + 1] = quest(4787, false, "Ancient Egg: 0/1")                 -- leads to (The God Hakkar's chain)
+    LOG[#LOG + 1] = quest(3447, true)                                       -- turn in inside (the Idol)
+    local insideQ, elseQ
+    for _, r in ipairs(sp.quests) do
+        local id = r.id
+        if id ~= 3446 and id ~= 3447 and not Q.Catalog:TurnInInside(id) and r.state ~= "done" then
+            local q = quest(id, false, "x: 0/1")
+            if not insideQ and not Plan.WorkOutside(q) then insideQ = id
+            elseif not elseQ then elseQ = id end
+        end
+    end
+    LOG[#LOG + 1] = quest(insideQ, false, "x: 0/1")                         -- inside
+    LOG[#LOG + 1] = quest(elseQ, true, "x: 1/1")                            -- turn in elsewhere
+    Q.State.Serial = Q.State.Serial + 1
+    local boss = Index:Bosses(st)[1]
+    local loot = boss and Index:BossLoot(boss)[1]
+    if loot and not Wish:IsWanted(loot[1]) then Wish:Toggle(loot, st.id, boss.name) end
+    F:SetDungeon(st.id, true)
+    F:SetMode("dungeon")
+    -- A window to draw in; rows remember their text and whether they show.
+    local H = 2000
+    local win = NEW_FRAME()
+    win.content = NEW_FRAME()
+    win.GetWidth = function() return 260 end
+    win.GetHeight = function() return H end
+    win.SetTitle = function() end
+    T.Win = win
+    local origAcquire = T.AcquireRow
+    T.AcquireRow = function(self, i)
+        local r = origAcquire(self, i)
+        if not rawget(r, "_wrapped") then
+            rawset(r, "_wrapped", true)
+            rawset(r, "Show", function(f) rawset(f, "_hidden", false) end)
+            rawset(r, "Hide", function(f) rawset(f, "_hidden", true) end)
+            rawset(r.text, "SetText", function(f, t) rawset(f, "_t", t) end)
+        end
+        return r
+    end
+    local function shown()
+        local out = {}
+        for i = 1, #T.Rows do
+            local r = T.Rows[i]
+            if not rawget(r, "_hidden") then out[#out + 1] = (rawget(r.text, "_t") or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+        end
+        return out
+    end
+    local function firstAt(lines, pat)
+        for i, l in ipairs(lines) do if l:find(pat) then return i end end
+    end
+    ok("tracker renders in Dungeon mode", function() T:Render() end)
+    local lines = shown()
+    -- (corrected by the user: "pick up quest inside" before "inside dungeon quest")
+    local order = { "Gathering", "Leads to", "Pick up inside", "Inside Sunken", "Turn in inside", "Turn in elsewhere", "Wanted loot" }
+    local at, inOrder, missing = {}, true, {}
+    for i, pat in ipairs(order) do
+        at[i] = firstAt(lines, pat)
+        if not at[i] then missing[#missing + 1] = pat end
+        if i > 1 and at[i] and at[i - 1] and at[i] < at[i - 1] then inOrder = false end
+    end
+    check("tracker: every heading there", #missing == 0, table.concat(missing, ", "))
+    check("tracker: gathering, leads to, pick up inside, inside, turn in inside, turn in elsewhere, wanted loot", inOrder,
+        table.concat(lines, " | "))
+    -- 2026-11-29 (user: the notes "collapsible hidden by default"): the
+    -- Idol's turn-in note and the inside pickup's "where" stay folded.
+    check("turn-in note hidden by default", not firstAt(lines, "Idol of Hakkar") and firstAt(lines, "^%+ ") ~= nil,
+        table.concat(lines, " | "))
+    local pickRow = firstAt(lines, "Pick up inside")
+    check("pick-up-inside section there", pickRow ~= nil, table.concat(lines, " | "))
+    pickRow = pickRow or 0
+    check("pick-up-inside 'where' hidden by default", pickRow > 0 and lines[pickRow + 1] and lines[pickRow + 1]:find("^%+ ") ~= nil
+        and not (lines[pickRow + 2] or ""):find("drops from", 1, true), lines[pickRow + 1])
+    -- User: "the + button doesnt work" - click it (the row's fold button).
+    local function clickFold(pat)
+        for i = 1, #T.Rows do
+            local r = T.Rows[i]
+            local t = rawget(r.text, "_t") or ""
+            if not rawget(r, "_hidden") and t:find(pat) and rawget(r, "onFold") then r.onFold() return true end
+        end
+        return false
+    end
+    check("the + is a button", clickFold("q3447"))
+    check("clicked +: the note shows", firstAt(shown(), "Idol of Hakkar") ~= nil)
+    check("clicked -: hidden again", clickFold("q3447") and not firstAt(shown(), "Idol of Hakkar"))
+    check("pick up inside: + opens where it is", clickFold("Essence of Eranikus") and firstAt(shown(), "drops from") ~= nil)
+    clickFold("Essence of Eranikus")
+    T:Render()
+    lines = shown()
+    -- A small window: the bottom goes first - wanted loot before quests.
+    local full = #lines
+    H = 36 + 15 * (full - 3)
+    T:Render()
+    local small = shown()
+    check("small window: the bottom goes - wanted loot cut, the quests above it kept",
+        not firstAt(small, "Wanted loot") and firstAt(small, "Leads to") ~= nil and firstAt(small, "Inside Sunken") ~= nil,
+        table.concat(small, " | "))
+    H = 36 + 15 * 8
+    T:Render()
+    small = shown()
+    check("smaller: the top stays", firstAt(small, "Gathering") == 1 and not firstAt(small, "Wanted loot"), table.concat(small, " | "))
+    -- The journal, the same order.
+    Q.DungeonFocus:SetJournal(st.id)
+    DJ:SetTab("quests")
+    DJ:Render()
+    local secs = {}
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r.kind == "section" and type(r.section) == "string" then secs[#secs + 1] = r.section:gsub("^q_", ""):gsub(":ready$", "") end
+    end
+    local want = { gather = 1, leads = 2, inside = 3, held = 4, turninside = 5, turnin = 6, wanted = 7, done = 8 }
+    local last, good = 0, true
+    for _, id in ipairs(secs) do
+        if want[id] then
+            if want[id] < last then good = false end
+            last = want[id]
+        end
+    end
+    check("journal: the same order", good and #secs >= 5, table.concat(secs, ","))
+    Q.DungeonFocus:SetJournal(wc.id)
+    T.AcquireRow = origAcquire
+    T.Win = nil
+    F:SetMode("quests")
+    if loot then Wish:Toggle(loot, st.id, boss.name) end
+    for i = #LOG, 1, -1 do LOG[i] = nil end
+    for i, q in ipairs(savedLog) do LOG[i] = q end
+    DONE[3380], DONE[3444] = nil, nil
+    Q.State.Serial = Q.State.Serial + 1
+    PLAYER.faction, PLAYER.level = savedFaction, savedLevel
+end
+
+-- 2026-11-29 (user: on the Quests tab "all the quest text and reward stuff
+-- should collapse so we can only see the quest name and expand back").
+do
+    local st = Index:Get(810)
+    Q.DungeonFocus:SetJournal(st.id)
+    DJ:SetTab("quests")
+    -- Sections open (they fold by phase); the cards keep their own state.
+    local origFolded = DJ.IsFolded
+    DJ.IsFolded = function(self2, id, default)
+        if not tostring(id):find("^card:") then return false end
+        return origFolded(self2, id, default)
+    end
+    local cards
+    local origQC = DJ.QuestCard
+    DJ.QuestCard = function(self2, c, r, full, ind)
+        local before = c.used
+        origQC(self2, c, r, full, ind)
+        cards[#cards + 1] = { id = r.id, rows = c.used - before, fold = rawget(DJ.Rows[before + 1], "cardFold") }
+    end
+    local function render()
+        cards = {}
+        DJ:Render()
+        local items = 0
+        for _, cd in ipairs(cards) do items = items + cd.rows - 1 end
+        return items
+    end
+    local extra = render()
+    check("quest cards drawn, foldable", #cards > 0 and cards[1].fold ~= nil, #cards)
+    check("folded by default: just the name", extra == 0, extra)
+    local keys = {}
+    for _, cd in ipairs(cards) do if cd.fold then keys[#keys + 1] = cd.fold end end
+    for _, k in ipairs(keys) do DJ:ToggleFold(k, true) end
+    check("opened: details, rewards and steps show", render() > 0)
+    for _, k in ipairs(keys) do DJ:ToggleFold(k, true) end
+    check("closed again", render() == 0)
+    DJ.QuestCard = origQC
+    DJ.IsFolded = origFolded
+    -- The Overview tab is unchanged (compact, no fold).
+    DJ:SetTab("overview")
+    DJ.QuestCard = function(self2, c, r, full, ind)
+        local before = c.used
+        origQC(self2, c, r, full, ind)
+        cards[#cards + 1] = { fold = rawget(DJ.Rows[before + 1], "cardFold") }
+    end
+    cards = {}
+    DJ:Render()
+    DJ.QuestCard = origQC
+    local anyFold = false
+    for _, cd in ipairs(cards) do if cd.fold then anyFold = true end end
+    check("overview cards don't fold", not anyFold)
+    Q.DungeonFocus:SetJournal(wc.id)
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

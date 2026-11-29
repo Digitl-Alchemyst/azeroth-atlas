@@ -166,6 +166,17 @@ QuestData.DungeonObjectiveHints = {
         { match = "obsidian power source", boss = "Ironaya",
           text = "From the Obsidian Sentinel, just past Ironaya toward the back entrance (journal)" },
     },
+    -- 2026-11-29 (user: in Sunken Temple none of the inside quests were
+    -- flagged on the map). Sunken Temple (instance 109): the egg is filled
+    -- in the Avatar of Hakkar's room (the quest's journal note: "Fill the
+    -- Egg of Hakkar from the Hakkari Bloodkeepers to summon the Avatar of
+    -- Hakkar"); Jammal'an's barrier (DungeonLootData's note).
+    [109] = {
+        { match = "filled egg of hakkar", boss = "Avatar of Hakkar",
+          text = "Fill the Egg of Hakkar in his room from the Hakkari Bloodkeepers - that summons the Avatar" },
+        { match = "head of jammal'an", boss = "Jammal'an the Prophet",
+          text = "Kill the six troll guardians on the balconies first - that drops his barrier" },
+    },
     -- Zul'Farrak (instance 209).
     [209] = {
         { match = "tiara of the deep", boss = "Hydromancer Velratha",
@@ -268,11 +279,43 @@ QuestData.DungeonObjectiveAreas = {
     -- Nagas there", to Tidemistress Ca'zass at the end (two Enchantresses
     -- with her); "head left ... That direction is crawling with Defias
     -- personnel", to Overseer Wrex's room and its cells.
+    -- 2026-11-29 (user, Sunken Temple: "we need 2 collection quests from
+    -- trash" - not flagged). Both drop all over the temple (map 220), so
+    -- the area shows while the quest is hovered in the Quest Journal and a
+    -- marker (`pin`) always says where to look. Mobs: DungeonLootData's
+    -- notes ("Atal'ai trolls; outer-temple trolls also drop them"; "the
+    -- temple's worms, lurkers and oozes").
+    [109] = {
+        { match = "fetish of hakkar", hover = true, map = 220, x = 0.50, y = 0.55, w = 0.70, h = 0.80,
+          pin = { 0.34, 0.27 },
+          text = "Drops from the Atal'ai trolls all over the temple" },
+        { match = "atal'ai haze", hover = true, map = 220, x = 0.50, y = 0.55, w = 0.70, h = 0.80,
+          pin = { 0.66, 0.27 },
+          text = "Drops from the temple's worms, lurkers and oozes" },
+    },
     [2994] = {
         { match = "strashaz", floor = 1, x = 0.355, y = 0.58, w = 0.30, h = 0.66,
           text = "The Strashaz naga hold the corridor south from the entrance, down to Tidemistress Ca'zass" },
         { match = "blood red bandana", floor = 1, x = 0.60, y = 0.33, w = 0.38, h = 0.46,
           text = "From the Defias guards - the east wing, round Overseer Wrex and his cells" },
+    },
+}
+
+-- 2026-11-29 (user: "my blizzard map shows all statues on the map and the
+-- order"): numbered spots for a quest in the log, on a dungeon level
+-- (Map/DungeonPins.lua questMarks). Secret of the Circle: the six Atal'ai
+-- statues on the balcony ring, in the order they're lit - read off the
+-- game's own map of Sunken Temple (220), which numbers them: 1 south,
+-- 2 north, 3 south-west, 4 south-east, 5 north-west, 6 north-east.
+QuestData.DungeonQuestMarks = {
+    [109] = {
+        { quest = 3447, map = 220, title = "Statue",
+          text = "Click the statues in this order, then the Idol of Hakkar in the middle answers",
+          marks = {
+            { 0.499, 0.592, "south" }, { 0.499, 0.310, "north" },
+            { 0.421, 0.526, "south-west" }, { 0.577, 0.526, "south-east" },
+            { 0.421, 0.392, "north-west" }, { 0.577, 0.392, "north-east" },
+          } },
     },
 }
 
@@ -553,6 +596,17 @@ QuestData.ManualRows = {
 -- Quest id -> { { match = lower-case objective text, note = short tag,
 -- tip = longer line, hold = true: don't route back to the giver while
 -- it's unfinished }, ... } for objectives no data places.
+-- 2026-11-29: quests turned in INSIDE a dungeon, at an object or NPC the
+-- game marks nothing for - quest id -> where, in words (journal, tracker).
+-- A quest whose log lists no objectives shows "complete" the moment it's
+-- taken; these aren't done until they're handed in in there.
+QuestData.TurnInNotes = {
+    -- Sunken Temple (user, 2026-11-29: "into the depths and secret of the
+    -- circle ... are showing done not quite"; a Wowhead comment they pasted).
+    [3446] = "At the Altar of Hakkar, at the very bottom of the temple - from the entrance, the spiral stairs down on the right.",
+    [3447] = "At the Idol of Hakkar on the Altar of Hakkar (bottom of the temple). It answers only after the six statues on the Hall of Serpents balcony ring above the altar are lit in order - which also summons Atal'alarion. Order (Wowhead): south, north, south-west, south-east, north-west, north-east.",
+}
+
 QuestData.ObjectiveNotes = {
     -- 2026-11-28, Sunken Temple chains (user's test notes).
     [4787] = {

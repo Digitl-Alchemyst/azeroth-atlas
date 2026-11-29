@@ -66,16 +66,28 @@ end
 -- 2026-11-28 (user: "when we are ready for the dungeon ... show only inside
 -- quest and below that show quest to pick up and tell where that are on the
 -- inside in a new section"): after the quest list, every phase.
-function Panel:RenderAfter(addRow, width)
-    local Focus, Catalog = Q.DungeonFocus, Q.Catalog
+-- 2026-11-29: the tracker draws these among its quest groups (user's
+-- order: ... outside dungeon quest, pick up quest inside, inside dungeon
+-- quest, turn in inside, turn in elsewhere, loot want list).
+function Panel:InsideSection(addRow)
+    local Focus = Q.DungeonFocus
     local e = Focus:Entry()
     local plan = e and Focus:Plan()
-    if not plan then return end
-    local list = plan.insidePickups or EMPTY
+    local list = plan and plan.insidePickups or EMPTY
     if #list > 0 then self:InsideRows(addRow, e, list) end
-    -- 2026-11-29 (user: "wanted loot list should be at the bottom of the
-    -- tracker"): last, under everything else.
-    self:WantedRows(addRow, e)
+end
+
+-- 2026-11-29 (user: "wanted loot list should be at the bottom of the
+-- tracker"): last, under everything else.
+function Panel:WantedSection(addRow)
+    local e = Q.DungeonFocus:Entry()
+    if e then self:WantedRows(addRow, e) end
+end
+
+-- Both, in order (the tests; a caller with no quest groups).
+function Panel:RenderAfter(addRow, width)
+    self:InsideSection(addRow)
+    self:WantedSection(addRow)
 end
 
 -- How many rows RenderAfter will draw (the tracker keeps room for them).
@@ -98,13 +110,24 @@ function Panel:InsideRows(addRow, e, list)
     local ih = addRow({ what = "insidehead" }, GameFontNormalSmall,
         ("Pick up inside %s (%d)"):format(e.name, #list), nil)
     ih.text:SetTextColor(0.6, 0.8, 1)
+    -- 2026-11-29 (user: notes "collapsible hidden by default"): where it
+    -- is shows when opened (click the quest); hover always shows it.
+    local open = Q.Core:Char("TrackerNotesOpen")
     for _, p in ipairs(list) do
         local h = Catalog:GetHeader(p.step)
         local title = h and Q.Pins:ColoredTitle(h.level, h.name, p.step) or Q.Menu.QuestTitle(p.step)
-        addRow({ what = "pickup", questID = p.step, goal = p.goal, inside = true }, GameFontNormalSmall,
-            "|cff66b3ff!|r " .. title, "", 4)
         local where = Panel.InsideWhere(e, p.step)
-        if where then
+        local k = "p" .. p.step
+        local shown = where and open[k]
+        local row = addRow({ what = "pickup", questID = p.step, goal = p.goal, inside = true }, GameFontNormalSmall,
+            (where and ("|cffa0a0a0" .. (shown and "-" or "+") .. "|r ") or "") .. "|cff66b3ff!|r " .. title, "", 4)
+        if where and Q.Tracker and Q.Tracker.SetFold and row.fold then
+            Q.Tracker:SetFold(row, 4, function()
+                open[k] = (not open[k]) and true or nil
+                Q.Tracker:Render()
+            end, shown and "Hide where it is" or "Show where it is")
+        end
+        if shown then
             local w = addRow({ what = "pickup", questID = p.step, goal = p.goal, inside = true }, GameFontHighlightSmall, where, nil, 14)
             w.text:SetTextColor(0.65, 0.65, 0.65)
         end
@@ -368,7 +391,7 @@ function Panel:Enter(row)
             if where then GameTooltip:AddLine("Inside: " .. where, 0.6, 0.8, 1, true) end
         end
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(dp.inside and "Right-click: the quest's menu    Ctrl-click: its text" or "Click: route the arrow here", 0.6, 0.6, 0.6, true)
+        GameTooltip:AddLine(dp.inside and "Click: show / hide where it is    Right-click: the quest's menu    Ctrl-click: its text" or "Click: route the arrow here", 0.6, 0.6, 0.6, true)
     elseif dp.what == "insidehead" then
         GameTooltip:SetText("Picked up inside")
         GameTooltip:AddLine("Quests for this dungeon whose givers are inside it, and where to find them.", 1, 1, 1, true)
@@ -436,7 +459,10 @@ function Panel:Click(row, button)
     elseif dp.what == "insidehead" then
         if DJ and e then DJ:Open(e.id) end
     elseif dp.what == "pickup" and dp.inside and button ~= "RightButton" and not IsControlKeyDown() then
-        if Q.Details and Q.Details.ToggleAny then Q.Details:ToggleAny(dp.questID) end
+        local open = Q.Core:Char("TrackerNotesOpen")
+        local k = "p" .. dp.questID
+        open[k] = (not open[k]) and true or nil
+        if Q.Tracker then Q.Tracker:Render() end
     elseif dp.what == "pickup" then
         -- 2026-11-28 (user: "the same things with a quest from right clicking
         -- them and shift control click"): the tracker's own way - click

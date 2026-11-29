@@ -79,7 +79,8 @@ local DEFAULTS = {
     DungeonRareSound = true,    -- ... with a sound
     DungeonRarePopup = true,    -- ... and the click-to-target window
     RareScanWorld = true,
-    DungeonFastest = false,     -- Dungeon mode: the tracker's Fast - the shortest order to gather in (DungeonRoute.lua)       -- rares out in the world too, not only in dungeons
+    DungeonFastest = false,
+    DungeonQuestsDoneAnnounce = true, -- inside: tell the group when all your quests for the dungeon are done     -- Dungeon mode: the tracker's Fast - the shortest order to gather in (DungeonRoute.lua)       -- rares out in the world too, not only in dungeons
 }
 
 local Core = Module:New("Quest", {

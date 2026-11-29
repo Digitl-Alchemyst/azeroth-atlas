@@ -587,6 +587,7 @@ local function buildQuests(panel)
         { key = "DungeonRareSound",    label = "Rares: play a sound" },
         { key = "DungeonRarePopup",    label = "Rares: pop up a window to click and target it" },
         { key = "RareScanWorld",       label = "Rares: scan the open world too, not only dungeons" },
+        { key = "DungeonQuestsDoneAnnounce", label = "Dungeons: tell the group when all my quests in there are done" },
         { key = "DungeonFastest",      label = "Dungeon mode: Fastest order for gathering (the tracker's Fast button)" },
     }) do
         local key = opt.key
