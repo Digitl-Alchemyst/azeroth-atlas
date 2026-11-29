@@ -1,4 +1,4 @@
-# Azeroth Atlas 1.0.1: CurseForge file upload
+# Azeroth Atlas 1.1.0: CurseForge file upload
 
 Everything the CurseForge **Upload File** form asks for, in order. Copy
 each value into its field.
@@ -6,7 +6,7 @@ each value into its field.
 The **Changelog** block at the bottom is written to paste into
 CurseForge's rich-text editor. Open this file in a Markdown preview (VS
 Code: `Ctrl+Shift+V`), select the rendered text from "Azeroth Atlas
-1.0.1" to the end, and copy it. The headings, bold and lists carry over.
+1.1.0" to the end, and copy it. The headings, bold and lists carry over.
 (Or set the changelog field to Markdown and paste the raw text.)
 
 ---
@@ -15,14 +15,14 @@ Code: `Ctrl+Shift+V`), select the rendered text from "Azeroth Atlas
 
 | Field | Value |
 | --- | --- |
-| **File** | `AzerothAtlas-1.0.1.zip`, two top-level folders: `AzerothAtlas` and `AzerothAtlas_Export` (see Packaging) |
-| **Display name** | `Azeroth Atlas 1.0.1` |
-| **Version** | `1.0.1` (matches the `.toc`'s `## Version: 1.0.1`) |
+| **File** | `AzerothAtlas-1.1.0.zip`, two top-level folders: `AzerothAtlas` and `AzerothAtlas_Export` (see Packaging) |
+| **Display name** | `Azeroth Atlas 1.1.0` |
+| **Version** | `1.1.0` (matches the `.toc`'s `## Version: 1.1.0`) |
 | **Release type** | **Release** |
-| **Game version** | WoW Forever, **Interface 16001** (the same entry 1.0.0 used) |
+| **Game version** | WoW Forever, **Interface 16001** (the same entry 1.0.x used) |
 | **Changelog type** | Rich text (WYSIWYG), or Markdown if you paste the raw text |
 | **Changelog** | The block below |
-| **Related projects** | *Optional dependency:* Leatrix Maps. *Optional dependency:* TomTom. Nothing is required. |
+| **Related projects** | *Optional dependency:* Leatrix Maps. *Optional dependency:* TomTom. *Optional dependency:* Podium. Nothing is required. |
 | **Parent file / additional files** | None |
 
 ---
@@ -53,60 +53,59 @@ as `AzerothAtlas_Collector-<version>.zip`, with one top-level folder
 
 ## Changelog
 
-### Azeroth Atlas 1.0.1
+### Azeroth Atlas 1.1.0
 
-#### Quest map
+#### New: the Dungeon Journal
 
-- **Dotted lines now only join quest steps.** A quest whose objective
-  is in several places (mobs that spawn in a few spots, a drop found in
-  several) no longer gets dotted lines or "1a / 1b" badges. The line now
-  runs from one objective to the next, where they lie apart.
-- **Escort paths on hover.** Hover an escort's line and the tooltip
-  opens with **Escort path: (name)**, then the quest and how the escort
-  walks. The line is easier to hit.
+- **A Dungeon Journal tab** in the Quest Journal, with five tabs:
+  **Overview, Quests, Enemies, Loot, Runs**. Every dungeon and wing in
+  level order, plus Forever Dungeon Journal's quest chains.
+- **Quests:** what to gather for each dungeon, with **(Zone - Subzone)**
+  for every giver; quests **picked up inside** in their own section; quests
+  you can't get say **why** (class, faction, reputation, an earlier
+  quest). Chains you're partway through show the step you're on.
+- **Click quests like the Quest Journal:** click for quest text, Shift-click
+  to route, Ctrl-click to track, right-click for the menu, Shift-right-click
+  to link. Quests not in your log have a menu too.
+- **Enemies:** every boss, rare and trash mob with abilities and loot. A red
+  **!** marks mobs that CC, heal or enrage.
+- **Share mob info:** right-click any mob or boss to **share its dangerous
+  abilities with your group**, put them in the chat box, or copy them.
+- **Loot:** every drop, with chances and filters. Shift-click links,
+  Ctrl-click tries it on, right-click for a menu.
+- **Wanted loot:** tick any item. The tracker lists it, and when it drops
+  you get a sound, an alert, "Rolling Need on [item]" to your group and a
+  popup with **Need / Greed / Pass**.
+- **Runs:** every run's time, deaths, XP, gold, kills and loot.
+  **Podium** support: every run keeps its awards.
 
-#### Quests
+#### New: tracker Dungeon mode
 
-- **Gahz'rilla** (Wizzle Brassbolts, Shimmering Flats) and **Tiara of the
-  Deep** (Tabetha, Dustwallow Marsh) now show on the map. They were hidden
-  until you had done their optional breadcrumbs. 47 quests in all were
-  hidden this way, all fixed.
-- **The Monster Surfaces** (Riverglades) points at the one spot, 74.6,
-  72.2: use the Big Ball o' Bait on the fresh wreckage floating in the
-  water there.
-- **A Conqueror's Crown** (Desolace): the arrow no longer sends you back
-  to Desolace from the Badlands. It goes to the helm's crypt.
-- **WANTED: Andre Firebeard** and **WANTED: Caliph Scorpidsting** show on
-  Steamwheedle Port's Wanted Poster, not just Gadgetzan's.
-- **Khan Shaka** (Warug) is no longer offered on the map before the game
-  offers it. It now needs Honored with the Magram (inferred, not yet
-  confirmed in game).
-- **Mountain of Bones** (Gently Cursed Bones) and **Outcast
-  Necromancers** (Orgrul, Desolace) shade the area they're done in, not
-  a single point.
-- **The Big Payback** (Stranglethorn): the Venture Co. Agent is in the
-  house at 42.4, 20.4, and the quest points there.
-- **Venom Bottles** (Hinterlands) is picked up at the bottles on the
-  table at 31, 57, and its chain is flagged as leading to Zul'Farrak.
+- **The skull** in the tracker's title bar follows one dungeon: the quests
+  to gather (nearest first), then the way in, then the run inside (bosses,
+  time, XP, gold, wanted loot and rares).
+- **Title bar:** a proper minimize button next to the X; the order is now X,
+  −, skull, Journal, Auto.
 
-#### Dungeon maps
+#### New: rares
 
-- **Fixed:** switching from level 2 back to level 1 showed an empty map
-  (Maraudon, Uldaman and other multi-level dungeons).
-- **Fixed:** Zul'Farrak's map didn't draw. It also gains five missing
-  bosses: Theka the Martyr, Sergeant Bly, Hydromancer Velratha, Ruuzlu
-  and Nekrum Gutchewer.
-- **Fixed:** "Uldaman" was listed twice in the dungeon list; one was
-  Blackrock Depths. This also fixes the corpse-run arrow after dying in
-  BRD.
-- **Where every quest is done in Uldaman, Zul'Farrak, Maraudon and
-  Krol'dok Stronghold:**
-  - The boss that drops what a quest needs gets the gold ring on its
-    pin.
-  - Pick-ups and places to explore are shaded in the quest's colour,
-    with a ring naming the quest, for example Uldaman's gem cache,
-    topaz urn, Tablet of Will and the Hidden Chamber. This works in
-    other dungeons too (Blackrock Depths, Stratholme, Scarlet Monastery,
-    Dire Maul and more).
-  - Drops from mobs all over the dungeon, and objectives outside the
-    instance, get a note in the tracker and quest list.
+- **Rare scanner** in dungeons and the whole world: nameplates, mouseover,
+  target and the minimap. A window pops up: **click it to target the rare**.
+  In combat it opens right after the fight.
+- **Rare spawns on the map:** 399 rares and 1,486 spawn spots. Stars pulse
+  when the rare is nearby and grey out once it's killed. Hover for level,
+  status and loot; click for a waypoint; right-click to share. Turn them on
+  or off, resize them and change their opacity from the map's right-click
+  menu.
+- Rares the game calls rare that aren't in the data are **learned**, with
+  where you saw them.
+
+#### Also in this release
+
+- Cave and mine maps; battleground maps.
+- Maraudon, Alcaz Prison, Zul'Farrak, Uldaman and Krol'dok quest spots.
+- Quest data recording and export; quest debug mode.
+- GatherMate2 import adds nodes on top of the shipped ones.
+- Party progress in quest tooltips; drop rates on the tracker; a saved
+  error log.
+- Many quest fixes. The full list is in `CHANGELOG.md`.
