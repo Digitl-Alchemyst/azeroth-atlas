@@ -455,11 +455,14 @@ end
 function Rares:WorldState(b)
     local n = self.near[b.name]
     if n and (n.unit or GetTime() - n.clock <= NEAR_FOR) then return "near" end
-    local st = worldStore().status[statusKey(b)]
-    if not st then return nil end
+    local st = worldStore().status[statusKey(b)] or EMPTY
     local t = now()
-    if st.killed and st.killed >= (st.seen or 0) and t - st.killed <= FRESH then return "killed", st.killed end
-    if st.seen and t - st.seen <= FRESH then return "seen", st.seen end
+    local heard = self:Heard(b)
+    if st.killed and st.killed >= math.max(st.seen or 0, heard or 0) and t - st.killed <= FRESH then
+        return "killed", st.killed
+    end
+    if st.seen and t - st.seen <= FRESH and st.seen >= (heard or 0) then return "seen", st.seen end
+    if heard and t - heard <= FRESH then return "seen", heard end
     return nil
 end
 
@@ -545,6 +548,22 @@ function Rares:WorldTooltip(tt, b)
         if old and old.killed then tt:AddLine("Last killed " .. ago(old.killed), 0.6, 0.6, 0.6)
         elseif old and old.seen then tt:AddLine("Last seen " .. ago(old.seen), 0.6, 0.6, 0.6) end
     end
+    local heard = self:Heard(b)
+    if heard and now() - heard <= FRESH then
+        tt:AddLine("A guild / group member saw it spawn " .. ago(heard), 1, 0.82, 0)
+        tt:AddLine("  (RareScanner; maybe on another layer)", 0.6, 0.6, 0.6)
+    end
+    local respawn = self:RespawnTime(b)
+    if respawn then
+        local mins = math.floor(respawn / 60 + 0.5)
+        local killed = self:WorldStatus(b) and self:WorldStatus(b).killed
+        local due = killed and killed + respawn - now()
+        if due and due > 0 and (not heard or heard < killed) then
+            tt:AddLine(("Respawns in about %d min"):format(math.max(1, math.floor(due / 60 + 0.5))), 0.8, 0.8, 1)
+        else
+            tt:AddLine(("Respawn: about %d min"):format(math.max(1, mins)), 0.6, 0.6, 0.6)
+        end
+    end
     if b.learned then tt:AddLine("Learned: the game called it rare.", 0.6, 0.6, 0.6) end
     local Wish = Q.DungeonWishlist
     for i, it in ipairs(b.loot or EMPTY) do
@@ -556,6 +575,78 @@ function Rares:WorldTooltip(tt, b)
         if it[3] and it[3] ~= "" then right = it[3] .. (right ~= "" and ("  " .. right) or "") end
         tt:AddDoubleLine(left, right, c and c.r or 1, c and c.g or 1, c and c.b or 1, 0.7, 0.7, 0.7)
     end
+end
+
+---------------------------------------------------------------------------------------
+-- RareScanner's shared spawns (prefix "RSTelemetry2")
+---------------------------------------------------------------------------------------
+-- RareScanner users tell their guild and group when they see a rare alive
+-- after seeing it die, as "|"-joined items; a sighting is
+--   S,npcID,spawnTime,respawnSeconds,shard[,gap][,offlineSeconds][,L]
+-- spawnTime: server time it was seen alive again; respawnSeconds: since
+-- the kill (an upper limit: it may have been up a while). gap 1 or any
+-- offline time: they left between the two, so the time is not used.
+-- Whispers are RareScanner's sync answers (old history): ignored. Read
+-- only for rares we know (the data or learned), switch RareScanRead.
+-- Docs/Architecture/11-Addon-Messages.md, "RareScanner".
+
+local RS_PREFIX = "RSTelemetry2"
+local RESPAWN_KEEP = 5            -- respawn times remembered per rare
+local RESPAWN_MIN, RESPAWN_MAX = 60, 6 * 3600
+Rares.heard = {}                  -- [npc] = spawnTime: this session only
+
+function Rares:Heard(b)
+    return b and b.npc and self.heard[b.npc] or nil
+end
+
+-- The middle of the respawn times heard for this rare, in seconds, or nil.
+function Rares:RespawnTime(b)
+    local list = b and b.npc and worldStore().respawn and worldStore().respawn[b.npc]
+    if not list or #list == 0 then return nil end
+    local sorted = {}
+    for i, v in ipairs(list) do sorted[i] = v end
+    table.sort(sorted)
+    return sorted[math.floor((#sorted + 1) / 2)]
+end
+
+local function rsSample(text)
+    local kind, npc, spawn, respawn, _, gap, offline = strsplit(",", text)
+    if kind ~= "S" then return end
+    npc, spawn = tonumber(npc), tonumber(spawn)
+    if not npc or not spawn or npc <= 0 then return end
+    local b = Rares:WorldRecord(npc)
+    if not b then return end
+    local t = now()
+    if spawn > t + 300 or t - spawn > FRESH then spawn = nil end      -- clock nonsense, or old news
+    local changed = false
+    if spawn and spawn > (Rares.heard[npc] or 0) then
+        Rares.heard[npc] = spawn
+        changed = true
+    end
+    respawn = tonumber(respawn)
+    local clean = (gap == nil or gap == "") and (offline == nil or offline == "" or offline == "L")
+    if respawn and clean and respawn >= RESPAWN_MIN and respawn <= RESPAWN_MAX then
+        local s = worldStore()
+        s.respawn = s.respawn or {}
+        local list = s.respawn[npc] or {}
+        s.respawn[npc] = list
+        list[#list + 1] = math.floor(respawn)
+        while #list > RESPAWN_KEEP do table.remove(list, 1) end
+    end
+    return changed
+end
+
+function Rares:OnRareScanner(prefix, msg, channel, sender)
+    if prefix ~= RS_PREFIX or not opt("RareScanRead") or not opt("RareScanWorld") then return end
+    if channel ~= "GUILD" and not AzerothAtlas.GROUP_CHANNELS[channel] then return end
+    if not plain(msg) or type(msg) ~= "string" or #msg > 255 or not plain(sender) then return end
+    local me = UnitName("player")
+    if sender == me or (type(sender) == "string" and sender:match("^([^%-]+)") == me) then return end
+    local changed = false
+    for item in msg:gmatch("[^|]+") do
+        if rsSample(item) then changed = true end
+    end
+    if changed then EventBus:Fire("RARES_CHANGED") end
 end
 
 ---------------------------------------------------------------------------------------
@@ -720,12 +811,18 @@ end
 function Rares:Start()
     local frame = CreateFrame("Frame")
     for _, ev in ipairs({ "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "UPDATE_MOUSEOVER_UNIT", "PLAYER_TARGET_CHANGED",
-        "VIGNETTE_MINIMAP_UPDATED", "VIGNETTES_UPDATED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
+        "VIGNETTE_MINIMAP_UPDATED", "VIGNETTES_UPDATED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
+        "CHAT_MSG_ADDON" }) do
         Q.Core:SafeRegisterEvent(frame, ev)
     end
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+        pcall(C_ChatInfo.RegisterAddonMessagePrefix, RS_PREFIX)
+    end
     local lastInst, lastRun, leftAt = nil, nil, nil
-    frame:SetScript("OnEvent", function(_, event, a)
-        if event == "NAME_PLATE_UNIT_ADDED" then
+    frame:SetScript("OnEvent", function(_, event, a, ...)
+        if event == "CHAT_MSG_ADDON" then
+            if a == RS_PREFIX then pcall(self.OnRareScanner, self, a, ...) end
+        elseif event == "NAME_PLATE_UNIT_ADDED" then
             pcall(self.Consider, self, a, "nameplate")
         elseif event == "NAME_PLATE_UNIT_REMOVED" then
             for _, n in pairs(self.near) do if n.unit == a then n.unit = nil end end

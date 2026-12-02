@@ -2,7 +2,7 @@
 
 Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02.
 
-The game won't tell an addon where your guildmates are, what quests your party has, or which room of a dungeon they're in. So every copy of Azeroth Atlas tells the others itself, through **addon messages**: chat lines the game delivers to addons only, never shown in anyone's chat window. Only players who run Azeroth Atlas send or read them. A player without it simply doesn't appear in these features.
+The game won't tell an addon where your guildmates are, what quests your party has, or which room of a dungeon they're in. So every copy of Azeroth Atlas tells the others itself, through **addon messages**: chat lines the game delivers to addons only, never shown in anyone's chat window. Our own messages are only sent and read by Azeroth Atlas. We also read some other addons' messages (Questie, RareScanner, TomTom, Forever Dungeon Routes), and can answer Questie in its own format, so a player running one of those still shows up without running both addons ([Other addons' messages](#other-addons-messages)).
 
 > For a JS developer: think `postMessage` between tabs, or a tiny pub/sub over a socket. There's no server: the game's chat system is the transport, a message is one short string, and every receiver must check where it came from before believing it.
 
@@ -91,11 +91,75 @@ K|70|2748|Archaedas
 - A kill heard from the group is never sent on again (`how == "group"`), so messages can't bounce round the party.
 - Only read while you're inside that same instance with a run going.
 
-## Reading another addon's messages
+## Other addons' messages
+
+The point is fewer addons doing the same job: a group member running Questie, RareScanner or TomTom instead of Azeroth Atlas still shows up, and you don't need to run those addons too. Each is read with the same checks as our own messages (below), inside `pcall`, and each has its own switch.
+
+| Addon | Prefix | Read by | What we take | We send | Switch |
+| --- | --- | --- | --- | --- | --- |
+| Questie | `questie` | `Quest/QuestieComms.lua` | Group members' quest progress | Our progress, **only when you turn it on** | Settings > Quests > Progress & group: "Show Questie users' quest progress" (`QuestieRead`, on), "Send my quest progress to Questie users" (`QuestieShare`, **off**) |
+| RareScanner | `RSTelemetry2` | `Quest/DungeonRares.lua` | When a world rare respawned, and how long that took | Nothing | Settings > Dungeons > Loot & rares (`RareScanRead`, on) |
+| TomTom | `TOMTOM4` | `Map/Waypoints.lua` | Waypoints sent to the group or guild | Nothing | Settings > Map, beside "Act as TomTom" (`ReadTomTomWaypoints`, on) |
+| Forever Dungeon Routes | `FDRGroup` | `Map/DungeonRooms.lua` | A group member's dungeon room | Nothing | Always on in a group |
+
+### Questie
+
+Questie's own group protocol (Questie 12.17, `Modules/Network/QuestieComms.lua`). A packet is a Lua table, written in Questie's binary format and cut into parts by AceComm when it's over 255 bytes:
+
+```
+{ ver = "0.0.0", msgVer = 5, msgId = 1,
+  quest = { id = 93404, objectives = { { id = 258296, typ = "i", fin = true, ful = 8, req = 8 },
+                                       { id = 254674, typ = "m", ful = 3, req = 10 } } } }
+```
+
+| `msgId` | Means | We read it | We send it |
+| --- | --- | --- | --- |
+| 1 | A quest's counts changed | Yes | When your counts change (2 s later, so a burst of kills is one message) |
+| 2 | A quest left the log | Yes | When a quest leaves your log |
+| 11 | "Send me your quest log" | Yes: we whisper our log back | Once when you join a group, and on login or `/reload` while in one |
+| 12 | Part of a quest log, whispered to whoever asked | Yes | In answer to an 11, and to the group when you join or switch sharing on |
+
+- **The format.** `QuestieComms.lua` has its own small reader and writer for Questie's format, written from the format, not copied from Questie. Questie doesn't need to be installed. The tests hold bytes that Questie's own writer produced, and check that we read them and write the same.
+- **Objective ids.** Questie files a member's objective under the mob, item or object it's about (`m_1234`), and shows it when that thing is hovered. We send those ids from `Quest/Data/QuestieObjectiveIds.lua`, made from QuestieDB by `Tools/gen_questie_objective_ids.py` with Questie's own objective order. Without an id, a Questie user still gets our counts on their party map pins, but not on their tooltips.
+- **Courtesy.** Sending is off until the player turns it on. Our version goes out as `0.0.0`, which is lower than every Questie, so no Questie user is ever told to update. Nothing goes to the group in a raid over 15 or a battleground (Questie's own rule). At most one message a second leaves our queue, and at most one answer to the same player every 30 s. A debug-mode fake quest (`q.simulated`) is never sent.
+- **Where it ends up.** Questie progress goes into `Party` beside our own `O` (`Party:SetQuestie`). If a member runs both addons, our fresh `O` wins. It isn't timed out (Questie only sends a quest when it changes); it's cleared when you leave the group, and a quest is dropped on a 2.
+- **Its version.** We read only `msgVer` 5. If Questie changes its format it will raise that number. We'd then ignore its messages, and it would ignore ours, until `QuestieComms.lua` is updated.
+
+### RareScanner
+
+RareScanner users tell their guild and group when they see a world rare alive again after seeing it die. The message is items joined by `|`; we read the sightings:
+
+```
+S,npcID,spawnTime,respawnSeconds,shard[,gap][,offlineSeconds][,L]
+S,61,1764700000,900,0-0-0,,,L
+```
+
+- `spawnTime` is server time. A sighting less than half an hour old makes the rare's map pin glow as "seen". Its tooltip says "A guild / group member saw it spawn n min ago", with a note that it may be another layer.
+- `respawnSeconds` is how long it was down. It's an upper limit, because the rare may have been up a while before they saw it. A clean time (no `gap`, not offline in between) is kept: the last 5 per rare, per character. The tooltip shows the middle one: "Respawn: about n min", or "Respawns in about n min" after you saw it die.
+- Read from `GUILD` and the group only. RareScanner's whispers are its history sync (old samples), and its `Q`, `C` and `K` items are ignored. Only rares we know (our data, or learned) count.
+
+### TomTom
+
+TomTom's "Send waypoint to" party, raid or guild sends `mapId:x:y:title`, with x and y from 0 to 1.
+
+- When the real TomTom is enabled it takes them itself, so we don't.
+- Otherwise the waypoint is added to our list without moving the arrow off your current goto, and you get a chat line: "(name) sent a waypoint: ...".
+- Read from `GUILD` and the group only. TomTom itself also takes whispers from anyone; we don't.
+- At most one a second from each player. Escape codes (`|c`, `|H`, `|T`) are removed from the title, which is cut to 80 characters.
+
+### Forever Dungeon Routes
 
 `Map/DungeonRooms.lua` also registers **Forever Dungeon Routes'** prefix, `FDRGroup`, and reads its room message: `P<tab>dungeon key<tab>room`. The dungeon key goes through `FDRKeys` in `Map/Data/DungeonRoomData.lua` to our instance id. So a party member running FDR but not Azeroth Atlas still glows in their room. If someone runs both, our own `R` wins and they show once.
 
 That `P` belongs to FDR's prefix. It has nothing to do with our `P`.
+
+### Adding another addon
+
+1. **Read its sending code**, not just its documentation: what it sends, on which channels, how often, and what its receiver checks. Note the version you read.
+2. **Read; don't send** unless the user wants that addon's users to see us. If we do send: off by default, its own rules on group size and rate, and never anything that makes the other addon nag its users.
+3. **Its channel rules or stricter.** Never trust a whisper or a guild message the other addon wouldn't.
+4. **Capture real bytes** from the other addon's own writer for the tests, so a change that still passes still talks to it.
+5. **Add it** to the table above, with its switch.
 
 ## Long lists sent in parts
 
@@ -139,3 +203,4 @@ Some features post ordinary chat lines that everyone in the group sees, with or 
 - **The `P` fallback in `QuestParty`.** Temporary, for builds before 2.0.0 (see [`O`](#o-your-objective-counts)).
 - **No version in the messages.** A receiver can't tell which build sent something. So far a new letter has been enough; if a message ever needs to change shape in place, add a version field to the new letter rather than guessing.
 - **Your position goes to the whole guild by default.** It stops inside instances, and both switches are in Settings > Map > Layers & icons.
+- **Other addons' formats are theirs.** Questie, RareScanner and TomTom can change their messages in any update. Each reader drops what it doesn't understand, so a change makes the feature go quiet rather than break, and the tests' captured bytes show which version we were written against (Questie 12.17, RareScanner's `RSTelemetry2`, TomTom's `TOMTOM4`).

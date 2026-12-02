@@ -1776,4 +1776,49 @@ do
     Q.Menu.MobMenu = realMob
 end
 
+-- World rares RareScanner users share ("RSTelemetry2"): a spawn seen
+-- shows as "seen", and clean respawn times are kept.
+do
+    local Rares = Q.DungeonRares
+    local thuros = Rares:WorldRecord(61)
+    local t0 = SERVER_T
+    local function hear(msg, channel, sender)
+        Rares:OnRareScanner("RSTelemetry2", msg, channel or "GUILD", sender or "Guild Mate")
+    end
+    check("rs: Thuros is a world rare we know", thuros ~= nil)
+    hear("S,61," .. (t0 - 120) .. ",900,0-0-0,,,L|S,999999," .. t0 .. ",600,0-0-0")
+    local st, at = Rares:WorldState(thuros)
+    check("rs: a guildmate's spawn shows as seen", st == "seen" and at == t0 - 120, tostring(st))
+    check("rs: a clean respawn time kept", Rares:RespawnTime(thuros) == 900, Rares:RespawnTime(thuros))
+    check("rs: an npc that isn't a rare ignored", Rares.heard[999999] == nil)
+    hear("S,61," .. (t0 - 60) .. ",5000,0-0-0,1,,L")
+    check("rs: a respawn with a gap not kept", Rares:RespawnTime(thuros) == 900, Rares:RespawnTime(thuros))
+    check("rs: but the newer sighting is", Rares.heard[61] == t0 - 60)
+    hear("S,61," .. t0 .. ",300,0-0-0", "WHISPER")
+    check("rs: whispers (sync history) ignored", Rares.heard[61] == t0 - 60)
+    hear("S,61," .. (t0 - 30) .. ",1000,0-0-0", "PARTY")
+    check("rs: from the group too; middle respawn time", Rares.heard[61] == t0 - 30
+        and Rares:RespawnTime(thuros) == 900, Rares:RespawnTime(thuros))
+    hear("S,61," .. (t0 - 5000) .. ",400,0-0-0", "GUILD")
+    check("rs: old news doesn't move the sighting", Rares.heard[61] == t0 - 30)
+    hear("garbage|S,abc,1,2|Q|C,ffff", "GUILD")
+    check("rs: rubbish ignored", Rares.heard[61] == t0 - 30)
+    local lines = {}
+    local tt = { AddLine = function(_, l) lines[#lines + 1] = l end, AddDoubleLine = function() end }
+    Rares:WorldTooltip(tt, thuros)
+    local text = table.concat(lines, " | ")
+    check("rs: tooltip says a member saw it", text:find("saw it spawn", 1, true) ~= nil, text)
+    check("rs: tooltip gives the respawn time", text:find("Respawn: about 15 min", 1, true) ~= nil, text)
+    Rares:MarkKilled(thuros)
+    SERVER_T = t0 + 300
+    lines = {}
+    Rares:WorldTooltip(tt, thuros)
+    text = table.concat(lines, " | ")
+    check("rs: killed: when it's back", text:find("Respawns in about 10 min", 1, true) ~= nil, text)
+    SERVER_T = t0
+    for k in pairs(Rares.heard) do Rares.heard[k] = nil end
+    Rares.WorldStore().respawn = nil
+    Rares.WorldStore().status[61] = nil
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

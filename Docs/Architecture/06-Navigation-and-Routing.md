@@ -9,7 +9,7 @@ Navigation answers one question, "where should I go next?", and shows the answer
 | Quest routing | `Quest/QuestRouting.lua` | Which quest objective, giver, turn-in or entrance is next |
 | The arrow | `Quest/HUDArrow.lua` | Which destination wins right now, and how to show it |
 | Travel | `Map/Travel.lua` | Is a flight, boat, zeppelin, portal or tram quicker than walking? |
-| Waypoints and goto | `Map/Waypoints.lua`, `MinimapEngine` (goto, corpse) | Points you set: right-click, `/way`, other addons via TomTom |
+| Waypoints and goto | `Map/Waypoints.lua`, `MinimapEngine` (goto, corpse) | Points you set: right-click, `/way`, other addons via TomTom, waypoints TomTom users send ([page 11](11-Addon-Messages.md#tomtom)) |
 | Dungeon Fastest order | `Quest/DungeonRoute.lua` | In which order to do a dungeon's lead-in quests ([Dungeon Journal](08-Dungeon-Journal.md)) |
 
 ## The whole flow

@@ -350,6 +350,8 @@ Wailing Caverns is a good place to start (levels 17 to 25). Maraudon and Zul'Far
 | Q-30 | Hover a quest you share | Members' progress in the tooltip. The quest text panel lists who has it. | ☐ |
 | Q-31 | Settings > Quests > Progress & group has three "Tell my party / raid ..." switches: when I finish an objective; when a quest is ready to turn in; my objective counts as they go up. Turn them on one at a time. With counts on, kill a quest mob, then set "Say the count every this many kills / items" to 5. Finish the quest. Loot several items at once. Then progress while solo | All three start off. Counts: "Quest title: Kobold Vermin slain: 1/10", with our compass icon. Every 5: only at 5/10 and 10/10. A finished objective and "ready to turn in" each come only with their own switch. Messages come about 1.5 s apart. Solo, nothing is sent. | ☐ |
 | Q-48 | Group with someone on 1.1.1 or older, then with someone on this build. Both kill a mob for a quest you share; hover the quest | Both members' counts show in the tooltip: progress now goes out as `O`, and the older build's `P` is still read. | ☐ |
+| Q-49 | Group with someone running Questie but not Azeroth Atlas, on a quest you share. They kill a mob for it; hover the quest. Then they abandon it | Within a few seconds of joining, their counts show in the quest's tooltip ("3/10"), and they update as they go. Their quests show in Quest Journal > Party. Abandoned: they drop off it. Untick "Show Questie users' quest progress" (Settings > Quests > Progress & group): back to "progress unknown". | ☐ |
+| Q-50 | Same group. Tick "Send my quest progress to Questie users in my group", then kill a mob for the shared quest. Ask them to hover the mob, and to look at their map | It starts off. Once on, their Questie shows your counts on the mob's tooltip and on its party pins. They're never told to update Questie. Untick it: they stop getting updates. | ☐ |
 | Q-32 | Right-click a quest > Share with group | The game's quest share. | ☐ |
 | D-48 | Use Share info and the loot-table links in a party, an instance group and a raid | They go to party, instance and raid chat. Long text comes as several lines, each under 255 characters, none cut mid-word. | ☐ |
 | D-49 | A wanted item drops in a group roll | A raid-warning sound, a chat line and a raid-warning message. The group sees "Rolling Need on [item] - it's on my list." A popup shows the icon, name, time left, and Need / Greed / Pass. | ☐ |
@@ -394,6 +396,7 @@ Rares don't spawn every time. In dungeons, try Wailing Caverns (Deviate Faerie D
 | D-62 | Settings > Dungeons > Loot & rares: untick "Watch for rares out in the world too, not only in dungeons" | No world alerts; dungeon alerts still work. | ☐ |
 | D-63 | Run RareScanner as well | Both windows show, as expected. Note anything else odd. See [Decisions](#5-decisions-waiting-for-you). | ☐ |
 | M-C-30 | Watch a rare's star when it's nearby, when it was seen in the last half hour, and when it's been killed | It pulses green, then glows yellow, then turns grey. | ☐ |
+| D-72 | With a guildmate or group member running RareScanner (not Azeroth Atlas), let them kill a world rare and see it respawn. Hover its star on your map | It glows "seen", and the tooltip says "A guild / group member saw it spawn n min ago" with "(RareScanner; maybe on another layer)", and "Respawn: about n min". Kill it yourself, then hover: "Respawns in about n min". Untick "Show rare spawns and respawn times RareScanner users share" (Settings > Dungeons > Loot & rares): none of that is added. | ☐ |
 
 ### 3.5 Other addons
 
@@ -401,6 +404,7 @@ Rares don't spawn every time. In dungeons, try Wailing Caverns (Deviate Faerie D
 | --- | --- | --- | --- |
 | D-64 | With Podium installed, finish a dungeon until Podium shows its awards. Hover the run. Do 6 or more runs. Then play without Podium | Within a few seconds the Runs tab shows your award. Hover lists everyone's award, with the stat. Every run keeps its award (Podium itself keeps only 5). Without Podium: no errors, and simply no awards. | ☐ |
 | N-16 | Enable the real TomTom | No errors. TomTom keeps its own arrow, and ours stays out of its way. | ☐ |
+| N-17 | With the real TomTom disabled, a group member or guildmate sends you a TomTom waypoint (TomTom's right-click menu > Send waypoint to). Then turn the real TomTom on and have them send another | A chat line "(name) sent a waypoint: ...", and it's in your waypoint list; the arrow stays on your current goto. With TomTom on, TomTom takes it and we don't add a second. Untick "Take waypoints TomTom users send" (Settings > Map): nothing added. | ☐ |
 | R-05 | A tester runs the Azeroth Atlas Collector companion without the main addon, then with it | Alone, it records quest data. With Azeroth Atlas running, it turns itself off. | ☐ |
 
 ### 3.6 Sunken Temple (a run; D-65 needs a priest)
@@ -474,6 +478,7 @@ The 1.1.0 plan was the last one written. Everything after it, and the test that 
 | Seeping Corruption's vials | 2026-12-02 | Q-36 |
 | Hyjal turn-ins; Grain of Memory; Abigail Sawyer's chain | 2026-12-02 | Q-33 |
 | A recorded faction beats QuestieDB; factions checked on Wowhead | 2026-12-02 | Q-35, Q-46 |
+| Questie users' progress read, ours sent to them (opt-in); RareScanner spawns and respawn times; TomTom users' waypoints | 2026-12-02 | Q-49, Q-50, D-72, N-17 |
 | Your recordings and the collector's applied (givers, drop rates "~", Morrowgrain, Plaguelands, battleground quests) | 2026-12-02 | Q-09, Q-38, Q-42 to Q-44, Q-47 |
 
 ---

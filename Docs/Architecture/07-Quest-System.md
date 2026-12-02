@@ -17,6 +17,7 @@ Every piece is a table on `AzerothAtlas.Modules.Quest`, written `Q` in the code 
 | Live state | `Api` | `QuestApi.lua` | One wrapper over the game's quest-log calls (old and new APIs) |
 | | `State` | `QuestState.lua` | A cache of your quest log: which quests, objectives, progress, watched or not |
 | | `Party` | `QuestParty.lua` | Your group's quests and progress, shared between Azeroth Atlas users |
+| | `QuestieComms` | `QuestieComms.lua` | Questie users' progress read from Questie's own messages; ours sent to them if you turn it on ([page 11](11-Addon-Messages.md#questie)) |
 | Decisions | `Routing` | `QuestRouting.lua` | Where to go next ([page 6](06-Navigation-and-Routing.md)) |
 | | `Pins` | `QuestPins.lua` | Which givers (!), objectives and turn-ins (?) to show, with colours and tooltips |
 | | `Overlay` | `QuestOverlay.lua` | Shaded objective areas, patrol and escort lines, numbered steps |

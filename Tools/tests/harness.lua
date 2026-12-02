@@ -62,7 +62,7 @@ function Map:CanonicalizeMapID(id) return id end
 local subs = {}
 AzerothAtlas.Core.EventBus = {
     Subscribe = function(_, ev, fn) subs[ev] = subs[ev] or {}; table.insert(subs[ev], fn) end,
-    Fire = function(_, ev, ...) for _, fn in ipairs(subs[ev] or {}) do fn(...) end end,
+    Fire = function(_, ev, ...) for _, fn in ipairs(subs[ev] or {}) do fn(ev, ...) end end,   -- as CallbackHandler: the event first
 }
 
 local Q = AzerothAtlas.Modules.Quest

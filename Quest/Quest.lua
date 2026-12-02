@@ -66,6 +66,10 @@ local DEFAULTS = {
     -- recorded on the map and tracker.
     CollectData = true,
     UseCollected = true,
+    -- QuestieComms.lua: read Questie users' progress in the group; send
+    -- ours to them only once the player turns it on.
+    QuestieRead = true,
+    QuestieShare = false,
     -- The Dungeon Journal (DungeonFocus / DungeonRun / DungeonJournal.lua).
     ListTab = "quests",         -- the Quest Journal window's tab
     DungeonAutoFocus = true,    -- entering a dungeon puts the tracker in Dungeon mode for it
@@ -77,8 +81,9 @@ local DEFAULTS = {
     DungeonRareAlert = true,    -- a chat line and warning when a dungeon rare is nearby (DungeonRares.lua)
     DungeonRareSound = true,    -- ... with a sound
     DungeonRarePopup = true,    -- ... and the click-to-target window
-    RareScanWorld = true,
-    DungeonFastest = false,
+    RareScanWorld = true,       -- rares out in the world too, not only in dungeons
+    RareScanRead = true,        -- spawns RareScanner users share with the guild / group (DungeonRares.lua)
+    DungeonFastest = false,     -- Dungeon mode: the tracker's Fast - the shortest order to gather in (DungeonRoute.lua)
     DungeonQuestsDoneAnnounce = true, -- inside: tell the group when all your quests for the dungeon are done
     -- The switches the settings window's Dungeons pages show.
     DJCardsFolded = true,       -- Dungeon Journal: quest cards start folded to their name
@@ -90,7 +95,7 @@ local DEFAULTS = {
     RunWinRares = true,         -- Dungeon Run window: the rares
     RunWinWanted = true,        -- Dungeon Run window: the wanted loot
     RunWinPortraitScale = 1,    -- Dungeon Run window: portrait size
-    DungeonQuestMarks = true,   -- dungeon maps: numbered quest spots (Sunken Temple's statues)     -- Dungeon mode: the tracker's Fast - the shortest order to gather in (DungeonRoute.lua)       -- rares out in the world too, not only in dungeons
+    DungeonQuestMarks = true,   -- dungeon maps: numbered quest spots (Sunken Temple's statues)
 }
 
 local Core = Module:New("Quest", {

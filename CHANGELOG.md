@@ -9,6 +9,37 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-02: Questie, RareScanner and TomTom users in the group.** User:
+  "we want this to work without running questie, the goal is to eliminate
+  addon bloat and feature overlap ... we just want to send questie users
+  our quest progress. Do the opt in option ... listen to rare scanner and
+  tom tom too". New files: restart the game, not just `/reload`.
+  - **Questie** (`Quest/QuestieComms.lua`). Group members running Questie
+    show their objective counts in our quest tooltips and Party view, read
+    from Questie's own messages; Questie doesn't need to be installed.
+    Settings > Quests > Progress & group: "Send my quest progress to
+    Questie users in my group" (**off** until turned on) sends ours in
+    Questie's format, so their Questie shows it on its tooltips and party
+    pins. Our version goes out as `0.0.0` so no one is told to update
+    Questie; nothing goes to raids over 15 or battlegrounds; one message
+    a second at most. Each objective's id in Questie's order is new data,
+    `Quest/Data/QuestieObjectiveIds.lua` (3,840 quests, from
+    `Tools/gen_questie_objective_ids.py`).
+  - **RareScanner** (`Quest/DungeonRares.lua`). A world rare a guild or
+    group member's RareScanner saw respawn glows "seen" on the map, and
+    its tooltip gives the respawn time (the middle of the last 5 heard)
+    and, after a kill, when it's due back. Switch in Settings > Dungeons >
+    Loot & rares.
+  - **TomTom** (`Map/Waypoints.lua`). Waypoints TomTom users send to the
+    group or guild are added to your list (not whispers; not when the
+    real TomTom is enabled, since it takes them itself). Switch in
+    Settings > Map.
+  - Tests: `questie.lua` (checked against bytes Questie's own writer
+    produced), `waypoints.lua`, RareScanner checks in
+    `dungeon_journal.lua`; the test EventBus now passes the event name
+    first, as the real one does. 1,473 checks pass. Docs: page 11's
+    "Other addons' messages". In-game checks Q-49, Q-50, D-72, N-17.
+
 - **2026-12-02: three fixes from the architecture review
   (`Docs/Architecture/eval.md`).**
   - **Mail icon error.** Blizzard's mail icon calls its parent's

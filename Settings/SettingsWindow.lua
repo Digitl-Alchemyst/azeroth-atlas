@@ -464,6 +464,12 @@ local function buildNavigation(content)
         function() return AzerothAtlas.db.profile.EmulateTomTom ~= false end,
         function(value) AzerothAtlas.db.profile.EmulateTomTom = value end)
     y = y - 26
+    addCheckbox(content, y, "Take waypoints TomTom users send to the group or guild",
+        function() return AzerothAtlas.db.profile.ReadTomTomWaypoints ~= false end,
+        function(value) AzerothAtlas.db.profile.ReadTomTomWaypoints = value end,
+        "Added to your waypoint list without changing where the arrow points. "
+        .. "When the real TomTom is enabled, it takes them instead.")
+    y = y - 26
     addCheckbox(content, y, "Center: keep you in the middle of the map",
         function() return minimapDB().AutoFollow ~= false end,
         function(value)
@@ -920,6 +926,20 @@ local function buildProgress(content)
             function(value) Core:SetOpt("AutoUnwatchDone", value) end)
         y = y - 26
     end
+    -- Quest/QuestieComms.lua: Questie's own party messages.
+    y = addHeader(content, y - 6, "Group members running Questie")
+    y = addNote(content, y, "Azeroth Atlas users always share progress with each other. "
+        .. "These two talk to Questie users, without you running Questie.", 2)
+    addCheckbox(content, y, "Show Questie users' quest progress in my tooltips",
+        function() return Core:Opt("QuestieRead") ~= false end,
+        function(value) Core:SetOpt("QuestieRead", value) end)
+    y = y - 26
+    addCheckbox(content, y, "Send my quest progress to Questie users in my group",
+        function() return Core:Opt("QuestieShare") == true end,
+        function(value) Core:SetOpt("QuestieShare", value) end,
+        "Their Questie then shows your counts on its party map pins and tooltips. "
+        .. "Off until you turn it on; never in raids over 15 or battlegrounds.")
+    y = y - 26
     return y
 end
 
@@ -1082,6 +1102,9 @@ local function buildLootRares(content)
         { key = "DungeonRareSound", label = "Play a sound" },
         { key = "DungeonRarePopup", label = "Pop up a window to click and target it" },
         { key = "RareScanWorld",    label = "Watch for rares out in the world too, not only in dungeons" },
+        { key = "RareScanRead",     label = "Show rare spawns and respawn times RareScanner users share",
+          tip = "Guild and group members running RareScanner share when a world rare respawns. "
+            .. "Shown on the rare's map pin and tooltip; may be another layer." },
     })
     return y
 end

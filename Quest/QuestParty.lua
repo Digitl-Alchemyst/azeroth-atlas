@@ -13,8 +13,9 @@
 --
 -- The game tells no addon another player's objective counts, so Azeroth
 -- Atlas users also share their progress ("O" messages); the tooltip shows
--- it beside each name. A member without the addon shows as on the quest,
--- progress unknown.
+-- it beside each name. Members running Questie instead have theirs read
+-- from Questie's own messages (Quest/QuestieComms.lua, Party:SetQuestie).
+-- Anyone else shows as on the quest, progress unknown.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -235,6 +236,59 @@ function Party:Changed()
     EventBus:Fire("QUEST_PARTY_CHANGED")
 end
 
+---------------------------------------------------------------------------------------
+-- Questie users' progress (Quest/QuestieComms.lua decodes their messages)
+---------------------------------------------------------------------------------------
+
+-- [UnitName(unit)] = { [questID] = { ready, obj = { { have, need } } } }.
+-- No time limit: Questie sends a quest only when it changes. Wiped on
+-- leaving the group; a quest is dropped when they say it left their log.
+local questie = {}
+
+local changeQueued = false
+local function changedLater()
+    if changeQueued then return end
+    changeQueued = true
+    C_Timer.After(0.5, function()
+        changeQueued = false
+        Party:Changed()
+    end)
+end
+
+-- The group member who sent a message -> the key both stores use
+-- (UnitName's first return), or nil for anyone outside the group and for
+-- us. Forever names are "First Last"; senders arrive as that, or with a
+-- hyphen, or with a realm after one.
+function Party.MemberOf(sender)
+    if not readable(sender) or sender == "" then return nil end
+    local plainName = sender:gsub("%-", " ")
+    local base = senderBase(sender)
+    for _, unit in ipairs(groupUnits()) do
+        local first = UnitName(unit)
+        local full = unitName(unit)
+        if readable(first) and (sender == full or plainName == full or base == full
+                or sender == first or base == first) then
+            return first
+        end
+    end
+    return nil
+end
+
+function Party:SetQuestie(key, questID, rec)
+    local log = questie[key] or {}
+    questie[key] = log
+    log[questID] = rec
+    changedLater()
+end
+
+function Party:DropQuestie(key, questID)
+    local log = questie[key]
+    if log and log[questID] then
+        log[questID] = nil
+        changedLater()
+    end
+end
+
 -- { { name, class }, ... } of group members with this quest, sorted.
 function Party:GetMembers(questID)
     if not questID or not IsInGroup() then return nil end
@@ -250,15 +304,19 @@ function Party:GetMembers(questID)
             local ok, r = pcall(api, unit, questID)
             if ok and readable(r) then on = r and true or false end
         end
+        local fromQuestie = readable(base) and questie[base] and questie[base][questID]
         if on == nil and readable(base) then
             local e = shared[base]
             if e and e.set and now - (e.t or 0) < SHARED_TTL then on = e.set[questID] and true or false end
+            if not on and fromQuestie then on = true end
         end
         if on and readable(base) and not seen[base] then
             seen[base] = true
             local _, class = UnitClass(unit)
             local e = shared[base]
+            -- Their own Azeroth Atlas "O" first, then what their Questie said.
             local progress = e and e.progress and now - (e.pt or 0) < SHARED_TTL and e.progress[questID] or nil
+            progress = progress or fromQuestie or nil
             list[#list + 1] = { name = unitName(unit) or base, class = class, progress = progress }
         end
     end
@@ -288,6 +346,10 @@ function Party:GetMemberLogs()
             if e and e.set and now - (e.t or 0) < SHARED_TTL then
                 m.full = true
                 for id in pairs(e.set) do m.quests[#m.quests + 1] = id end
+            elseif questie[base] and next(questie[base]) then
+                -- Questie sends its whole log when we join (QuestieComms.lua).
+                m.full = true
+                for id in pairs(questie[base]) do m.quests[#m.quests + 1] = id end
             elseif api then
                 for _, q in ipairs(State and State.Quests or {}) do
                     local ok, r = pcall(api, unit, q.questID)
@@ -385,7 +447,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
     if event == "CHAT_MSG_ADDON" then
         pcall(onMessage, ...)
     elseif event == "GROUP_ROSTER_UPDATE" then
-        if not IsInGroup() then wipe(shared) end
+        if not IsInGroup() then
+            wipe(shared)
+            wipe(questie)
+        end
         lastSent, lastProgress = nil, nil      -- someone new may need our list
         queueSend()
         changedSoon()

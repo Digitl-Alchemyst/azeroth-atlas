@@ -48,6 +48,9 @@
          giver pins (Tools\import_dgf_quests.py). -->
     <Script file="Data\DungeonQuestsDGF.lua" />
     <Script file="Data\DungeonMobData.lua" />
+    <!-- Each quest objective's target id in Questie's numbering, sent with
+         our progress to Questie users (Tools\gen_questie_objective_ids.py). -->
+    <Script file="Data\QuestieObjectiveIds.lua" />
 
     <!-- Order matters below: each file reads the ones above it at file
          scope. QuestApi (no dependencies) -> Quest (the module shell,
@@ -64,6 +67,8 @@
     <!-- Needs the AzerothAtlas_Export companion for a file of its own. -->
     <Script file="QuestExport.lua" />
     <Script file="QuestParty.lua" />
+    <!-- Questie's party messages, read and (opt-in) sent; feeds QuestParty. -->
+    <Script file="QuestieComms.lua" />
     <Script file="QuestRouting.lua" />
     <Script file="SuperTrack.lua" />
     <Script file="TrackerHider.lua" />

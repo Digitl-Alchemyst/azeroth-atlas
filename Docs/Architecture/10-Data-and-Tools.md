@@ -78,6 +78,7 @@ flowchart LR
 | `DungeonLootData.lua` | 433 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal) |
 | `DungeonQuestsDGF.lua` | 31 KB | `import_dgf_quests.py` | Dungeon quest lists, prerequisites, giver pins (Dungeon Questie) |
 | `DungeonMobData.lua` | 288 KB | `import_vmangos_mobs.py` | Trash and boss abilities, danger tags (vMaNGOS) |
+| `QuestieObjectiveIds.lua` | 76 KB | `gen_questie_objective_ids.py` | Each objective's mob, item or object id in Questie's order, sent to Questie users ([page 11](11-Addon-Messages.md#questie)) |
 
 ### Map data (`Map/Data/`, about 1.4 MB)
 
@@ -145,7 +146,7 @@ The report is where the `QuestDataSuggestions*.md` files came from: recordings t
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,403 checks pass** as of 2026-12-02.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,473 checks pass** as of 2026-12-02.
 
 ```mermaid
 flowchart LR
@@ -165,6 +166,7 @@ flowchart LR
 | `gather.lua`, `rare_pins.lua` | Gather and rare pins |
 | `debug.lua`, `errorlog.lua`, `settings.lua` | Debug mode, error log, settings pages |
 | `standalone.lua` | The Collector companion |
+| `party.lua`, `questie.lua`, `waypoints.lua` | Addon messages: our `Q` and `O`, Questie's format (against bytes Questie wrote), TomTom waypoints; RareScanner's are in `dungeon_journal.lua` ([page 11](11-Addon-Messages.md)) |
 | `static_checks.py`: globals | Every file compiled under Lua 5.1 and its bytecode read: no global writes except ours and key bindings, no lower-case global reads that aren't Lua's, WoW's or ours (a missing `local` or a typo). Also notes the room left under Lua's 200-locals limit |
 | `static_checks.py`: lookups | Every `Modules.Quest/Map/Settings` name one part looks up is registered by some file, so a rename can't quietly blank a feature |
 

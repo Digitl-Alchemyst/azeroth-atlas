@@ -425,9 +425,55 @@ if SlashCommands and SlashCommands.Register then
         "set a waypoint: /aatlas way [zone] x y [description] (also list, reset all)")
 end
 
+---------------------------------------------------------------------------------------
+-- Waypoints TomTom users send (prefix "TOMTOM4")
+---------------------------------------------------------------------------------------
+-- TomTom's "Send waypoint to party / raid / guild": "mapId:x:y:title",
+-- x and y 0-1 (TomTom/modules/comm.lua). With the real TomTom enabled it
+-- takes them itself; otherwise we add them, without moving your current
+-- goto. Group and guild only (TomTom also believes any whisper; we don't).
+-- Switch: profile.ReadTomTomWaypoints. Docs/Architecture/11-Addon-Messages.md.
+
+local TOMTOM_PREFIX = "TOMTOM4"
+local GUILD_OR_GROUP = { GUILD = true, PARTY = true, RAID = true, INSTANCE_CHAT = true }
+local lastFrom = {}       -- [sender] = GetTime(): one waypoint a second each
+
+function W:OnTomTomMessage(prefix, data, channel, sender)
+    if prefix ~= TOMTOM_PREFIX or not GUILD_OR_GROUP[channel] then return end
+    local db = AzerothAtlas.db
+    if db and db.profile.ReadTomTomWaypoints == false then return end
+    if realTomTom() then return end
+    if type(data) ~= "string" or type(sender) ~= "string" or #data > 255 then
+        return
+    end
+    if issecretvalue and (issecretvalue(data) or issecretvalue(sender)) then return end
+    local me = UnitName("player")
+    if sender == me or sender:match("^([^%-]+)") == me then return end
+    local m, x, y, title = data:match("^([^:]+):([^:]+):([^:]+):(.*)$")
+    m, x, y = tonumber(m), tonumber(x), tonumber(y)
+    if not (m and x and y) or m ~= math.floor(m) or m <= 0 or m > 100000 then return end
+    if x ~= x or y ~= y or x < 0 or x > 1 or y < 0 or y > 1 then return end
+    local t = GetTime()
+    if lastFrom[sender] and t - lastFrom[sender] < 1 then return end
+    lastFrom[sender] = t
+    -- No escape codes from a stranger's text in our chat line or pin.
+    title = (title or ""):gsub("|", ""):sub(1, 80)
+    if not title:match("%S") then title = "Waypoint from " .. sender end
+    local uid = self:Add(m, x, y, { title = title, from = "TomTom/" .. sender, crazy = false, silent = true })
+    if uid then say("%s sent a waypoint: %s", sender:gsub("|", ""), describe(uid)) end
+end
+
 local ticker = CreateFrame("Frame")
 ticker:RegisterEvent("PLAYER_LOGIN")
-ticker:SetScript("OnEvent", function()
+ticker:RegisterEvent("CHAT_MSG_ADDON")
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+    pcall(C_ChatInfo.RegisterAddonMessagePrefix, TOMTOM_PREFIX)
+end
+ticker:SetScript("OnEvent", function(_, event, ...)
+    if event == "CHAT_MSG_ADDON" then
+        if ... == TOMTOM_PREFIX then pcall(W.OnTomTomMessage, W, ...) end
+        return
+    end
     local db = AzerothAtlas.db
     if W.Emulating and db and db.profile.EmulateTomTom == false and _G.TomTom == fakeTomTom then
         _G.TomTom = nil

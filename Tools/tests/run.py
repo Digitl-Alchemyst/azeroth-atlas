@@ -87,6 +87,17 @@ function CreateFrame()
     return f
 end
 """
+# Quest/QuestieComms.lua: one party member, "Varok Saurfang" (UnitName
+# gives first and last name apart, as on Forever), and options to flip.
+QUESTIE_SETUP = PARTY_SETUP.replace(
+    'if u == "party1" then return "Tri" end', 'if u == "party1" then return "Varok", "Saurfang" end') + """
+QOPTS = {}
+AzerothAtlas.Modules.Quest.Core.Opt = function(_, k) return QOPTS[k] end
+"""
+WAYPOINT_SETUP = """
+AzerothAtlas.db = { profile = {} }
+SlashCmdList = {}
+"""
 # 2026-11-29: the settings window - the pieces it reaches for, stood in.
 SETTINGS_SETUP = """
 AzerothAtlas.Modules.Settings = {}
@@ -240,6 +251,10 @@ if __name__ == "__main__":
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),
         ("party.lua", lambda: suite("party.lua", ["Util/Group.lua", "Quest/QuestParty.lua"], setup=PARTY_SETUP)),
+        ("questie.lua", lambda: suite("questie.lua", ["Util/Group.lua", "Quest/QuestParty.lua", "Quest/QuestieComms.lua"],
+                                      setup=QUESTIE_SETUP)),
+        ("waypoints.lua", lambda: suite("waypoints.lua", ["Map/Waypoints.lua"],
+                                        setup=QUESTIE_SETUP + WAYPOINT_SETUP)),
         ("globals (static)", lambda: static_suite(static_checks.globals_check)),
         ("lookups (static)", lambda: static_suite(static_checks.lookups_check)),
     ]:
