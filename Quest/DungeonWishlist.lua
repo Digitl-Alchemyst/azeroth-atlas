@@ -1,10 +1,6 @@
 -- Azeroth Atlas | Quest / DungeonWishlist
--- 2026-11-28 (user: "for the loot section lets be able to track any piece of
--- gear the player might want from the run, give it a check box add it to the
--- tracker window give notifications via sound and chat alert, make the
--- player auto say in party or raid that they are rolling need on it and pop
--- up a small window on screen saying this item dropped you want and give a
--- roll need button").
+-- Loot you want from a dungeon: tick it in the Dungeon Journal, see it on
+-- the tracker and the Dungeon Run window, and get told when it drops.
 --
 -- The list is per character: Quest.DungeonWishlist = { items = { [itemID] =
 -- { id, q (quality), slot, name, entry (the dungeon's id), from (boss / mob),
@@ -15,9 +11,9 @@
 --   - a sound and a chat line (and the raid-warning text in the middle)
 --   - "Rolling Need on [item]" to the group, if that's on (DungeonWishAnnounce)
 --   - a small window: the item, Need / Greed / Pass, the time left
--- Seen in the loot window (LOOT_OPENED) - no roll: the same alert, no window
--- buttons but the item. Once you get it ("You receive loot: [item]") it's off
--- the list.
+-- Seen in the loot window (LOOT_OPENED), no roll: the same alert, no window
+-- buttons but the item. Once you get it ("You receive loot: [item]") it's
+-- off the list.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -90,11 +86,9 @@ end
 
 function Wish:Count(entryId) return #self:List(entryId) end
 
--- 2026-11-29 (user: "add icons for the want list of gear to the live
--- tracker too, keep them in the regular tracker as well; once the boss is
--- killed grey them out, if the loot dropped make the name red, if we won
--- make the name gold"). The wanted loot of a dungeon for a run: the list,
--- and what you got off it during that run.
+-- The wanted loot of a dungeon for a run: the list, and what you got off
+-- it during that run (greyed once its boss is down, red when it dropped,
+-- gold when you won it).
 function Wish:RunList(entryId, run)
     local out = self:List(entryId)
     local since = run and run.start

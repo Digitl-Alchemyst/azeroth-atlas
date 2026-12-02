@@ -1,8 +1,8 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/BigMap.lua
 --
--- 2026-11-17 (user request, "Feature from Leatrix"): what the map window
--- gets when it's big (M maximises it, or it's dragged wide):
+-- What the map window gets when it's big (M maximises it, or it's dragged
+-- wide), after Leatrix Maps:
 --
 --   Toolbar, top left:
 --     My Map       back to where you are (stops browsing, re-centres)
@@ -15,8 +15,8 @@
 --   Hover label, top centre: the zone under the cursor with its level
 --     range and fishing skill (Map/Data/ZoneLevels.lua, Leatrix's data).
 --   Theme: one of Leatrix Maps' 15 map themes, or the plain window skin
---     (Settings > Style > Big Map Theme; Map/BigMapThemes.lua). Blizzard,
---     the game's own frame border art, is the default.
+--     (Settings > Style; Map/BigMapThemes.lua). Blizzard, the game's own
+--     frame border art, is the default.
 --
 -- Browsing itself (what the map shows) is MinimapEngine:BrowseTo /
 -- StopBrowse / ShowPlayer.
@@ -61,7 +61,7 @@ local function createMenu()
     menu:EnableMouse(true)
     menu.rows = {}
     menu:SetScript("OnUpdate", function(self)
-        -- 2026-11-28: its button gone (window closed, tab switched): gone too.
+        -- Its button gone (window closed, tab switched): gone too.
         if self.owner and not self.owner:IsVisible() then closeMenu() return end
         if (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton"))
             and not self:IsMouseOver() and not (self.owner and self.owner:IsMouseOver()) then
@@ -144,8 +144,8 @@ local function openMenu(owner, items)
     for i = #items + 1, #m.rows do m.rows[i]:Hide() end
     m:SetSize(PAD * 2 + cols * COL_W - 4, PAD * 2 + rows * ROW_H)
     m:ClearAllPoints()
-    -- 2026-11-18 (user request): opens upward when there isn't room
-    -- below the owner, so it never runs off the bottom of the screen.
+    -- Opens upward when there isn't room below the owner, so it never runs
+    -- off the bottom of the screen.
     local bottom = owner:GetBottom()
     local ratio = owner:GetEffectiveScale() / m:GetEffectiveScale()
     if bottom and bottom * ratio - m:GetHeight() - 2 < 0 then
@@ -155,8 +155,8 @@ local function openMenu(owner, items)
     end
     m:Show()
 end
--- 2026-11-18: also used by the map's dungeon entrance icons (a list
--- when several dungeons share one entrance - MinimapEngine.lua).
+-- Also used by the map's dungeon entrance icons (a list when several
+-- dungeons share one entrance; MinimapEngine.lua).
 BigMap.OpenMenu = openMenu
 
 ---------------------------------------------------------------------------------------
@@ -217,9 +217,8 @@ end
 -- Quest list, docked to the map
 ---------------------------------------------------------------------------------------
 
--- The docked quest list closes with the big map (2026-11-17, user
--- request: "we want both to close together"). Shrinking the map back to
--- small (M again) counts as closing the big map, not only hiding it.
+-- The docked quest list closes with the big map. Shrinking the map back
+-- to small (M again) counts as closing it, not only hiding it.
 function BigMap:CloseDockedList()
     local List = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.List
     if List and List.IsDocked and List:IsDocked() then
@@ -313,9 +312,8 @@ function BigMap:Attach(window, win, content)
     for _, child in ipairs({ bar:GetChildren() }) do w = w + child:GetWidth() + 3 end
     bar:SetWidth(w)
 
-    -- 2026-12-01 (user: "when we open a caves map put an x on the corner to
-    -- close it and zoom back out"): top right, on the toolbar's row, while
-    -- a cave's map is open from its pin (MinimapEngine:CloseCave).
+    -- Close button, top right on the toolbar's row, while a cave's map is
+    -- open from its pin (MinimapEngine:CloseCave): closes it and zooms back.
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetSize(26, 26)
     close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -((win.BorderW or 4) + 2), -((win.TopH or 20) + 1))
@@ -392,8 +390,8 @@ function BigMap:SetThemeId(id)
     self.AppliedTheme = nil     -- next tick repaints
 end
 
--- 2026-11-18: the minimap's theme - a map theme's number, or 0 = the
--- window skin (which a skin picked for the minimap sets).
+-- The minimap's theme: a map theme's number, or 0 = the window skin
+-- (which a skin picked for the minimap sets).
 function BigMap:MiniThemeId()
     local id = opts().MinimapTheme
     return type(id) == "number" and id or 0
@@ -436,9 +434,8 @@ function BigMap:Update()
     local o = opts()
     local big = self:IsBig()
 
-    -- Theme: the big map's while big, the minimap's while small
-    -- (2026-11-18: any theme on either). Repainted when the theme, the
-    -- size or the window skin under it changes.
+    -- Theme: the big map's while big, the minimap's while small. Repainted
+    -- when the theme, the size or the window skin under it changes.
     local T = themes()
     if T then
         local id = self:CurrentThemeId(big)
@@ -454,10 +451,9 @@ function BigMap:Update()
     end
 
     self.Bar:SetShown(big)
-    -- 2026-11-28 (user: "clicking the button opens and closes the dungeon
-    -- selector the next frame"): this ran every frame with the map small,
-    -- closing menus other windows open (the Dungeon Journal's). Only the
-    -- map bar's own menus close with the big map.
+    -- Only the map bar's own menus close with the big map: this runs every
+    -- frame with the map small, and closing any open menu would shut ones
+    -- other windows open (the Dungeon Journal's).
     if not big and menu and menu:IsShown() and menu.owner then
         local f = menu.owner
         while f and f ~= self.Bar do f = f:GetParent() end
@@ -465,9 +461,9 @@ function BigMap:Update()
     end
     if self.WasBig and not big then
         self:CloseDockedList()
-        -- 2026-11-17 (user request): back to the minimap is always back
-        -- to "My Map" - wherever the big map was looking (another zone or
-        -- continent, another dungeon level, a pan), it returns to you.
+        -- Back to the minimap is always back to "My Map": wherever the big map
+        -- was looking (another zone or continent, a dungeon level, a pan), it
+        -- returns to you.
         local E2 = engine()
         if E2 then E2:ShowPlayer() end
     end

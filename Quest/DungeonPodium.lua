@@ -1,18 +1,15 @@
 -- Azeroth Atlas | Quest / DungeonPodium
--- 2026-11-28 (user: "i have this podium addon that gives awards at the end
--- of each dungeon run, on the run tab can we add support for this addon and
--- just log its awards to each run ... optional dependency so anyone with
--- this addon will get logs of all run awards not just the 5 you can save in
--- that addon").
+-- Optional support for Dalorrian's Podium (end-of-run awards): every award
+-- screen is logged onto its run, not just the 5 Podium keeps.
 --
--- Dalorrian's Podium keeps its last 5 end screens per character in
+-- Podium keeps its last 5 end screens per character in
 -- PodiumCharDB.history ({ kind = "pve", inst = "<mapID>:<difficulty>",
 -- when = time(), title, sub, banner, slots / mentions / rest = { { name,
--- class, me, center, award = { id, name, desc }, stat } } }). It has no API,
--- so this reads that table: every few seconds, a screen that's new or was
--- resent is copied onto the run of ours it belongs to - same map, its time
--- inside the run (or just after) - as run.podium. Kept with the run, for as
--- long as the run is kept (100 runs). Without Podium: nothing happens.
+-- class, me, center, award = { id, name, desc }, stat } } }). It has no
+-- API, so this reads that table: every few seconds, a screen that's new or
+-- was resent is copied onto the run of ours it belongs to (same map, its
+-- time inside the run or just after) as run.podium. Kept as long as the
+-- run is (100 runs). Without Podium: nothing happens.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus

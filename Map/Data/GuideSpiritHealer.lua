@@ -1,58 +1,19 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/Data/GuideSpiritHealer.lua
 --
--- Build-order step 11 (2026-11-11): spirit healer icons, explicit user
--- request ("add icons for the spirit healers too, leatrix has this so
--- you can see how they get the data"). Checked Carbonite's own source
--- first, per this project's standing convention - it has NO spirit-
--- healer data anywhere (confirmed: no "Spirit"/"SpiritHealer" hits in
--- any Data/*/MapData file, and NxMapGuide.lua's one "Spirit" string is
--- the unrelated old character-stat name, not a location). Unlike
--- Corpse (a live Blizzard API, C_DeathInfo.GetCorpseMapPosition) or
--- Dungeon/Zone data (Carbonite's own real Zones.lua table), spirit
--- healer locations have no live API AND no Carbonite source at all -
--- Blizzard draws no map pin for them and tracks no "nearest spirit
--- healer" data either. They're simply fixed, hand-surveyed points, the
--- same way every other addon that shows them (including Leatrix_Maps,
--- confirmed installed on this exact server) has to hardcode them.
+-- Spirit healer icons. There's no live API for them and Carbonite has no
+-- data, so the points come from Leatrix_Maps_Icons.lua's
+-- Leatrix_Maps["Icons"]: every {"Spirit", x, y, ...} row, extracted by
+-- script (89 rows; the two Eastern Plaguelands rows Leatrix comments out
+-- are left out too). Map IDs are uiMapIDs, as our Gather*.lua files use.
+-- No row restricts a spirit healer to one side, so every entry is
+-- faction 0 (both).
 --
--- Source: Leatrix_Maps_Icons.lua's own Leatrix_Maps["Icons"] table
--- (this addon collection's only available real source for this
--- specific data, since Carbonite has none) - every row tagged
--- {"Spirit", x, y, ...} across its whole-world zone tables, extracted
--- programmatically (not hand-retyped, to avoid transcription error on
--- 89 rows) and cross-checked against two commented-out duplicate rows
--- in Leatrix's own source (Eastern Plaguelands, mapID 1423) which were
--- correctly excluded - Leatrix's own data disables those two as
--- redundant, so this port matches its ACTIVE data, not its dead code.
--- Map IDs are the same uiMapID scheme this addon's own Gather*.lua
--- files already key by (confirmed: 1417/1418/1437/etc. already appear
--- in GatherHerb.lua/GatherMining.lua/GatherTreasure.lua), so these
--- transfer directly into GetWorldPos with no translation needed.
+-- Icon: Interface\Icons\Spell_Holy_Resurrection (a plain texture path, as
+-- the service-icon pool expects; Leatrix uses an atlas).
 --
--- Every entry already in Leatrix's table omits a faction field
--- entirely (no row ever restricts a spirit healer to one side) - built
--- with faction 0 (show to both) for all of them, same treatment
--- GuideDungeonEntrance.lua gives its own no-real-faction-field source
--- data.
---
--- Icon: NOT Leatrix's own choice (an atlas, "Vehicle-TempleofKotmogu-
--- GreenBall" - a Temple of Kotmogu battleground ball icon repurposed
--- as a convenient round green dot, not real "spirit healer" art
--- either, since none exists). Rather than add atlas-vs-texture
--- branching to the shared UpdateServiceIcons pool (used by seven
--- categories already, all plain Interface\Icons\... paths), used
--- Interface\Icons\Spell_Holy_Resurrection instead - a real, plain
--- icon path confirmed present since vanilla, and literally the
--- resurrection-spell icon, which is thematically the closest fit
--- available in that same reliable family (same "pick something
--- guaranteed to exist since vanilla" reasoning as DungeonEntrance/
--- ZoneTransition/GuardFlag above it).
---
--- Same conversion-loop/shape as every other Guide data file - turns
--- this into "[ownerMapId] = 'fac,x,y|fac,x,y'", so RefreshServiceIcons
--- needs zero new parsing code, just a new SERVICE_ICON_TEX entry and a
--- new FilterMenu.lua row.
+-- Converted to the "[ownerMapId] = 'fac,x,y|fac,x,y'" shape every Guide
+-- file uses; RefreshServiceIcons draws it.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas

@@ -4,12 +4,8 @@
 -- Distributed under the GNU General Public License, version 3 or later.
 ---------------------------------------------------------------------------------------
 
--- Azeroth Atlas port note (build-order step 9l, 2026-11-10): copied
--- verbatim from Carbonite/Data/camelot/Guides/Banker.lua - same exact
--- format/port convention as GuideMailbox.lua/GuideInnkeeper.lua (see
--- that file's own header comment for the full field-format writeup).
--- Keyed by the plain string "Banker", the same key RefreshServiceIcons
--- reads via SERVICE_ICON_TEX's own keys.
+-- Copied verbatim from Carbonite/Data/camelot/Guides/Banker.lua; format as
+-- in GuideMailbox.lua, keyed "Banker".
 local AzerothAtlas = _G.AzerothAtlas
 local Map = AzerothAtlas.Map
 

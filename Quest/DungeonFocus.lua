@@ -1,15 +1,9 @@
 -- Azeroth Atlas | Quest / DungeonFocus
--- 2026-11-28 (user: "in the tracker list we can switch to dungeon journal
--- mode and then it will guide us to quest we dont have and also stop
--- tracking regular quest keeping the map and tracker clean with only the
--- proper dungeon chains in them - not if we are still looking at the
--- regular quest tracker and quest journal it should still show all quest
--- in the manner it does now").
---
 -- One switch the rest of the addon reads: the tracker's mode ("quests" or
--- "dungeon") and the dungeon it follows. While the tracker is in Dungeon
--- mode with a dungeon picked (IsActive), the planner's answer for that
--- dungeon (DungeonPlan:Evaluate) decides what shows:
+-- "dungeon") and the dungeon it follows. In Dungeon mode with a dungeon
+-- picked (IsActive), the planner's answer for that dungeon
+-- (DungeonPlan:Evaluate) decides what shows, keeping the map and tracker
+-- to that dungeon's chains:
 --   AllowSet()    quests in the log the tracker, routing, quest areas, item
 --                 buttons and map pins show (QuestState:GetWatchedQuests and
 --                 QuestPins:Collect ask)
@@ -146,8 +140,8 @@ function Focus:GroupFor(q, plan)
     local Catalog = Q.Catalog
     local _, set = Q.DungeonIndex:Goals(e)
     if not set[q.questID] then return "Leads to " .. e.name end
-    -- 2026-11-29: handed in inside the dungeon - its own heading, so it isn't
-    -- missed on the way out.
+    -- Handed in inside the dungeon: its own heading, so it isn't missed on
+    -- the way out.
     if q.ready and Catalog:TurnInInside(q.questID, e.key) then return "Turn in inside " .. e.name end
     if q.ready then return "Turn in elsewhere" end
     -- Objectives still to do outside the dungeon, or inside it.
@@ -155,8 +149,8 @@ function Focus:GroupFor(q, plan)
     return "Inside " .. e.name
 end
 
--- 2026-11-29 (user): leads to, outside, [picked up inside], inside, turn in
--- inside, turn in elsewhere, [wanted loot].
+-- Leads to, outside, [picked up inside], inside, turn in inside, turn in
+-- elsewhere, [wanted loot].
 local GROUP_ORDER = { ["Turn in elsewhere"] = 6 }
 function Focus:GroupQuests(quests)
     local plan = self:Plan()
@@ -236,14 +230,12 @@ function Focus:OnZone()
 end
 
 ---------------------------------------------------------------------------------------
--- 2026-11-29 (user: "when they complete the final one announce to the chat
--- all dungeon quests have been completed and let the group know if they
--- missed something now is their time to get it before the group disbands").
--- Inside a dungeon, the dungeon's own quests you hold whose work is in there
--- (not "Outside <dungeon>") are watched for the run. Quests you don't hold -
--- another class's, the other faction's, the level 60 one you skip - never
--- count. When the last of them is done (objectives complete, or turned in
--- inside), once a run: a line to the group, and a note to you.
+-- All dungeon quests done: inside a dungeon, the dungeon's own quests you
+-- hold whose work is in there (not "Outside <dungeon>") are watched for
+-- the run. Quests you don't hold never count. When the last of them is
+-- done (objectives complete, or turned in inside), once a run: a line to
+-- the group (so anyone who missed something can get it before the group
+-- disbands), and a note to you.
 ---------------------------------------------------------------------------------------
 
 local function questDone(id, key)

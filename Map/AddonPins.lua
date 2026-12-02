@@ -1,26 +1,23 @@
 -- Azeroth Atlas | Map/AddonPins.lua
 ---------------------------------------------------------------------------------------
--- Other addons' world map pins on the big map (2026-11-18, user
--- request, from Carbonite: "Bring Blizzard's map pins in - moves
--- anything other addons draw on Blizzard's world map onto the big
--- Carbonite map").
+-- Other addons' world map pins on the big map (as Carbonite brings
+-- Blizzard's map pins in).
 --
 -- Most addons put their pins on Blizzard's world map through the
 -- HereBeDragons-Pins library (Questie, GatherMate2, HandyNotes and its
 -- plugins, TomTom, FarmHud...). The library keeps every pin in one
--- table - pins.worldmapPins[iconFrame] = { x, y (world yards),
--- instanceID, uiMapID, worldMapShowFlag } - and, while Blizzard's map
--- is open, parents each icon frame to a pin of its own on that map.
--- While the big map is open (and Blizzard's isn't), this borrows the
--- same icon frames onto it, so they keep their own look, tooltips and
--- clicks; closing the big map hands them back (and Blizzard's map takes
--- them again whenever it opens).
+-- table: pins.worldmapPins[iconFrame] = { x, y (world yards), instanceID,
+-- uiMapID, worldMapShowFlag }, and, while Blizzard's map is open, parents
+-- each icon frame to a pin of its own on that map. While the big map is
+-- open (and Blizzard's isn't), this borrows the same icon frames onto it,
+-- so they keep their own look, tooltips and clicks; closing the big map
+-- hands them back (and Blizzard's map takes them again whenever it opens).
 --
--- Which pins show, following the library's show flags: a pin made for
--- one zone only (flag 0 or less) while that zone is the map's current
--- one; the rest anywhere on their continent.
--- Pins drawn some other way (an addon's own Blizzard map data provider)
--- can't be read back, and stay on Blizzard's map.
+-- Which pins show, following the library's show flags: a pin made for one
+-- zone only (flag 0 or less) while that zone is the map's current one; the
+-- rest anywhere on their continent. Pins drawn some other way (an addon's
+-- own Blizzard map data provider) can't be read back, and stay on
+-- Blizzard's map.
 -- On / off: the map's Filter menu (and Settings > Map), "Other addons'
 -- pins (big map)".
 ---------------------------------------------------------------------------------------

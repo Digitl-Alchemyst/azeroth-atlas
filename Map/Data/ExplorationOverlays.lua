@@ -20,50 +20,17 @@
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ---------------------------------------------------------------------------------------
 
--- Azeroth Atlas port note (build-order step 21, CORRECTED same day):
--- this is NOT the file originally ported here. The first pass copied
--- Carbonite/Data/camelot/MapData/ExplorationOverlays.lua (842 lines,
--- named-region keys like ["hilsbrad"]={["tarrenmill"]=...}), matching
--- its MapWorldInfo[x].Overlay field (e.g. "hillsbrad_c60") against
--- NOTHING - that file's keys never had the "_c60" suffix at all, so
--- every single lookup failed silently, every tick, for every zone.
+-- The "revealed area" overlay data: Carbonite's auto-generated WoW Forever
+-- table from its camelot NxMapData.lua (generate_overlays.py from the
+-- wago.tools DB2 of build 1.60.1.69893), copied verbatim.
 --
--- Live-tested: reported "100% unexplored" at every zoom level that
--- should show revealed zone art. Added temporary /aatlas dbgoverlay
--- logging, which confirmed `self.ZoneOverlays["hillsbrad_c60"]` was
--- always nil despite the data file clearly containing a "hilsbrad"
--- entry - wrong key, not a rendering bug.
---
--- The REAL, currently-used data lives inline in Carbonite's own
--- Data/camelot/NxMapData.lua (lines 612-1330), under a header
--- explaining why it's a completely separate table from the file this
--- port originally copied:
---
---   "AUTO-GENERATED for WoW Forever ("camelot") from the wago.tools
---   DB2 of build 1.60.1.69893: generate_overlays.py --cache-dir
---   <db2> --all. Blizzard re-authored every vanilla zone map into
---   interface/worldmap/<zone>_c60, so the legacy name-keyed entries
---   would have drawn the old art on the new maps. Keys here are the
---   fileDataID lists of the overlay tiles and the renderer sets them
---   by ID (MapEngine: arTx path), so no texture folder is involved
---   and nothing has to be extracted from the client."
---
--- In other words: this specific server/client build re-exported every
--- zone's worldmap art under new internal IDs, and Carbonite ships a
--- SEPARATE, auto-generated table (this one) specifically to match -
--- the named-file-path convention (and the whole ExplorationOverlays.lua
--- file this port first copied) is categorically the wrong data source
--- for this build, not a one-zone exception. This is why UpdateOverlay
--- (MinimapEngine.lua) keeps its `arTx`/numeric-fileID branch as the
--- PRIMARY path, not a rare special case - every entry below uses it;
--- the named-file-path branch is now believed fully dead for this data
--- but kept harmless in code in case a future zone is added the old way.
---
--- Copied verbatim (including its one quirk: a handful of entries at
--- the end - hyjal/zephrasisle/riverlands/shendralas - aren't
--- "_c60"-suffixed, presumably zones this build didn't re-author or
--- that are Forever-custom to begin with, but still use the same
--- numeric-fileID convention as everything else here).
+-- Not Carbonite's MapData/ExplorationOverlays.lua: that file is keyed by
+-- old zone names ("hilsbrad"), but this build re-authored every vanilla
+-- zone map as <zone>_c60, so MapWorldInfo[x].Overlay ("hillsbrad_c60")
+-- never matches it. Here the keys are the _c60 names and the values list
+-- fileDataIDs, which UpdateOverlay (MinimapEngine.lua) draws by ID (its
+-- `arTx` branch). A few entries (hyjal, zephrasisle, riverlands,
+-- shendralas) have no _c60 suffix but use the same fileDataID form.
 local AzerothAtlas = _G.AzerothAtlas
 local Nx = AzerothAtlas
 AzerothAtlas.Map = AzerothAtlas.Map or {}

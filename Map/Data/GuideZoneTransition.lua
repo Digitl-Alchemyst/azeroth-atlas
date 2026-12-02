@@ -1,37 +1,21 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/Data/GuideZoneTransition.lua
 --
--- Build-order step 9l (2026-11-10): zone transition/border-crossing
--- icons (boats, zeppelins, trams, portals, and plain walk-through
--- zone borders), explicit user request. Source is Carbonite/Data/
--- camelot/ZoneConnections.lua's Nx.ZoneConnections, a flat array of
--- pipe-delimited strings: "flags|contType|name1|mapId1|x1|y1|name2|
--- mapId2|x2|y2" (confirmed against that file's own Nx.Map:
--- ConnectionUnpack). Each entry describes ONE connection with TWO
--- endpoints (one per connected zone) - unlike every other Guide data
--- file here, which is already bucketed by a single owner zone.
+-- Zone transition icons: boats, zeppelins, trams, portals and plain
+-- walk-through zone borders. Source: Carbonite/Data/camelot/
+-- ZoneConnections.lua's Nx.ZoneConnections, a flat array of pipe-delimited
+-- strings, "flags|contType|name1|mapId1|x1|y1|name2|mapId2|x2|y2" (see
+-- Carbonite's Nx.Map:ConnectionUnpack). Each entry is ONE connection with
+-- TWO endpoints, unlike the other Guide files, which are bucketed by zone.
 --
--- Copied verbatim below (byte-for-byte on the numeric fields, so a
--- transcription mistake can't silently shift a coordinate) except for
--- the name fields, which use real Carbonite's AceLocale lookup
--- (L["..."]) - inlined as plain strings instead, same "no locale
--- layer here" convention every other ported Guide file already uses.
+-- Copied verbatim on the numeric fields; Carbonite's L["..."] names are
+-- inlined as plain strings. Names are the hover label; none may contain
+-- "," or "|", which the Guide format can't carry.
 --
--- Build-order step 12, 2026-11-11: names ARE used now - hover-tooltip
--- support (explicit user request) reads them as each point's label,
--- falling back to the generic "Zone Transition" label only for the
--- majority of entries (plain walk-through zone borders) whose real
--- Carbonite source leaves both names blank. Checked: none of the real
--- names below ("Boat to ...", "Zeppelin to ...", "Portal to ...",
--- "Tram to ...") contain "," or "|", the two characters this format
--- can't carry safely.
---
--- RAW_CONNECTIONS is parsed once at load time (ParseConnection below)
--- and both endpoints are written into the same "[ownerMapId] =
--- 'fac,x,y|fac,x,y'" shape every other Guide data file already uses -
--- RefreshServiceIcons needs zero new parsing code for this category.
--- Faction: was always 0 (shown to both) until 2026-11-18; now read
--- from each connection's flags - see addPoint's header below.
+-- RAW_CONNECTIONS is parsed once at load (ParseConnection) into the
+-- "[ownerMapId] = 'fac,x,y|fac,x,y'" shape every Guide file uses, so
+-- RefreshServiceIcons needs no parsing of its own. Faction comes from each
+-- connection's flags (see addPoint).
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -113,11 +97,11 @@ local RAW_CONNECTIONS = {
     "7|2|Boat to Tanaris|2548|80.1|54.4|Boat to Riverglades|1446|68.3|23.0",
     "2|0|Portal to Stormwind|1416|12.0|56.2|Portal to Dalaran|1453|50.0|87.0",
     "3|2|Boat to Dalaran|2521|65.8|83.4|Boat to Zephras Isle|1416|12.7|52.0",
-    -- 2026-11-18: a zeppelin, not a boat (Leatrix Maps: "Zeppelin to
-    -- Thunder Bluff" / "Zeppelin to Zephras Isle").
+    -- A zeppelin, not a boat (Leatrix Maps: "Zeppelin to Thunder Bluff" /
+    -- "Zeppelin to Zephras Isle").
     "5|2|Zeppelin to Mulgore|2521|57.9|80.7|Zeppelin to Zephras Isle|1412|34.3|25.7",
-    -- 2026-11-18: the Feathermoon Stronghold boat, missing from
-    -- Carbonite's list - Leatrix Maps' two Feralas "Boat to" pins.
+    -- The Feathermoon Stronghold boat, missing from Carbonite's list
+    -- (Leatrix Maps' two Feralas "Boat to" pins).
     "3|2|Boat to Feathermoon|1444|43.1|42.8|Boat to Feralas|1444|31.0|39.5",
 }
 
@@ -131,35 +115,22 @@ local function ParseConnection(s)
         parts[7], tonumber(parts[8]), tonumber(parts[9]), tonumber(parts[10])
 end
 
--- Build-order step 12, second follow-up, 2026-11-11: a plain
--- walk-through border's own name1/name2 are blank in Carbonite's real
--- data (confirmed - unlike the boat/zeppelin/tram/portal entries,
--- which already carry a real "Boat to X"-style name) - resolved to
--- the OTHER endpoint's zone name instead of falling through to the
--- generic "Zone Transition" label, matching Leatrix_Maps' own real
--- behavior for its equivalent "Arrow" pins (confirmed: its tooltip
--- renderer shows that pin's title field verbatim, and its own data
--- stores the plain destination zone name there, no "to" prefix - see
--- Map/Data/ZoneNames.lua's own header for the full citation).
--- 2026-11-16 (user request: "special icons for zeppelins and boats
--- moving between continents"): boats and zeppelins go to categories of
--- their own (GuideData.Boat / .Zeppelin - own icon, own filter row);
--- plain borders stay Zone Transitions. Told apart by the name every
--- boat / zeppelin / portal / tram row carries ("Boat to ...").
---
--- 2026-11-18 (user request, from Leatrix Maps): portals and trams get
--- kinds of their own too (GuideData.Portal / .Tram), and every point
--- now carries:
---   * its faction, from the connection's flags - Carbonite's own
---     reading (MapEngine.lua's transport branch): bit 2 = Alliance,
---     bit 4 = Horde, both or neither = everyone. Written in the
---     Guide data's hide-code convention (1 = Alliance only, 2 = Horde
---     only, 0 = both - see ServiceIconFactionOk in MinimapEngine.lua),
---     so the other faction's boats are hidden unless the map's "Other
---     faction's travel" filter is on.
+-- A plain border's name1/name2 are blank in Carbonite's data, so it's
+-- labelled with the OTHER endpoint's zone name (as Leatrix_Maps labels its
+-- "Arrow" pins: the plain destination name, no "to"; Map/Data/ZoneNames.lua).
+-- Boats, zeppelins, portals and trams are kinds of their own
+-- (GuideData.Boat / .Zeppelin / .Portal / .Tram: own icon, own filter row),
+-- told apart by the name they carry ("Boat to ..."); plain borders stay
+-- Zone Transitions. Every point also carries:
+--   * its faction, from the connection's flags as Carbonite reads them
+--     (MapEngine.lua's transport branch): bit 2 = Alliance, bit 4 = Horde,
+--     both or neither = everyone. Written in the Guide hide-code convention
+--     (1 = Alliance only, 2 = Horde only, 0 = both; ServiceIconFactionOk in
+--     MinimapEngine.lua), so the other faction's boats are hidden unless
+--     the map's "Other faction's travel" filter is on.
 --   * the map it leads to, after a "#" at the end of the name
---     ("Boat to Darkshore#1439"), so clicking the icon on the big map
---     can open that map.
+--     ("Boat to Darkshore#1439"), so clicking the icon on the big map can
+--     open that map.
 local KINDS = { Boat = true, Zeppelin = true, Portal = true, Tram = true }
 local byZone, byKind = {}, { Boat = {}, Zeppelin = {}, Portal = {}, Tram = {} }
 
@@ -183,11 +154,11 @@ local function addPoint(mapId, x, y, name, otherMapId, fac)
     bucket[mapId] = bucket[mapId] and (bucket[mapId] .. "|" .. entry) or entry
 end
 
--- 2026-11-18: the same connections as pairs, for travel routing
--- (Map/Travel.lua): Map.TravelLinks = { { kind, fac, m1, x1, y1, name1,
--- m2, x2, y2, name2, twoWay }, ... }, kind "Boat" / "Zeppelin" /
--- "Portal" / "Tram", or "Border" for a plain walk-through zone border;
--- twoWay from the flags' 1 bit (a one-way portal only goes 1 -> 2).
+-- The same connections as pairs, for travel routing (Map/Travel.lua):
+-- Map.TravelLinks = { { kind, fac, m1, x1, y1, name1, m2, x2, y2, name2,
+-- twoWay }, ... }, kind "Boat" / "Zeppelin" / "Portal" / "Tram", or
+-- "Border" for a plain zone border; twoWay from the flags' 1 bit (a
+-- one-way portal only goes 1 -> 2).
 local links = {}
 for _, raw in ipairs(RAW_CONNECTIONS) do
     local flags = tonumber(raw:match("^(%d+)|"))

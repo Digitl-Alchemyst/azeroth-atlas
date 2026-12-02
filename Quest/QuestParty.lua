@@ -1,24 +1,20 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Quest/QuestParty.lua
 --
--- 2026-11-16 (user request: "we want to see how many group members and
--- which ones are on the same quest we are on in both the list and
--- tracker"). Which party / raid members have a quest in their log:
---   * the game's own C_QuestLog.IsUnitOnQuest(unit, questID) - works for
+-- Which party / raid members have a quest in their log:
+--   * the game's C_QuestLog.IsUnitOnQuest(unit, questID): works for
 --     everyone in the group, addon or not (Carbonite.Quests uses it too)
---   * and, for anything the game won't say (an answer it hides as a
---     secret value, a member out of range), the quest ids other Azeroth
---     Atlas users share over the group channel.
--- QuestList / QuestTracker put the count after the title ("[2]") and
--- the names in the tooltip (Party:Badge, Party:AddTooltip). Fires
+--   * and, for anything the game won't say (a secret value, a member out
+--     of range), the quest ids other Azeroth Atlas users share over the
+--     group channel ("Q" messages).
+-- QuestList / QuestTracker put the count after the title ("[2]") and the
+-- names in the tooltip (Party:Badge, Party:AddTooltip). Fires
 -- QUEST_PARTY_CHANGED when the answer may have changed.
 --
--- 2026-11-22 (user: "in the quest tracker when we hover a quest it shows
--- other party members on it, lets also show their progress there"). The
--- game tells no addon another player's objective counts, so Azeroth
--- Atlas users also share their progress over the group channel ("P"
--- messages beside the "Q" quest lists); the tooltip shows it beside each
--- name. A member without the addon shows as on the quest, progress unknown.
+-- The game tells no addon another player's objective counts, so Azeroth
+-- Atlas users also share their progress ("P" messages); the tooltip shows
+-- it beside each name. A member without the addon shows as on the quest,
+-- progress unknown.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -272,10 +268,10 @@ function Party:GetMembers(questID)
     return list
 end
 
--- 2026-11-18 (user request, from Carbonite: the quest list's Party
--- tab). Every other group member and the quests we know they have:
--- their whole log when they run Azeroth Atlas (their shared list), or
--- else only the quests in OUR log the game says they're on.
+-- For the quest list's Party view (Carbonite's Party tab). Every other
+-- group member and the quests we know they have: their whole log when
+-- they run Azeroth Atlas (their shared list), else only the quests in OUR
+-- log the game says they're on.
 --   { { name, class, level, unit, full = bool, quests = { id, ... } }, ... }
 function Party:GetMemberLogs()
     local out = {}
@@ -332,9 +328,9 @@ local function allDone(p)
     return true
 end
 
--- 2026-11-22: each member's progress beside their name - "Ready to turn
--- in", the count for a one-objective quest, else a line per objective
--- (named from our own log: same quest, same order).
+-- Each member's progress beside their name: "Ready to turn in", the count
+-- for a one-objective quest, else a line per objective (named from our own
+-- log: same quest, same order).
 function Party:AddTooltip(questID)
     local list = self:GetMembers(questID)
     if not list or #list == 0 then return end

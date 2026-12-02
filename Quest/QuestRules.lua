@@ -28,11 +28,11 @@ local Api = Q.Api
 
 local QuestData = AzerothAtlas.QuestData or {}
 local RuleData = QuestData.Rules or {}
--- 2026-11-19: hand-written rules (Quest/Data/QuestDBManual.lua) win.
+-- Hand-written rules (Quest/Data/QuestDBManual.lua) win.
 for questID, packed in pairs(QuestData.ManualRules or {}) do RuleData[questID] = packed end
 local StartItemData = QuestData.StartItems or {}
 local PatrolData = QuestData.Patrols or {}
--- 2026-11-19: hand-drawn patrols (Quest/Data/QuestDBManual.lua) win too.
+-- Hand-drawn patrols (Quest/Data/QuestDBManual.lua) win too.
 for npcId, packed in pairs(QuestData.ManualPatrols or {}) do PatrolData[npcId] = packed end
 local QuestItemData = QuestData.QuestItems or {}
 local Prev = QuestData.Prev or {}
@@ -101,14 +101,13 @@ local function raceBit()
     return bit or nil
 end
 
--- 2026-12-02: true when the quest recordings (QuestCollector.lua) show a
--- player of this faction ("Horde" / "Alliance") with the quest, or with any
--- quest it leads to - proof the faction can take it, whatever QuestieDB's
--- race limit or Carbonite's faction field says (user: "dont mark it
--- alliance only if my horde brother did the quest"). A later quest proves
--- its prerequisites too: Violence Into Verdure, done by a Horde player,
--- needs Seeds for a New Season, which no recording has. Cached until the
--- recordings gain a faction (Collector.SideSerial).
+-- True when the quest recordings (QuestCollector.lua) show a player of
+-- this faction ("Horde" / "Alliance") with the quest, or with any quest it
+-- leads to: proof the faction can take it, whatever QuestieDB's race limit
+-- or Carbonite's faction field says. A later quest proves its prerequisites
+-- too (Violence Into Verdure, done by a Horde player, needs Seeds for a New
+-- Season, which no recording has). Cached until the recordings gain a
+-- faction (Collector.SideSerial).
 local dependents            -- prerequisite quest id -> { quests that need it }
 local recordedCache, recordedSerial = {}, nil
 function Rules:RecordedForFaction(questID, faction)
@@ -157,12 +156,11 @@ local function recordedForFaction(questID)
     return Rules:RecordedForFaction(questID, UnitFactionGroup and UnitFactionGroup("player"))
 end
 
--- 2026-12-02 (user: "for any faction only quest do a search against wow head
--- and veryfiy"): Wowhead Forever's side for the quest (QuestDBWowhead.lua,
+-- Wowhead Forever's side for the quest (QuestDBWowhead.lua,
 -- Tools/gen_wowhead_side.py) lets this faction past a race mask that shuts
--- out ALL of its races - QuestieDB 1.1.9 does that to quests Wowhead shows
--- for both (Blackthorne Blackout). A mask that keeps some of the faction's
--- races is a real race limit and stays.
+-- out ALL of its races (QuestieDB does that to some quests Wowhead shows
+-- for both, e.g. Blackthorne Blackout). A mask that keeps some of the
+-- faction's races is a real race limit and stays.
 local FACTION_RACES = {
     Alliance = { 1, 4, 8, 64, 1024, 2 ^ 32 },     -- Human, Dwarf, Night Elf, Gnome, Draenei, race 95
     Horde = { 2, 16, 32, 128, 512, 2 ^ 33 },      -- Orc, Undead, Tauren, Troll, Blood Elf, race 96
@@ -261,14 +259,12 @@ end
 -- "Already done" and "already in the log" are the caller's to check.
 function Rules:Check(questID, level)
     local r = rule(questID)
-    -- 2026-11-20 (user: Gahz'rilla at Wizzle Brassbolts and Tiara of the
-    -- Deep at Tabetha never showed): no rule means QuestieDB knows the
-    -- quest and asks nothing of it - Tools/gen_quest_rules.py writes a
-    -- rule for every quest we have a row for, "?" for the ones QuestieDB
-    -- lacks. Carbonite's QuestPrev is only for those: for the rest it
-    -- named an optional breadcrumb as a prerequisite (The Brassbolts
-    -- Brothers, Tabetha's Task - 35 quests) or a link QuestieDB doesn't
-    -- have (12 more, all checked), so they were hidden until it was done.
+    -- No rule means QuestieDB knows the quest and asks nothing of it:
+    -- Tools/gen_quest_rules.py writes a rule for every quest we have a row
+    -- for, "?" for the ones QuestieDB lacks. Carbonite's QuestPrev is only for
+    -- those: for the rest it names optional breadcrumbs as prerequisites (The
+    -- Brassbolts Brothers, Tabetha's Task) and would hide quests until they
+    -- were done.
     if not r then return true end
     if r.unknown then
         local prev = Prev[questID]
@@ -330,10 +326,10 @@ function Rules:Check(questID, level)
     return true
 end
 
--- 2026-11-28 (Dungeon Journal, Quest/DungeonPlan.lua): the quests that must
--- be turned in first - all, any - and whether each is met yet. all/any are
--- lists of quest ids (nil when there are none). Falls back to Carbonite's
--- QuestPrev for quests QuestieDB has no rule for.
+-- The quests that must be turned in first (all, any) and whether each is
+-- met yet, for the Dungeon Journal (DungeonPlan.lua). all/any are lists of
+-- quest ids (nil when there are none). Falls back to Carbonite's QuestPrev
+-- for quests QuestieDB has no rule for.
 function Rules:Prereqs(questID)
     local r = rule(questID)
     if not r or r.unknown then

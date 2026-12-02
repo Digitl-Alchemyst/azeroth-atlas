@@ -1,16 +1,12 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/BigMapThemes.lua
 --
--- 2026-11-17 (user request: "give the big map themes I can choose from in
--- the settings"). Leatrix Maps' 15 map themes (UI/ThemeLibrary.lua),
--- applied to the big map.
---
--- 2026-11-18 (user request: "all themes able to be put on either"): one
--- list for both maps - the 12 window skins (UI/Skin.lua, by name) and the
--- 15 map themes (by number). Settings > Style:
+-- Themes for both maps: the 12 window skins (UI/Skin.lua, by name) and
+-- Leatrix Maps' 15 map themes (UI/ThemeLibrary.lua, by number), in one
+-- list. Settings > Style:
 --   Minimap Theme   MinimapWindow.MinimapTheme = a map theme's number, or
 --                   nil = the window skin (picking a skin there sets the
---                   window skin, which every window wears, as before)
+--                   window skin, which every window wears)
 --   Big Map Theme   MinimapWindow.BigMapTheme = a number, a skin name, or
 --                   0 = the same as the minimap
 -- A skin on one map only is worn through the window's SkinOverride

@@ -1,16 +1,13 @@
 -- Azeroth Atlas | Map/MouseActions.lua
 ---------------------------------------------------------------------------------------
--- Mouse-button actions you set yourself (2026-11-18, user request, from
--- Carbonite: "Choose what Alt/Ctrl plus left, middle, right or button-4
--- clicks do on the map" - "We want a settings menu where we can assign
--- these settings to keys our selves and are not active until assigned").
+-- Mouse-button actions you set yourself: what Alt/Ctrl plus left, middle,
+-- right or button-4 clicks do on the map.
 --
 -- Carbonite: Nx.Map:InitFuncs / CallFunc and the ButL* / ButM* / ButR* /
--- But4* options (MapEngine.lua, Defaults.lua), which come with defaults
--- (Ctrl+left = Goto, middle = show player zone, ...). Here every slot
--- starts as "Nothing" - a click does what it always did until you give
--- it a job in Settings > Map, "Mouse clicks on the map". Plain left-drag
--- (pan) and plain right-click (the menu) stay as they are.
+-- But4* options, which come with defaults (Ctrl+left = Goto, ...). Here
+-- every slot starts as "Nothing": a click does what it always did until
+-- you give it a job in Settings > Map, "Mouse clicks on the map". Plain
+-- left-drag (pan) and plain right-click (the menu) stay as they are.
 --
 -- Saved per profile: profile.MapMouse[slot] = action id.
 ---------------------------------------------------------------------------------------

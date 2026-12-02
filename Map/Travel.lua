@@ -1,17 +1,17 @@
 -- Azeroth Atlas | Map/Travel.lua
 ---------------------------------------------------------------------------------------
--- Travel routing (2026-11-18, user request, from Carbonite: "Travel
--- routing with flight paths"). When the quickest way to where the arrow
--- is going is not a straight walk, the arrow and the map's ant trail
--- point at the next step instead - the flight master to fly from, or
--- the boat / zeppelin / portal / tram to take - and the arrow's caption
--- says what to do there ("Fly to Orgrimmar, then Zeppelin to Undercity").
+-- Travel routing (Carbonite's travel routing with flight paths). When the
+-- quickest way to where the arrow is going is not a straight walk, the
+-- arrow and the map's ant trail point at the next step instead (the flight
+-- master to fly from, or the boat / zeppelin / portal / tram to take) and
+-- the arrow's caption says what to do there ("Fly to Orgrimmar, then
+-- Zeppelin to Undercity").
 --
 -- Carbonite's idea (Modules/Travel/TravelEngine.lua: Travel:MakePath,
 -- FindFlight, FindClosest, FindCrossContinent), built differently: one
 -- shortest-time search (Dijkstra) over
 --   * you and the destination
---   * every flight master you know - learned whenever a flight map opens
+--   * every flight master you know: learned whenever a flight map opens
 --     (TAXIMAP_OPENED, like Carbonite's CaptureTaxi), per character
 --   * both ends of every boat / zeppelin / portal / tram
 --     (Map/Data/GuideZoneTransition.lua's Map.TravelLinks)
@@ -28,10 +28,10 @@
 --         plus 15 s to take off and land
 --   boat / zeppelin 150 s (wait + crossing), tram 80 s, portal 10 s
 -- On the same continent the route only replaces the straight walk when
--- it is clearly quicker (15% and at least 30 s), so the arrow doesn't
--- flick between "walk" and "fly" for a destination that's close either
--- way. Nothing is routed for the corpse run (a ghost can't fly), while
--- on a flight, or when there is no known faster way.
+-- it's clearly quicker (15% and at least 30 s), so the arrow doesn't flick
+-- between "walk" and "fly" for a destination that's close either way.
+-- Nothing is routed for the corpse run (a ghost can't fly), while on a
+-- flight, or when there's no known faster way.
 --
 -- On / off: Settings > Map, Navigation, "Travel routes" (profile.TravelRoute).
 ---------------------------------------------------------------------------------------
@@ -358,20 +358,17 @@ function Travel:Reset()
 end
 
 ---------------------------------------------------------------------------------------
--- Following your flight (2026-11-18, user request, from Carbonite: "When
--- you take a flight, the arrow switches to where you're flying").
--- Carbonite wraps TakeTaxiNode (Travel.TakeTaxiNode) to read the
--- destination's name and look up where it is; here a hooksecurefunc
--- reads the same from the flight map as it was when it opened
--- (CaptureTaxi's TaxiSlots - the map may already be closing by the time
--- the hook runs), and finds the landing spot among the continent's
--- flight masters by node ID, else by name.
--- While the flight lasts (UnitOnTaxi), the arrow points at the landing
--- spot - "Flying to Orgrimmar" - and counts down to landing once this
--- character has flown that route before: Carbonite keeps flight times
--- per hop (TaxiSaveTime); here per whole flight, start -> destination,
--- saved on landing (profile-wide, db.global.FlightTimes - the same
--- route takes the same time for every character).
+-- Following your flight (Carbonite's): while you fly, the arrow points at
+-- where you land. Carbonite wraps TakeTaxiNode; here a hooksecurefunc
+-- reads the destination from the flight map as it was when it opened
+-- (CaptureTaxi's TaxiSlots; the map may already be closing when the hook
+-- runs), and finds the landing spot among the continent's flight masters
+-- by node ID, else by name.
+-- While the flight lasts (UnitOnTaxi), the arrow says "Flying to
+-- Orgrimmar" and counts down to landing once this character has flown that
+-- route before. Carbonite keeps flight times per hop; here per whole
+-- flight, start -> destination, saved on landing (db.global.FlightTimes:
+-- the same route takes the same time for every character).
 -- On / off: Settings > Map, Navigation, "Follow your flight"
 -- (profile.TrackFlight).
 ---------------------------------------------------------------------------------------

@@ -38,19 +38,16 @@ local DEFAULTS = {
     HideBlizzTracker = true,    -- replace Blizzard's tracker with ours
     TrackerShown = true,
     TrackerLocked = false,
-    -- 2026-11-19 (user: "support as many quest as we can make the window
-    -- tall with out over flowing"): was 12; now more than a log holds, so
-    -- only the window's height - always the one the player set, never
-    -- changed by the quests ("it should always stop at the window size we
-    -- set") - limits the tracker.
+    -- More than a log holds, so only the window's height (always the one the
+    -- player set, never changed by the quests) limits the tracker.
     TrackerMaxQuests = 50,      -- rows beyond this fold into "+N more"
     AutoTrack = true,           -- route to the closest tracked quest
     ArrowShown = true,
     ArrowLocked = false,
     ArrowScale = 1,
-    -- 2026-11-18 (user request, from Carbonite's HUD options): degrees
-    -- off course after the distance, click the arrow to target who
-    -- you're heading to, hide it in battlegrounds.
+    -- From Carbonite's HUD options: degrees off course after the distance,
+    -- click the arrow to target who you're heading to, hide it in
+    -- battlegrounds.
     ArrowDirText = false,
     ArrowTargetButton = true,
     ArrowHideInBG = false,
@@ -58,18 +55,18 @@ local DEFAULTS = {
     SuperTrackSync = true,      -- mirror our target into C_SuperTrack
     ShowLowLevel = false,       -- pickup pins for trivial (gray) quests
     ShowEventQuests = false,    -- pickup pins for holiday/event quests
-    ShowPvPQuests = false,      -- 2026-11-29: battleground / PvP quests (always shown inside a battleground)
-    ShowTurninQuests = false,   -- 2026-11-29: repeatable reputation turn-ins (cloth, war effort, signets)
+    ShowPvPQuests = false,      -- battleground / PvP quests (always shown inside a battleground)
+    ShowTurninQuests = false,   -- repeatable reputation turn-ins (cloth, war effort, signets)
     ShowQuestAreas = true,      -- shade where tracked objectives are found
     ShowPatrolPaths = true,     -- draw the route a wandering quest NPC walks
     TrackerGroupByZone = true,  -- zone / dungeon headings on the tracker
     TrackerCollapsed = false,   -- tracker rolled up to its title bar
     TrackerItemButtons = true,  -- usable quest items beside the tracker
-    -- 2026-11-22: QuestCollector.lua - record quest data as you play, and
-    -- use what was recorded on the map and tracker.
+    -- QuestCollector.lua: record quest data as you play, and use what was
+    -- recorded on the map and tracker.
     CollectData = true,
     UseCollected = true,
-    -- 2026-11-28: the Dungeon Journal (DungeonFocus / DungeonRun / DungeonJournal.lua).
+    -- The Dungeon Journal (DungeonFocus / DungeonRun / DungeonJournal.lua).
     ListTab = "quests",         -- the Quest Journal window's tab
     DungeonAutoFocus = true,    -- entering a dungeon puts the tracker in Dungeon mode for it
     DungeonRunSummary = true,   -- a chat line when the last boss dies
@@ -83,9 +80,7 @@ local DEFAULTS = {
     RareScanWorld = true,
     DungeonFastest = false,
     DungeonQuestsDoneAnnounce = true, -- inside: tell the group when all your quests for the dungeon are done
-    -- 2026-11-29 (user: "everything we have been working on today and the
-    -- entire dungeon journal system need settings exposed in our settings
-    -- menu"): the switches the settings window's Dungeons pages show.
+    -- The switches the settings window's Dungeons pages show.
     DJCardsFolded = true,       -- Dungeon Journal: quest cards start folded to their name
     DJFindGroupButton = true,   -- Dungeon Journal: the Find group button
     DJLFGForeverButton = true,  -- Dungeon Journal: the LFG Forever button (when it's loaded)
@@ -111,8 +106,8 @@ local Core = Module:New("Quest", {
 Q.Core = Core
 Core.DEFAULTS = DEFAULTS
 
--- 2026-11-29: whether a tracker note is open - the one you opened or shut,
--- else the TrackerNotesDefault option. `key`: a questID, or "p"..questID.
+-- Whether a tracker note is open: the one you opened or shut, else the
+-- TrackerNotesDefault option. `key`: a questID, or "p"..questID.
 function Core:NoteOpen(key)
     local v = self:Char("TrackerNotesOpen")[key]
     if v == nil then return self:Opt("TrackerNotesDefault") == true end
@@ -287,7 +282,7 @@ function Core:OnEnable()
     AzerothAtlas.Core.SlashCommands:Register("quest", function(rest)
         self:Slash(rest)
     end, "quest tracker / arrow / pins (try /aatlas quest help)")
-    -- 2026-11-28: the Dungeon Journal.
+    -- The Dungeon Journal.
     AzerothAtlas.Core.SlashCommands:Register("dungeon", function(rest)
         self:DungeonSlash(rest)
     end, "Dungeon Journal and the tracker's Dungeon mode (try /aatlas dungeon help)")

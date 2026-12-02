@@ -1,17 +1,15 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Quest/QuestMenu.lua
 --
--- 2026-11-16 (user request: "need to be able to share and abandon quest
--- in our menus both the list and the tracker"; "see the quest text of
--- each quest in the list like blizzards quest menu"). The right-click
--- menu of a quest row in the quest list and the tracker:
+-- The right-click menu of a quest row in the Quest Journal and the tracker:
 --   Show / hide quest text    (list: opens the quest's text under it)
 --   <the window's own fold>   (list: objectives; tracker: collapse)
 --   Route here / Stop routing
 --   Track / Untrack
 --   Share with group          (greyed when the game says it can't be)
 --   Abandon quest...          (asks first)
--- Same look as the map's right-click menu (Map/MapContextMenu.lua).
+-- Same look as the map's right-click menu (Map/MapContextMenu.lua). Also
+-- the item and mob menus (below).
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -127,12 +125,10 @@ local function show(title, items)
 end
 
 ---------------------------------------------------------------------------------------
--- Links (2026-11-18, user request, from Carbonite: "Shift-right-click
--- puts a quest link in chat. Quest links can carry level and part
--- number. You can also copy a Wowhead link" - "make work for both list
--- and tracker"). Both windows' Shift-right-click and this menu's two
--- rows call these. The level and chain part go AFTER the link as plain
--- text - the server may refuse a link whose own text was changed.
+-- Links (from Carbonite): Shift-right-click puts a quest link in chat, in
+-- the list and the tracker; the menu can also copy a Wowhead link. The
+-- level and chain part go AFTER the link as plain text: the server may
+-- refuse a link whose own text was changed.
 ---------------------------------------------------------------------------------------
 
 local Links = {}
@@ -210,7 +206,7 @@ end
 function Menu:Open(questID, opts)
     local State, Routing, Api = Q.State, Q.Routing, Q.Api
     local q = questID and State:GetQuest(questID)
-    -- 2026-11-28: one not in your log (a dungeon quest to gather) has a menu too.
+    -- One not in your log (a dungeon quest to gather) has a menu too.
     if not q then return questID and self:OpenAny(questID, opts) end
     opts = opts or {}
     local items = {}
@@ -235,7 +231,7 @@ function Menu:Open(questID, opts)
         Links:InsertInChat(questID)
     end }
     items[#items + 1] = { "Copy Wowhead link", function() Links:CopyWowhead(questID) end }
-    -- 2026-11-22: a debug mode quest (QuestDebug.lua) isn't in the log.
+    -- A debug mode quest (QuestDebug.lua) isn't in the log.
     if q.simulated and Q.Debug then
         local ready = Q.Debug:IsReady(questID)
         items[#items + 1] = { ready and "Debug: objectives not done" or "Debug: objectives done", function()
@@ -258,12 +254,9 @@ function Menu:Open(questID, opts)
 end
 
 ---------------------------------------------------------------------------------------
--- 2026-11-28 (user: "make sure we can do the same things with a quest from
--- right clicking them and shift control click all the mods like that as we
--- can with the quest journal and then support linking for items and support
--- right clicking and an option to copy info about mobs ... give a copy option
--- and a share mob info to chat option"). Shared by the Dungeon Journal, the
--- tracker's Dungeon mode and the map's rare spawns.
+-- Quest, item and mob clicks shared by the Dungeon Journal, the tracker's
+-- Dungeon mode and the map's rare spawns: the same modifiers as the Quest
+-- Journal, item links, and copy / share-to-chat for mob info.
 ---------------------------------------------------------------------------------------
 
 Menu.Show = show
@@ -357,12 +350,11 @@ end
 
 local WOWHEAD_ITEM = "https://www.wowhead.com/classic/item=%d"
 
--- 2026-11-28 (user: "Chat loot links do not work"): the journal's loot rows
--- carry the item's name, not a link, and the game only hands out a link for
--- an item it has loaded - most loot you've never seen it hasn't. Now: the
--- game's link when it has one (C_Item, the old global as a fallback), else
--- one built from the id, quality and name (and the item asked for, so the
--- next click has the real one).
+-- The journal's loot rows carry the item's name, not a link, and the game
+-- only hands out a link for an item it has loaded. So: the game's link
+-- when it has one (C_Item, the old global as a fallback), else one built
+-- from the id, quality and name (and the item requested, so the next click
+-- has the real one).
 local function getItemInfo(id)
     if C_Item and C_Item.GetItemInfo then return C_Item.GetItemInfo(id) end
     if GetItemInfo then return GetItemInfo(id) end
@@ -450,9 +442,8 @@ end
 -- on, right-click menu. True when the click was taken.
 function Menu:ItemClick(it, button, opts)
     if not it or not it[1] then return false end
-    -- 2026-11-29 (user: "in journal on loot tab shift right click should
-    -- flag loot as wanted"): where the row knows its dungeon (opts.wish -
-    -- the Dungeon Journal's loot), Shift-right-click ticks it on or off.
+    -- Where the row knows its dungeon (opts.wish: the Dungeon Journal's
+    -- loot), Shift-right-click ticks it wanted or not.
     local Wish = Q.DungeonWishlist
     if IsShiftKeyDown() and button == "RightButton" and opts and opts.wish and Wish then
         local name = it[4]
@@ -461,8 +452,8 @@ function Menu:ItemClick(it, button, opts)
         end
         local w = opts.wish
         local on = Wish:Toggle({ it[1], it[2], it[3], name }, w.entry, w.from)
-        -- The name plain, not a link: a link here read as "it linked the
-        -- item" (user, 2026-11-29).
+        -- The name plain, not a link: a link here reads as "it linked the
+        -- item".
         local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it[2] or 1]
         local shown = ((c and c.hex) or "|cffffffff") .. tostring(name or ("item " .. it[1])) .. "|r"
         Q.Core.Say(on and "Added %s to your wanted loot - it shows on the tracker in Dungeon mode and in the Dungeon Run window."
@@ -570,11 +561,9 @@ function Menu:ShareText(text)
     return channel
 end
 
--- 2026-11-29 (user: "in both trackers and the journal can our right click
--- menu also have an option to link the loot table to chat"). A boss's loot
--- as chat lines of item links: "Lord Cobrahn loot: [a] [b] ...", each line
--- under the chat limit and never cut inside a link. items: { {itemID,
--- quality, slot, name}, ... }.
+-- A boss's loot as chat lines of item links: "Lord Cobrahn loot: [a] [b]
+-- ...", each line under the chat limit and never cut inside a link.
+-- items: { {itemID, quality, slot, name}, ... }.
 local LINK_LINE_MAX = 250
 function Menu.LootLines(title, items)
     local lines, cur = {}, nil

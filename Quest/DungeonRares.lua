@@ -1,31 +1,27 @@
 -- Azeroth Atlas | Quest / DungeonRares
--- 2026-11-28 (user: "look at rare scanner and how it works to detect rares in
--- dungeons, we want to be accurate, the dungeon journal tracker does not
--- accurately track rares, we also want to pop up a window like rare scanner
--- where we can notify the player the rare is nearby and can target the rare").
---
--- How RareScanner does it in dungeons (RSEventHandler.lua), and what this does
--- the same way - our own code and data, none of its tables:
---   - vignettes (VIGNETTE_MINIMAP_UPDATED / VIGNETTES_UPDATED): the minimap's
---     rare skulls, where a dungeon has them; the vignette's objectGUID gives
---     the npc id
+-- Detecting rares, in dungeons and the open world, with a popup to target
+-- one that's nearby. Done the way RareScanner does it (RSEventHandler.lua),
+-- with our own code and data, none of its tables:
+--   - vignettes (VIGNETTE_MINIMAP_UPDATED / VIGNETTES_UPDATED): the
+--     minimap's rare skulls, where a dungeon has them; the vignette's
+--     objectGUID gives the npc id
 --   - nameplates (NAME_PLATE_UNIT_ADDED), mouseover and target: the unit's
 --     GUID -> npc id -> is it one of this dungeon's rares?
---   - secret values (12.x clients hide some unit data in instances): skipped
---     with issecretvalue, falling back to the unit's name
+--   - secret values (12.x clients hide some unit data in instances):
+--     skipped with issecretvalue, falling back to the unit's name
 --   - the popup is a SecureActionButton whose macro is
---     "/cleartarget /targetexact <name>": click it to target the rare. Its
---     attributes can't change in combat, so a rare found in combat pops up
---     the moment combat ends (the alert itself comes at once).
+--     "/cleartarget /targetexact <name>". Its attributes can't change in
+--     combat, so a rare found in combat pops up when combat ends (the
+--     alert itself comes at once).
 -- Ours on top:
 --   - which npcs are rares: Forever Dungeon Journal's rares (npc ids), the
---     mob data's rare ranks, and anything the game itself calls "rare" /
---     "rareelite" (UnitClassification) - learned, so the next run knows it
---   - a nameplate sweep every second while inside, so a rare whose plate was
---     already up (or that came back into range) is "nearby" right now
---   - each run keeps which rares were seen (run.rares = { [name] = time }), so
---     the tracker shows every rare as killed / nearby / seen / not seen
---   - a learned rare's kill counts as a rare kill, not as trash (DungeonRun.lua)
+--     mob data's rare ranks, and anything the game calls "rare" /
+--     "rareelite" (UnitClassification), learned so the next run knows it
+--   - a nameplate sweep every second while inside, so a rare whose plate
+--     was already up is "nearby" right now
+--   - each run keeps which rares were seen (run.rares = { [name] = time }),
+--     so the tracker shows each as killed / nearby / seen / not seen
+--   - a learned rare's kill counts as a rare kill, not trash (DungeonRun.lua)
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -294,16 +290,15 @@ end
 
 
 ---------------------------------------------------------------------------------------
--- The open world (2026-11-28, user: "enable rare scanning across the entire
--- map and add rare spawn locations to the world zone maps")
+-- The open world
 ---------------------------------------------------------------------------------------
 -- The same detection, against AzerothAtlasRareDB (Map/Data/RareSpawns.lua,
 -- Tools/gen_rare_spawns.py: QuestieDB's rares) and whatever the game calls
--- rare. What it keeps, per character (survives a reload - rares take hours
--- to come back):
+-- rare. Kept per character (survives a reload; rares take hours to come
+-- back):
 --   world[npc]  = a rare the data didn't have { npc, name, level, rank }
---   status[npc] = { seen = time, killed = time, map, x, y } - last sighting
---   spots[npc]  = { [uiMap] = { x, y, ... } } - where you saw one the data
+--   status[npc] = { seen = time, killed = time, map, x, y }: last sighting
+--   spots[npc]  = { [uiMap] = { x, y, ... } }: where you saw one the data
 --                 had no spawn point near
 -- The map layer (Map/RarePins.lua) draws the data's spawns and these spots.
 
@@ -664,7 +659,7 @@ function Rares:ShowPopup(b, unit)
     local _, e
     if not b.world then _, e = self:Match(Run:Instance(), b.npc, b.name) end
     f.rare, f.entry, f.rareName, f.lastSeen = b, e, b.name, GetTime()
-    -- 2026-11-28: the same macro RareScanner uses (its RareScanner.lua).
+    -- The same macro RareScanner uses.
     f:SetAttribute("macrotext1", "/cleartarget\n/targetexact " .. b.name)
     f.name:SetText(b.name)
     local parts = {}

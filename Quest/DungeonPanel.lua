@@ -1,18 +1,16 @@
 -- Azeroth Atlas | Quest / DungeonPanel
--- 2026-11-28: the top of the Quest Tracker in Dungeon mode (DungeonFocus.lua).
--- QuestTracker.lua draws these rows with its own, then the focused dungeon's
--- quests (already filtered by QuestState:GetWatchedQuests) grouped by what
--- they're for (DungeonFocus:GroupQuests).
+-- The top of the Quest Tracker in Dungeon mode (DungeonFocus.lua).
+-- QuestTracker.lua draws these rows with its own, then the focused
+-- dungeon's quests (already filtered by QuestState:GetWatchedQuests)
+-- grouped by what they're for (DungeonFocus:GroupQuests).
 --
 --   Maraudon - Gathering                  click: Dungeon Journal
 --   ! Pick up: Shadowshard Fragments  320 yd    click: the arrow takes you there
 --   > Entrance: Maraudon               1.2k     (Ready, nothing to pick up)
---   Run 12:34 - 3/6 bosses                       (inside, after the first kill)
---   12,345 XP - 1g 20s - 1 death
---   [portrait] Noxxion                  done     hover: loot, or what dropped
 --
--- Rows are the tracker's (kind "dpanel", row.dp = what it is); clicks and
--- hovers come back here.
+-- The run itself and rares are in the Dungeon Run window
+-- (DungeonRunWindow.lua). Rows are the tracker's (kind "dpanel", row.dp =
+-- what it is); clicks and hovers come back here.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Q = AzerothAtlas.Modules.Quest
@@ -63,12 +61,9 @@ function Panel.InsideWhere(e, step)
     return text or giver
 end
 
--- 2026-11-28 (user: "when we are ready for the dungeon ... show only inside
--- quest and below that show quest to pick up and tell where that are on the
--- inside in a new section"): after the quest list, every phase.
--- 2026-11-29: the tracker draws these among its quest groups (user's
--- order: ... outside dungeon quest, pick up quest inside, inside dungeon
--- quest, turn in inside, turn in elsewhere, loot want list).
+-- Quests to pick up inside, and where inside: drawn by the tracker among
+-- its quest groups, after the outside quests (see QuestTracker's section
+-- order).
 function Panel:InsideSection(addRow)
     local Focus = Q.DungeonFocus
     local e = Focus:Entry()
@@ -77,8 +72,7 @@ function Panel:InsideSection(addRow)
     if #list > 0 then self:InsideRows(addRow, e, list) end
 end
 
--- 2026-11-29 (user: "wanted loot list should be at the bottom of the
--- tracker"): last, under everything else.
+-- Wanted loot: last, under everything else.
 function Panel:WantedSection(addRow)
     if Q.Core:Opt("TrackerWantedLoot") == false then return end
     local e = Q.DungeonFocus:Entry()
@@ -111,8 +105,7 @@ function Panel:InsideRows(addRow, e, list)
     local ih = addRow({ what = "insidehead" }, GameFontNormalSmall,
         ("Pick up inside %s (%d)"):format(e.name, #list), nil)
     ih.text:SetTextColor(0.6, 0.8, 1)
-    -- 2026-11-29 (user: notes "collapsible hidden by default"): where it
-    -- is shows when opened (click the quest); hover always shows it.
+    -- Where it is shows when opened (click the quest); hover always shows it.
     for _, p in ipairs(list) do
         local h = Catalog:GetHeader(p.step)
         local title = h and Q.Pins:ColoredTitle(h.level, h.name, p.step) or Q.Menu.QuestTitle(p.step)
@@ -137,7 +130,7 @@ end
 -- The loot you want from this dungeon.
 function Panel:WantedRows(addRow, e)
     local Run = Q.DungeonRun
-    -- 2026-11-28: the loot you want from here (DungeonWishlist.lua).
+    -- The loot you want from here (DungeonWishlist.lua).
     local Wish = Q.DungeonWishlist
     local cur = Run:Current()
     local wanted = Wish and Wish:RunList(e.id, cur) or EMPTY
@@ -149,8 +142,8 @@ function Panel:WantedRows(addRow, e)
                 or (GetItemIcon and GetItemIcon(w.id)) or "Interface\\Icons\\INV_Misc_QuestionMark"
             local q = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[w.q or 1]
             local name = (GetItemInfo and (GetItemInfo(w.id))) or w.name or ("item " .. w.id)
-            -- 2026-11-29: greyed once its boss is down without it, red when it
-            -- dropped, gold when you won it (Wish:State).
+            -- Greyed once its boss is down without it, red when it dropped, gold
+            -- when you won it (Wish:State).
             local st = Wish:State(w, cur, e.inst)
             local hex = Wish.STATE_HEX[st] or (q and q.hex) or "|cffffffff"
             local tex = st == "missed" and ("|T%s:14:14:0:0:64:64:4:60:4:60:110:110:110|t"):format(icon)
@@ -185,15 +178,15 @@ function Panel:Render(addRow, width)
     end
     local phaseText = DJ and DJ.PHASE_TEXT[plan.phase] or plan.phase
     local manual = Focus:IsManualReady(e.id) and " |cffa0a0a0(manual)|r" or ""
-    -- 2026-11-28 (user: "no dungeon name before - Gathering make the dash
-    -- collapse that section instead"): the title bar already names it.
+    -- No dungeon name before "- Gathering" (the title bar names it); the
+    -- dash folds the section.
     local folded = Panel:IsFolded()
     local hrow = addRow({ what = "header" }, GameFontNormalSmall,
         ("|cffa0a0a0%s|r %s%s"):format(folded and "+" or "-", phaseText, manual), nil)
     hrow.text:SetTextColor(0.4, 0.7, 1)
 
-    -- 2026-11-28 (user: "a button like auto on the tracker but fastest"): the
-    -- Fastest order (DungeonRoute.lua) in place of the nearest-first pickups.
+    -- The Fastest order (DungeonRoute.lua) in place of the nearest-first
+    -- pickups.
     local Route = Q.DungeonRoute
     local route = not folded and plan.phase == "gather" and Route and Route:IsOn() and Route:Get() or nil
     if route then
@@ -242,9 +235,8 @@ function Panel:Render(addRow, width)
             return a.step < b.step
         end)
         local target = Routing and Routing.Target
-        -- 2026-11-28 (user: "separate out from the gathering list quests that
-        -- are picked up in dungeon give them their own section"; "the quest
-        -- to gather outside each quest name put (zone - subzone)").
+        -- Quests picked up in the dungeon get their own section; outside ones
+        -- show their giver's (zone - subzone).
         local stateOf = {}
         for _, r in ipairs(plan.quests or EMPTY) do stateOf[r.id] = r.state end
         local outside = {}
@@ -261,7 +253,7 @@ function Panel:Render(addRow, width)
                 end
                 local h = Catalog:GetHeader(p.step)
                 local title = Q.Pins:ColoredTitle(h.level, h.name, p.step)
-                -- 2026-11-28: the chain icons and "(part 2/4)", as the Quest Journal.
+                -- The chain icons and "(part 2/4)", as the Quest Journal.
                 if Q.List and Q.List.TitleExtras then title = title .. Q.List.TitleExtras(p.step, nil) end
                 local where = not here and Q.DungeonIndex:WhereText(p.step)
                 if where then title = title .. " |cff909090(" .. where .. ")|r" end
@@ -274,9 +266,8 @@ function Panel:Render(addRow, width)
             end
         end
         pickupRows(outside, false)
-        -- 2026-11-28 (user: "on the tracker hide quest we cant get (to high
-        -- level) or any other reason"): no "N more at a higher level" line -
-        -- the header's tooltip and the journal still count them.
+        -- Quests you can't get (too high, or any other reason) aren't listed
+        -- here; the header's tooltip and the journal still count them.
     end
 
     -- The way in.
@@ -290,9 +281,8 @@ function Panel:Render(addRow, width)
         addRow({ what = "entrance" }, GameFontNormalSmall, "|cffffd100>|r Entrance: " .. e.name, dist)
     end
 
-    -- 2026-11-29 (user: "the active run dungeon tracker should be in its own
-    -- window not the regular tracker where all the quests are"): the run
-    -- and the rares are in the Dungeon Run window (DungeonRunWindow.lua).
+    -- The run and the rares are in the Dungeon Run window
+    -- (DungeonRunWindow.lua).
 end
 
 function Panel:Enter(row)
@@ -409,10 +399,8 @@ function Panel:Click(row, button)
         Q.Core:ToggleNote("p" .. dp.questID)
         if Q.Tracker then Q.Tracker:Render() end
     elseif dp.what == "pickup" then
-        -- 2026-11-28 (user: "the same things with a quest from right clicking
-        -- them and shift control click"): the tracker's own way - click
-        -- routes; right-click the menu; Shift-right-click a link; Ctrl-click
-        -- its quest text.
+        -- The tracker's own clicks: click routes; right-click the menu;
+        -- Shift-right-click a link; Ctrl-click its quest text.
         if button == "RightButton" then
             Q.Menu:QuestClick(dp.questID, button, { redraw = function() if Q.Tracker then Q.Tracker:Render() end end })
         elseif IsControlKeyDown() and Q.Details and Q.Details.ToggleAny then

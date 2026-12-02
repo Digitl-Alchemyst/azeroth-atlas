@@ -1,24 +1,19 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Quest/QuestTooltips.lua
 --
--- 2026-11-18 (user request, from Carbonite: "Quest info on mob and item
--- tooltips - Hovering a mob or item shows which quest needs it and your
--- progress (for example "Kobold Vermin: 4/10")").
---
--- The way Carbonite.Quests' Tooltips.lua does it: the hovered mob's or
--- item's name is looked for in the objectives of the quests in your
--- log; each quest it's part of adds its title and that objective's
--- progress line. Also, hovering the NPC who takes in a quest of yours
--- says so ("Hand in here", green once it's ready) - matched by NPC id
--- against the quest data's turn-in giver.
+-- Quest info on mob and item tooltips (as Carbonite.Quests' Tooltips.lua):
+-- the hovered mob's or item's name is looked for in the objectives of the
+-- quests in your log; each quest it's part of adds its title and that
+-- objective's progress ("Kobold Vermin: 4/10"). Hovering the NPC who
+-- takes in a quest of yours says so ("Hand in here", green once it's
+-- ready), matched by NPC id against the quest data's turn-in giver.
 --
 -- A quest the game already lists on the tooltip isn't added twice.
--- Answers are cached per name until the quest log changes. A mob that
--- only DROPS a quest item isn't matched by its name; 2026-11-25 (user:
--- "add tooltip info to centuars that drop the mouth piece"): the ones a
--- hand-placed step lists (QuestDBManual's `drops`, Catalog:ManualDrops)
--- say which quest wants what they drop - "Khan Hratha: drops War Horn
--- Mouthpiece". Settings > Quests: QuestTooltips.
+-- Answers are cached per name until the quest log changes. A mob that only
+-- DROPS a quest item isn't matched by name; the ones a hand-placed step
+-- lists (QuestDBManual's `drops`, Catalog:ManualDrops) say which quest
+-- wants what they drop: "Khan Hratha: drops War Horn Mouthpiece".
+-- Settings > Quests: QuestTooltips.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas

@@ -1,10 +1,8 @@
 -- Azeroth Atlas | Quest / DungeonPlan
--- 2026-11-28 (user: "pre dungeon it should show all the quest to gather,
--- starting out it should guide us to the quest to pick up then through any
--- chains leading to the dungeon ... once we complete all chains the dungeon
--- journal and tracker should swap to dungeon quest only mode"). Where the
--- character stands with each of a dungeon's quests, and so where the whole
--- dungeon stands. Logic only - the journal, tracker and map read it.
+-- Where the character stands with each of a dungeon's quests, and so
+-- where the whole dungeon stands: gather the quests and chains first, then
+-- the journal and tracker switch to the dungeon's own quests. Logic only;
+-- the journal, tracker and map read it.
 --
 -- A quest's state is that of the first step of its chain not yet done:
 --   done      turned in
@@ -22,8 +20,8 @@
 --   gather    some quest can still be picked up or advanced outside
 --   ready     nothing left to gather (or the player said so: manual Ready)
 --   handin    outside, everything for it done but turning in
--- Quests at "level" or "blocked" never hold back Ready (user: "if we dont
--- want to get all the quest").
+-- Quests at "level" or "blocked" never hold back Ready: the player may not
+-- want every quest.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -43,9 +41,8 @@ Plan.LABELS = {
 -- Journal order: what you can act on first.
 Plan.ORDER = { pickup = 1, turnin = 2, chain = 3, inside = 4, packed = 5, ready = 6, level = 7, blocked = 8, done = 9 }
 
--- Turned in - or, 2026-11-28 (user: "it doesnt show the sm quest ive
--- already done as completed"), behind a quest that is: a later quest of its
--- chain done or in the log (opts.implied, built by Evaluate).
+-- Turned in, or behind a quest that is: a later quest of its chain done
+-- or in the log (opts.implied, built by Evaluate).
 local function done(id, opts)
     local Api = Q.Api
     if Api and Api:IsFlaggedCompleted(id) then return true end
@@ -120,8 +117,8 @@ function Plan:StepFor(goal, key, opts)
     return "blocked", goal, detail
 end
 
--- 2026-11-29: a quest in the log with work left outside the dungeon (an
--- unfinished objective the data places on an outdoor map).
+-- A quest in the log with work left outside the dungeon (an unfinished
+-- objective the data places on an outdoor map).
 function Plan.WorkOutside(q)
     if not q then return false end
     for i, o in ipairs(q.objectives or EMPTY) do
@@ -177,10 +174,9 @@ function Plan:Evaluate(e)
     local res = { entry = e, stamp = stamp, quests = {}, counts = {}, allow = {}, pickups = {}, chainSet = {}, folded = {},
         insidePickups = {} }
     local insideSeen = {}
-    -- 2026-11-28 (user: "it shows cenarion aid as done, we want to just hide
-    -- the first parts of the chains that are done"): a quest of this dungeon
-    -- that is an earlier step of another of its quests is that one's chain,
-    -- not a row of its own - unless it's in the log.
+    -- A quest of this dungeon that is an earlier step of another of its
+    -- quests is that one's chain, not a row of its own (so finished early
+    -- steps don't show), unless it's in the log.
     local before = {}
     for _, id in ipairs(goals) do
         if not self:NotForMe(id) then
@@ -197,8 +193,8 @@ function Plan:Evaluate(e)
             -- A step that is itself one of this dungeon's quests is listed
             -- under its own name; this one just waits for it.
             local row = { id = id, state = st, step = step, detail = detail, inLog = State:IsInLog(id) }
-            -- 2026-11-29: turned in inside the dungeon (the journal's "Turn in
-            -- inside" section, the tracker's group).
+            -- Turned in inside the dungeon (the journal's "Turn in inside" section,
+            -- the tracker's group).
             if st == "packed" and row.inLog then row.outside = Plan.WorkOutside(State:GetQuest(id)) end
             if (st == "ready" or st == "packed") and Catalog:TurnInInside(id, e.key) then
                 row.turnInInside = true
@@ -208,9 +204,8 @@ function Plan:Evaluate(e)
             res.counts[st] = (res.counts[st] or 0) + 1
             if row.inLog then res.allow[id] = true end
             if st == "pickup" or st == "inside" then res.pickups[step] = res.pickups[step] or id end
-            -- 2026-11-28 (user: "when we are ready ... show quest to pick up and
-            -- tell where they are on the inside in a new section"): kept in
-            -- every phase, Ready and the run too.
+            -- Quests picked up inside, and where: kept in every phase, Ready and
+            -- the run too.
             if st == "inside" and not insideSeen[step] then
                 insideSeen[step] = true
                 res.insidePickups[#res.insidePickups + 1] = { step = step, goal = id }
@@ -239,7 +234,7 @@ function Plan:Evaluate(e)
 
     local c = res.counts
     local gatherLeft = (c.pickup or 0) + (c.chain or 0) + (c.turnin or 0)
-    -- A quest handed in inside still needs the dungeon (2026-11-29).
+    -- A quest handed in inside still needs the dungeon.
     local unfinished = (c.packed or 0) + (c.insideTurnin or 0)
     local outsideReady = (c.ready or 0) - (c.insideTurnin or 0)
     local inside = here ~= nil and e.key ~= nil and here == e.key

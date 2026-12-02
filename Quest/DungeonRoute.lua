@@ -1,26 +1,20 @@
 -- Azeroth Atlas | Quest / DungeonRoute
--- 2026-11-28 (user, gathering for the Sunken Temple: "multiple pieces of
--- different chains send us to hinterlands ... i did have to come back twice.
--- so lets have a button like auto on the tracker but fastest that will
--- calculate the fastest routes or order to run the pick and prereq steps in
--- so we minimize running around especially coming back to the same guy for
--- no reason").
---
 -- The Fastest order for the focused dungeon while gathering (tracker's
--- "Fast" button, option DungeonFastest). Every chain still to do is laid out
--- as its stops, in the order the game makes you do them:
+-- "Fast" button, option DungeonFastest), so you don't run back to the
+-- same NPC twice. Every chain still to do is laid out as its stops, in the
+-- order the game makes you do them:
 --   pick up a step -> its objectives -> turn it in -> pick up the next ...
 --   -> pick up the dungeon quest
--- A step two chains share (Sunken Temple's Into the Depths and Secret of the
--- Circle both start with The Sunken Temple and The Stone Circle) is one stop.
--- Then a small beam search picks the order of all the stops, each chain's in
--- its own order, that walks the least: yards on a continent, a flat
--- CROSS_YARDS for a trip to the other one, and the walk from the last stop
--- to the dungeon's entrance. The tracker lists it (DungeonPanel.lua) and the
--- arrow takes the first stop (QuestRouting.lua).
+-- A step two chains share (Sunken Temple's Into the Depths and Secret of
+-- the Circle both start with The Sunken Temple and The Stone Circle) is
+-- one stop. A small beam search then picks the order of all the stops,
+-- each chain's in its own order, that walks the least: yards on a
+-- continent, a flat CROSS_YARDS for a trip to the other one, and the walk
+-- from the last stop to the dungeon's entrance. The tracker lists it
+-- (DungeonPanel.lua) and the arrow takes the first stop (QuestRouting.lua).
 --
--- Positions are the map engine's world space (as QuestRouting); a stop with
--- no known place keeps its turn and costs nothing.
+-- Positions are the map engine's world space (as QuestRouting); a stop
+-- with no known place keeps its turn and costs nothing.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Q = AzerothAtlas.Modules.Quest
@@ -30,12 +24,10 @@ Q.DungeonRoute = Route
 
 local EMPTY = {}
 local YARDS = 4.575            -- per world unit (QuestRouting's YARDS_PER_WORLDUNIT)
--- A boat / zeppelin trip, counted as this walk. 2026-11-29 (user's
--- Sunken Temple screenshot: Tanaris -> Swamp of Sorrows -> Ratchet -> Swamp
--- of Sorrows -> Tanaris, "4 sea trips"): it was 2500, less than the walk
--- from Ratchet to Tanaris, so hopping continents twice looked cheaper than
--- crossing the Barrens. Now a trip outweighs any walk on one continent: all
--- of Kalimdor's stops, then all of the Eastern Kingdoms', or the other way.
+-- A boat / zeppelin trip, counted as this walk. It must outweigh any walk
+-- on one continent (Ratchet to Tanaris included), or hopping continents
+-- twice looks cheaper than crossing the Barrens: all of one continent's
+-- stops, then all of the other's.
 local CROSS_YARDS = 20000
 local SAME_YARDS = 60          -- stops this close are one visit
 local BEAM = 16                -- orders kept at each step of the search

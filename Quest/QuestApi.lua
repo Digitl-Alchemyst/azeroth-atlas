@@ -91,12 +91,11 @@ function Api:IsComplete(questID, rawInfo)
     return info ~= nil and info ~= false and info.isComplete == 1
 end
 
--- 2026-12-01 (user, Tanaris Field Sampling failed on its two-hour power
--- source: "show the timer in the tracker"). Seconds left on a timed quest
--- in the log, or nil for one with no timer. The modern call gives the
--- allowance and the time used; the classic one lists the running timers
--- by log row (GetQuestTimers / GetQuestIndexForTimer). Globals are read at
--- call time - only a timed quest ever reaches the classic path's loop.
+-- Seconds left on a timed quest in the log, or nil for one with no timer.
+-- The modern call gives the allowance and the time used; the classic one
+-- lists the running timers by log row (GetQuestTimers /
+-- GetQuestIndexForTimer). Globals are read at call time; only a timed
+-- quest ever reaches the classic path's loop.
 function Api:GetTimeLeft(questID)
     if not questID then return nil end
     local fn = modern("GetTimeAllowed")
@@ -250,11 +249,9 @@ function Api:GetNextWaypoint(questID)
 end
 
 ---------------------------------------------------------------------------------------
--- Quest text, sharing, abandoning (2026-11-16, user request: share and
--- abandon from our list / tracker; the quest's own text in the list
--- like Blizzard's quest log). The game's calls for these act on the
--- quest log's *selected* quest, so each one selects the quest, acts,
--- and puts Blizzard's selection back.
+-- Quest text, sharing, abandoning. The game's calls for these act on the
+-- quest log's *selected* quest, so each one selects the quest, acts, and
+-- puts Blizzard's selection back.
 ---------------------------------------------------------------------------------------
 
 local function readable(v)
@@ -299,25 +296,22 @@ function Api:GetQuestText(questID)
     return desc, obj
 end
 
--- 2026-11-18 (user: "show the rewards, gear, xp and gold" with the quest
--- text). What turning the quest in gives, from the quest log:
+-- What turning the quest in gives, from the quest log:
 --   { money = copper, xp = number,
 --     items   = { {name, texture, count, quality, itemID, link}, ... }  always given
 --     choices = { ... }                                                 pick one }
--- Cached once every item has a name (item names can still be loading
--- the first time a quest is looked at). nil when the quest isn't in the
--- log or the client has none of these calls.
+-- Cached once every item has a name (names can still be loading the first
+-- time a quest is looked at). nil when the quest isn't in the log or the
+-- client has none of these calls.
 --
--- 2026-11-18 fix (user: rewards "still not showing"): this client is the
--- modern one (interface 12.x) - every reward call takes the quest id
--- (GetQuestLogRewardInfo(index, questID), GetNumQuestLogRewards(questID),
--- ...) and reads nothing for a quest whose data the client hasn't
--- loaded yet. Each call is now made with the id, each one on its own
--- pcall (one failing used to throw the whole read away), and the
--- quest's data is asked for with C_QuestLog.RequestLoadQuestByID -
--- ForeverDungeonJournal's way on this same server (Core/Journal.lua).
--- The quest is still selected around the reads for older clients,
--- whose calls take no id and read the selected quest.
+-- This client is the modern one (interface 12.x): every reward call takes
+-- the quest id (GetQuestLogRewardInfo(index, questID),
+-- GetNumQuestLogRewards(questID), ...) and reads nothing for a quest whose
+-- data isn't loaded yet. So each call is made with the id, each on its own
+-- pcall (one failing mustn't throw the whole read away), and the data is
+-- requested with C_QuestLog.RequestLoadQuestByID (as ForeverDungeonJournal
+-- does on this server). The quest is still selected around the reads for
+-- older clients, whose calls take no id.
 local rewardCache = {}
 local loadRequested = {}
 

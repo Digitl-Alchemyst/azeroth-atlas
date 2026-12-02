@@ -1,107 +1,64 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\..\FrameXML\UI.xsd">
-    <!-- MinimapWindow.lua first: defines the Module:New("MinimapWindow", ...)
-         instance NativeMinimapHide.lua's caller (OnEnable) reads DB from.
-         Later build-order phases append ZoomController/ScrollScale/
-         MiniMap/Coords/FrameToWorld here as they're ported. -->
-    <!-- Pure data, no dependencies - loads first so MinimapEngine.lua's
-         AzerothAtlas.Map alias (build-order step 8) finds it already
-         populated, whichever of the two happens to load first. -->
+    <!-- Load order matters. Data files first: pure tables, no dependencies,
+         except where noted. -->
     <Script file="Data\NxMapData.lua" />
-    <!-- Build-order step 21: zone "revealed" overlay region data, pure
-         data, no dependencies - loads alongside NxMapData.lua for the
-         same reason. -->
     <Script file="Data\ExplorationOverlays.lua" />
-    <!-- Build-order step 12 follow-up: zone-name lookup, needed by
-         GuideZoneTransition.lua's own conversion loop below (resolves
-         blank-named plain zone-border entries to a real destination
-         zone name) - pure data, loads early alongside NxMapData.lua. -->
+    <!-- Before GuideZoneTransition.lua, which names blank zone-border
+         entries with it. -->
     <Script file="Data\ZoneNames.lua" />
-    <!-- Build-order step 8b: the real-terrain detail-tile system
-         (shows once zoomed in past NXDetailScale, see
-         MinimapEngine.lua's UpdateMiniFrames). MinimapTiles.lua is
-         pure data (no dependency); MinimapBindings.lua needs both it
-         (CamelotKalMapBlks/CamelotEkMapBlks) and NxMapData.lua
-         (MapWorldInfo/MapInfo) already loaded, so it goes last of the
-         three. MinimapRuntime.lua just defines methods, no load-time
-         dependency on the other two. -->
+    <!-- Terrain detail tiles: MinimapBindings.lua needs MinimapTiles.lua
+         and NxMapData.lua loaded, so it goes last of the three. -->
     <Script file="Data\MinimapTiles.lua" />
     <Script file="Data\MinimapRuntime.lua" />
     <Script file="Data\MinimapBindings.lua" />
-    <!-- Build-order step 9b: static service-icon data (mailbox/
-         innkeeper), pure data, no dependencies. -->
+    <!-- Service icons (mailbox, innkeeper, banker, ...), entrances and
+         zone transitions. -->
     <Script file="Data\GuideMailbox.lua" />
     <Script file="Data\GuideInnkeeper.lua" />
-    <!-- Build-order step 9l: bank/dungeon-raid-entrance/zone-transition
-         data, same "static service icon" shape as Mailbox/Innkeeper
-         above, pure data, no dependencies. -->
     <Script file="Data\GuideBanker.lua" />
-    <!-- 2026-11-11: auctioneer data, same "static service icon" shape,
-         explicit user request after noticing it missing from the map. -->
     <Script file="Data\GuideAuctioneer.lua" />
     <Script file="Data\GuideDungeonEntrance.lua" />
     <Script file="Data\GuideZoneTransition.lua" />
-    <!-- 2026-11-18: which way each zone-exit arrow points. -->
     <Script file="Data\ZoneArrowAngles.lua" />
-    <!-- Build-order step 11: spirit healer data, same "static service
-         icon" shape as the rest of this block, pure data, no
-         dependencies. -->
     <Script file="Data\GuideSpiritHealer.lua" />
-    <!-- 2026-11-18: class and profession trainers (Carbonite's guides). -->
     <Script file="Data\GuideTrainer.lua" />
-    <!-- 2026-11-18: subzone name labels (Carbonite's list). -->
     <Script file="Data\AreaLabels.lua" />
-    <!-- Build-order step 9e: static Wowhead gathering-node data (herb/
-         mining/fish/treasure), pure data, no dependencies. Herb/Mining/
-         Treasure ported from the standalone GatherMate2_Data addon's
-         own "Forever"-flavor pack (tailored to this exact server);
-         Fish ported from Carbonite.Gathermate2_Data's "camelot" pack
-         instead, since the Forever pack's own FishData.lua is empty -
-         see MinimapEngine.lua's own header comment for the full
-         reasoning. -->
+    <!-- Gathering nodes: Herb/Mining/Treasure from GatherMate2_Data's
+         Forever pack, Fish from Carbonite.Gathermate2_Data's "camelot"
+         pack (the Forever pack has no fish). -->
     <Script file="Data\GatherHerb.lua" />
     <Script file="Data\GatherMining.lua" />
     <Script file="Data\GatherFish.lua" />
     <Script file="Data\GatherTreasure.lua" />
-    <!-- Build-order step 9f: per-species name/icon/skill-level data
-         for the same four categories, pure data, no dependencies. -->
     <Script file="Data\GatherNodeInfo.lua" />
     <Script file="Data\ZoneLevels.lua" />
+    <!-- MinimapWindow.lua defines the module NativeMinimapHide.lua reads
+         its settings from. -->
     <Script file="MinimapWindow.lua" />
     <Script file="NativeMinimapHide.lua" />
     <Script file="ScrollScale.lua" />
     <Script file="ZoomController.lua" />
     <Script file="MinimapEngine.lua" />
-    <!-- 2026-11-18: travel routing (flight paths, boats, portals). -->
+    <!-- From here on, files add methods to MinimapEngine, so they load
+         after it. -->
     <Script file="Travel.lua" />
-    <!-- 2026-11-18: waypoints, /way and TomTom emulation. -->
     <Script file="Waypoints.lua" />
-    <!-- 2026-11-18: mouse-button actions you set yourself. -->
     <Script file="MouseActions.lua" />
-    <!-- 2026-11-18: the map in combat (shrink, close, put back). -->
     <Script file="CombatState.lua" />
-    <!-- 2026-11-18: recording the nodes you gather. -->
     <Script file="GatherRecorder.lua" />
-    <!-- 2026-11-16: party / raid / guild / enemy players on the map.
-         Adds UpdatePlayerBlips to the engine, so it loads after it. -->
     <Script file="PlayerBlips.lua" />
-    <!-- 2026-11-18: other addons' world map pins on the big map. -->
     <Script file="AddonPins.lua" />
     <Script file="Data\RareSpawns.lua" />
     <Script file="RarePins.lua" />
     <Script file="Data\DungeonRoomData.lua" />
     <Script file="DungeonRooms.lua" />
-    <!-- 2026-11-17: Leatrix Maps' dungeon pins (entrances, level arrows,
-         bosses with portrait display IDs), generated data. -->
     <Script file="Data\LeatrixDungeonPins.lua" />
-    <!-- 2026-11-24: Blizzard's cave and mine maps, placed (Tools/gen_cave_maps.py). -->
     <Script file="Data\CaveMaps.lua" />
     <Script file="Data\CaveExits.lua" />
-    <!-- 2026-11-19: our snapshot of Forever Dungeon Journal's maps and pins. -->
+    <!-- Our snapshot of Forever Dungeon Journal (DungeonJournalSnapshot.lua). -->
     <Script file="Data\DungeonJournalData.lua" />
-    <!-- 2026-11-22: FDJ's pre-baked boss portraits (Gfx/Dungeons/FDJ/Portraits). -->
     <Script file="Data\BakedPortraits.lua" />
     <Script file="DungeonPins.lua" />
-    <!-- 2026-11-19: /aatlas fdjsnapshot - the Dungeon Journal snapshot. -->
     <Script file="DungeonJournalSnapshot.lua" />
     <Script file="MinimapDock.lua" />
     <Script file="MapContextMenu.lua" />

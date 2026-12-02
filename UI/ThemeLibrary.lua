@@ -1,12 +1,8 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | UI/ThemeLibrary.lua
 --
--- 2026-11-17 (user request: "I like all the map themes, let's gather up
--- all the assets for themes ... we can use later on to build out the
--- visual theming of our addon (final stage)").
---
--- A parts bin for that final stage. Map/BigMapThemes.lua already uses
--- the Palettes for the big map's theme picker. Everything
+-- A parts bin of theme assets for the addon's visual theming.
+-- Map/BigMapThemes.lua uses the Palettes for the theme pickers. Everything
 -- here comes from Leatrix Maps' map themes as shipped on WoW Forever
 -- (Leatrix_Maps.lua, "Map theme" section of the simple map frame):
 --
@@ -14,7 +10,7 @@
 --   Builds     how the art-based themes (Blizzard, Glass, Handheld,
 --              Retro TV) are put together, in words, for re-creating them
 --   Art        the game's own textures and atlases those themes and its
---              icons use - in every client, nothing copied
+--              icons use: in every client, nothing copied
 --   Icons      Leatrix's own icon sheet, sliced into named files in
 --              Gfx/Themes/Leatrix/ (Tools/slice_leatrix_sheet.py)
 --   Fonts      Leatrix ships no font files; its text uses the game's
@@ -44,9 +40,9 @@ AzerothAtlas.UI.ThemeLibrary = {
           accent = { 0.55, 0.42, 0.22 }, hover = { 1, 0.85, 0.6, 0.14 } },
         { id = 3,  name = "Charcoal", bgBottom = { 0.05, 0.05, 0.06 }, bgTop = { 0.13, 0.13, 0.15 },
           accent = { 0.32, 0.36, 0.42 }, hover = { 0.75, 0.85, 1, 0.14 } },
-        -- 2026-11-18: renamed from Leatrix's "Class colour" / "Glass" -
-        -- the window skins already have a "Class Color" and a "Glass", and
-        -- every theme can now go on either map (Map/BigMapThemes.lua).
+        -- Renamed from Leatrix's "Class colour" / "Glass": the window skins
+        -- already have a "Class Color" and a "Glass", and every theme can go on
+        -- either map (Map/BigMapThemes.lua).
         { id = 4,  name = "Class Tint", classColor = true },
         { id = 5,  name = "Pink",     color = { 1, 0.35, 0.70 } },
         { id = 6,  name = "Alliance", color = { 0.25, 0.50, 1 } },

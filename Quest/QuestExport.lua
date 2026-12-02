@@ -1,19 +1,16 @@
 -- Azeroth Atlas | Quest / QuestExport
 ---------------------------------------------------------------------------------------
--- Exporting the recorded quest data (2026-11-22, user: "add a button to
--- settings that will let us export it in a nice neat format that we can
--- use to improve the addon. the button should create the file or files
--- then give us the location of the files").
+-- Exporting the recorded quest data to a file, for improving the addon.
 --
 -- An addon can't write files. The one file it gets is its SavedVariables,
 -- which the game writes when the UI reloads or you log out. So exporting:
 --   1. loads the companion addon AzerothAtlas_Export (load-on-demand,
 --      Companion/AzerothAtlas_Export in the repo), whose only SavedVariable
---      is AzerothAtlasExport - so the export gets a file of its own,
+--      is AzerothAtlasExport, so the export gets a file of its own,
 --      SavedVariables\AzerothAtlas_Export.lua, without your settings;
 --      without the companion it goes into AzerothAtlasDB.global.Export,
 --      in AzerothAtlas.lua;
---   2. fills it with Export:Build - a readable summary (quests by id with
+--   2. fills it with Export:Build: a readable summary (quests by id with
 --      names, zones and positions as text, drop rates worked out) plus
 --      `raw`, an exact copy of the store for Tools/import_collected.py;
 --   3. offers to reload, and after the reload says where the file is.
@@ -233,11 +230,10 @@ function Export:Run()
     return true, msg
 end
 
--- Forgets every export copy (2026-11-25, with Collector:Clear - user:
--- "clear the left over collection files and we will start collecting
--- fresh"). The companion's file is only rewritten when the companion is
--- loaded, so it is loaded here (Clear runs from a click or a slash
--- command, like Run) and its variable emptied.
+-- Forgets every export copy (with Collector:Clear). The companion's file
+-- is only rewritten when the companion is loaded, so it's loaded here
+-- (Clear runs from a click or a slash command, like Run) and its variable
+-- emptied.
 function Export:Clear()
     local db = AzerothAtlas.db
     if db and type(db.global) == "table" then

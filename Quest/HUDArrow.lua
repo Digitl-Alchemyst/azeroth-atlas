@@ -1,28 +1,22 @@
 -- Azeroth Atlas | Quest / HUDArrow
 -- The floating arrow that points at where you're going, with what it is,
--- how far, and roughly how long. 2026-11-17 (user request): it follows,
--- first to last, your corpse (or the dungeon entrance to run back to),
--- the map's goto marker, then QuestRouting's current destination.
+-- how far, and roughly how long. It follows, first to last: your corpse
+-- (or the dungeon entrance to run back to), a tracked player, the map's
+-- goto marker or waypoint, then QuestRouting's current destination.
 --
--- Ported from Carbonite/Modules/HUD/HUDEngine.lua's HUD:Update
--- (:206-371) - the arrow's direction relative to where the player is
--- facing, the "on course" colouring inside 5 degrees, the distance and
--- ETA line and its once-a-second ETA refresh - and from HUDArrow.lua's
+-- From Carbonite's HUDEngine.lua (HUD:Update): the direction relative to
+-- where the player faces, "on course" colouring inside 5 degrees, the
+-- distance and ETA line refreshed once a second; and HUDArrow.lua's
 -- accessor shape (GetDirectionDegrees/GetDistanceYards/GetTargetName/
--- GetETA). Carbonite's version hangs off its Nx.Window title-line
--- system and a secure click-to-target button; neither exists here, so
--- the frame itself is new: a bare arrow with three text lines under it.
+-- GetETA). The frame itself is ours: a bare arrow with three text lines.
 --
--- Rotation uses the texture's own SetRotation, the same choice the map
--- engine made for its player marker and trail arrows (Carbonite rotates
--- by hand-computed texture coordinates, which this project tried once
--- and abandoned). Convention, shared with those: 0 = pointing up,
--- positive = counter-clockwise, and the arrow art points up unrotated.
+-- Rotation uses the texture's SetRotation (radians), as the map's player
+-- marker and trail arrows do. Convention: 0 = pointing up, positive =
+-- counter-clockwise, and the arrow art points up unrotated.
 --   bearing to target = atan2(-dx, -dy)   world X grows east, Y grows south
 --   player facing     = GetPlayerFacing() 0 = north, counter-clockwise
 --   arrow rotation    = bearing - facing  so "straight ahead" is up
--- The bearing formula is the one DrawAntTrail already uses for the map's
--- goto trail, confirmed pointing the right way in live play.
+-- The bearing formula is the one DrawAntTrail uses for the goto trail.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -56,18 +50,17 @@ local function overrideTarget()
         alt.inside = nil
         return alt
     end
-    -- 2026-11-18 (user request, from Carbonite): on a flight, where it
-    -- lands (Map/Travel.lua).
+    -- On a flight, where it lands (Map/Travel.lua).
     local Travel = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.Travel
     local flight = Travel and UnitOnTaxi("player") and Travel:FlightTarget()
     if flight then return flight end
-    -- 2026-11-18 (user request, from Carbonite): a player you're
-    -- tracking (right-click their dot on the map - PlayerBlips.lua).
+    -- A player you're tracking (right-click their dot on the map;
+    -- PlayerBlips.lua).
     local player = E.TrackedPlayerTarget and E:TrackedPlayerTarget()
     if player then return player end
     if E.GotoWX then
         alt.kind, alt.x, alt.y, alt.cont = "goto", E.GotoWX, E.GotoWY, E.GotoCont
-        -- 2026-11-18: a waypoint's own name (/way, TomTom - Map/Waypoints.lua).
+        -- A waypoint's own name (/way, TomTom; Map/Waypoints.lua).
         local Waypoints = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.Waypoints
         local more = Waypoints and #Waypoints.List - (E.GotoUid and 1 or 0) or 0
         alt.name = E.GotoName or "Goto marker"
@@ -157,13 +150,12 @@ function HUD:ShowTooltip(frm)
 end
 
 ---------------------------------------------------------------------------------------
--- Click-to-target (2026-11-18, user request, from Carbonite's HUD
--- "target button", Track.TBut): click the arrow to target who you're
--- heading to - a tracked group member (by unit), else the name of the
--- tracked player, the quest's turn-in NPC or the objective's mob or
--- object (a /targetexact macro). Targeting needs a secure button, which
--- can't be moved, shown or changed in combat: it sits over the arrow,
--- set up between fights, and keeps its last target through a fight.
+-- Click-to-target (Carbonite's HUD target button): click the arrow to
+-- target who you're heading to: a tracked group member (by unit), else the
+-- name of the tracked player, the quest's turn-in NPC or the objective's
+-- mob or object (a /targetexact macro). Targeting needs a secure button,
+-- which can't be moved, shown or changed in combat: it sits over the
+-- arrow, set up between fights, and keeps its last target through a fight.
 -- Drag, right-click and the tooltip pass through to the arrow.
 -- Option: Quests tab, "Click the arrow to target..." (ArrowTargetButton).
 ---------------------------------------------------------------------------------------
@@ -246,7 +238,7 @@ function HUD:ApplyOptions()
     f:SetScale(Core:Opt("ArrowScale") or 1)
     -- Locked means click-through as well as immovable.
     f:EnableMouse(not Core:Opt("ArrowLocked"))
-    -- 2026-11-18: the X / Y offset sliders write the saved anchor.
+    -- The X / Y offset sliders write the saved anchor.
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(f, UIParent)
     self:PlaceTargetButton()
 end
@@ -279,7 +271,7 @@ end
 function HUD:Update(elapsed)
     local Routing = Q.Routing
     local t = overrideTarget() or (Routing and Routing.Target)
-    -- 2026-11-18: hidden in battlegrounds when that option is on.
+    -- Hidden in battlegrounds when that option is on.
     if t and Q.Core:Opt("ArrowHideInBG") and inBattleground() then t = nil end
     self.Following = t
     local f = self.Frm
@@ -299,10 +291,9 @@ function HUD:Update(elapsed)
         return
     end
 
-    -- 2026-11-18 (user request, from Carbonite): travel routing - when a
-    -- flight or a boat is the quicker way, point at where it starts
-    -- (Map/Travel.lua). Following stays the real destination, so
-    -- right-click still clears it.
+    -- Travel routing: when a flight or a boat is the quicker way, point
+    -- at where it starts (Map/Travel.lua). Following stays the real
+    -- destination, so right-click still clears it.
     local Travel = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.Travel
     local leg = Travel and Travel:NextLeg(t)
     if leg then t = leg end
@@ -391,7 +382,7 @@ function HUD:Update(elapsed)
     else
         local col = dirDist < ON_COURSE_DEGREES and "|cffa0a0ff" or ""
         str = col .. formatDistance(yards)
-        -- 2026-11-18 (from Carbonite's Track.ShowDir): degrees off course.
+        -- Degrees off course (Carbonite's Track.ShowDir).
         if Q.Core:Opt("ArrowDirText") then
             str = str .. (dirDist < 1 and (" %.1f deg"):format(dirDist) or (" %d deg"):format(floor(dirDist + .5)))
         end

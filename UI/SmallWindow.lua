@@ -33,15 +33,9 @@ function Methods:GetContent()
     return self.content
 end
 
--- Build-order step 13, 2026-11-11: re-reads the active Skin and
--- re-applies it - was a one-time `f:SetCarbBackdrop()` call with no
--- args at all (Widget.lua's own hardcoded default, not this addon's
--- Skin system), so the Settings window never matched the minimap
--- window's own theme and couldn't be re-themed live either. This
--- window doesn't join Nx.Window.Wins (a different, heavier chrome
--- system - see this file's own header), so Skin:ResetWindows()'s
--- sweep can't reach it; SettingsWindow.lua calls this directly
--- instead when the user picks a different skin.
+-- Re-reads the active Skin and re-applies it. This window isn't in
+-- Nx.Window.Wins, so Skin:ResetWindows() can't reach it;
+-- SettingsWindow.lua calls this when the skin changes.
 function Methods:ApplySkin()
     local bk = AzerothAtlas.Skin:GetBackdrop()
     self:SetCarbBackdrop(bk.bgFile, bk.edgeFile, bk.tile, bk.tileSize, bk.edgeSize, bk.insets)

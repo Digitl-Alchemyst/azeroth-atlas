@@ -1,11 +1,9 @@
 -- Azeroth Atlas | Quest / DungeonIndex
--- 2026-11-28 (user: "our own stand alone version of dungeon journal dungeon
--- questie and forever dungeon routes rolled into one"). What belongs to
--- each dungeon: the Dungeon Journal (DungeonJournal.lua), the planner
--- (DungeonPlan.lua) and the run recorder (DungeonRun.lua) all read it.
+-- What belongs to each dungeon, for the Dungeon Journal (DungeonJournal.lua),
+-- the planner (DungeonPlan.lua) and the run recorder (DungeonRun.lua).
 --
 --   Index:List()        every dungeon and wing, by level (Quest/Data/DungeonList.lua,
---                       from the game's own GroupFinderActivity table)
+--                       from the game's GroupFinderActivity table)
 --   Index:Get(id)       one entry by activity id
 --   Index:Goals(e)      the quests for it: done inside it (Catalog:GetQuestDungeon),
 --                       the ones Forever Dungeon Journal lists for it, the ones
@@ -15,7 +13,7 @@
 --   Index:ForInstance() the entry for the dungeon the player is standing in
 --
 -- Entry: { id, name, inst, min, max, fdj, wing, base, key (QuestData.Instances
--- key - what the map and the quest data call the dungeon), data (FDJ's record) }.
+-- key: what the map and the quest data call the dungeon), data (FDJ's record) }.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -67,9 +65,9 @@ function Index:List()
         local wings = byInst[e.inst]
         e.wings = (#wings > 1) and wings or nil
     end
-    -- 2026-11-28 (user: "display chains in the same drop down"): Forever
-    -- Dungeon Journal's quest chain pages (Cozy Sleeping Bag, Onyxia
-    -- Attunement, Tier 0.5, ...) - entries with chain = true and no instance.
+    -- Forever Dungeon Journal's quest chain pages (Cozy Sleeping Bag, Onyxia
+    -- Attunement, Tier 0.5, ...), in the same dropdown: entries with
+    -- chain = true and no instance.
     local chains = {}
     for name, d in pairs(lootData().Chains or EMPTY) do
         local lo, hi = tostring(d.level or ""):match("^(%d+)%-(%d+)")
@@ -220,10 +218,10 @@ function Index:Goals(e)
             if not claimed[id] then add(id) end
         end
     end
-    -- 2026-11-28: Dungeon Questie's reviewed lists (Quest/Data/DungeonQuestsDGF.lua):
-    -- this dungeon's or wing's, and - for a dungeon it doesn't split into
-    -- wings (Dire Maul, Stratholme) - the whole dungeon's, minus what FDJ
-    -- files under another wing.
+    -- Dungeon Questie's reviewed lists (Quest/Data/DungeonQuestsDGF.lua): this
+    -- dungeon's or wing's, and, for a dungeon it doesn't split into wings (Dire
+    -- Maul, Stratholme), the whole dungeon's minus what FDJ files under
+    -- another wing.
     local dgf = questData().DGF
     if dgf then
         for _, id in ipairs((dgf.ByActivity and dgf.ByActivity[e.id]) or EMPTY) do add(id) end
@@ -267,10 +265,9 @@ function Index:DGFQuest(questID)
     return dgf and dgf.Quests and dgf.Quests[questID] or nil
 end
 
--- 2026-11-28 (user: "in the quest tracker and quest list the quest to gather
--- outside each quest name put (zone - subzone)"): a place in words, "Zone -
--- Subzone" - the zone map's name and the subzone whose area (the map's own
--- area labels, Map/Data/AreaLabels.lua) holds the point, else the nearest.
+-- A place in words, "Zone - Subzone": the zone map's name and the subzone
+-- whose area (the map's area labels, Map/Data/AreaLabels.lua) holds the
+-- point, else the nearest.
 local SUBZONE_NEAR = 12      -- zone percent: a label centre this close counts
 function Index.PlaceName(map, x, y)
     if not map then return nil end
@@ -330,10 +327,9 @@ function Index:WhereText(questID)
     return text
 end
 
--- 2026-11-28 (user: "in the leads to {dungeon name} section of chain quest
--- give the (zone - subzone) names like in the gathering list"): where a quest
--- in your log takes you next, as "Zone - Subzone" - the arrow's own answer for
--- it (its objective, or its turn-in when done), else where it's turned in.
+-- Where a quest in your log takes you next, as "Zone - Subzone": the
+-- arrow's own answer for it (its objective, or its turn-in when done),
+-- else where it's turned in.
 function Index:QuestPlaceText(questID)
     local Routing, Map, Catalog = Q.Routing, AzerothAtlas.Map, Q.Catalog
     local entry = Routing and Routing.QuestInfo and Routing.QuestInfo[questID]
@@ -419,9 +415,9 @@ function Index:Chain(questID)
     local list = {}
     local fixed = lootData().PrereqChains and lootData().PrereqChains[questID]
     if fixed then
-        -- 2026-11-28 (Sunken Temple's Cenarion Aid): what the quest data
-        -- says comes before Forever Dungeon Journal's first step too - FDJ
-        -- leaves out "optional" introductory quests the game still asks for.
+        -- What the quest data says comes before FDJ's first step too: FDJ
+        -- leaves out "optional" introductory quests the game still asks for
+        -- (Sunken Temple's Cenarion Aid).
         local first = fixed[1]
         local seen = { [questID] = true }
         for _, id in ipairs(fixed) do seen[id] = true end
@@ -434,10 +430,9 @@ function Index:Chain(questID)
                 end
             end
         end
-        -- 2026-11-28 (user, Sunken Temple as Horde: "the start in feralas and
-        -- the entire chain was missed"): FDJ's chains name one faction's
-        -- quest (The Sunken Temple 3445, Alliance); the other side's twin
-        -- (3380, Camp Mojache) takes its place.
+        -- FDJ's chains name one faction's quest (The Sunken Temple 3445,
+        -- Alliance); the other side's twin (3380, Camp Mojache) takes its
+        -- place.
         for i, id in ipairs(fixed) do
             local alt = otherSide(id) and Index.Counterpart(id, fixed[i + 1] or questID)
             if alt and not seen[alt] then
@@ -509,11 +504,9 @@ end
 -- Bosses
 ---------------------------------------------------------------------------------------
 
--- 2026-11-29 (user: "in ST also group the bosses together ... the 4
--- dragon bosses, the 6 altar bosses, the 2 troll bosses in the lair of the
--- chosen, jammal and ogom, and order them in the typical common order"):
--- the order a usual run meets them, by the journal's name (e.fdj). Bosses
--- not named keep their place after these.
+-- The order a usual run meets the bosses, by the journal's name (e.fdj),
+-- with Sunken Temple's groups kept together. Bosses not named keep their
+-- place after these.
 local BOSS_ORDER = {
     ["Sunken Temple"] = {
         "Atal'alarion",                 -- the statue ring, first in
@@ -549,7 +542,7 @@ function Index:Bosses(e)
     for _, b in ipairs((e.data and e.data.bosses) or EMPTY) do
         if not b.trash and not b.hidden then list[#list + 1] = b end
     end
-    -- 2026-11-28: rares the mob data has that Forever Dungeon Journal doesn't.
+    -- Rares the mob data has that Forever Dungeon Journal doesn't.
     local data = AzerothAtlas.DungeonMobs
     if data and data.Trash and e.id then
         local have = {}
@@ -606,8 +599,8 @@ function Index:BossFor(e, npc, name)
             end
         end
     end
-    -- 2026-11-29: one of a group shown as one boss (Gasher, of Sunken
-    -- Temple's Altar Bosses) - a boss kill of its own, not trash.
+    -- One of a group shown as one boss (Gasher, of Sunken Temple's
+    -- Altar Bosses): a boss kill of its own, not trash.
     for _, b in ipairs((e and e.data and e.data.bosses) or EMPTY) do
         if b.childOf and ((npc and b.npc == npc) or (want and lower(b.name) == want)) then return b end
         if b.childOf and want then
@@ -619,9 +612,8 @@ function Index:BossFor(e, npc, name)
     return nil
 end
 
--- 2026-11-29 (user: "make the altar bosses in st function the same as in
--- dungeon journal"): the bosses a group stands for (Sunken Temple's Altar
--- Bosses: the six troll guardians), or EMPTY - it's down when they all are.
+-- The bosses a group stands for (Sunken Temple's Altar Bosses: the six
+-- troll guardians), or EMPTY; it's down when they all are.
 function Index:Children(e, b)
     if not (e and b and b.name) then return EMPTY end
     local out
@@ -675,12 +667,10 @@ function Index:BossLoot(b)
 end
 
 ---------------------------------------------------------------------------------------
--- Enemies (2026-11-28, user: "make it enemies tab, show all the trash mobs
--- and their loot tables put an ! on ... any one of them that has dangerous
--- abilities like cc heals or enrages"; "for the bosses include their
--- abilities"). Quest/Data/DungeonMobData.lua (Tools/import_vmangos_mobs.py):
--- classic dungeons' spawns, casts and drops; Forever's own dungeons only
--- have what your runs saw.
+-- Enemies: trash mobs, their loot, and "!" on dangerous abilities (CC,
+-- heals, enrages); bosses' abilities too. Quest/Data/DungeonMobData.lua
+-- (Tools/import_vmangos_mobs.py): classic dungeons' spawns, casts and
+-- drops; Forever's own dungeons only have what your runs saw.
 ---------------------------------------------------------------------------------------
 
 local function mobData() return AzerothAtlas.DungeonMobs or EMPTY end

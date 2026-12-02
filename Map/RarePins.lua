@@ -1,15 +1,14 @@
 -- Azeroth Atlas | Map/RarePins.lua
 ---------------------------------------------------------------------------------------
--- Rare spawns on the zone maps (2026-11-28, user: "add rare spawn locations
--- to the world zone maps with option to turn off resize and change opacity
--- in the right click menu").
+-- Rare spawns on the zone maps.
 --
--- Where: AzerothAtlasRareDB.Zones (Map/Data/RareSpawns.lua, from QuestieDB by
--- Tools/gen_rare_spawns.py), plus the spots where you saw a rare the data had
--- no spawn near (Quest/DungeonRares.lua's world scanner learns them).
--- Which zones: every zone of the continent you're on, drawn once the view is
--- zoomed in to about one zone; zoomed out to the continent, only your zone's.
--- How it looks: the game's own rare star (silver) / rare elite star (gold).
+-- Where: AzerothAtlasRareDB.Zones (Map/Data/RareSpawns.lua, from QuestieDB
+-- by Tools/gen_rare_spawns.py), plus the spots where you saw a rare the
+-- data had no spawn near (Quest/DungeonRares.lua's world scanner learns
+-- them).
+-- Which zones: every zone of the continent you're on, drawn once the view
+-- is zoomed in to about one zone; zoomed out to the continent, only yours.
+-- How it looks: the game's rare star (silver) / rare elite star (gold).
 -- Nearby now: a green pulse. Seen in the last half hour: a yellow glow.
 -- Killed in the last half hour: grey.
 -- Hover: name, level, last seen / killed, loot. Click: a waypoint there.
@@ -86,7 +85,7 @@ local function waypoint(pt, b)
     end
 end
 
--- Click: a waypoint. Right-click (2026-11-28): share / copy its info, waypoint.
+-- Click: a waypoint. Right-click: share / copy its info, waypoint.
 local function onClick(frm, button)
     local pt = frm.rarePt
     local b = pt and recordOf(pt)

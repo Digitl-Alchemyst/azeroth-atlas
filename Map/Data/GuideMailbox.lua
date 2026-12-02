@@ -4,18 +4,13 @@
 -- Distributed under the GNU General Public License, version 3 or later.
 ---------------------------------------------------------------------------------------
 
--- Azeroth Atlas port note (build-order step 9b, 2026-11-10): copied
--- verbatim from Carbonite/Data/camelot/Guides/Mailbox.lua - only the
--- header changed (real source keys this via an AceLocale lookup,
--- Nx.GuideData[L["Mailbox"]]; this addon has no locale layer for guide
--- names, so it's keyed directly by the plain string "Mailbox" instead,
--- same key RefreshServiceIcons/MinimapEngine.lua reads). Keys are real
--- Blizzard mapIDs (the same ones self.MapId already uses elsewhere in
--- this addon); each value is a "|"-separated list of "faction,x,y"
--- entries (x,y are 0-100 zone-relative percent, the same convention
--- self:GetWorldPos already takes) - faction is 0 (both factions),
--- 1 (Horde only) or 2 (Alliance only), same convention
--- GuideLocations.lua's real hideFaction() uses.
+-- Copied verbatim from Carbonite/Data/camelot/Guides/Mailbox.lua, keyed
+-- by the plain string "Mailbox" (Carbonite uses an AceLocale key; we have
+-- no locale layer for guide names). This is the key RefreshServiceIcons
+-- reads. Keys are uiMapIDs (as self.MapId); each value is a "|"-separated
+-- list of "faction,x,y" (x,y 0-100 zone percent, as GetWorldPos takes;
+-- faction 0 both, 1 Horde only, 2 Alliance only, as Carbonite's
+-- GuideLocations.lua hideFaction() uses).
 local AzerothAtlas = _G.AzerothAtlas
 local Map = AzerothAtlas.Map
 
@@ -61,8 +56,7 @@ Map.GuideData["Mailbox"] = {
     [1457] = "1,64.8,71.2|1,55.8,45.5|1,59.8,55|1,67,16.4|1,41.63,41.85",
     [1458] = "2,69.7,51.6|2,71.4,61.6|2,68.16,38.3|2,62.2,36.4|2,62.1,51.6|2,69.8,36.4",
     [2521] = "0,43.3,44.2|0,62.3,73.8",
-    -- 2026-11-23 (user: "in riverglades the mailboxes are not marked the
-    -- rogmar innkeeper is not marked"): Rog'mar (Horde) and Powderfuse
-    -- Port (both) added from QuestieDB - mailbox objects 659829 and 659816.
+    -- Riverglades: Rog'mar (Horde) and Powderfuse Port (both) added from
+    -- QuestieDB, mailbox objects 659829 and 659816.
     [2548] = "1,64.6,83.6|2,58.7,45.5|0,78.56,53.76",
 }

@@ -1,11 +1,7 @@
 -- Azeroth Atlas | Core / ErrorLog
--- 2026-11-20 (user: "do you have any logging? Can you resolve any errors
--- in logs that are outstanding?"). The Logger only ever wrote to chat and
--- the game keeps no Lua error log, so an error seen in play was gone at
--- the next /reload. This keeps them, in the saved variables
--- (AzerothAtlasDB.global.ErrorLog), so they can be read back later -
--- in game with /aatlas errors, or straight from
--- WTF\Account\<account>\SavedVariables\AzerothAtlas.lua.
+-- Keeps errors in the saved variables (AzerothAtlasDB.global.ErrorLog),
+-- since the game keeps no Lua error log: read them in game with
+-- /aatlas errors, or from WTF\Account\<account>\SavedVariables\AzerothAtlas.lua.
 --
 -- What is kept:
 --   * every Logger warn / error line (all the pcall-guarded draw steps:
@@ -93,10 +89,9 @@ end
 ---------------------------------------------------------------------------------------
 
 local OWN_PATH = "AddOns[\\/]AzerothAtlas[\\/]"
--- 2026-12-02: the stack seen from the handler starts with the handler
--- itself (this file), so every addon's error used to look like ours
--- (13 of 20 saved entries were Quartz, Details, Titan and the like).
--- These lines are dropped before the stack is checked.
+-- The stack seen from the handler starts with the handler itself (this
+-- file), which would make every addon's error look like ours. These lines
+-- are dropped before the stack is checked.
 local OWN_FRAMES = "[^\n]*AzerothAtlas[\\/]Core[\\/]ErrorLog%.lua[^\n]*\n?"
 local inHandler = false
 

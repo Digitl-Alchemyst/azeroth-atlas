@@ -1,37 +1,14 @@
 -- Azeroth Atlas | UI / Skin
--- Build-order step 13 (2026-11-11): full 12-skin switchable registry,
--- explicit user request ("give me a tab in settings... style I swap
--- in and out"). Was a trimmed port of Carbonite's Nx.Skin hardcoded
--- to one entry ("Modern Dark") - see this file's own prior header
--- (kept below in spirit): "this addon has no skin-switcher UI... so
--- Init/Set/Update are merged into one one-time setup." That's no
--- longer true - this is now the real multi-skin Set/Update mechanism,
--- ported from Carbonite's actual Nx.Skin:Init/Set/Update
--- (Modules/UI/UIEngine.lua:1210-1513).
---
--- The other 11 skins' data (Blackout, Blackout Blues, Dialog Blue,
--- Dialog Gold, Simple Blue, Stone, Tool Blue, Modern Light, Glass,
--- Class Color, Faction) is copied verbatim from that same real source
--- block, confirmed on disk - only two edits from the original: (1)
--- Blackout/Simple Blue's `edgeFile` pointed at Carbonite's own live
--- install path (`Interface\Addons\Carbonite\Gfx\Skin\EdgeSquare`) -
--- rewritten to AzerothAtlas's own copy (Gfx/Skin/EdgeSquare.tga, copied
--- in this same build step) so this doesn't depend on Carbonite being
--- installed/enabled, the same "add them to our addon" reasoning
--- behind every other asset this step copied in. (2) Carbonite's own
--- WinBrH/WinBrV/TabOff/TabOn fields are dropped entirely - confirmed
--- by reading UI/Window.lua's own CreateBorders/SetBordersFade that
--- this addon's window chrome never reads them (it only ever calls
--- GetBackdrop/GetBorderCol/GetBGCol/GetFixedSizeBGCol), so porting
--- that extra border-bar/tab art would be dead data.
---
--- 10 of these 12 skins use only stock Blizzard border paths (already
--- available, zero asset copying) - only Blackout and Simple Blue need
--- the one real EdgeSquare.tga file.
---
--- GetBackdrop/GetBorderCol/GetBGCol/GetFixedSizeBGCol/GetTex are kept
--- verbatim (UIEngine.lua:1488-1513) - the real accessors Nx.Window
--- already reads.
+-- The switchable window skins: Carbonite's Nx.Skin (Init/Set/Update and
+-- the accessors GetBackdrop/GetBorderCol/GetBGCol/GetFixedSizeBGCol/GetTex,
+-- which Nx.Window reads) with its 12 skins (Modern Dark, Blackout, Blackout
+-- Blues, Dialog Blue, Dialog Gold, Simple Blue, Stone, Tool Blue, Modern
+-- Light, Glass, Class Color, Faction). Changes from Carbonite:
+--   - Blackout and Simple Blue's edgeFile points at our copy
+--     (Gfx/Skin/EdgeSquare.tga), so Carbonite needn't be installed. The
+--     rest use stock Blizzard border paths.
+--   - WinBrH/WinBrV/TabOff/TabOn are dropped: our window chrome never
+--     reads them.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Nx = AzerothAtlas
@@ -205,23 +182,10 @@ function Skin:Init()
         },
     }
 
-    -- Build-order step 13 fix, 2026-11-11: AzerothAtlas.db does NOT
-    -- exist yet at this point - Core/SavedVariables.lua only creates
-    -- it later, on the AZEROTHATLAS_INITIALIZE event (PLAYER_LOGIN), not
-    -- at file-load time (same timing gap MinimapWindow.lua's own
-    -- OnEnable comment already documents for the exact same reason).
-    -- Calling Set() here with a DB read, and Set() unconditionally
-    -- writing AzerothAtlas.db.profile.Skin.*, crashed this file's own
-    -- load with "attempt to index a nil value (field 'db')" every
-    -- single addon load - which aborted Window:Create() further down
-    -- the chain (CreateBorders succeeds since self.Data was already
-    -- set before the crash, but SetBordersFade's GetBorderCol() then
-    -- indexed a nil self.BdCol, since Update() never got to run) -
-    -- the actual cause of the live "map replaced by a stuck white box"
-    -- report, not the ResetWindows backdrop-color gap fixed earlier
-    -- same day (a real, smaller bug, but not this one). Init() now
-    -- only ever sets the hardcoded default here; the real saved choice
-    -- is re-applied below once AzerothAtlas.db actually exists.
+    -- AzerothAtlas.db doesn't exist yet at file load (Core/SavedVariables.lua
+    -- creates it at PLAYER_LOGIN). Set only the hard-coded default here,
+    -- without touching the DB; the saved choice is applied once the DB exists.
+    -- Reading or writing db here breaks every window's creation.
     self:Set("Modern Dark", true)
 
     AzerothAtlas.Core.EventBus:Subscribe("AZEROTHATLAS_INITIALIZE", function()
@@ -292,31 +256,19 @@ function Skin:Update()
     self.FixedBgCol = { Nx.Util_str2rgba(fixedColStr) }
 end
 
--- Re-applies the current skin to every already-created window -
--- build-order step 13's reason to bring this back. UI/Window.lua's
--- own header notes this ("ResetBackdrops") was deleted because
--- "this addon has no skin-switcher UI to trigger a live re-skin" -
--- that's exactly what changed.
+-- Re-applies the current skin to every window already created (the
+-- live re-skin Carbonite's ResetBackdrops did).
 --
--- Fixed same-day regression, 2026-11-11: a real WoW API behavior -
--- calling :SetBackdrop() (which CreateBorders does) resets a frame's
--- backdrop COLOR to opaque white, discarding any prior
--- :SetBackdropColor tint. SetBordersFade only re-tints the BORDER
--- color, never the background - in normal play the background tint
--- is reapplied by Window:OnUpdate's own per-tick fade branch, but
--- ONLY while win.BackgndFade is actively changing value that tick, so
--- a window sitting at a settled fade level (the common case) never
--- got its background re-tinted after a skin change at all - left
--- looking like an opaque white box where the map used to be, not
--- fixing itself until the next time the user happened to mouse over
--- it (which nudges BackgndFade and triggers that branch). Replicates
--- that exact same color/alpha math here instead of relying on it.
+-- :SetBackdrop() resets a frame's backdrop COLOR to opaque white, and
+-- SetBordersFade only re-tints the border. Window:OnUpdate re-tints the
+-- background only while its fade is changing, so a settled window would
+-- stay white. This applies the same colour/alpha math itself.
 function Skin:ResetWindows()
     local Window = Nx.Window
     if not (Window and Window.Wins) then return end
     for win in pairs(Window.Wins) do
-        -- 2026-11-18: Window:ReSkin is this same repaint, and keeps a
-        -- window's own theme (SkinOverride) if it has one.
+        -- Window:ReSkin is this same repaint, and keeps a window's own theme
+        -- (SkinOverride) if it has one.
         if win.ReSkin then
             win:ReSkin()
         elseif win.CreateBorders then

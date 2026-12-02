@@ -178,8 +178,8 @@ function State:Scan()
         known[questID] = true
         q.group = (q.header and q.header ~= "" and q.header) or self.NO_GROUP
     end
-    -- 2026-11-22: quest debug mode's simulated quests (QuestDebug.lua),
-    -- after `known` - they're not in the log.
+    -- Quest debug mode's simulated quests (QuestDebug.lua), after `known`:
+    -- they're not in the log.
     if Q.Debug then Q.Debug:Inject(quests, byId) end
 
     -- Untracked/collapsed flags for quests no longer in the log are
@@ -241,9 +241,9 @@ function State:IsWatched(questID)
 end
 
 -- Tracked quests, in log order. A fresh list each call; callers sort it.
--- 2026-11-28: with the tracker in Dungeon mode (DungeonFocus.lua), only the
--- focused dungeon's quests - the tracker, routing, quest areas and item
--- buttons all come through here. Quests mode is untouched.
+-- With the tracker in Dungeon mode (DungeonFocus.lua), only the focused
+-- dungeon's quests: the tracker, routing, quest areas and item buttons all
+-- come through here.
 function State:GetWatchedQuests()
     local unwatched = Q.Core:Char("Unwatched")
     local Focus = Q.DungeonFocus

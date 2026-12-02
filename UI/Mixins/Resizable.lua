@@ -1,23 +1,14 @@
 -- Azeroth Atlas | UI / Mixins / Resizable
--- Adds bottom-right corner resizing to any Frame. Stores width/height
--- in `dbSize` so the user's resize persists across reloads.
+-- Adds bottom-right corner resizing to any Frame. Stores width/height in
+-- `dbSize` so the user's resize persists across reloads. (From
+-- AlchemyNavigation; Window.lua references it at file scope.)
 --
--- Ported verbatim (namespace rename only) from AlchemyNavigation's
--- own already-proven UI/Mixins/Resizable.lua. Not used by the
--- Settings window (fixed size), but Window.lua references this
--- module unconditionally at file scope, so it's ported alongside it.
---
--- 2026-11-22 (user: "sometimes when i resize the tracker when i grab on
--- the size jumps and the window gets a little buggy after that other
--- times the experience is smooth"). The grip used the game's
--- StartSizing, which puts the window's corner on the cursor: grabbed
--- anywhere but the grip's very corner (it's 20 pixels square), the
--- window jumped by that much, then trailed the cursor at that offset,
--- and clamping to the screen fought it near an edge. Now the size is
--- worked out here: the corner moves exactly as far as the cursor has
--- since the grab, within the resize bounds. The top-left corner stays
--- put, and is saved to the window's dbAnchor like a drag, so the window
--- reopens where it was left.
+-- The size is worked out here, not with the game's StartSizing (which
+-- puts the window's corner on the cursor, so grabbing the 20 px grip
+-- anywhere but its very corner made the window jump). The corner moves
+-- exactly as far as the cursor has since the grab, within the resize
+-- bounds. The top-left corner stays put, and is saved to the window's
+-- dbAnchor like a drag, so the window reopens where it was left.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Resizable = {}

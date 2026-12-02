@@ -87,9 +87,8 @@ local function itemCooldown(itemId)
     return call(fn, itemId)
 end
 
--- 2026-11-22: whether an item in the bags opens (a lockbox, a crate) -
--- right-clicking it loots it, but it has no "Use:" spell, so
--- itemUsable says no.
+-- Whether an item in the bags opens (a lockbox, a crate): right-clicking
+-- it loots it, but it has no "Use:" spell, so itemUsable says no.
 local function itemOpenable(itemId)
     local C = _G.C_Container
     if not (C and C.GetContainerNumSlots and C.GetContainerItemInfo) then return false end
@@ -104,9 +103,9 @@ local function itemOpenable(itemId)
     return false
 end
 
--- 2026-12-02 (Seeping Corruption: four vials, each filled at its own
--- tide pool). ManualQuestItems' `near` = "mapId|x|y": where the item is
--- used, as world coordinates (cached), or nil when it can't be placed.
+-- ManualQuestItems' `near` = "mapId|x|y": where the item is used (Seeping
+-- Corruption: four vials, each filled at its own tide pool), as world
+-- coordinates (cached), or nil when it can't be placed.
 local nearCache = {}
 local function nearWorld(near)
     local hit = nearCache[near]
@@ -165,13 +164,11 @@ function Items:GetItem(q)
     if cached ~= nil then return cached or nil end
 
     local found = false
-    -- 2026-11-22 (user: Badlands Reagent Run II - "use the box to open for
-    -- 3 vessels then use the vessel on the dragons, both of these ...
-    -- should have the clickable item on tracker; monitor the inventory to
-    -- know which to use"). QuestDBManual's ManualQuestItems: the quest's
-    -- items in the order to use them, the first one in the bags wins, so
-    -- the button follows the bags (BAG_UPDATE) from step to step. Asked
-    -- before the client's own item, which can't know the steps.
+    -- QuestDBManual's ManualQuestItems: the quest's items in the order to use
+    -- them (Badlands Reagent Run II: open the box, then use the vessels on the
+    -- dragons). The first one in the bags wins, so the button follows the bags
+    -- (BAG_UPDATE) from step to step. Asked before the client's own item,
+    -- which can't know the steps.
     local manual = AzerothAtlas.QuestData and AzerothAtlas.QuestData.ManualQuestItems
     manual = manual and manual[q.questID]
     if manual and not q.ready then
@@ -369,12 +366,9 @@ function Items:Layout(win, rows)
 end
 
 -- True when the tracker has moved or changed size since the buttons were
--- placed. 2026-11-24 (user: an item button "got loose after a resize on
--- the tracker window ... floating attached to nothing", until it "finally
--- moved back"): only the top-left corner was checked, so a resize - which
--- re-wraps the rows (moving them up or down) and moves the right edge the
--- buttons sit against near the screen's left - left them where they were
--- until the next 2-second redraw.
+-- placed. Check the size too, not just the top-left corner: a resize
+-- re-wraps the rows and moves the edge the buttons sit against, which
+-- would leave them floating until the next redraw.
 function Items:IsStale(win)
     -- In combat nothing can be moved anyway; asking again every frame
     -- would just redraw the tracker for nothing.
@@ -497,9 +491,9 @@ function Items:Start()
 
     local function refresh()
         self.Queued = false
-        -- 2026-11-25: a hand-placed objective that depends on the bags
-        -- (QuestDBManual's withItem / withoutItem) moves the map and
-        -- routing on when that item comes or goes.
+        -- A hand-placed objective that depends on the bags (QuestDBManual's
+        -- withItem / withoutItem) moves the map and routing on when that
+        -- item comes or goes.
         if Q.Catalog and Q.Catalog.CheckItemConditions then Q.Catalog:CheckItemConditions() end
         -- The tracker lays the buttons out as part of drawing itself;
         -- with it closed there is still the key binding to keep aimed.

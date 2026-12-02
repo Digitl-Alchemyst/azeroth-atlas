@@ -1,41 +1,35 @@
 -- Azeroth Atlas | Map / PlayerBlips
--- 2026-11-16 (user request): other players on the map.
+-- Other players on the map.
 --   Party members  - blue
---   Raid members   - orange (members of your own raid sub-group count
---                    as party, blue)
+--   Raid members   - orange (your own raid sub-group counts as party)
 --   Guildmates     - green
+--   Friends        - yellow (a friend who's also a guildmate stays green)
 --   Enemy players  - red, or optionally their faction's emblem
 --
--- Colors come from Carbonite's own player-dot icons, already shipped
--- in Gfx\Map (IconPlyrP is blue, IconPlyrF orange, IconPlyrG green,
--- IconPlyrZ gray - the gray one is tinted red for enemies).
+-- Colours come from Carbonite's player-dot icons in Gfx\Map (IconPlyrP
+-- blue, IconPlyrF orange, IconPlyrG green, IconPlyrZ grey, tinted red for
+-- enemies).
 --
 -- Where each kind's position comes from:
---   * Party / raid: the game reports group members' map positions
---     directly (C_Map.GetPlayerMapPosition with a party/raid unit).
---   * Guild: the game does NOT report where guildmates are. Carbonite
---     solved this by having every copy of the addon tell the guild where
---     its player is over a hidden addon channel; this does the same.
---     Only guildmates who also run Azeroth Atlas show up, and only while
---     sharing is on (Settings > Map, on by default). Your position is
---     never sent from inside a dungeon.
---   * Friends (2026-11-18, user request, from Carbonite): the same
---     message, sent as a hidden addon whisper (a couple every 2 seconds,
---     each friend every 10 seconds or more) to each
---     online friends-list character (Settings > Map, "Share my position
---     with friends"). A whisper is only believed when its sender is on
---     YOUR friends list, so a stranger can't put a dot on your map. A
---     friend who's also a guildmate stays green. Yellow dots.
---   * Enemies: the game never reports an enemy player's position.
---     Carbonite's old enemy tracker ("Punks") marked an enemy at YOUR
---     position at the moment you detected them - in combat-log range,
---     targeted, moused over or with a visible nameplate, all of which
---     mean they're close. This does the same: the dot marks where you
---     were when you last saw them, fading out over two minutes.
+--   * Party / raid: the game reports group members' positions
+--     (C_Map.GetPlayerMapPosition with a party/raid unit).
+--   * Guild: the game does NOT report where guildmates are. As Carbonite
+--     did, every copy of the addon tells the guild where its player is
+--     over a hidden addon channel. Only guildmates running Azeroth Atlas
+--     with sharing on (Settings > Map, default on) show up. Your position
+--     is never sent from inside a dungeon.
+--   * Friends: the same message as a hidden addon whisper (a couple every
+--     2 seconds, each friend every 10 seconds or more) to each online
+--     friends-list character (Settings > Map, "Share my position with
+--     friends"). A whisper is only believed when its sender is on YOUR
+--     friends list, so a stranger can't put a dot on your map.
+--   * Enemies: the game never reports an enemy's position. As Carbonite's
+--     "Punks" tracker did, the dot marks where YOU were when you last saw
+--     them (targeted, moused over, nameplate: all mean they're close),
+--     fading out over two minutes.
 --
--- Drawn with the same pooled frames and ClipFrameW point clip as every
--- other map icon (MinimapEngine.lua), at the Service layer, under the
--- player marker.
+-- Drawn with the same pooled frames and ClipFrameW clip as every other map
+-- icon (MinimapEngine.lua), at the Service layer, under the player marker.
 
 local AzerothAtlas = _G.AzerothAtlas
 local MinimapEngine = AzerothAtlas.Map
@@ -196,7 +190,7 @@ local function sendGuildPosition()
     if msg then C_ChatInfo.SendAddonMessage(COMM_PREFIX, msg, "GUILD") end
 end
 
--- 2026-11-18: friends-list characters who are online right now.
+-- Friends-list characters who are online right now.
 local function onlineFriends()
     local out = {}
     if not (C_FriendList and C_FriendList.GetNumFriends) then return out end
@@ -332,7 +326,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, msg, channel, sender = ...
         if prefix ~= COMM_PREFIX or not msg then return end
-        -- Guild broadcasts, and (2026-11-18) whispers from friends only.
+        -- Guild broadcasts, and whispers from friends only.
         if channel ~= "GUILD" and not (channel == "WHISPER" and isFriend(sender)) then return end
         local kind, map, x, y, class, level, guid, fullName = strsplit("|", msg)
         if kind ~= "P" then return end
@@ -382,14 +376,13 @@ local function BlipOnLeave()
 end
 
 ---------------------------------------------------------------------------------------
--- Tracking a player (2026-11-18, user request, from Carbonite: "Right-
--- click a party, raid or friend dot to set the arrow on them. The same
--- menu offers Whisper, Invite and Report AFK" - Carbonite's player-icon
--- menu, Map:OnButPlyrMenu / Menu_OnTrackPlyr). The arrow (and a light-
--- blue ant trail on the map) follows them until you stop it - right-
--- click the arrow or the dot - or they leave your group, stop sharing
--- (guild) or fade off the map (enemies: where you last saw them).
--- Followed by GUID, so a name change or a rejoin doesn't confuse it.
+-- Tracking a player (Carbonite's player-dot menu): right-click a party,
+-- raid or friend dot to set the arrow on them; the same menu offers
+-- Whisper, Invite and Report AFK. The arrow (and a light-blue ant trail
+-- on the map) follows them until you stop it (right-click the arrow or
+-- the dot) or they leave your group, stop sharing (guild) or fade off the
+-- map (enemies). Followed by GUID, so a name change or a rejoin doesn't
+-- confuse it.
 ---------------------------------------------------------------------------------------
 
 local tracked         -- { guid, kind, name }
@@ -569,7 +562,7 @@ local function collect(engine)
     -- Guild (skip anyone already drawn as a group member)
     local now = GetTime()
     for guid, g in pairs(guild) do
-        -- 2026-11-18: guild, or a friend heard only by whisper.
+        -- Guild, or a friend heard only by whisper.
         local kind = (g.guildT and now - g.guildT <= GUILD_TTL) and "guild" or "friend"
         if now - g.t > (kind == "guild" and GUILD_TTL or FRIEND_TTL) or isMyGUID(guid) then
             guild[guid] = nil
@@ -663,7 +656,7 @@ function MinimapEngine:UpdatePlayerBlips()
         frms[n]:Hide()
     end
 
-    -- 2026-11-18: the ant trail to a tracked player, light blue.
+    -- The ant trail to a tracked player, light blue.
     self.TrackTrailFrms = self.TrackTrailFrms or {}
     local t = tracked and self:TrackedPlayerTarget()
     if t and t.cont == self.Cont and self.PlyrX then

@@ -1,30 +1,24 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Quest/QuestDetails.lua
 --
--- 2026-11-18 (user request, from Carbonite: "Details beside the list -
--- Quest text in a side panel, with a parchment background, and colour
--- and scale settings. Ours opens the text under the quest").
---
--- A panel stuck to the quest list's side (its right, or its left when
--- the screen has no room there) showing one quest: title, level and
--- zone, objectives with progress, the "Quest Objectives" summary, the
--- description, and who in the group has it too. Opened from the list's
--- right-click "Show quest text"; while it's open, clicking another
--- quest shows that one. Hides with the list.
+-- Quest text in a side panel (Carbonite's "Details beside the list"): a
+-- panel stuck to the quest list's side (its right, or its left when the
+-- screen has no room) showing one quest: title, level and zone,
+-- objectives with progress, the "Quest Objectives" summary, the
+-- description, rewards, and who in the group has it too. Opened from the
+-- list's click or "Show quest text"; while it's open, clicking another
+-- quest shows that one. Hides with the list. A button bar along the
+-- bottom: Track, Route, Share, Abandon, Wowhead.
 --
 -- Settings > Quests, "Quest text":
 --   ListTextSide      true: this panel (default); false: under the quest
 --   DetailsDark       dark mode (default): the parchment desaturated and
 --                     dimmed the way the DarkMode addon does Blizzard's
---                     windows (its default "Dark" setting: desaturate,
---                     tint 0.36), white text. Off: the regular parchment.
+--                     windows (desaturate, tint 0.36), white text.
 --   DetailsParchment  parchment background (default) or a plain black one
 --   DetailsColor      "auto" (dark ink on regular parchment, white
 --                     otherwise), "dark", "light", "gold"
 --   DetailsScale      text size, 0.7 - 1.5
---
--- 2026-11-18: a button bar along the bottom - Track, Route, Share,
--- Abandon, Wowhead (the same actions as the list's right-click menu).
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -109,7 +103,7 @@ function Details:Create()
     scroll:SetPoint("BOTTOMRIGHT", -30, 38)
     f.scroll = scroll
 
-    -- 2026-11-18: actions along the bottom.
+    -- Actions along the bottom.
     f.buttons = {}
     local function action(key, label, onClick)
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -188,7 +182,7 @@ function Details:Create()
     f.summary = fs("GameFontHighlight")
     f.descHead = fs("GameFontNormal")
     f.desc = fs("GameFontHighlight")
-    -- 2026-11-18: rewards (items with icons and tooltips, then XP and gold).
+    -- Rewards (items with icons and tooltips, then XP and gold).
     f.rewardHead = fs("GameFontNormal")
     f.rewardBox = CreateFrame("Frame", nil, child)
     f.rewardBox:SetSize(1, 1)
@@ -247,11 +241,10 @@ function Details:Toggle(questID)
     if self:IsShowing(questID) then self:Hide() else self:Show(questID) end
 end
 
--- 2026-11-28 (user: "in the quest tab of the dungeon journal clicking on a
--- quest should bring up its quest text to the side like the quest journal"):
--- any quest, in the log or not. One not in the log shows what's known of it:
--- where it's picked up and turned in, its objective, notes and rewards, and
--- whether you can take it now (and if not, why).
+-- Any quest, in the log or not (the Dungeon Journal's Quests tab). One not
+-- in the log shows what's known of it: where it's picked up and turned
+-- in, its objective, notes and rewards, and whether you can take it now
+-- (and if not, why).
 function Details:ShowAny(questID)
     self.Preview = (not Q.State:GetQuest(questID)) and questID or nil
     self:Show(questID)
@@ -363,8 +356,8 @@ local function layoutRewards(f, questID, width, textColor)
     box:SetWidth(width)
 
     local r = Q.Api.GetRewards and Q.Api:GetRewards(questID)
-    -- 2026-11-28: a quest shown from the Dungeon Journal, not in the log:
-    -- the client may have nothing for it - Forever Dungeon Journal's list.
+    -- A quest shown from the Dungeon Journal, not in the log: the client may
+    -- have nothing for it, so use Forever Dungeon Journal's list.
     local info = Details.Preview == questID and Q.DungeonIndex and Q.DungeonIndex:QuestInfo(questID)
     if info and (not r or (#r.items == 0 and #r.choices == 0 and (r.money or 0) == 0)) and info.rewards then
         local list = {}
@@ -501,12 +494,12 @@ function Details:Refresh()
     if q.group then sub[#sub + 1] = q.group end
     if q.isFailed then sub[#sub + 1] = "|cffff4040Failed|r"
     elseif q.ready then sub[#sub + 1] = "|cff20a020Complete|r" end
-    -- 2026-11-18: chain part, daily, quest ID.
+    -- Chain part, daily, quest ID.
     local part, total
     if Q.Catalog then part, total = Q.Catalog:GetChainPart(questID) end
     if part then sub[#sub + 1] = ("Part %d of %d"):format(part, total) end
-    -- 2026-11-19: the dungeon its chain leads to. (2026-11-22: a quest done
-    -- in a dungeon is no longer flagged - QuestList.lua's dungeonFlags.)
+    -- The dungeon its chain leads to (a quest done in a dungeon itself isn't
+    -- flagged; QuestList.lua's dungeonFlags).
     local kind, dname
     if Q.List and Q.List.DungeonFlags then kind, dname = Q.List.DungeonFlags(questID) end
     if kind == "chain" then
@@ -610,8 +603,8 @@ function Details:Start()
     EventBus:Subscribe("QUEST_STATE_CHANGED", refresh)
     EventBus:Subscribe("QUEST_PARTY_CHANGED", refresh)
     EventBus:Subscribe("QUEST_ROUTE_CHANGED", refresh)
-    -- 2026-11-18: the client finishing loading the shown quest's data or
-    -- one of its reward items (Api:GetRewards) - draw the rewards then.
+    -- The client finishing loading the shown quest's data or one of its
+    -- reward items (Api:GetRewards): draw the rewards then.
     local ev = CreateFrame("Frame")
     Q.Core:SafeRegisterEvent(ev, "QUEST_DATA_LOAD_RESULT")
     Q.Core:SafeRegisterEvent(ev, "GET_ITEM_INFO_RECEIVED")

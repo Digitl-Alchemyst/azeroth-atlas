@@ -24,25 +24,23 @@
          pick a quest up, items that start quests, patrol paths, quest
          items. Plain strings, parsed on demand by QuestRules.lua. -->
     <Script file="Data\QuestDBRules.lua" />
-    <!-- 2026-11-19: escort routes (Tools/gen_escort_routes.py). -->
-    <Script file="Data\QuestDBRoutes.lua" />
-    <!-- 2026-11-19: chains from QuestieDB's links (Tools/gen_quest_chains.py). -->
-    <Script file="Data\QuestDBChains.lua" />
-    <!-- 2026-11-22: objective items' drop rates (Tools/gen_drop_rates.py). -->
-    <Script file="Data\QuestDBDropRates.lua" />
-    <!-- Hand-maintained, not generated: dungeon and giver/turn-in
-         positions for this server's newest quests (The Drowned City),
-         which the generated data above has no location for. -->
-    <!-- 2026-12-02: quest factions read from Wowhead Forever
+    <!-- Escort routes (Tools\gen_escort_routes.py), chains from QuestieDB's
+         links (Tools\gen_quest_chains.py), objective items' drop rates
+         (Tools\gen_drop_rates.py), quest factions from Wowhead Forever
          (Tools\wowhead_quests.py, Tools\gen_wowhead_side.py). -->
+    <Script file="Data\QuestDBRoutes.lua" />
+    <Script file="Data\QuestDBChains.lua" />
+    <Script file="Data\QuestDBDropRates.lua" />
     <Script file="Data\QuestDBWowhead.lua" />
+    <!-- Hand-maintained, not generated: corrections and additions that win
+         over everything above. -->
     <Script file="Data\QuestDBManual.lua" />
-    <!-- 2026-11-22: quest data recorded by players while questing, merged by
+    <!-- Quest data recorded by players while questing, merged by
          Tools\import_collected.py. Applied by QuestCollector.lua. -->
     <Script file="Data\QuestDBCollected.lua" />
-    <!-- 2026-11-28: the Dungeon Journal's data. Every dungeon and wing with
-         its level range and boss encounters (Tools\gen_dungeon_list.py, from
-         the client's own tables), and each dungeon's bosses, loot and quests
+    <!-- The Dungeon Journal's data. Every dungeon and wing with its level
+         range and boss encounters (Tools\gen_dungeon_list.py, from the
+         client's own tables), and each dungeon's bosses, loot and quests
          (Tools\import_fdj_loot.py, from Forever Dungeon Journal). -->
     <Script file="Data\DungeonList.lua" />
     <Script file="Data\DungeonLootData.lua" />
@@ -61,12 +59,9 @@
     <Script file="QuestCatalog.lua" />
     <Script file="QuestRules.lua" />
     <Script file="QuestState.lua" />
-    <!-- 2026-11-22: records quest data as you play and applies it to the catalog. -->
     <Script file="QuestCollector.lua" />
-    <!-- 2026-11-22: quest debug mode - browse by zone, simulate quests. -->
     <Script file="QuestDebug.lua" />
-    <!-- 2026-11-22: exporting the recorded data to a file (needs the
-         AzerothAtlas_Export companion for a file of its own). -->
+    <!-- Needs the AzerothAtlas_Export companion for a file of its own. -->
     <Script file="QuestExport.lua" />
     <Script file="QuestParty.lua" />
     <Script file="QuestRouting.lua" />
@@ -75,8 +70,8 @@
     <Script file="QuestPins.lua" />
     <Script file="QuestOverlay.lua" />
     <Script file="QuestItems.lua" />
-    <!-- 2026-11-28: the Dungeon Journal - its dungeons, where you stand with
-         their quests, the tracker's Dungeon mode, the run recorder. -->
+    <!-- The Dungeon Journal: its dungeons, where you stand with their
+         quests, the tracker's Dungeon mode, the run recorder. -->
     <Script file="DungeonIndex.lua" />
     <Script file="DungeonPlan.lua" />
     <Script file="DungeonFocus.lua" />
@@ -91,11 +86,8 @@
     <Script file="DungeonPanel.lua" />
     <Script file="DungeonRoute.lua" />
     <Script file="DungeonRunWindow.lua" />
-    <!-- 2026-11-18: the quest text side panel. -->
     <Script file="QuestDetails.lua" />
-    <!-- 2026-11-18: quest-complete sound, progress messages. -->
     <Script file="QuestNotify.lua" />
-    <!-- 2026-11-18: quest lines on mob and item tooltips. -->
     <Script file="QuestTooltips.lua" />
     <Script file="HUDArrow.lua" />
 </Ui>

@@ -1,12 +1,11 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/Data/ZoneLevels.lua
 --
--- 2026-11-17 (user request: "show zone levels"). Each zone's level
--- range and the fishing skill its waters need, shown when hovering a
--- zone on the big map. Taken from Leatrix Maps' own table (its "Show
--- zone levels" option, Leatrix_Maps.lua), which covers the classic
--- zones plus WoW Forever's Hyjal, Zephras Isle, Riverglades and
--- Shen'dralas. Cities have a fishing skill and no level range.
+-- Each zone's level range and the fishing skill its waters need, shown
+-- when hovering a zone on the big map. From Leatrix Maps' table (its "Show
+-- zone levels" option), which covers the classic zones plus WoW Forever's
+-- Hyjal, Zephras Isle, Riverglades and Shen'dralas. Cities have a fishing
+-- skill and no level range.
 --   [uiMapID] = { minLevel, maxLevel, fishing }
 ---------------------------------------------------------------------------------------
 

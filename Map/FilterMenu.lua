@@ -1,56 +1,15 @@
 -- Azeroth Atlas | Map / FilterMenu
--- Build-order step 9k (2026-11-10): a "Filter" button on the map
--- window's title bar that opens a checklist menu - explicit user
--- request, modeled on "the normal Blizzard one" (a button that opens
--- a dropdown-style list of checkable icon categories) but NOT built
--- from Blizzard's own dropdown system (UIDropDownMenu etc.) at all -
--- same reasoning MapContextMenu.lua already gave for not porting
--- Carbonite's own Nx.Menu: a large, deeply-coupled system for what
--- this addon actually needs (a handful of checkbox rows). Built on the
--- exact same plain-Blizzard-frame-primitives pattern MapContextMenu.lua
--- already established (a bordered popup frame, OnUpdate-based outside-
--- click dismiss, one row per item) - just checkboxes instead of
--- sliders, and anchored to the button that opened it instead of the
--- cursor position (this is a toolbar dropdown, not a right-click menu).
+-- The map's icon filters: one checkbox per icon category (gathering
+-- nodes, treasure, service NPCs, entrances, transitions, quest pins,
+-- rares...). FILTERS is the one list; Settings > Map shows it, and the big
+-- map's toolbar opens it as a dropdown (Open). Plain Blizzard frames like
+-- MapContextMenu.lua, not UIDropDownMenu or Carbonite's Nx.Menu.
 --
--- First five filters, exactly as requested: the gathering-node field's
--- profession-gated categories (herb/mining/fish) as ONE combined
--- toggle ("Gathering Nodes"), Treasure as its OWN separate toggle (not
--- profession-gated, explicit user ask to split it out), then the three
--- static service-icon categories (Flight Masters/Innkeepers/
--- Mailboxes) each as their own toggle. Quest-giver icons are NOT in
--- this list - not asked for, future scope if wanted later.
---
--- Build-order step 9l (2026-11-10): four more rows, explicit user
--- request - Bankers (same shape as Innkeeper/Mailbox), Dungeon/Raid
--- Entrances (one combined toggle, user asked for them as a single
--- line item, not two), Zone Transitions (boats/zeppelins/trams/
--- portals/plain borders, also one combined toggle), and Guard
--- Directions (the live C_GossipInfo flag - see MinimapEngine.lua's own
--- header comment on GUARDFLAG_TEX for why this one specifically isn't
--- confirmed to render anything yet).
---
--- Build-order step 11 (2026-11-11): Spirit Healers, explicit user
--- request - same shape as Mailbox/Innkeeper/Banker (a static
--- GuideData category), so it falls into SetFilterOn's existing
--- RefreshServiceIcons/UpdateServiceIcons branch below with no new
--- code there.
---
--- 2026-11-11, same-day follow-up: Auctioneers - user noticed they
--- were missing from the map entirely (there had never been a
--- SERVICE_ICON_TEX/GuideData entry for this kind at all, unlike every
--- other row here). Same shape as Banker, same "no new code needed
--- below" situation as Spirit Healer above.
---
--- Persisted as AzerothAtlas.db.profile.MapFilters[key] (true/false/nil -
--- nil/missing means "on", same "absent means default" convention
--- MinimapWindow.lua's AutoFollow checkbox already uses, so a brand
--- new filter key added later doesn't need a migration to default
--- everyone's existing saved profile to visible). Toggling a row calls
--- straight into MinimapEngine's own Refresh*/Update* pairs immediately
--- (gathering/treasure share RefreshGatherIcons; the three service
--- kinds share RefreshServiceIcons) rather than waiting for the next
--- zone change or tick, so the checkbox has instant visual effect.
+-- Saved as AzerothAtlas.db.profile.MapFilters[key]: nil means on (or the
+-- row's `default`), so a new filter needs no migration. Toggling a row
+-- calls MinimapEngine's matching Refresh*/Update* pair straight away
+-- (gathering/treasure share RefreshGatherIcons; service kinds share
+-- RefreshServiceIcons), so the change shows at once.
 
 local AzerothAtlas = _G.AzerothAtlas
 AzerothAtlas.Modules.Map = AzerothAtlas.Modules.Map or {}
@@ -62,7 +21,7 @@ AzerothAtlas.Modules.Map.FilterMenu = FilterMenu
 local FILTERS = {
     { key = "Gathering",       label = "Gathering Nodes" },
     { key = "Treasure",        label = "Treasure" },
-    -- 2026-11-28 (user): rare spawns (Map/RarePins.lua).
+    -- Rare spawns (Map/RarePins.lua).
     { key = "Rares",           label = "Rare Spawns" },
     { key = "FlightMaster",    label = "Flight Masters" },
     { key = "Innkeeper",       label = "Innkeepers" },
@@ -70,30 +29,27 @@ local FILTERS = {
     { key = "Auctioneer",      label = "Auctioneers" },
     { key = "Banker",          label = "Bankers" },
     { key = "DungeonEntrance", label = "Dungeon/Raid Entrances" },
-    -- 2026-12-01 (user): caves and mines with a map of their own.
+    -- Caves and mines with a map of their own.
     { key = "Cave",            label = "Caves" },
     { key = "ZoneTransition",  label = "Zone Transitions" },
     { key = "Boat",            label = "Boats" },
     { key = "Zeppelin",        label = "Zeppelins" },
-    -- 2026-11-18 (user request, from Leatrix Maps): portals and trams
-    -- out of Zone Transitions into rows of their own, and a switch for
-    -- the other faction's flight masters, boats, zeppelins, portals and
-    -- trams - off unless turned on (default = false).
+    -- Portals and trams have rows of their own (as Leatrix Maps), and a
+    -- switch for the other faction's flight masters, boats, zeppelins,
+    -- portals and trams: off unless turned on (default = false).
     { key = "Portal",          label = "Portals" },
     { key = "Tram",            label = "Trams" },
     { key = "OpposingFaction", label = "Other faction's travel", default = false },
     { key = "GuardFlag",       label = "Guard Directions" },
     { key = "SpiritHealer",    label = "Spirit Healers" },
-    -- 2026-11-18 (user request, from Carbonite): Questie, GatherMate2,
-    -- HandyNotes... pins from Blizzard's map (Map/AddonPins.lua).
+    -- Questie, GatherMate2, HandyNotes... pins from Blizzard's map
+    -- (Map/AddonPins.lua).
     { key = "AddonPins",       label = "Other addons' pins (big map)" },
-    -- 2026-11-18 (user request, from Carbonite): your class's trainers,
-    -- and every profession / riding / first aid / cooking / fishing one.
+    -- Your class's trainers, and every profession / riding / first aid /
+    -- cooking / fishing one.
     { key = "ClassTrainer",      label = "Class Trainers" },
     { key = "ProfessionTrainer", label = "Profession Trainers" },
-    -- Quest companion (2026-11-15): the three quest pin roles
-    -- (Quest/QuestPins.lua). Turn-in markers existed before this but
-    -- had no filter row of their own.
+    -- The three quest pin roles (Quest/QuestPins.lua).
     { key = "QuestGiver",      label = "Quest Givers" },
     { key = "QuestObjective",  label = "Quest Objectives" },
     { key = "QuestTurnIn",     label = "Quest Turn-ins" },
@@ -102,8 +58,7 @@ local FILTERS = {
 local QUEST_FILTERS = { QuestGiver = true, QuestObjective = true, QuestTurnIn = true }
 
 local ROW_HEIGHT = 22
--- Widened from 170 (build-order step 9l) - "Dungeon/Raid Entrances" is
--- longer than any of the first five labels and was getting clipped.
+-- Wide enough for "Dungeon/Raid Entrances".
 local MENU_WIDTH = 190
 
 local menu
@@ -147,9 +102,8 @@ local function SetFilterOn(key, on)
     end
 end
 
--- 2026-11-16: the map's title-bar Filter button is gone - these same
--- rows now live in Settings > Map, which reads them from here so the
--- list and its refresh behavior stay in one place.
+-- Settings > Map reads the rows from here, so the list and its refresh
+-- behaviour stay in one place.
 FilterMenu.FILTERS = FILTERS
 FilterMenu.IsFilterOn = IsFilterOn
 FilterMenu.SetFilterOn = SetFilterOn
@@ -211,8 +165,8 @@ local function create()
     return menu
 end
 
--- leftAlign (2026-11-17): open down and to the right of the anchor (the
--- big map's toolbar button sits at the map's left edge).
+-- leftAlign: open down and to the right of the anchor (the big map's
+-- toolbar button sits at the map's left edge).
 function FilterMenu:Open(anchorFrame, leftAlign)
     local m = create()
 

@@ -1,19 +1,8 @@
 -- Azeroth Atlas | UI / Widget
--- Base "create a skinned frame" factory. Trimmed port of
--- Carbonite/UI/Widget.lua: only the Frame factory + backdrop helper
--- Window.lua actually uses. Carbonite's Button/EditBox/Slider/
--- CheckButton factories are still dropped - nothing in this addon
--- needs them yet, and Carbonite's generic Mixin.Apply composition
--- helper is dropped too, in favor of the plain direct-assignment
--- style the existing UI/Mixins files already use.
---
--- Build-order step 13, 2026-11-11: CreateScrollFrame added back
--- (Carbonite/UI/Widget.lua:62) - the Style tab's category list is
--- the first thing in this addon that actually needs one.
---
--- Ported verbatim (namespace rename only) from AlchemyNavigation's
--- own already-proven UI/Widget.lua, per the build plan's porting
--- technique of reusing real working code instead of re-deriving it.
+-- Base "create a skinned frame" factory: a trimmed copy of Carbonite's
+-- UI/Widget.lua (by way of AlchemyNavigation), with only what's used: the
+-- Frame factory, the backdrop helper and CreateScrollFrame. Mixins are
+-- plain direct assignment, as in UI/Mixins.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Widget = {}

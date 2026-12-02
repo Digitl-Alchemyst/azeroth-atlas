@@ -1,10 +1,7 @@
 -- Azeroth Atlas | Quest / QuestDebug
 ---------------------------------------------------------------------------------------
--- Quest debug mode (2026-11-22, user: "a new quest debug mode that will let
--- me select quest sorted by zone grouped by chain ... I should toggle quest
--- on and that will put my map and tracker window in a state that looks like
--- have the quest and shows what the map will show. This will help me look
--- at quest i have completed or quest I dont have to improve the addon").
+-- Quest debug mode: look at any quest as if you had it, to check and
+-- improve the data.
 --
 -- While it's on:
 --   * the quest list window (QuestList.lua, List:RenderDebug) browses the
@@ -14,10 +11,11 @@
 --     quest list as if it were in the log (Debug:Inject), so the tracker,
 --     map pins, shaded areas and arrow all show what they would for it.
 --     Right-click makes its objectives done, to see the turn-in.
--- Simulated quests are left out of everything that would reach the game or
--- other players, or record data: party sharing (QuestParty), Blizzard's
+-- Simulated quests are left out of everything that would reach the game
+-- or other players, or record data: party sharing (QuestParty), Blizzard's
 -- super-tracking (SuperTrack), quest-complete sounds and progress messages
--- (QuestNotify), the collector (QuestCollector), share / abandon (QuestMenu).
+-- (QuestNotify), the collector (QuestCollector), share / abandon
+-- (QuestMenu). Check q.simulated in anything new of that kind.
 --
 -- Saved per character: Char("Debug") = { on =, zone =, both = },
 -- Char("DebugSim")[questID] = { zone = heading, ready = bool }.

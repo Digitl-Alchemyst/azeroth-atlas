@@ -1,35 +1,28 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Quest/QuestNotify.lua
 --
--- Telling you (and your group) when quests progress. Watches the quest
--- log on every QUEST_STATE_CHANGED and compares it with the last look.
+-- Telling you (and your group) when quests progress. Watches the quest log
+-- on every QUEST_STATE_CHANGED and compares it with the last look.
 --
--- Quest-complete sound (2026-11-18, user request, from Carbonite: "Plays
--- a sound when a quest completes, chosen from 8 (peon "work complete",
--- dwarf "well done", and so on)"): Carbonite's own list (OptionsEngine
--- .lua's OptsDataSounds / OptsDataSoundsIDs) - its chime, shipped here
--- as Snd\QuestComplete.ogg, and seven of the game's own voice lines by
--- sound-file ID. Settings > Quests: off, one of them, or a random one.
--- Only a quest that was in the log before and has just become ready to
--- turn in - not one picked up already complete ("go and talk to...").
+-- Quest-complete sound (Carbonite's list, OptionsEngine.lua's
+-- OptsDataSounds / OptsDataSoundsIDs): its chime, shipped as
+-- Snd\QuestComplete.ogg, and seven of the game's voice lines by sound-file
+-- ID. Settings > Quests: off, one of them, or a random one. Only for a
+-- quest that was in the log and has just become ready to turn in, not one
+-- picked up already complete.
 --
--- Progress messages to the group (2026-11-18, user request, from
--- Carbonite: "Says in party or raid chat when you finish objectives,
--- after a set number of changes" - its TellPartyOfChanges): when an
--- objective's count crosses a multiple of N ("Kobold Vermin slain:
--- 5/10" with N = 5), when an objective is finished, and when the whole
--- quest is ready to turn in, a line goes to party / raid / instance
--- chat. Everyone in the group sees these, addon or not, so it's OFF
--- until switched on (Settings > Quests; three switches since
--- 2026-11-23, see OnProgress). Sent at most one every 1.5 seconds.
+-- Progress messages to the group (Carbonite's TellPartyOfChanges): a line
+-- to party / raid / instance chat when an objective finishes, when the
+-- quest is ready, and (optionally) when a count crosses a multiple of N
+-- ("Kobold Vermin slain: 5/10" with N = 5). Everyone in the group sees
+-- these, addon or not, so it's OFF until switched on (Settings > Quests;
+-- see OnProgress). At most one every 1.5 seconds.
 --
--- Auto-watch (2026-11-18, user request, from Carbonite's "Auto-watch
--- changes" - "use this to make general improvements to our own
--- routing"): a quest you'd untracked is tracked again as soon as it
--- progresses (AutoWatchProgress, on), and optionally untracked once
--- it's ready to hand in (AutoUnwatchDone, off - the arrow then won't
--- lead you to the turn-in). Every progress also goes to the router
--- (Routing:NoteProgress), which keeps the arrow on the quest you're
+-- Auto-watch (Carbonite's "Auto-watch changes"): a quest you'd untracked
+-- is tracked again as soon as it progresses (AutoWatchProgress, on), and
+-- optionally untracked once it's ready (AutoUnwatchDone, off: the arrow
+-- then won't lead you to the turn-in). Every progress also goes to the
+-- router (Routing:NoteProgress), which keeps the arrow on the quest you're
 -- working on rather than hopping to one slightly closer.
 ---------------------------------------------------------------------------------------
 
@@ -174,15 +167,13 @@ local function sendNext()
     C_Timer.After(SEND_GAP, sendNext)
 end
 
--- 2026-11-23 (user: "when questie reports to chat it puts its icon, can
--- we put the icon we made in chat like questie does?"). Questie's way
--- (Modules/QuestieAnnounce.lua): a chat line can't carry a picture, so
--- each line starts with a raid marker and the addon's name - "{rt1}
--- Azeroth Atlas: ..." - which everyone sees as a star and the name. A
--- chat filter on the receiving end, in everyone running Azeroth Atlas,
--- swaps that start for our compass (Gfx/ChatIcon.tga, made from the logo
--- by Tools/make_chat_icon.py). Questie's own filter looks for "Questie:"
--- after its star, so the two never touch each other's lines.
+-- Our icon in chat, Questie's way (Modules/QuestieAnnounce.lua): a chat
+-- line can't carry a picture, so each line starts with a raid marker and
+-- the addon's name ("{rt1} Azeroth Atlas: ..."), which everyone sees as a
+-- star and the name. A chat filter in everyone running Azeroth Atlas swaps
+-- that start for our compass (Gfx/ChatIcon.tga, Tools/make_chat_icon.py).
+-- Questie's filter looks for "Questie:" after its star, so the two never
+-- touch each other's lines.
 local CHAT_TAG = "{rt1} Azeroth Atlas: "
 local CHAT_ICON = "|TInterface\\AddOns\\AzerothAtlas\\Gfx\\ChatIcon:0|t "
 
@@ -220,20 +211,14 @@ local function say(msg)
     end
 end
 
--- 2026-11-23 (user: "we want to be able to turn on and off 2 settings
--- separately ... the completion of an objective and the completion of
--- the entire quest. Separately ... progress announcement and set the
--- threshold from 1-30 ... high item count quests ... Mountain of Bones
--- wants 426 bones, some pick ups give 10+ so it will announce on a
--- setting of 10 every pick up ... by default override progress
--- reporting on anything over 30 and just report the completion").
--- The one switch (GroupProgressMsg) became three:
+-- Three switches:
 --   GroupMsgObjective  an objective finished
 --   GroupMsgQuest      the whole quest is ready to turn in
 --   GroupMsgCounts     counts, every GroupProgressEvery (1-30)
 -- and GroupMsgBigQuiet (on): an objective needing more than BIG_COUNT
--- never has its counts said, only its finish. The three switches start
--- as whatever the old one was, so someone who had it on keeps all three.
+-- (Mountain of Bones wants 426) never has its counts said, only its finish.
+-- The three start as the old single GroupProgressMsg was, so someone who
+-- had it on keeps all three.
 Notify.BIG_COUNT = 30
 
 function Notify:GroupOpt(key)

@@ -1,29 +1,24 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/DungeonRooms.lua
 --
--- 2026-11-16. Inside a WoW Forever dungeon the game gives addons no
--- position at all (UnitPosition and C_Map.GetPlayerMapPosition are nil,
--- GetBestMapForUnit names no map). It DOES still name the room you are
--- in: the subzone text over the minimap ("Deep Archives",
--- "Ataal'Byzal"). Knowing where each room lies on the dungeon's level
--- art gives, as close as the game allows:
---   * which level you are on - the map turns to it by itself
---   * "you are in this room" - a glow over the room on the map
---   * party members' rooms - shared over the party channel by everyone
+-- Inside a WoW Forever dungeon the game gives addons no position
+-- (UnitPosition and C_Map.GetPlayerMapPosition are nil, GetBestMapForUnit
+-- names no map). It DOES name the room you're in: the subzone text over
+-- the minimap ("Deep Archives"). Knowing where each room lies on the
+-- level art gives, as close as the game allows:
+--   * which level you're on: the map turns to it by itself
+--   * "you are in this room": a glow over the room on the map
+--   * party members' rooms: shared over the party channel by everyone
 --     running Azeroth Atlas, and read from Forever Dungeon Routes' own
---     party messages too, so its users show up as well
+--     party messages too
 --
 -- Room data (Map/Data/DungeonRoomData.lua, made by
 -- Tools/gen_dungeon_rooms.py): Forever Dungeon Routes by Checkov23 (MIT
--- license, github.com/Checkov23/ForeverDungeonRoutes), which generates
--- it from the client's own building files - every dungeon and raid with
--- named rooms. Classic ones sit on the game's own dungeon maps (the
--- maps drawn here too); WoW Forever's own on the Santiago Reyes art
--- Forever Dungeon Journal ships, matched level by level by picture name
--- (checked on The Drowned City 2026-11-16: Captain Dreadrise in Altar of
--- the Serpent, Var'Taka in Deep Archives, Min'loth on the Abyssal Dais).
--- 2026-11-16 extended from The Drowned City to all of them (user
--- request).
+-- license, github.com/Checkov23/ForeverDungeonRoutes), generated from the
+-- client's building files: every dungeon and raid with named rooms.
+-- Classic ones sit on the game's dungeon maps; Forever's own on the
+-- Santiago Reyes art Forever Dungeon Journal ships, matched level by level
+-- by picture name.
 --
 -- MIT License - Copyright (c) 2026 Checkov23 (room data below).
 -- Permission is hereby granted, free of charge, to any person obtaining
@@ -150,9 +145,9 @@ local function roomShape(room, level)
     return u, v, r / MAP_W
 end
 
--- 2026-11-20: the room of this dungeon whose boxes on `level` hold the
--- point (u, v, 0-1 on the level's map): its centre and radius as
--- roomShape gives them, and its name - or nil.
+-- The room of this dungeon whose boxes on `level` hold the point (u, v,
+-- 0-1 on the level's map): its centre and radius as roomShape gives them,
+-- and its name, or nil.
 function MinimapEngine:GetRoomShapeAt(level, u, v)
     local list = self.DungeonInstance and ROOMS[self.DungeonInstance]
     if not list or not u or not v then return nil end
@@ -169,16 +164,12 @@ function MinimapEngine:GetRoomShapeAt(level, u, v)
     return nil
 end
 
--- 2026-11-19 (user: Shady Saltseers - "since this quest is separate from
--- the boss can we just show the area on the map like we do with other
--- quests outside?"). A room shaded in the quest's colour for every
--- unfinished objective QuestData.DungeonObjectiveRooms ties to a room of
--- this dungeon - the same soft disc as "You are in ...", drawn under
--- the icons. { match = lower-case objective text, room = room name,
--- text = where exactly } (Quest/Data/QuestDBManual.lua). 2026-11-27: also
--- withItem / withoutItem, as on ManualObjectivesByText - only while that
--- item is in / out of the bags (The Pariah's Instructions: Veng's room
--- while the amulet is in the bags and his gem isn't).
+-- A room shaded in the quest's colour for every unfinished objective
+-- QuestData.DungeonObjectiveRooms ties to a room of this dungeon: the same
+-- soft disc as "You are in ...", drawn under the icons. { match =
+-- lower-case objective text, room = room name, text = where exactly }
+-- (Quest/Data/QuestDBManual.lua). withItem / withoutItem work as on
+-- ManualObjectivesByText: only while that item is in / out of the bags.
 function MinimapEngine:GetQuestRoomPins(level, place, zw)
     local pts = {}
     local instanceID = self.DungeonInstance
@@ -240,10 +231,8 @@ function MinimapEngine:GetPlayerRoom()
     return room
 end
 
--- 2026-11-19 (user: "no general level area we can detect leaving the
--- small boss room ... being in the general area with no named room?").
 -- [instanceID] = the level the player is on when the game names no room
--- at all - for dungeons where every other level is wholly one named area.
+-- at all, for dungeons where every other level is wholly one named area.
 -- The Drowned City: Atal'Byzal (level 2) is the lower level's only room;
 -- every unnamed spot is the city itself.
 local UNNAMED_LEVEL = {

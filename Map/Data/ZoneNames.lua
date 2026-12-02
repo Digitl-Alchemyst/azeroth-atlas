@@ -1,33 +1,15 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/Data/ZoneNames.lua
 --
--- Build-order step 12, follow-up (2026-11-11): a small mapID->zone
--- name lookup, explicit user request - zone-transition icons should
--- say what zone they lead TO (e.g. "Mulgore", "Undercity", "Duskwood"
--- - confirmed via both Leatrix_Maps' own rendering, which shows the
--- destination zone's plain name with no "to" prefix for its "Arrow"
--- zone-crossing pins, and Carbonite's own real data, both cited
--- below), and innkeeper icons should say which zone they're in
--- (explicit follow-up: "give the location like how you are [doing it]
--- from the FP master" - FlightMaster's own tooltip is already just a
--- plain location name with no prefix, node.name from the live
--- C_TaxiMap API - this is the same treatment for Innkeeper, which has
--- no live per-point name of its own to read).
+-- mapID -> zone name, for labels: a zone-transition icon says the zone it
+-- leads TO ("Mulgore", plain, as Leatrix_Maps labels its "Arrow" pins), and
+-- an innkeeper icon says the zone it's in (as flight masters show their
+-- location).
 --
--- Source: Carbonite/Data/camelot/Zones.lua's real Nx.Zones table - a
--- full mapID->"name|minLvl|maxLvl|faction|cont|entryId|ex|ey" pipe
--- string keyed by every zone in the game, localized via AceLocale
--- (L["..."]). Only the NAME portion is needed here, and only for the
--- zones actually referenced by GuideZoneTransition.lua/
--- GuideInnkeeper.lua's own mapID keys (confirmed: ZoneTransition's 48
--- distinct mapIDs are a strict superset of Innkeeper's own 37) - a
--- small, targeted subset of Nx.Zones rather than the whole table,
--- same "don't expose the whole real module, just the rows this addon
--- actually needs" convention GuideDungeonEntrance.lua's own header
--- already established for Nx.Zones. Names inlined as plain strings
--- (no locale layer in this addon, same convention every other ported
--- Guide file already uses) - this server has no non-English Nx.Zones
--- localization installed to diverge from anyway.
+-- Source: Carbonite/Data/camelot/Zones.lua's Nx.Zones names, only for the
+-- zones GuideZoneTransition.lua and GuideInnkeeper.lua key by (the
+-- transition zones are a superset of the innkeeper ones). Plain strings;
+-- there's no locale layer.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas

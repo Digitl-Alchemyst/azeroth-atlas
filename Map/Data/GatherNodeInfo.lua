@@ -1,59 +1,25 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/Data/GatherNodeInfo.lua
 --
--- Build-order step 9f (2026-11-10): per-species name/icon/skill-level
--- reference data for the gathering-node field (MinimapEngine.lua's
--- RefreshGatherIcons/UpdateGatherIcons), replacing the one-generic-
--- icon-per-category placeholder with the real per-species icon the
--- user asked for (copper vein -> copper icon, silverleaf -> silverleaf
--- icon, etc.) plus a hover tooltip (name + required skill level,
--- colored relative to the player's own current skill).
+-- Per-species name, icon and skill level for the gathering nodes
+-- (MinimapEngine's RefreshGatherIcons/UpdateGatherIcons): each node gets
+-- its own icon (copper vein -> copper icon) and a tooltip (name and skill
+-- level, coloured against the player's skill).
 --
--- Static reference data only - this is read like any other file in
--- Map/Data/, with ZERO runtime dependency on GatherMate2 or Carbonite
--- being installed/enabled (same stance as GatherHerb/Mining/Fish/
--- Treasure.lua). The icon/name pairs were ported from GatherMate2's
--- own Constants.lua (its node_textures + node_ids tables - read as
--- static reference data, not called into at runtime) since that's the
--- authoritative, already-correct source for "which texture goes with
--- which node ID" - re-deriving it from scratch would just reproduce
--- the same answer with more risk of typos. The icon files themselves
--- are bundled in this addon (Gfx\Gather\, copied from GatherMate2's
--- Artwork folder). They used to be loaded straight out of GatherMate2's
--- own folder, which broke the moment GatherMate2 was uninstalled from
--- the live client (2026-11-16): a missing texture file draws nothing,
--- so only the black backdrop square behind each icon showed.
+-- Static data only, no run-time dependency on GatherMate2 or Carbonite.
+-- Icon/name pairs come from GatherMate2's Constants.lua (node_textures and
+-- node_ids); the icon files are bundled (Gfx\Gather\, from GatherMate2's
+-- Artwork) so they still draw with GatherMate2 uninstalled. Covers the
+-- node IDs in our Gather*.lua data (vanilla Herb 401-431, Mine 201-219)
+-- plus WoW Forever's own (Heavy Thorium Vein 4201, Demonsage 4401,
+-- Marefoil 4402). `variants` lists other names a node is gathered under
+-- ("Wilted Peacebloom" is a Peacebloom); GatherRecorder.lua matches them.
 --
--- Scoped to exactly the species IDs actually present in this server's
--- own zone data (Map/Data/Gather{Herb,Mining,Fish,Treasure}.lua) -
--- confirmed by grepping those files for their distinct node IDs. All
--- of it turned out to be vanilla-era content only (Herb 401-431, Mine
--- 201-219, no BC/Wrath+ IDs at all), which is what made hand-porting
--- this tractable in one pass.
---
--- 2026-11-25: GatherMate2 is now one addon for retail and WoW Forever
--- (Nevcairiel's 1.52.7, replacing the classic build). It added WoW
--- Forever's own nodes - Heavy Thorium Vein 4201, Demonsage 4401, Marefoil
--- 4402 - and names some nodes by variant ("Wilted Peacebloom" is a
--- Peacebloom). Both are here: `variants` lists the other names a node is
--- gathered under (GatherRecorder.lua matches them).
---
--- Skill-level requirements (the `level` field, Herb/Mine only - see
--- below) are well-documented classic WoW Herbalism/Mining breakpoints,
--- not sourced from any addon (GatherMate2 doesn't track this at all -
--- it's a pure position tracker). The three Mining entries with real
--- quest/reputation gating on top of a skill floor (Dark Iron Deposit,
--- Lesser Bloodstone Deposit, Incendicite Mineral Vein - 217/218/219,
--- all Silithus-war-effort/Blackrock-Depths-questline resources) use a
--- best-effort approximate skill floor since this is a cosmetic tooltip
--- feature, not a hard gameplay gate - adjust if found wrong in practice.
---
--- Fish and Treasure have no `level` field at all: classic fishing has
--- no hard skill gate (Fishing skill affects catch chance/quality, not
--- whether you can click the pool), and Treasure nodes are plain world
--- loot, not tied to any profession - MinimapEngine.lua's tooltip code
--- treats a missing `level` as "gold, no level" rather than red/can't-
--- harvest, per the user's own explicit direction.
+-- `level` (Herb/Mine only): classic Herbalism/Mining skill breakpoints.
+-- Dark Iron Deposit, Lesser Bloodstone Deposit and Incendicite Mineral Vein
+-- (217/218/219) use approximate floors; it's a tooltip, not a gate.
+-- Fish and Treasure have no `level` (fishing pools have no skill gate;
+-- treasure isn't a profession): the tooltip shows them gold, no level.
 ---------------------------------------------------------------------------------------
 
 local ICON = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Gather\\"

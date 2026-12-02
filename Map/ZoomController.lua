@@ -1,19 +1,13 @@
 -- Azeroth Atlas | Map / ZoomController
--- Owns scale + position animation for our minimap window's map
--- engine. Ported from Carbonite/Modules/Map/ZoomController.lua -
--- only the canvas-agnostic scale/position primitives (GetScale,
--- SetScale, ScrollSteps, Move). GotoPlayer/GotoCurrentZone/
--- CenterMap/CenterMap1To1/RememberScale all depend on the real
--- world-art canvas (zone/instance detection, Coords:WorldFromZone)
--- that doesn't exist until build-order step 8 - not ported here,
--- not approximated.
+-- Scale and position animation for the map engine. From Carbonite's
+-- Modules/Map/ZoomController.lua: only the scale/position primitives
+-- (GetScale, SetScale, ScrollSteps, Move).
 --
--- MinimapEngine:Update() reads ScaleDraw/MapPosXDraw/MapPosYDraw and
--- interpolates them toward Scale/MapPosX/MapPosY every tick (ported
--- from MapEngine.lua's own per-frame "Adjust draw scale and
--- position" block); StepTime is the number of frames remaining in
--- that animation. Legacy distance/snap thresholds (0.25 world units;
--- 0.01 inverse-scale difference) preserved verbatim.
+-- MinimapEngine:Update() eases ScaleDraw/MapPosXDraw/MapPosYDraw toward
+-- Scale/MapPosX/MapPosY every tick (Carbonite's "Adjust draw scale and
+-- position" block); StepTime is the number of frames left in that
+-- animation. Carbonite's snap thresholds (0.25 world units; 0.01
+-- inverse-scale difference) are kept.
 --
 -- Public API:
 --   ZoomController:GetScale()

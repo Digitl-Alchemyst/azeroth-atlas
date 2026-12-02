@@ -1,16 +1,15 @@
 -- Azeroth Atlas | Map/Waypoints.lua
 ---------------------------------------------------------------------------------------
--- Waypoints and TomTom emulation (2026-11-18, user request, from
--- Carbonite: "Pretends to be TomTom, so /way and other addons (Questie,
--- guides) can send waypoints to Carbonite's arrow").
+-- Waypoints and TomTom emulation (as Carbonite does), so /way and other
+-- addons (Questie, guides) can send waypoints to our arrow.
 --
--- A list of waypoints, one of which is the map's goto marker (and so
--- what the arrow, the ant trail and travel routing follow). When that
--- one is reached or cleared, the closest of the rest takes over - like
--- TomTom's "autoqueue". The others show on the map as dimmer pins.
+-- A list of waypoints, one of which is the map's goto marker (and so what
+-- the arrow, the ant trail and travel routing follow). When that one is
+-- reached or cleared, the closest of the rest takes over, like TomTom's
+-- "autoqueue". The others show on the map as dimmer pins.
 --
 -- Carbonite's version: Modules/Integrations/TomTom.lua and
--- TomTomWaypoints.lua - a global TomTom table carrying TomTom's API, and
+-- TomTomWaypoints.lua: a global TomTom table carrying TomTom's API, and
 -- TomTom's slash commands. The same here, unless the real TomTom is
 -- installed and enabled (then it stays in charge, and /aatlas way still
 -- works). TomTom's API as other addons call it:
@@ -33,7 +32,7 @@
 --   /cway             make the closest one the arrow's
 --   /wayb             a waypoint where you stand now ("Wayback")
 -- On / off: Settings > Map, Navigation, "Act as TomTom"
--- (profile.EmulateTomTom) - a /reload applies it.
+-- (profile.EmulateTomTom); a /reload applies it.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas

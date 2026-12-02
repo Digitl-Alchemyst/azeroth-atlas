@@ -20,29 +20,14 @@
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ---------------------------------------------------------------------------------------
 
--- Azeroth Atlas port note (build-order step 8): this file is Carbonite's
--- real Camelot-flavor (WoW Forever) zone/continent data table, copied
--- nearly byte-for-byte from Carbonite/Data/camelot/NxMapData.lua - the
--- plan's standing "port real working data/code, don't re-derive it by
--- hand" rule applies especially hard here, since every X/Y/Scale value
--- below is a hand-tuned real-world anchor, not something to guess at.
--- Only this header differs from the real source (aliasing, matching
--- every other ported file in this addon) plus the locale stub below -
--- this addon has no Locales/Carbonite.lua to register a real "Carbonite"
--- AceLocale table against, and the L[] keys this file uses are only
--- ever cosmetic zone-name strings (never read by the coordinate math),
--- so a passthrough (return the key itself, i.e. the English name) is a
--- safe, disclosed trim - not a port of Carbonite's Locales system,
--- which the plan's own Util/Locale section says to skip unless actually
--- needed. The dead `Nx.Map:GetZoneInfo`/`BuildMissingZoneInfo` pair
--- later in this file (the lazy per-mapID geometry resolver, needs
--- `Nx.Zones` - a huge separate data table we don't have) is left as-is,
--- unported-but-harmless: nothing in MinimapEngine.lua calls it (see
--- MinimapEngine's own GetWorldZoneInfo/FindContinent, which use the
--- static MapInfo/MapWorldInfo/MapZones tables this file sets up
--- directly, the same way Carbonite's real MoveZoneTiles does - the
--- lazy resolver is for mapIDs missing from this catalog entirely,
--- mostly instances/dungeons, an explicit non-goal).
+-- Carbonite's WoW Forever ("camelot") zone and continent table, copied
+-- nearly byte-for-byte from Carbonite/Data/camelot/NxMapData.lua. Every
+-- X/Y/Scale is a hand-tuned anchor: don't re-derive or round them. The
+-- locale stub below is a passthrough (L["name"] returns the English name);
+-- the names are cosmetic, never used by the coordinate math.
+-- Nx.Map:GetZoneInfo / BuildMissingZoneInfo later in the file need
+-- Carbonite's Nx.Zones database, which we don't have; nothing calls them
+-- (MinimapEngine uses the static MapInfo/MapWorldInfo/MapZones tables).
 local AzerothAtlas = _G.AzerothAtlas
 local Nx = AzerothAtlas
 AzerothAtlas.Map = AzerothAtlas.Map or {}

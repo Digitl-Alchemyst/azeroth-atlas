@@ -6,23 +6,14 @@
 ## SavedVariables: AzerothAtlasDB
 ## OptionalDeps: Podium
 ## DefaultState: Enabled
-# Gathering-node field (step 9e, MinimapEngine.lua). Static Wowhead
-# data (Map/Data/Gather{Herb,Mining,Fish,Treasure}.lua), no runtime
-# dependency on GatherMate2 or Carbonite at all. A prior design read
-# GatherMate2's own live database directly instead, but that triggered
-# a recurring Blizzard "blocked from an action only available to the
-# Blizzard UI" taint popup that 8+ rounds of fixes - including removing
-# this addon's entire live-Blizzard-widget-blend mechanism on strong
-# evidence it was the cause - never resolved; isolating tests even
-# showed the popup surviving with every GatherMate2-touching call in
-# this addon stubbed out, while disabling this addon entirely fixed it.
-# Reverted to static data on that basis - see MinimapEngine.lua's own
-# header comment on this section for the full history.
+# No dependency on GatherMate2 or Carbonite: gathering nodes are static
+# data (Map/Data/Gather*.lua). Reading GatherMate2's live database, or
+# borrowing Blizzard's Minimap widget, brought a "blocked from an action
+# only available to the Blizzard UI" taint popup; don't reintroduce either.
 
-# Phase 3: window chrome. Locales/Util must load before UI (Window.lua
-# reads locale strings and Util helpers at file scope); UI before Map/
-# Settings so MinimapWindow:Open() and the Settings window have the
-# ported Nx.Window / AzerothAtlas.UI.Window chrome to build on.
+# Load order: Locales/Util before UI (Window.lua reads locale strings and
+# Util helpers at file scope); UI before Map/Settings so the map window
+# and the Settings window have their chrome to build on.
 
 Libs\libs.xml
 
@@ -32,9 +23,7 @@ Locales\Locales.xml
 Util\Util.xml
 UI\UI.xml
 Map\Map.xml
-# Questing companion (tracker window, quest map pins, routing arrow).
-# After Map: it places everything through the map engine's world
-# coordinates. Before Settings only by convention - the Settings
-# window reaches it at click time, not at load.
+# Questing companion: after Map, since it places everything through the
+# map engine's world coordinates.
 Quest\Quest.xml
 Settings\Settings.xml

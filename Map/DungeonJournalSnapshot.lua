@@ -1,12 +1,10 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/DungeonJournalSnapshot.lua
 --
--- 2026-11-19 (user: "we dont want to rely on any other addons (except for
--- our linkage with tomtom)"; chose "bundle a snapshot" of Forever
--- Dungeon Journal). We used to read the Dungeon Journal (FDJ, by Exehn)
--- live: dungeon level art, boss / entrance / level-exit spots, quest
--- givers inside dungeons, boss portraits. This file makes the snapshot
--- that replaces it.
+-- Makes our bundled snapshot of Forever Dungeon Journal (FDJ, by Exehn),
+-- so the addon doesn't depend on it at run time: dungeon level art,
+-- boss / entrance / level-exit spots, quest givers inside dungeons, boss
+-- portraits.
 --
 --   /aatlas fdjsnapshot   (with ForeverDungeonJournal enabled) copies what
 --                         we use into AzerothAtlasDB.global.FDJSnapshot.
@@ -20,13 +18,13 @@
 --   DUNGEON_MAPS            level art, entrance, transitions, bosses
 --   INSTANCE_ID_TO_DUNGEON  instance id -> its dungeon name
 --   MAP_QUEST_PINS          quest givers / turn-ins inside dungeons
---   DB[dungeon].bosses      boss records (name, ids) - no loot
+--   DB[dungeon].bosses      boss records (name, ids), no loot
 --   DB[dungeon].quests      quest id + objective text
 -- plus, worked out here so the snapshot needs none of its code:
 --   transitions' label / tip  its translated text ("Shark exit")
 --   portrait on each boss     what its portrait code would draw: a
 --                             display ID ({d = id}) or a picture file
---                             ({f = path}) - caught by standing in for
+--                             ({f = path}), caught by standing in for
 --                             FDJ.AcquirePortrait and a texture's SetTexture
 --                             while FDJ.SetBossPortrait runs.
 ---------------------------------------------------------------------------------------

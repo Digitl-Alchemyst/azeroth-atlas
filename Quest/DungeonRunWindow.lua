@@ -1,28 +1,20 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Quest/DungeonRunWindow.lua
 --
--- 2026-11-29 (user: "the active run dungeon tracker should be in its own
--- window not the regular tracker where all the quests are, we want it to
--- look similar to the one in dungeon journal"; then "style the live dungeon
--- tracker way more like dungeon journal, this is too much - portraits only,
--- info on hover"). A small window of its own while you're inside a
--- dungeon, laid out like Forever Dungeon Journal's live tracker:
+-- A small window of its own while you're inside a dungeon, laid out like
+-- Forever Dungeon Journal's live tracker, in the Quest Tracker's colours
+-- (Dungeon-mode light-blue title, gold headings, white numbers):
 --
 --   Sunken Temple  3/8                             [reset][x]
 --   Time      XP        Trash
 --   9:00      745       14
 --   Gold      Loot value
 --   2s 28c    1g 4s 7c
---   ( )( )( )( )( )          the bosses - round portraits, greyed and
+--   ( )( )( )( )( )          the bosses: round portraits, greyed and
 --   ( )( )( )                ticked once down
 --   [( )( )( )( )( )( )]     a group's members (the six Altar Bosses)
---   ( )( )                   the rares - a dot says what's known of them
---   [] [] []                 the wanted loot - icons; hover for the item
---
--- 2026-11-29 (user: "no rings, bigger portraits, add a reset button, keep
--- the trash mob count, color should match our regular quest tracker
--- window"): the tracker's colours - its Dungeon-mode light-blue title, its
--- gold headings, white numbers.
+--   ( )( )                   the rares: a dot says what's known of them
+--   [] [] []                 the wanted loot: icons; hover for the item
 --
 -- Everything else is on hover: kill time, drops, a rare's state. Click a
 -- portrait for the boss in the Dungeon Journal; right-click for its menu.
@@ -229,8 +221,7 @@ function RW:Create()
     self.TimeL, self.TimeV = statColumn(stats, "Time")
     self.XPL, self.XPV = statColumn(stats, "XP")
     self.TrashL, self.TrashV = statColumn(stats, "Trash")
-    -- 2026-11-29 (user: "add loot value, separate it from gold"): coin looted,
-    -- and what the items you received sell for.
+    -- Coin looted, and (separately) what the items you received sell for.
     self.GoldL, self.GoldV = statColumn(stats, "Gold")
     self.LootL, self.LootV = statColumn(stats, "Loot value")
     -- Reset (left of the close button): a new run from the next kill.
@@ -270,13 +261,9 @@ function RW:Create()
     return win
 end
 
--- 2026-11-29 (user: "add icons for the want list of gear to the live
--- tracker too ... once the boss is killed grey them out, if the loot
--- dropped make the name red, if we won make the name gold"; then "just loot
--- icons for the wanted list, we can hover over for the full item info"):
--- a row of item icons. With no name to colour, the edge says it: the
--- item's quality, red when it dropped to someone else, gold when you won
--- it; greyed out once its boss is down without it. Hover: the item.
+-- Wanted loot as a row of item icons. The edge says its state: the item's
+-- quality, red when it dropped to someone else, gold when you won it;
+-- greyed out once its boss is down without it. Hover: the item.
 local WANT_SIZE = 32
 local WANT_EDGE = {
     won = { 1, 0.82, 0 },
@@ -327,8 +314,8 @@ function RW:Strip(i)
     return s
 end
 
--- 2026-11-29 (the settings window): show it now, though closed; put it
--- back where it starts.
+-- From the settings window: show it now, even if closed, and put it back
+-- where it starts.
 function RW:ShowNow()
     self.Closed = nil
     self:Tick()
@@ -378,7 +365,7 @@ end
 function RW:Layout(e, run)
     local Index, Run = Q.DungeonIndex, Q.DungeonRun
     local out = { main = {}, groups = {}, rares = {}, down = 0, total = 0 }
-    -- 2026-11-29: the settings window's portrait size.
+    -- The settings window's portrait size.
     local k = tonumber(Q.Core:Opt("RunWinPortraitScale")) or 1
     if k < 0.5 or k > 2 then k = 1 end
     local function isDown(b)
@@ -457,7 +444,7 @@ function RW:Render()
     self.LootV:SetText(run and Run.FormatMoney(Run:LootValue(run)) or "-")
     if run and run.finish then self.TimeV:SetTextColor(0.4, 1, 0.4) else self.TimeV:SetTextColor(1, 1, 1) end
 
-    -- 2026-11-29: the numbers can be switched off in the settings.
+    -- The numbers can be switched off in the settings.
     local stats = Q.Core:Opt("RunWinStats") ~= false
     self.Stats:SetShown(stats)
     self.Line:SetShown(stats)

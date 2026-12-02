@@ -1,47 +1,32 @@
 -- Azeroth Atlas | Map/GatherRecorder.lua
 ---------------------------------------------------------------------------------------
--- Recording the nodes you gather (2026-11-18, user request, from
--- Carbonite: "Saves every herb, ore or other node you pick, building
--- your own database alongside the shipped one. You can delete each
--- type separately").
+-- Recording the nodes you gather (as Carbonite does): every herb, ore or
+-- treasure you pick builds your own database beside the shipped one; each
+-- kind can be cleared separately.
 --
--- How a gather is seen (the way GatherMate2 does it): casting Herb
--- Gathering, Mining or Opening fires UNIT_SPELLCAST_SENT with the
--- node's name as the target ("Peacebloom", "Copper Vein", "Battered
--- Chest"); when that same cast succeeds, the node is stored where you
--- stand. Fishing pools aren't recorded - a fishing cast names no target.
--- Opening is also cast on doors and quest objects, so a treasure is
--- only kept when its name is one GatherNodeInfo knows.
+-- How a gather is seen (as GatherMate2 does it): casting Herb Gathering,
+-- Mining or Opening fires UNIT_SPELLCAST_SENT with the node's name as the
+-- target ("Peacebloom", "Copper Vein", "Battered Chest"); when that cast
+-- succeeds, the node is stored where you stand. Fishing pools aren't
+-- recorded (a fishing cast names no target). Opening is also cast on doors
+-- and quest objects, so a treasure is kept only when GatherNodeInfo knows
+-- its name.
 --
--- Stored account-wide (every character adds to the same map), in the
--- shipped data's own shape and coordinate encoding:
+-- Stored account-wide, in the shipped data's own shape and coordinates:
 --   db.global.GatheredNodes[kind][mapId][coord] = nodeID
--- kind "Herb" / "Mine" / "Treasure", nodeID from GatherNodeInfo by name
--- (or the name itself when the shipped list doesn't know it). A node
--- within 10 yards of one you already recorded of the same kind
--- replaces it rather than adding another. MinimapEngine's
--- CollectGatherZoneNodes draws these alongside the shipped ones, with
--- "You gathered here" in the tooltip.
--- Settings > Map, "Gathered nodes": record on / off (profile.
--- RecordGathering) and a clear button per kind.
+-- kind "Herb" / "Mine" / "Treasure", nodeID from GatherNodeInfo by name (or
+-- the name itself when unknown). A node within 10 yards of one already
+-- recorded of the same kind replaces it. MinimapEngine's
+-- CollectGatherZoneNodes draws these with the shipped ones ("You gathered
+-- here" in the tooltip). Settings > Map, "Gathered nodes": record on / off
+-- (profile.RecordGathering) and a clear button per kind.
 --
--- Importing from GatherMate2_Data (2026-11-18, user request, from
--- Carbonite): GatherMate2_Data is a load-on-demand addon that only
--- loads alongside GatherMate2 - the addon we stopped depending on
--- because of its taint popup. So the import is one-off: with both
--- enabled, Settings > Map > "Import from GatherMate2_Data" loads it and
--- copies its herb / mining / fishing / treasure tables into
--- db.global.GatherImport (same shape as the shipped Map/Data/Gather*
--- files, which came from it). From then on those are drawn with the
--- shipped tables (they replaced them until 2026-11-25) - GatherMate2 can be disabled again, and a newer
--- GatherMate2_Data is picked up by importing again. "Remove" goes back
--- to the shipped data.
---
--- 2026-11-25: GatherMate2 is now Nevcairiel's 1.52.7, one build for
--- retail and WoW Forever (replacing the classic one). GatherMate2_Data no
--- longer comes with it, so the import also takes GatherMate2's own
--- recorded nodes (Recorder:Import), and node names now match GatherMate2's
--- variants and its Forever-only nodes (GatherNodeInfo.lua).
+-- Importing (Recorder:Import): a one-off copy, so GatherMate2 needn't stay
+-- enabled (it caused a taint popup). Takes GatherMate2_Data's tables when
+-- that load-on-demand addon is installed, plus the nodes GatherMate2 has
+-- recorded itself, into db.global.GatherImport (the shipped
+-- Map/Data/Gather* shape). Drawn alongside the shipped tables; import again
+-- to pick up newer data; "Remove" goes back to the shipped data alone.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -126,8 +111,8 @@ local function nodeIDFor(kind, name)
             nameToID[k] = {}
             for id, info in pairs(list) do
                 if info.name then nameToID[k][info.name:lower()] = id end
-                -- 2026-11-25: other names it's gathered under ("Wilted
-                -- Peacebloom"), as GatherMate2 1.52.7 counts them.
+                -- Other names it's gathered under ("Wilted Peacebloom"), as
+                -- GatherMate2 counts them.
                 for _, v in ipairs(info.variants or {}) do nameToID[k][v:lower()] = id end
             end
         end
@@ -238,12 +223,9 @@ local function loadAddon(name)
     return LoadAddOn(name)
 end
 
--- Returns true, or false and a message to show.
--- 2026-11-25: GatherMate2 1.52.7 (one build for retail and WoW Forever)
--- comes without GatherMate2_Data, which is a separate download. The
--- import now takes GatherMate2_Data's nodes when it's installed, plus
--- the nodes GatherMate2 has recorded itself (its own SavedVariables,
--- which win on the same spot), so it works with either.
+-- Returns true, or false and a message to show. Takes GatherMate2_Data's
+-- nodes when it's installed (a separate download), plus GatherMate2's own
+-- recorded nodes (its SavedVariables, which win on the same spot).
 function Recorder:Import()
     if not addonLoaded("GatherMate2") then
         return false, "GatherMate2 isn't running. Enable GatherMate2 (and GatherMate2_Data, if you have it) "
@@ -311,8 +293,7 @@ events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 events:RegisterEvent("UNIT_SPELLCAST_FAILED")
 events:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
 events:SetScript("OnEvent", function(_, event, unit, a2, a3, a4)
-    -- 2026-11-22: "secret" values can't be compared or used as keys (error
-    -- log: "attempt to compare local 'a2' (a secret string value)").
+    -- Secret values can't be compared or used as keys.
     if issecretvalue and (issecretvalue(unit) or issecretvalue(a2) or issecretvalue(a3) or issecretvalue(a4)) then
         return
     end

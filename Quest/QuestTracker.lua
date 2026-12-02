@@ -1,31 +1,28 @@
 -- Azeroth Atlas | Quest / QuestTracker
--- The on-screen quest list that stands in for Blizzard's own tracker
--- (hidden by TrackerHider.lua). New UI on this addon's own small
--- window chrome (UI/SmallWindow.lua) - not a port. Carbonite's
--- WatchWindow.lua is built on its own Button.TypeData skin-table
--- system, which this addon doesn't have and shouldn't grow for one
--- window; what is borrowed from it, and from Questie's tracker, is
--- behaviour: quests grouped under their zone or dungeon, nearest first,
--- per-quest collapse, click a quest to route to it, and a "+N more" line
--- instead of running off the window.
+-- The on-screen quest list that stands in for Blizzard's tracker (hidden
+-- by TrackerHider.lua), on the small-window chrome (UI/SmallWindow.lua).
+-- Behaviour borrowed from Carbonite's WatchWindow and Questie's tracker:
+-- quests grouped under their zone or dungeon, nearest first, per-quest
+-- collapse, click to route, and a "+N more" line instead of running off
+-- the window.
 --
 --   Click a quest          route the arrow to it (click again to release)
---   Right-click            collapse / expand its objectives
+--   Right-click            the quest menu (QuestMenu.lua)
 --   Shift-click            take it off the tracker
---   Shift-right-click      put its link in chat (2026-11-18)
+--   Shift-right-click      put its link in chat
 --   Click a zone heading   fold / unfold that zone's quests
 --   Shift-click a heading  take the whole zone off the tracker
---   "Auto" in the title    route to whichever tracked quest is closest
---   "List"                 the full quest list (QuestList.lua)
---   "-" / "+"              roll the tracker up to its title bar
+--   Title bar, right to left: close, roll up, Dungeon mode (skull),
+--   Journal, Auto (route to the closest tracked quest), Fast (Dungeon
+--   mode's fastest order)
 --
 -- Usable quest items get a button beside their quest; those are
 -- QuestItems.lua's, which this file only tells where the rows are.
+-- In Dungeon mode (DungeonFocus.lua) the top rows are DungeonPanel.lua's.
 --
--- Reads QuestState (what to list) and QuestRouting (distances, which
--- quest the arrow is on). Redraws when either says something changed,
--- plus a slow tick while visible so the distance column and nearest-
--- first order keep up as the player moves.
+-- Reads QuestState (what to list) and QuestRouting (distances, which quest
+-- the arrow is on). Redraws when either says something changed, plus a
+-- slow tick while visible so distances and nearest-first order keep up.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -56,7 +53,7 @@ local floor = math.floor
 
 local function rowOnClick(row, button)
     local State, Routing, Core = Q.State, Q.Routing, Q.Core
-    -- 2026-11-28: Dungeon mode's rows (DungeonPanel.lua).
+    -- Dungeon mode's rows (DungeonPanel.lua).
     if row.kind == "dpanel" then return Q.DungeonPanel:Click(row, button) end
     if row.kind == "footer" then
         if row.restores then State:WatchAll() end
@@ -76,12 +73,12 @@ local function rowOnClick(row, button)
     if not questID then return end
 
     if button == "RightButton" and IsShiftKeyDown() and Q.Links then
-        Q.Links:InsertInChat(questID)       -- 2026-11-18: link in chat
+        Q.Links:InsertInChat(questID)       -- link in chat
     elseif button == "RightButton" then
-        -- 2026-11-16: the quest menu (Quest/QuestMenu.lua) - collapse,
+        -- The quest menu (Quest/QuestMenu.lua): collapse,
         -- route, track, share, abandon.
         local collapsed = Core:Char("Collapsed")
-        -- 2026-11-29: a quest handed in inside with a note: show / hide it.
+        -- A quest handed in inside with a note: show / hide it.
         local q = State:GetQuest(questID)
         local note = q and q.ready and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(questID)
         Q.Menu:Open(questID, {
@@ -136,7 +133,7 @@ local function rowOnEnter(row)
         GameTooltip:AddLine(("%s quest - shared with you; it may not be completable as your class"):format(other),
             1, 0.4, 0.4, true)
     end
-    -- 2026-11-19: dungeon quest / chain to a dungeon (QuestList.lua).
+    -- Dungeon quest / chain to a dungeon (QuestList.lua).
     if Q.List and Q.List.AddDungeonTooltip then Q.List.AddDungeonTooltip(q.questID) end
     for _, o in ipairs(q.objectives) do
         if o.text ~= "" then
@@ -149,7 +146,7 @@ local function rowOnEnter(row)
             end
         end
     end
-    -- The turn-in note, hidden on the tracker by default (2026-11-29).
+    -- The turn-in note, hidden on the tracker by default.
     local turnNote = q.ready and Q.Catalog and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(q.questID)
     if turnNote then GameTooltip:AddLine("Turn in: " .. turnNote, 0.4, 0.8, 1, true) end
     local t = Q.Routing and Q.Routing.Target
@@ -198,16 +195,14 @@ local function createRow(parent)
     dist:SetJustifyH("RIGHT")
     dist:SetJustifyV("TOP")
     dist:SetTextColor(0.65, 0.65, 0.65)
-    -- 2026-11-28 (user: wanted loot's "drops from" in the distance column
-    -- "becomes multi line overlapping ... pinned to the right but taking up
-    -- one line"): one line, as wide as it needs (placeRow).
+    -- One line, as wide as it needs (placeRow): wanted loot's "drops
+    -- from" would otherwise wrap over the rows below.
     if dist.SetWordWrap then dist:SetWordWrap(false) end
     if dist.SetMaxLines then dist:SetMaxLines(1) end
     row.dist = dist
 
-    -- 2026-11-29 (user: "it expands by the right click option but the +
-    -- button doesnt work"): the "+" / "-" before a title is its own button
-    -- over the mark - open / close what's folded (Tracker:SetFold).
+    -- The "+" / "-" before a title is its own button over the
+    -- mark: open / close what's folded (Tracker:SetFold).
     local fold = CreateFrame("Button", nil, row)
     fold:SetSize(12, 14)
     fold:SetFrameLevel((tonumber(row:GetFrameLevel()) or 1) + 2)
@@ -276,8 +271,8 @@ local function placeRow(row, parent, y, width, indent, fontObject, text, distTex
     return h
 end
 
--- 2026-12-01 (user: "show the timer in the tracker"): a timed quest's
--- time left after its title - "(1:52:07)", red in its last 5 minutes.
+-- A timed quest's time left after its title, "(1:52:07)", red in its
+-- last 5 minutes.
 local function timerText(left)
     left = math.floor(left + 0.5)
     local h, m, s = math.floor(left / 3600), math.floor(left % 3600 / 60), left % 60
@@ -319,14 +314,14 @@ function Tracker:Render()
     local content = win.content
     local quests = State:GetWatchedQuests()
     local total = #quests
-    -- 2026-11-28: Dungeon mode (DungeonFocus.lua) - only the focused
-    -- dungeon's quests (GetWatchedQuests already filtered them), under the
-    -- dungeon's own rows (DungeonPanel.lua).
+    -- Dungeon mode (DungeonFocus.lua): only the focused dungeon's quests
+    -- (GetWatchedQuests already filtered them), under the dungeon's own rows
+    -- (DungeonPanel.lua).
     local Focus = Q.DungeonFocus
     local dungeonMode = Focus and Focus:IsActive() and Q.DungeonPanel ~= nil
     self:UpdateModeButton()
 
-    -- 2026-11-22: say so when debug mode's simulated quests are in the list.
+    -- Say so when debug mode's simulated quests are in the list.
     local simulated = 0
     self.Timed = false     -- set again below while a timed quest is listed
     for _, q in ipairs(quests) do
@@ -395,12 +390,10 @@ function Tracker:Render()
         y = y + QUEST_GAP
     end
 
-    -- 2026-11-29 (user: the order "gathering, leads to, outside dungeon
-    -- quest, pick up quest inside, inside dungeon quest, turn in inside, turn
-    -- in elsewhere, loot want list"; "in a smaller window it should eat up from
-    -- the bottom always - currently it eats quests before loot"). Dungeon
-    -- mode's own sections sit among the quest groups, and a row that doesn't
-    -- fit ends the list there - whatever is lowest goes first.
+    -- Dungeon mode's sections sit among the quest groups in a fixed order
+    -- (gathering, leads to, outside quests, pick up inside, inside quests,
+    -- turn in inside, turn in elsewhere, loot want list). A row that doesn't
+    -- fit ends the list there, so a short window loses from the bottom.
     local function sectionRow(dp, font, text, dist, indent)
         if full then return self:AcquireRow(used + 1) end
         local startUsed, startY = used, y
@@ -470,26 +463,21 @@ function Tracker:Render()
                 if q.isFailed then
                     title = title .. " |cffff4040(Failed)|r"
                 elseif q.ready and Q.Catalog.TurnInInside and Q.Catalog:TurnInInside(questID) then
-                    -- 2026-11-29 (user: Into the Depths / Secret of the Circle
-                    -- "showing done not quite"): handed in inside a dungeon.
+                    -- Handed in inside a dungeon.
                     title = title .. " |cff66b3ff(turn in inside)|r"
                 elseif q.ready then
                     title = title .. " |cff66ff66(Complete)|r"
                 end
                 if Q.Party then title = title .. Q.Party:Badge(questID) end
-                -- 2026-11-28 (user: "in the leads to {dungeon name} section of
-                -- chain quest give the (zone - subzone) names"): where it takes you.
-                -- 2026-11-29 (user: "on the turn in else where quest on the title
-                -- line add (zone - subzone)"): where it's handed in.
+                -- (zone - subzone): where a "Leads to" step takes you, or where a
+                -- "Turn in elsewhere" quest is handed in.
                 if dungeonMode and group.name and (group.name:find("^Leads to") or group.name == "Turn in elsewhere")
                         and Q.DungeonIndex.QuestPlaceText then
                     local where = Q.DungeonIndex:QuestPlaceText(questID)
                     if where then title = title .. " |cff909090(" .. where .. ")|r" end
                 end
-                -- 2026-11-29 (user: "the notes in tracker lets make those
-                -- collapsible hidden by default it takes up a lot of room"):
-                -- a turn-in note shows only when opened (right-click menu);
-                -- "+" says there's one, hover shows it.
+                -- A turn-in note shows only when opened (right-click
+                -- menu); "+" says there's one, hover shows it.
                 local turnNote = q.ready and Q.Catalog.TurnInNote and Q.Catalog:TurnInNote(questID)
                 local noteOpen = Core:NoteOpen(questID)
                 local foldFn, foldTip
@@ -539,7 +527,7 @@ function Tracker:Render()
                             local orow = self:AcquireRow(used)
                             orow.kind, orow.questID, orow.restores, orow.zone = "objective", questID, nil, nil
                             local tag = (not o.finished and Q.Catalog) and Q.Catalog:ObjectiveTag(questID, o.text) or ""
-                            -- 2026-11-22: the item's drop rate after its name.
+                            -- The item's drop rate after its name.
                             local line = (not o.finished and Q.Catalog and Q.Catalog.WithDropRate)
                                 and Q.Catalog:WithDropRate(questID, o.text) or o.text
                             y = y + placeRow(orow, content, y, width, OBJECTIVE_INDENT,
@@ -616,7 +604,7 @@ function Tracker:Render()
     if Items then Items:Layout(win, itemRows) end
 end
 
--- 2026-11-28: the skull in the title bar - Dungeon mode on or off.
+-- The skull in the title bar: Dungeon mode on or off.
 function Tracker:UpdateModeButton()
     local b = self.ModeBut
     if not b then return end
@@ -683,11 +671,9 @@ function Tracker:ApplyCollapsed()
     self:Render()
 end
 
--- 2026-11-28 (user: "give the - button that collapses it ... a - button that
--- looks like the x button and move it next to the x"): the game's own
--- minimize / expand button, the same family of art as the close button
--- (UIPanelCloseButton) - its red atlases on clients that draw the X that
--- way, else the classic panel button files.
+-- The game's own minimize / expand button, the same family of art as
+-- the close button (UIPanelCloseButton): its red atlases on clients that
+-- draw the X that way, else the classic panel button files.
 local function hasAtlas(name)
     return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
 end
@@ -768,10 +754,8 @@ function Tracker:Create()
         title = "Quest Tracker",
         width = 250,
         height = 300,
-        -- 2026-11-19 (user: "vuhdu is rendering on top of the tracker"):
-        -- was LOW, under the raid frames. MEDIUM raised high in it wasn't
-        -- enough (VuhDo still drew over it), so HIGH: over raid and unit
-        -- frames, under the map (DIALOG) and the quest list above it.
+        -- HIGH: over raid and unit frames (VuhDo draws over MEDIUM), under the
+        -- map (DIALOG) and the quest list above it.
         strata = "HIGH",
         dbAnchor = anchor,
         dbSize = Core:ProfileTable("TrackerSize"),
@@ -789,16 +773,14 @@ function Tracker:Create()
     AzerothAtlas.UI.Mixins.Resizable.RestoreSize(win)
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent)
 
-    -- Title bar, right to left (2026-11-28, user: "move it next to the x then
-    -- it should be skull journal and auto"): close, roll up, Dungeon mode
-    -- (skull), Journal, Auto.
+    -- Title bar, right to left: close, roll up, Dungeon mode (skull),
+    -- Journal, Auto.
     self.FoldBut = foldButton(win,
         function() Core:SetOpt("TrackerCollapsed", not Core:Opt("TrackerCollapsed")) end)
     self.AutoBut = titleButton(win, -110, 34, "Auto", "Auto-track",
         "On: the arrow follows whichever tracked quest is closest. Off: it only follows a quest you click.",
         function() Core:SetOpt("AutoTrack", not Core:Opt("AutoTrack")) end)
-    -- 2026-11-28 (user: "lets have button like auto on the tracker but
-    -- fastest"): Dungeon mode's Fastest order (DungeonRoute.lua).
+    -- Dungeon mode's Fastest order (DungeonRoute.lua).
     self.FastBut = titleButton(win, -144, 30, "Fast", "Fastest order",
         "Dungeon mode, gathering: works out the order to pick up, do and turn in every quest leading to the dungeon that walks the least - no going back to the same quest giver when it can be helped - and the arrow follows it.",
         function()
@@ -808,8 +790,7 @@ function Tracker:Create()
         "Every quest in your log by zone, with tracking on or off for each one or for a whole zone.",
         function() if Q.List then Q.List:Toggle() end end)
     listBut.text:SetTextColor(0.8, 0.8, 0.8)
-    -- 2026-11-28 (user: "on the tracker we want to be able to switch to
-    -- dungeon"): Dungeon mode (DungeonFocus.lua). Right-click: the journal.
+    -- Dungeon mode (DungeonFocus.lua). Right-click: the journal.
     local modeBut = titleButton(win, -46, 16, "", "Dungeon mode",
         "On: only the focused dungeon's quests - the ones to gather, then (Ready) its own - and the run inside. Off: all your quests, as always. Right-click: the Dungeon Journal.",
         function(_, button)

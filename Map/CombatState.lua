@@ -1,22 +1,16 @@
 -- Azeroth Atlas | Map/CombatState.lua
 ---------------------------------------------------------------------------------------
--- The map in combat (2026-11-18, user request, from Carbonite's "Hide
--- the map in combat"): "control with a setting, currently in combat we
--- cannot open or close either map window we want to be able to close
--- the big map or other windows in combat or reopen them but auto close
--- going to mini map mode when combat starts and closing the quest list
--- add another setting to let us remember the state before combat and
--- return to it when exiting combat".
+-- The map in combat.
 --
---   * The map and quest windows now open, close and switch small / big
---     in combat too: none of them hold protected frames, so the window
---     code's "not in combat" guard (Carbonite's Map.Compatibility, kept
---     for windows with protected children) no longer applies to them
+--   * The map and quest windows open, close and switch small / big in
+--     combat: none of them hold protected frames, so the window code's
+--     "not in combat" guard (Carbonite's Map.Compatibility, kept for
+--     windows with protected children) doesn't apply to them
 --     (UI/Window.lua).
 --   * When combat starts: the big map drops to the small map
 --     (CombatShrinkMap) and the quest list closes (CombatCloseQuestList).
 --   * When it ends: both go back the way they were before the fight
---     (CombatRestore) - big map, quest list and whether it was docked.
+--     (CombatRestore): big map, quest list and whether it was docked.
 --     Something you open or close yourself during the fight wins: only
 --     what this file changed is put back.
 -- Settings > Map, "In combat". All three on by default.
