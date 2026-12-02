@@ -57,13 +57,14 @@ Lua 5.1 refuses any function with more than 200 local variables, and a file's to
 | 2026-11-18 | 6,974 | 129 |
 | 2026-11-28 | 7,951 | 147 |
 | 2026-12-01 | 8,314 | 157 |
+| 2026-12-02 | 6,301 (comments trimmed) | 157 |
 
 Some lines declare more than one variable, so today's 157 lines hold 168.
 
 - **When:** at the recent pace, two to three more weeks of map work fill it. The tests would catch it before a release, but it would block that release at a bad moment.
 - **How:** move out the layers that already stand alone: gathering, service icons, radar, zone art. Five files already extend the engine this way (`DungeonPins`, `DungeonRooms`, `RarePins`, `PlayerBlips`, `AddonPins`).
 - **Stopgap:** group constants into tables, since a table counts as one variable.
-- Its `Update` function alone is 471 lines. More on the engine's seams: [page 3](03-Map-Engine.md#sharp-edges).
+- Its `Update` function alone is 323 lines. More on the engine's seams: [page 3](03-Map-Engine.md#sharp-edges).
 
 ## 2. Make the data build repeatable
 
@@ -79,10 +80,9 @@ Today the game assembles each quest at login from about 20 override tables, and 
 | Item | Why | More |
 | --- | --- | --- |
 | A declared way for quest code to hand pins to the map | Today the map looks quest parts up by name. The tests catch a broken name, but a declared hand-off would be clearer | [Hub](../ARCHITECTURE.md#how-the-parts-reach-each-other) |
-| Comments that say what's true now | `MinimapEngine.lua` is 37% comments, much of it history, and some headers are wrong | [Page 3](03-Map-Engine.md#sharp-edges) |
 | A new letter for the reused `P` addon message | `P` means a position on guild and whisper channels but objective progress on group channels | [Page 9](09-Map-Content.md#addon-messages-between-players) |
 | One shared file for the collector code | It's copied into the companion addon and can drift | [Page 10](10-Data-and-Tools.md#the-companion-addons-companion) |
-| A `THIRD_PARTY.md`: sources, licences, permissions | Must be settled before any public release | [Hub, risk 9](../ARCHITECTURE.md#risks-most-important-first) |
+| A `THIRD_PARTY.md`: sources, licences, permissions | Must be settled before any public release | [Hub, risk 8](../ARCHITECTURE.md#risks-most-important-first) |
 
 ## What I'd leave alone
 
@@ -105,8 +105,8 @@ Measured on 2026-12-02: compiled under Lua 5.1 (the game's version), data loaded
 | --- | --- |
 | Code | 79 files, about 46,000 lines |
 | Generated data | 48 files, about 74,000 lines, 8.5 MB |
-| Biggest files | `MinimapEngine.lua` 8,314 lines; `DungeonJournal.lua` 2,529; `UI/Window.lua` 2,076; `QuestCatalog.lua` 1,890 |
-| Longest functions | `MinimapEngine:Update` 471 lines; `MinimapWindow:Open` 338; `Tracker:Render` 304 |
+| Biggest files | `MinimapEngine.lua` 6,301 lines; `DungeonJournal.lua` 2,497; `UI/Window.lua` 2,019; `QuestCatalog.lua` 1,813 |
+| Longest functions (comments included) | `MinimapEngine:Update` 323 lines; `Tracker:Render` 297; `MinimapWindow:Open` 244 |
 | File-level variables (limit 200) | `MinimapEngine.lua` 168; `DungeonPins.lua` 81; `QuestCatalog.lua` 79 |
 | Memory once loaded | Quest and dungeon data 18.7 MB; map data 3.4 MB |
 | Saved data (`AzerothAtlas.lua` in the game's WTF folder) | 737 KB: GatherMate2 import 325, Forever Dungeon Journal snapshot 178, quest recordings 140, characters 67, error log 16 |

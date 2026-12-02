@@ -704,9 +704,10 @@ function Overlay:Draw(engine)
     end
 
     local f = self:GetFrame(engine)
-    -- One level under the map's icons (MinimapEngine.lua's
-    -- SERVICE_LEVEL_OFFSET, 5) and above its terrain (3) - re-checked
-    -- every tick, so no area can ever end up over a pin.
+    -- Under the map's icons (MinimapEngine.lua's SERVICE_LEVEL_OFFSET, 6)
+    -- and above its terrain (3), re-checked every tick so no area ends up
+    -- over a pin. +4 is also CITY_LEVEL_OFFSET: quest areas tie with city
+    -- and dungeon art, so their order isn't promised (test M-L-09).
     local want = (engine.Frm:GetFrameLevel() or 1) + 4
     if f:GetFrameLevel() ~= want then f:SetFrameLevel(want) end
 

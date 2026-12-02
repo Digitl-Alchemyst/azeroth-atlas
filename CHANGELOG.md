@@ -39,6 +39,14 @@ Work toward 2.0.0, on the `dev/2.0.0` branch.
   `dev/quest-data-checks` were merged into `main` (a straight line, no
   conflicts), pushed, and deleted; 2.0.0 work is on `dev/2.0.0`.
 
+- **2026-12-02: comments say what's true now.** Every code file, the
+  `.xml` load files, the toc and the hand-kept data files: dates, quoted
+  requests, build steps and fix stories are gone; what each part does,
+  why, and the traps to avoid stay. Wrong headers fixed (`MinimapEngine`
+  "Mode: Live", `QuestRouting` "no travel planner", `MinimapWindow`
+  "scaffolding", `QuestOverlay`'s frame levels). Comment lines 11,141 ->
+  7,527; `MinimapEngine.lua` 8,314 -> 6,301 lines. No code changed
+  (`Tools/tests/comments_only.py` checks that against git).
 - **2026-12-02: deploy and release scripts; a README.** `npm run deploy`
   mirrors what the game loads into the game's AddOns folder (changed files
   only; says when a restart is needed). `npm run release` runs the tests

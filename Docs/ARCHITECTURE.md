@@ -285,12 +285,12 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 
 | Area | Files | Lines | Comment share | Concern |
 | --- | --- | --- | --- | --- |
-| Quest code (incl. dungeons) | 33 | 22,200 | 14% | Fine; well split into pieces |
-| Map code | 21 | 16,400 | **30%** | One 8,300-line file with room for only 32 more file-level variables; comments carry history |
-| UI + Settings + Core | 19 | 6,300 | | `UI/Window.lua` is vendored Carbonite |
+| Quest code (incl. dungeons) | 33 | 21,800 | 13% | Fine; well split into pieces |
+| Map code | 21 | 13,700 | 17% | One 6,300-line file with room for only 32 more file-level variables |
+| UI + Settings + Core | 19 | 6,200 | | `UI/Window.lua` is vendored Carbonite |
 | Quest data (generated) | 19 | 28,000 (6.9 MB) | | Loaded into memory at login |
 | Map data (generated) | 29 | 46,000 (1.4 MB) | | Mostly gather nodes |
-| Hand data (`QuestDBManual.lua`) | 1 | 2,500 | high | Grows with every in-game fix |
+| Hand data (`QuestDBManual.lua`) | 1 | 2,400 | 32% | Grows with every in-game fix |
 | Python tools | 29 | 6,400 | 3% | Little shared structure |
 | Tests | 17 | 5,000 | | Good on logic; static checks catch stray globals, typos and broken lookups; no visuals |
 
@@ -300,14 +300,13 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | --- | --- | --- | --- |
 | 1 | **Builds aren't reproducible.** Generators read whatever addon versions are installed on G:, and two generators (`AreaLabels`, `MinimapTiles`) aren't in this repo at all. | A Questie update silently changes faction, givers and rules on the next regeneration (QuestieDB 1.1.9 did, in Hyjal). | Snapshot each source with its version: `Tools/sources/<name>-<version>/`, regenerate only from there. Bring the two missing scripts in. |
 | 2 | **Data fixes are spread across 4 layers and 3 files** ([page 7](Architecture/07-Quest-System.md#who-wins-when-the-data-disagrees)). | "Why is this quest shown here?" is hard to answer, and each new kind of fix adds a table and a rule. | Bake overrides at **build time**; keep runtime layering only for your own live recordings. |
-| 3 | **`QuestDBManual.lua` is code-shaped data.** 2,500 lines of Lua with prose comments, CRLF. | Easy to break, hard to validate. | Hand fixes in JSON or YAML with a schema; the generator validates and writes Lua; the comment becomes a `why` field. |
+| 3 | **`QuestDBManual.lua` is code-shaped data.** 2,400 lines of Lua with prose comments, CRLF. | Easy to break, hard to validate. | Hand fixes in JSON or YAML with a schema; the generator validates and writes Lua; the comment becomes a `why` field. |
 | 4 | **In-game behaviour has no automated check**, and 11 test docs drifted from the code. | Features stay "untested" for weeks; old docs test things that no longer exist. | One living [test plan](Testing/TestPlan.md); retire old docs once mapped. Since 2026-12-02 the offline tests also check the code itself for stray globals, typos and broken lookups ([page 10](Architecture/10-Data-and-Tools.md#tests)). |
-| 5 | **Very large files.** `MinimapEngine.lua` 8,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,100, `QuestCatalog.lua` 1,900. | Slow to change safely. Lua 5.1 allows at most 200 locals per function, a file's top level included: `MinimapEngine.lua` has 168 and gained about 30 in two weeks, so it fills in two to three weeks of map work. The tests would catch it, but it would block a release. | Split `MinimapEngine.lua` soon, along its existing seams; split the others when next touched. No big-bang refactor. The test run prints the room left. |
-| 6 | **History lives in comments; some headers are wrong.** `MinimapEngine` still describes "Mode: Live", `QuestRouting` says there's no travel planner, `MinimapWindow` calls itself scaffolding. `ROADMAP.md` points at deleted docs. | Readers trust the comment, and the comment is old. | Comments say what and why *now*; history goes to `CHANGELOG.md` and git. Fix a header when its file is next touched. |
-| 7 | **Map ↔ Quest coupling has no contract.** The engine reaches into Quest pieces by name at call time. | Renaming a quest piece silently blanks a map layer (the `pcall` hides it). | When next touched, let Quest **register** its map providers with the engine (a small interface), as the dungeon and rare pins almost do. Meanwhile the tests' lookups check fails on any name that isn't registered. |
-| 8 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. Addon-message letter `P` means two things, told apart only by channel. The standalone Collector copies `QuestCollector`'s code. | Rendering order not promised; future protocol clash; drift between copies. | Test item M-L-09 checks the first. Pick new letters for new message types. Share collector code through one file both load. |
-| 9 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts. | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
-| 10 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
+| 5 | **Very large files.** `MinimapEngine.lua` 6,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,000, `QuestCatalog.lua` 1,800. | Slow to change safely. Lua 5.1 allows at most 200 locals per function, a file's top level included: `MinimapEngine.lua` has 168 and gained about 30 in two weeks, so it fills in two to three weeks of map work. The tests would catch it, but it would block a release. | Split `MinimapEngine.lua` soon, along its existing seams; split the others when next touched. No big-bang refactor. The test run prints the room left. |
+| 6 | **Map ↔ Quest coupling has no contract.** The engine reaches into Quest pieces by name at call time. | Renaming a quest piece silently blanks a map layer (the `pcall` hides it). | When next touched, let Quest **register** its map providers with the engine (a small interface), as the dungeon and rare pins almost do. Meanwhile the tests' lookups check fails on any name that isn't registered. |
+| 7 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. Addon-message letter `P` means two things, told apart only by channel. The standalone Collector copies `QuestCollector`'s code. | Rendering order not promised; future protocol clash; drift between copies. | Test item M-L-09 checks the first. Pick new letters for new message types. Share collector code through one file both load. |
+| 8 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts. | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
+| 9 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
 
 ### The one big decision
 

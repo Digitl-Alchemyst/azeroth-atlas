@@ -118,6 +118,6 @@ This touches a protected frame, so it waits until combat ends (`MMApplyPending`)
 
 ## Sharp edges
 
-- **Quest areas and city/dungeon art share level +4.** The overlay's comment says the Service layer is at 5; it moved to 6 when the City layer was added on 2026-11-16, so quest areas now tie with city and dungeon art and their order isn't promised. Test item M-L-09 checks it; the fix would be +5 or a level of its own.
+- **Quest areas and city/dungeon art share level +4.** The Service layer moved to 6 when the City layer was added, so quest areas tie with city and dungeon art and their order isn't promised (the overlay's comment says so). Test item M-L-09 checks it; the fix would be +5 or a level of its own.
 - **Old docs disagree.** Phase 11 to 14 tests use old names and old level numbers. The [test plan](../Testing/TestPlan.md) retires them.
 - **Blizzard's minimap in our window.** It's the one piece that touches a protected frame. If a "blocked action" popup ever appears again, check this first.

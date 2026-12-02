@@ -138,6 +138,5 @@ Zone-exit arrows on the map point out of the zone towards where they lead. The a
 
 ## Sharp edges
 
-- **Stale header.** `QuestRouting.lua`'s header says there is no zone-to-zone path planner and that "far" destinations aren't routed. `Travel.lua` added one on 2026-11-18. The code is right; the comment is old.
 - **Two arrival radiuses must agree.** Routing's point arrival and the map's goto arrival are both 7 yards, kept in sync by hand.
 - **Priority is hard-coded.** Corpse > flight > tracked player > goto > quest lives inside `overrideTarget()`. A new destination kind means editing that function.

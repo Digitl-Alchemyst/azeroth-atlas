@@ -2,7 +2,7 @@
 
 Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02. Layers and overlays have [their own page](04-Map-Layers.md); the window around the map is on [page 5](05-Map-Window-and-Big-Map.md).
 
-`Map/MinimapEngine.lua` (8,314 lines) draws the map. Despite the name it is **not** Blizzard's minimap: it is a canvas of our own, built from the game's map art (`C_Map.GetMapArtLayerTextures`) and the minimap's ground tiles, with our own player marker and our own icons on top. It's a port of Carbonite's `Nx.Map`, which is why the code says `Nx.` (`local Nx = AzerothAtlas`) and `MinimapEngine` is also reachable as `AzerothAtlas.Map`.
+`Map/MinimapEngine.lua` (6,301 lines) draws the map. Despite the name it is **not** Blizzard's minimap: it is a canvas of our own, built from the game's map art (`C_Map.GetMapArtLayerTextures`) and the minimap's ground tiles, with our own player marker and our own icons on top. It's a port of Carbonite's `Nx.Map`, which is why the code says `Nx.` (`local Nx = AzerothAtlas`) and `MinimapEngine` is also reachable as `AzerothAtlas.Map`.
 
 ## Files
 
@@ -110,7 +110,7 @@ Each risky step from T14 on runs inside `pcall`; a failure is logged once and th
 
 ## Sharp edges
 
-- **One 8,300-line file.** Its seams are already visible (tiles, area maps, caves, icons, trails, browsing, input) and five extension files exist. Split along those seams when a part is next changed; no big-bang refactor.
-- **Comments carry history.** The header still describes "Mode: Live", removed 2026-11-10. The function `TakeOwnership` keeps its old name though it no longer takes over anything.
+- **One 6,300-line file.** Its seams are already visible (tiles, area maps, caves, icons, trails, browsing, input) and five extension files exist. Split along those seams when a part is next changed; no big-bang refactor.
+- **`TakeOwnership` keeps its old name** though it no longer takes over Blizzard's minimap: it sets up the engine's own frames in our window.
 - **The engine stops when the window closes.** Anything that must work with the map closed (the arrow, routing, rares detection, travel) has to live outside the tick. It does today; keep it that way.
 - **Forever's custom zones** need catalogue rows, art and tiles. Zephras Isle has no continent art, so zooming past its edge shows blank (a known, accepted gap).

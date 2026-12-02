@@ -24,13 +24,13 @@
 --
 -- Not ported, on purpose:
 --   - Carbonite's Map:SetTarget pipeline and its zone-to-zone path
---     planner. This addon has neither; a destination here is one world
---     point, and one on another continent is reported as "far" rather
---     than routed through boats and zeppelins.
+--     planner. A destination here is one world point; one on another
+--     continent is reported as "far". Flights, boats and portals toward
+--     it are Map/Travel.lua's job (the arrow asks it), not this file's.
 --   - RefineLiveMapId / the phased-map projection: both exist to feed
 --     that path planner the right map id.
---   - The quest-area "blob" drawing (UpdateQuestBlob) - a Carbonite map
---     overlay with no counterpart here.
+--   - Carbonite's quest-area "blob" drawing (UpdateQuestBlob): quest areas
+--     are QuestOverlay.lua's, drawn differently.
 --
 -- Positions are in the map engine's own world space (Map:GetWorldPos),
 -- shared across a whole continent; one world unit is 4.575 yards.
