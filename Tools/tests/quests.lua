@@ -28,6 +28,112 @@ check("Wizzle's pin lists Gahz'rilla at level 44", #w == 1 and w[1].name == "Wiz
 check("Hardened Shells hidden as low level by default", #giversWith(1441, 1105) == 0)
 HOPTS.ShowLowLevel = true
 check("Hardened Shells shown with ShowLowLevel", #giversWith(1441, 1105) == 1)
+-- 2026-11-30: repeatable quests (QuestData.Repeatable) - Dadanga's giver
+-- pin is the blue "?"; Hol'anyee next to him keeps the "!".
+PLAYER.level = 50; reset()
+local dad = giversWith(1449, 5150)
+check("Dadanga is Hungry! is repeatable", P:IsRepeatable(5150) and not P:IsRepeatable(92020))
+check("Dadanga's pin is all repeatable", #dad == 1 and dad[1].repeatable == true and dad[1].quests[1].repeatable == true, #dad)
+check("Big Book of Big Lizards hidden at 50 (needs 54)", #giversWith(1449, 92020) == 0)
+PLAYER.level = 54; reset()
+local hol = giversWith(1449, 92020)
+check("Big Book of Big Lizards offered at 54, not a blue ?", #hol == 1 and not hol[1].repeatable, #hol)
+-- 2026-12-01: Challenge of the Desert Wolf waits for Odd Totems (95751).
+check("Desert Wolf hidden before Odd Totems", #giversWith(1446, 95753) == 0)
+DONE[95751] = true; R.Serial = R.Serial + 1; P._giverKey = nil
+check("Desert Wolf offered once Odd Totems is done", #giversWith(1446, 95753) == 1)
+DONE[95751] = nil; R.Serial = R.Serial + 1; P._giverKey = nil
+-- 2026-12-01, Tanaris: Gahz'ridian and Tanaris Field Sampling are all over
+-- the zone - no map places, a tracker note instead; Field Sampling's note
+-- counts the untested samples in the bags.
+for _, id in ipairs({ 3161, 654 }) do
+    local g = C:GetObjectiveGeo(id, 1)
+    check("quest " .. id .. ": nothing on the map", g == nil or g.n == 0, g and g.n)
+end
+check("Field Sampling: hyenas and scorpids off the map too",
+    (C:GetObjectiveGeo(654, 2) or { n = 0 }).n == 0 and (C:GetObjectiveGeo(654, 3) or { n = 0 }).n == 0)
+check("Gahz'ridian: sand mounds note, holds routing", (C:ObjectiveNote(3161, "Gahz'ridian Ornament: 4/30") or {}).hold == true
+    and C:ObjectiveTag(3161, "Gahz'ridian Ornament: 4/30"):find("sand mounds all over Tanaris") ~= nil)
+C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+BAGS = { [9437] = 5 }
+check("Field Sampling: basilisk tag counts the untested", C:ObjectiveTag(654, "Acceptable Basilisk Sample: 2/8"):find("basilisks all over Tanaris, 5 untested") ~= nil,
+    C:ObjectiveTag(654, "Acceptable Basilisk Sample: 2/8"))
+check("Field Sampling: scorpid tag says 0 untested", C:ObjectiveTag(654, "Acceptable Scorpid Sample: 0/8"):find("0 untested") ~= nil)
+BAGS = {}
+C_Item = nil
+-- 2026-12-01: Ketharas stands in Mount Hyjal, not Moonglade (ManualNpcPositions).
+do
+    local saved = PLAYER.level
+    PLAYER.level = 58; reset()
+    local function ketharasOn(mapId)
+        P._giverKey = nil
+        for _, g in ipairs(P:GetGivers(mapId)) do
+            for _, q in ipairs(g.quests) do
+                local se = C.Quests[q.id] and C.Quests[q.id].Start
+                if type(se) == "string" and se:match("^256222|") then return g end
+            end
+        end
+    end
+    check("Ketharas: no ! in Moonglade", ketharasOn(1450) == nil)
+    local g = ketharasOn(2482)
+    local wx, wy = AzerothAtlas.Map:GetWorldPos(2482, 73.34, 81.88)
+    check("Ketharas: her ! in Mount Hyjal at 73.3, 81.9", g and math.abs(g.x - wx) < 1e-6 and math.abs(g.y - wy) < 1e-6)
+    check("Ketharas: her turn-ins moved too", C.Quests[91952].End == "256222|2482|32|73.34|81.88", C.Quests[91952].End)
+    check("Dendrite Starblaze stays in Moonglade", C.Quests[92612].End:match("^11802|1450|") ~= nil)
+    PLAYER.level = saved; reset()
+end
+-- 2026-12-01: Elven Legends (Horde) is found inside Dire Maul, not on
+-- open ground in Feralas; the Dire Maul quests' "!" from level 54.
+do
+    local g7481 = C:GetObjectiveGeo(7481, 1)
+    local g7482 = C:GetObjectiveGeo(7482, 1)
+    check("Elven Legends (Horde): inside Dire Maul like the Alliance one", g7481 and g7481.dungeons and g7481.dungeons[1] == 234
+        and (g7481.n or 0) == (g7482 and g7482.n or 0), g7481 and g7481.n)
+    check("Elven Legends (Horde): no unnamed Feralas areas", g7481 and g7481.name ~= "nil", g7481 and g7481.name)
+    local saved = PLAYER.level
+    PLAYER.level = 53; reset()
+    check("Dire Maul quests: no ! at 53", #giversWith(1444, 7441) == 0 and #giversWith(1444, 7481) == 0)
+    PLAYER.level = 54; reset()
+    check("Dire Maul quests: ! at 54", #giversWith(1444, 7441) == 1 and #giversWith(1444, 7481) == 1)
+    PLAYER.level = saved; reset()
+end
+-- 2026-12-01: follow-you escorts have no line (Ringo follows you).
+check("Ringo: no made-up escort line", C:GetRoute(4491) == nil)
+check("Mist, Shay, Kerlonian: no made-up lines", C:GetRoute(938) == nil and C:GetRoute(2845) == nil and C:GetRoute(5321) == nil)
+check("a real escort walk is kept", C:GetRoute(155) ~= nil)
+check("Ringo: tracker says he follows you", C:ObjectiveTag(4491, "Escort Ringo to Spraggle Frock at Marshal's Refuge"):find("follows you") ~= nil)
+check("Shay: tracker says she follows you", C:ObjectiveTag(2845, "Take Shay Leafrunner to Rockbiter's camp"):find("follows you") ~= nil)
+-- 2026-12-01: the Egg-O-Matic wants a Hippogryph Egg first (PickupNeeds):
+-- the egg's pin on the Feralas nests while the quest can be taken and no
+-- egg is in the bags; the machine's tooltip says what to bring.
+PLAYER.level = 50; reset()
+C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+BAGS = {}
+local eggs = giversWith(1444, 2741)
+check("Egg-O-Matic: the egg's pin on the Feralas nests", #eggs == 1 and eggs[1].need and eggs[1].need.item == 8564, #eggs)
+check("Egg-O-Matic: the repeatable one waits for the first", #giversWith(1444, 8893) == 0)
+DONE[2741] = true; R.Serial = R.Serial + 1; P._giverKey = nil
+check("Egg-O-Matic: then the egg's pin is for the repeatable", #giversWith(1444, 8893) == 1)
+check("Egg-O-Matic: the machine in Gadgetzan still offers it", #giversWith(1446, 8893) == 1)
+BAGS[8564] = 1; P._giverKey = nil
+check("Egg-O-Matic: an egg in the bags - its pin goes", #giversWith(1444, 8893) == 0)
+check("Egg-O-Matic: tooltip need known", P:PickupNeed(8893) and P:PickupNeed(8893).where:find("Feralas") ~= nil)
+BAGS = {}; C_Item = nil; DONE[2741] = nil
+PLAYER.level = 44; reset()
+-- 2026-12-01: Tooga stands at 30.4, 70.8 (user, in game); Oasis is only
+-- on his escort, at the pond at 41, 54 (picked up and turned in there).
+local tooga = giversWith(1446, 1560)
+check("Tooga's Quest at 30.4, 70.8", #tooga == 1 and math.abs(tooga[1].x - AzerothAtlas.Map:GetWorldPos(1446, 30.4, 70.8)) < 0.01, #tooga)
+check("Tooga doesn't wander any more", #tooga == 1 and not tooga[1].patrol)
+check("Oasis not offered without Tooga's Quest", #giversWith(1446, 97540) == 0)
+LOG[1] = { questID = 1560, title = "Tooga's Quest", objectives = {} }
+R.Serial = R.Serial + 1; P._giverKey = nil
+local oasis = giversWith(1446, 97540)
+check("Oasis at the pond on the escort", #oasis == 1 and math.abs(oasis[1].x - AzerothAtlas.Map:GetWorldPos(1446, 41, 54)) < 0.01, #oasis)
+local _, ez, ex, ey = C:UnpackSE(C.Quests[97540].End)
+check("Oasis turned in at the pond", ez == 1446 and ex == 41 and ey == 54)
+reset()
+PLAYER.level = 44; reset()
 HOPTS.ShowLowLevel = false
 local t = giversWith(1445, 2846)
 check("Tabetha's pin lists Tiara of the Deep", #t == 1 and t[1].name == "Tabetha", #t)
@@ -88,6 +194,14 @@ local function geoAt(qid, idx, zone, x, y)
 end
 check("Monster Surfaces: one point at 74.6, 72.2", geoAt(95267, 1, 2548, 74.6, 72.2))
 check("Big Payback: one point at 42.4, 20.4", geoAt(95326, 1, 1434, 42.4, 20.4))
+-- 2026-12-01: Cuergo's Gold - the landmark at 53.1, 95.9, not the beach;
+-- the chest there too; the tracker warns of the five pirates.
+check("Cuergo's Gold: one point at the landmark", geoAt(2882, 1, 1446, 53.09, 95.89))
+do
+    local _, ez, ex, ey = C:UnpackSE(C.Quests[2882].End)
+    check("Cuergo's Gold: the chest at the landmark", ez == 1446 and ex == 53.09 and ey == 95.89)
+end
+check("Cuergo's Gold: ambush note", C:ObjectiveTag(2882, "Cuergo's Key: 0/1"):find("5 pirates ambush") ~= nil)
 for _, id in ipairs({ 92844, 92846 }) do
     local g = C:GetObjectiveGeo(id, 1)
     check("quest " .. id .. " has an area", g and g.n > 3 and g[2] == 0, g and g.n)
@@ -192,6 +306,54 @@ check("Khan Hratha: tracker note is the step it's on", tostring((C:ObjectiveNote
 check("Khan Hratha: mouthpiece button", (AzerothAtlas.QuestData.ManualQuestItems[96222] or {})[1].item == 6074)
 BAGS[6074] = nil
 check("Khan Hratha: mouthpiece used -> state change", C:CheckItemConditions() == true)
+C_Item = nil
+-- 2026-11-29, Chemist Fuely's slime quests: the log wants TESTED samples,
+-- which the row put in Undercity on top of the giver. The oozes first
+-- (Felwood / Un'Goro), until 4 raw samples per good one still needed are
+-- in the bags; then the Testing Equipment, latched until they're used up.
+C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+BAGS = {}
+LOG[1] = { questID = 4293, title = "A Sample of Slime...", objectives = {
+    { text = "Corrupted Felwood Sample: 0/5", finished = false, numFulfilled = 0, numRequired = 5 },
+} }
+C:CheckItemConditions()
+local slime = C:GetObjectiveGeo(4293, 1)
+check("Slime: no samples -> the Felwood oozes", slime and slime.n > 5 and covers(slime, 1448, 38, 70), slime and slime.n)
+check("Slime: ... and nothing in Undercity", not covers(slime, 1458, 47.5, 73.5))
+check("Slime: oozes say they drop the samples", ((C:ManualDrops(4293) or {})[1] or {set = {}}).set[7092])
+BAGS[12230] = 19
+C:CheckItemConditions()
+check("Slime: 19 of 20 -> still the oozes", covers(C:GetObjectiveGeo(4293, 1), 1448, 38, 70))
+BAGS[12230] = 20
+check("Slime: 20th sample -> state change", C:CheckItemConditions() == true)
+check("Slime: 20 -> the Testing Equipment", geoAt(4293, 1, 1458, 47.85, 73.48))
+BAGS[12230] = 12
+C:CheckItemConditions()
+check("Slime: testing them (12 left) stays at the equipment", geoAt(4293, 1, 1458, 47.85, 73.48))
+check("Slime: the oozes stop naming the drop", #(C:ManualDrops(4293) or {}) == 0)
+BAGS[12230] = 0
+LOG[1].objectives[1].text = "Corrupted Felwood Sample: 3/5"
+LOG[1].objectives[1].numFulfilled = 3
+C:CheckItemConditions()
+check("Slime: all used, 3/5 -> back to the oozes", covers(C:GetObjectiveGeo(4293, 1), 1448, 38, 70))
+BAGS[12230] = 8
+C:CheckItemConditions()
+check("Slime: 2 still needed -> 8 is enough", geoAt(4293, 1, 1458, 47.85, 73.48))
+check("Slime: not a step quest (no dotted lines)", AzerothAtlas.QuestData.StepQuests[4293] == nil
+    and AzerothAtlas.QuestData.StepQuests[4294] == nil)
+check("Slime: open-the-box button", (AzerothAtlas.QuestData.ManualQuestItems[4293] or {})[1].item == 15103)
+BAGS = {}
+LOG[1] = { questID = 4294, title = "... and a Batch of Ooze", objectives = {
+    { text = "Pure Un'Goro Sample: 0/5", finished = false, numFulfilled = 0, numRequired = 5 },
+} }
+C:CheckItemConditions()
+local ooze = C:GetObjectiveGeo(4294, 1)
+check("Ooze: no samples -> the Un'Goro oozes", ooze and ooze.n > 5 and not covers(ooze, 1458, 47.5, 73.5), ooze and ooze.n)
+BAGS[12235] = 20
+C:CheckItemConditions()
+check("Ooze: 20 -> the Testing Equipment", geoAt(4294, 1, 1458, 47.74, 73.57))
+BAGS = {}
+C:CheckItemConditions()
 C_Item = nil
 -- 2026-11-27, Maraudon's outer caves: done outside the dungeon.
 C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
@@ -394,6 +556,42 @@ local nq = { questID = 2770, title = "Gahz'rilla", objectives = {} }
 res = resolve(nq, ex, ey, 2, 1434)
 check("quest with no objectives still routes to its turn-in", res and res.mId == 1441, res and res.mId)
 WAYPOINT[92743] = nil
+-- 2026-12-01: quests found all over a zone (Gahz'ridian, Tanaris Field
+-- Sampling: `zone` notes) - no pin from the game's marker, and auto-routing
+-- takes one only when no other quest has a destination.
+reset()
+local gz = { questID = 3161, title = "Gahz'ridian", objectives = {
+    { text = "Gahz'ridian Ornament: 4/30", finished = false } } }
+LOG[1] = gz
+MARKERS[1446] = { { questID = 3161, x = 0.40, y = 0.50 } }
+local tx, ty = AzerothAtlas.Map:GetWorldPos(1446, 41, 51)
+check("Gahz'ridian is zone-wide", C:IsZoneWide(3161, gz.objectives))
+local zr = resolve(gz, tx, ty, 1, 1446)
+check("Gahz'ridian: the game's marker, flagged zone", zr and zr.zone == true, zr and tostring(zr.zone))
+local pts = {}
+P:Collect({ MapId = 1446, Cont = 1 }, pts)
+local gzPin = false
+for _, pt in ipairs(pts) do if pt.questID == 3161 and pt.role == "objective" then gzPin = true end end
+check("Gahz'ridian: no pin on the map", not gzPin, #pts)
+local realPlayerPos = Routing.GetPlayerPos
+Routing.GetPlayerPos = function() return tx, ty, 1, 1446 end
+Routing.ManualQuestID, Routing.ManualPoint, Routing.Target = nil, nil, nil
+HOPTS.AutoTrack = true
+Routing:Recalc()
+check("only zone-wide quests: auto-routes to it", Routing.Target and Routing.Target.questID == 3161,
+    Routing.Target and Routing.Target.questID)
+check("no distance shown for a zone-wide quest", Routing.QuestInfo[3161] and Routing.QuestInfo[3161].yards == nil)
+-- A normal quest far away still wins (Tooga's Quest: Torta, 66.6, 25.7).
+LOG[2] = { questID = 1560, title = "Tooga's Quest", objectives = {
+    { text = "Lead Tooga to Torta", finished = false } } }
+Routing:Recalc()
+check("a placed quest beats the zone-wide one", Routing.Target and Routing.Target.questID == 1560,
+    Routing.Target and Routing.Target.questID)
+Routing.GetPlayerPos = realPlayerPos
+Routing.Target = nil
+HOPTS.AutoTrack = nil
+MARKERS[1446] = nil
+reset()
 
 -- 9. Krol'dok Moulding: picked up inside the stronghold ------------------------------
 reset()
@@ -419,7 +617,11 @@ do
     end
     check("Undamaged Venom Sac: no stray cell at 24.5, 65", g and g.n == 19 and not stray, g and g.n)
 end
-check("drop rate after the item name", C:WithDropRate(2934, "Undamaged Venom Sac: 3/10") == "Undamaged Venom Sac |cffff9933(10%)|r: 3/10",
+-- 2026-12-01: Wowhead's rate over cmangos' flat 100 (the Scent of Lar'korwi's
+-- gland: Wowhead 87%, cmangos 100, which hid the rate as a sure drop).
+check("Ravasaur Pheromone Gland shows Wowhead's rate", C:WithDropRate(4291, "Ravasaur Pheromone Gland: 0/1")
+    == "Ravasaur Pheromone Gland |cffff9933(87%)|r: 0/1", C:WithDropRate(4291, "Ravasaur Pheromone Gland: 0/1"))
+check("drop rate after the item name", C:WithDropRate(2934, "Undamaged Venom Sac: 3/10") == "Undamaged Venom Sac |cffff9933(9.5%)|r: 3/10",
     C:WithDropRate(2934, "Undamaged Venom Sac: 3/10"))
 check("no rate: line unchanged", C:WithDropRate(94768, "Kilgar's Head: 0/1") == "Kilgar's Head: 0/1")
 local ways = C:GetInstanceEntrances(230)
@@ -475,5 +677,28 @@ for _, a in ipairs(O.Areas) do
 end
 for _, l in ipairs(O.Links) do if l[8] == 93404 then steps2 = steps2 + 1 end end
 check("Rot and Regret: vial done - only b left, still lettered", badges.b and not badges.a and steps2 == 0)
+
+-- 2026-11-29 (user: "in cities we have a bunch of pvp related quest and rep
+-- turn in quest for trade items, lets have those off by default then be
+-- able to turn them on in our settings").
+do
+    check("PvP: Fight for Warsong Gulch", C:QuestKind(8372) == "pvp", C:QuestKind(8372))
+    check("PvP: Concerted Efforts (marks)", C:QuestKind(8371) == "pvp", C:QuestKind(8371))
+    check("turn-in: A Donation of Wool", C:QuestKind(7791) == "turnin", C:QuestKind(7791))
+    check("an ordinary quest: neither", C:QuestKind(353) == nil, C:QuestKind(353))
+    local base = { faction = "Alliance", class = "WARRIOR", level = 60, showLowLevel = true }
+    check("PvP quests off by default", not C:IsEligible(8372, base))
+    check("turn-ins off by default", not C:IsEligible(7791, base))
+    check("ordinary quests still shown", C:IsEligible(353, base))
+    check("PvP setting on: shown", C:IsEligible(8372, setmetatable({ showPvP = true }, { __index = base })))
+    check("turn-in setting on: shown", C:IsEligible(7791, setmetatable({ showTurnins = true }, { __index = base })))
+    check("the defaults: both off", not Q.Core:Opt("ShowPvPQuests") and not Q.Core:Opt("ShowTurninQuests"))
+    local realInst = IsInInstance
+    IsInInstance = function() return true, "pvp" end
+    check("inside a battleground: PvP quests shown", C.ShowPvP() == true)
+    IsInInstance = function() return false, "none" end
+    check("outside: PvP quests follow the setting", C.ShowPvP() == false)
+    IsInInstance = realInst
+end
 
 print(("%d passed, %d failed"):format(pass, fail))

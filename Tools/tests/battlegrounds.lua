@@ -176,4 +176,42 @@ check("a zone reported: left alone", E:GetDisplayableMapForPlayer() == 1443 and 
 for k, v in pairs(saved) do C_Map[k] = v end
 MapUtil = MU
 
+-- 2026-11-29 (user: "how dungeon maps zoom in a little when you go in,
+-- make that happen when we enter a city"): into a city zooms in from the
+-- zoom you had; out of it gives that zoom back.
+do
+    -- (this suite doesn't load ZoomController: a stand-in)
+    AzerothAtlas.Modules.Map.ZoomController = AzerothAtlas.Modules.Map.ZoomController or {}
+    local ZC = AzerothAtlas.Modules.Map.ZoomController
+    AzerothAtlas.db = AzerothAtlas.db or { profile = {} }
+    AzerothAtlas.db.profile = AzerothAtlas.db.profile or {}
+    local realMove = ZC and ZC.Move
+    local moved
+    ZC.Move = function(_, x, y, scale) moved = scale end
+    INST = { false, "none", 0 }
+    for _, k in ipairs({ "RefreshServiceIcons", "RefreshQuestIcons", "RefreshGatherIcons", "IsBrowsing" }) do
+        E[k] = function() return nil end
+    end
+    E.MapW, E.MapH, E.Scale = 313, 161, 2.86
+    E.ScaleBeforeCity, E.ScaleBeforeDungeon = nil, nil
+    E.GetDisplayableMapForPlayer = function() return 1412 end   -- Mulgore
+    E.MapId = nil
+    E:RefreshCurrentZone()
+    E.GetDisplayableMapForPlayer = function() return 1456 end   -- Thunder Bluff
+    E:RefreshCurrentZone()
+    check("into a city: zoomed in", moved and moved > 2.86, moved)
+    check("into a city: two clicks by default", moved and math.abs(moved - E.CityOpenScale(2.86, 2)) < 1e-6, moved)
+    E.Scale = moved
+    E.GetDisplayableMapForPlayer = function() return 1412 end
+    E:RefreshCurrentZone()
+    check("out of the city: the zoom you had", moved == 2.86, moved)
+    AzerothAtlas.db.profile.CityMapZoom = 0
+    moved = "unset"
+    E.GetDisplayableMapForPlayer = function() return 1456 end
+    E:RefreshCurrentZone()
+    check("city zoom off: left alone", moved == nil, tostring(moved))
+    AzerothAtlas.db.profile.CityMapZoom = nil
+    ZC.Move = realMove
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

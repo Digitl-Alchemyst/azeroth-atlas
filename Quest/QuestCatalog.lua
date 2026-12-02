@@ -120,6 +120,25 @@ local HOLIDAY_CATEGORY = {
     [131] = true, [169] = true, [185] = true, [186] = true,
 }
 
+-- 2026-11-29 (user: "in cities we have a bunch of pvp related quest and rep
+-- turn in quest for trade items, lets have those off by default then be
+-- able to turn them on in our settings"). Known by name - the data gives
+-- them no category of their own:
+--   pvp     battleground quests and mark turn-ins, Alterac Valley's,
+--           A Call to Arms: The Plaguelands!
+--   turnin  repeatable reputation hand-ins of trade goods: the cloth
+--           donations, the war effort's "The Horde / Alliance Needs ...!",
+--           commendation signets, signets for war supplies
+local PVP_QUEST_NAMES = { "Warsong Gulch", "Arathi Basin", "Alterac Valley" }
+local PVP_QUESTS = {
+    ["In Defense of Frostwolf"] = true, ["A Call to Arms: The Plaguelands!"] = true,
+    ["Concerted Efforts"] = true, ["For Great Honor"] = true, ["Towers and Bunkers"] = true,
+    ["Capture a Mine"] = true, ["The Battle for Alterac"] = true, ["Mark of Honor"] = true,
+    ["Quell the Silverwing Usurpers"] = true, ["Hero of the Stormpike"] = true, ["Hero of the Frostwolf"] = true,
+}
+local TURNIN_QUEST_PATTERNS = { "^A Donation of ", "^Additional Runecloth$", "^The Alliance Needs ", "^The Horde Needs ",
+    "Commendation Signet", "Signets for War Supplies$" }
+
 -- Questie's requiredClasses bit for each class token.
 local CLASS_BIT = {
     WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16,
@@ -250,6 +269,27 @@ function Catalog:ApplyManual()
         local row = self.Quests[questID]
         if row and not hasPosition(row.End) then row.End = se end
     end
+    -- 2026-12-01: an NPC the rows place wrongly on all their quests
+    -- (Ketharas: Moonglade in the data, Mount Hyjal in game) - moved
+    -- wherever a Start or End names them. Before the per-quest overrides,
+    -- which still win.
+    local npcPos = QuestData.ManualNpcPositions or EMPTY
+    if next(npcPos) then
+        for _, row in pairs(self.Quests) do
+            for _, key in ipairs({ "Start", "End" }) do
+                local se = row[key]
+                local id = type(se) == "string" and se:match("^(%d+)|")
+                local pos = id and npcPos[tonumber(id)]
+                if pos then
+                    local m, x, y = pos:match("^(%d+)|([%d.]+)|([%d.]+)$")
+                    if m then
+                        row[key] = ("%s|%s|32|%s|%s"):format(id, m, x, y)
+                        if key == "Start" then row._startDungeons = nil else row._endDungeons = nil end
+                    end
+                end
+            end
+        end
+    end
     -- 2026-11-20: a pickup the row places wrongly (checked in game) -
     -- replaced, unlike ManualStart (Venom Bottles' table, Hinterlands).
     for questID, se in pairs(QuestData.ManualStartOverride or EMPTY) do
@@ -257,6 +297,15 @@ function Catalog:ApplyManual()
         if row then
             row.Start = se
             row._startDungeons = nil
+        end
+    end
+    -- 2026-12-01: the same for a turn-in (Oasis: handed in to Tooga at the
+    -- pond on the escort, not where he stands).
+    for questID, se in pairs(QuestData.ManualEndOverride or EMPTY) do
+        local row = self.Quests[questID]
+        if row then
+            row.End = se
+            row._endDungeons = nil
         end
     end
     -- 2026-11-18: unlike Start / End, these replace what the row has.
@@ -688,16 +737,53 @@ local function bagCount(itemID)
     return ok and tonumber(n) or 0
 end
 
-local function itemConditionMet(e)
-    if e.withItem and bagCount(e.withItem) == 0 then return false end
-    if e.withoutItem and bagCount(e.withoutItem) > 0 then return false end
+-- 2026-11-29: how many of the item count as "in the bags". Default 1.
+-- `itemCount = n`: a fixed number. `itemPerNeeded = n`: n for each one
+-- the objective still needs (o = the live objective). Used by A Sample of
+-- Slime (4293) and ... and a Batch of Ooze (4294): a raw slime sample
+-- tests good only about 30% of the time (warcraft.wiki.gg), so keep
+-- gathering until about 4 raw samples per good one still needed.
+local function itemThreshold(e, o)
+    local per = e.itemPerNeeded
+    if per and o and tonumber(o.numRequired) then
+        local left = tonumber(o.numRequired) - (tonumber(o.numFulfilled) or 0)
+        return math.max(1, math.ceil(left * per))
+    end
+    return e.itemCount or 1
+end
+
+-- True once a `withoutItem` step is done (enough of its item in the bags).
+-- A counted item latches: once the count is reached it stays "enough"
+-- until the last one leaves the bags. Testing the slime samples uses
+-- them up one at a time, and without the latch the first test would
+-- send the player back to Felwood. The latch is kept per character
+-- (Core:Char), so a reload at the Testing Equipment doesn't lose it.
+local sessionLatch = {}
+local function haveEnough(itemID, e, o)
+    local n, need = bagCount(itemID), itemThreshold(e, o)
+    if need <= 1 then return n >= need end
+    local latch = (Q.Core and Q.Core.Char and Q.Core:Char("ItemLatch")) or sessionLatch
+    if n == 0 then
+        latch[itemID] = nil
+        return false
+    end
+    if n >= need then
+        latch[itemID] = true
+        return true
+    end
+    return latch[itemID] == true
+end
+
+local function itemConditionMet(e, o)
+    if e.withItem and not haveEnough(e.withItem, e, o) then return false end
+    if e.withoutItem and haveEnough(e.withoutItem, e, o) then return false end
     return true
 end
 
 -- For other data with the same conditions (2026-11-27: the dungeon map's
 -- quest rooms, DungeonRooms.lua).
-function Catalog:ItemConditionMet(e)
-    return itemConditionMet(e)
+function Catalog:ItemConditionMet(e, o)
+    return itemConditionMet(e, o)
 end
 
 -- The ids those conditions name, and whether each was in the bags last
@@ -706,22 +792,42 @@ local conditionItems, conditionHad
 
 -- True when one of those items came into or left the bags since the last
 -- call (QuestItems.lua calls it after BAG_UPDATE); the map and routing
--- are then told the quest state changed.
+-- are then told the quest state changed. An item a step counts
+-- (itemCount / itemPerNeeded) is compared by its count instead, so the
+-- step moves on when the count crosses the line.
 function Catalog:CheckItemConditions()
     if not conditionItems then
         conditionItems, conditionHad = {}, {}
         for _, entries in pairs(ManualObjectivesByText) do
             for _, e in ipairs(entries) do
-                if e.withItem then conditionItems[e.withItem] = true end
-                if e.withoutItem then conditionItems[e.withoutItem] = true end
+                local counted = (e.itemCount or e.itemPerNeeded) and "count" or true
+                if e.withItem and conditionItems[e.withItem] ~= "count" then conditionItems[e.withItem] = counted end
+                if e.withoutItem and conditionItems[e.withoutItem] ~= "count" then conditionItems[e.withoutItem] = counted end
             end
         end
     end
     local changed = false
-    for id in pairs(conditionItems) do
-        local has = bagCount(id) > 0
+    for id, how in pairs(conditionItems) do
+        local has = bagCount(id)
+        if how ~= "count" then has = has > 0 end
         if conditionHad[id] ~= nil and conditionHad[id] ~= has then changed = true end
         conditionHad[id] = has
+    end
+    -- Counted steps of quests in the log: look now, so the latch is set
+    -- the moment the count is reached (not only when routing next asks).
+    if changed and Q.State then
+        for questID, entries in pairs(ManualObjectivesByText) do
+            local q = Q.State:GetQuest(questID)
+            for _, e in ipairs(q and entries or EMPTY) do
+                local id = (e.itemCount or e.itemPerNeeded) and (e.withoutItem or e.withItem)
+                if id then
+                    for _, o in ipairs(q.objectives or EMPTY) do
+                        local t = liveObjectiveText(o)
+                        if t and t:sub(1, #e.match) == e.match then haveEnough(id, e, o) end
+                    end
+                end
+            end
+        end
     end
     if changed then EventBus:Fire("QUEST_STATE_CHANGED") end
     return changed
@@ -759,7 +865,7 @@ local function textObjective(questID, objIndex, ahead)
     if not lower then return nil end
     if not ahead then
         for _, e in ipairs(entries) do
-            if lower:sub(1, #e.match) == e.match and itemConditionMet(e) then
+            if lower:sub(1, #e.match) == e.match and itemConditionMet(e, objectives[objIndex]) then
                 if waitsOnAfter(e, objectives) then return nil end
                 return e
             end
@@ -769,7 +875,7 @@ local function textObjective(questID, objIndex, ahead)
     local picked, key = {}, ""
     for i, e in ipairs(entries) do
         if lower:sub(1, #e.match) == e.match
-            and not (e.withoutItem and bagCount(e.withoutItem) > 0)
+            and not (e.withoutItem and haveEnough(e.withoutItem, e, objectives[objIndex]))
             and not waitsOnAfter(e, objectives) then
             picked[#picked + 1] = e
             key = key .. i .. ","
@@ -927,21 +1033,26 @@ function Catalog:ManualDrops(questID)
     -- 2026-11-27: only while the objective it's for is still open (10/10
     -- Shadowshard Fragments: the elementals stop saying so).
     local q = Q.State and Q.State:GetQuest(questID)
-    local open = {}
+    local open, openObj = {}, {}
     for _, o in ipairs(q and q.objectives or EMPTY) do
         local t = not o.finished and liveObjectiveText(o)
-        if t then open[#open + 1] = t end
-    end
-    local function isOpen(match)
-        for _, t in ipairs(open) do
-            if t:sub(1, #match) == match then return true end
+        if t then
+            open[#open + 1] = t
+            openObj[#open] = o
         end
-        return false
+    end
+    -- The open objective the text starts, or nil.
+    local function isOpen(match)
+        for i, t in ipairs(open) do
+            if t:sub(1, #match) == match then return openObj[i] end
+        end
+        return nil
     end
     local out
     for _, e in ipairs(entries) do
         local d = e.drops
-        if d and isOpen(e.match) and not (e.withoutItem and bagCount(e.withoutItem) > 0) then
+        local o = d and isOpen(e.match)
+        if o and not (e.withoutItem and haveEnough(e.withoutItem, e, o)) then
             if not d.set then
                 d.set = {}
                 for _, id in ipairs(d.npcs or EMPTY) do d.set[id] = true end
@@ -1173,6 +1284,24 @@ function Catalog:BuildGiverIndex()
     self.DungeonsByOwner = byOwner
 end
 
+-- "pvp", "turnin" or nil (PVP_QUESTS above).
+function Catalog:QuestKind(questID)
+    local h = self:GetHeader(questID)
+    if not h then return nil end
+    if h.kind == nil then
+        local name, kind = h.name or "", false
+        if PVP_QUESTS[name] then kind = "pvp" end
+        for _, s in ipairs(PVP_QUEST_NAMES) do
+            if not kind and name:find(s, 1, true) then kind = "pvp" end
+        end
+        for _, p in ipairs(TURNIN_QUEST_PATTERNS) do
+            if not kind and name:find(p) then kind = "turnin" end
+        end
+        h.kind = kind
+    end
+    return h.kind or nil
+end
+
 -- Static eligibility: can this character ever be offered this quest at
 -- its current level? (Faction, class, level, event category. Whether
 -- it is already done or in the log is live state - QuestPins.lua.)
@@ -1197,6 +1326,9 @@ function Catalog:IsEligible(questID, opts)
     local minLevel = (Q.Rules and Q.Rules:GetMinLevel(questID)) or h.minLevel
     if minLevel > opts.level then return false end
     if HOLIDAY_CATEGORY[h.category] and not opts.showEvents then return false end
+    local kind = self:QuestKind(questID)
+    if kind == "pvp" and not opts.showPvP then return false end
+    if kind == "turnin" and not opts.showTurnins then return false end
 
     local _, _, _, trivial = Q.Core:Difficulty(h.level, questID)
     if trivial and not opts.showLowLevel then return false, true end
@@ -1207,7 +1339,8 @@ end
 -- right now?" - moved here from QuestPins.lua's giver pins so the pins and
 -- the dungeon planner (DungeonPlan.lua) never disagree. ok, trivial, why.
 -- opts: Catalog:IsEligible's (faction, class, level, showLowLevel,
--- showEvents); opts.ignoreHidden skips the player's hidden-quests list.
+-- showEvents, showPvP, showTurnins); opts.ignoreHidden skips the player's
+-- hidden-quests list.
 function Catalog:IsAvailableNow(questID, opts)
     local Core, State, Api, Rules = Q.Core, Q.State, Q.Api, Q.Rules
     if not opts.ignoreHidden and Core and Core:ProfileTable("HiddenQuests")[questID] then
@@ -1237,7 +1370,19 @@ function Catalog:PlayerOpts(showLowLevel)
         level = UnitLevel("player") or 1,
         showLowLevel = showLowLevel,
         showEvents = Q.Core and Q.Core:Opt("ShowEventQuests"),
+        showPvP = Catalog.ShowPvP(),
+        showTurnins = Q.Core and Q.Core:Opt("ShowTurninQuests"),
     }
+end
+
+-- PvP quests: the setting, or always inside a battleground.
+function Catalog.ShowPvP()
+    if Q.Core and Q.Core:Opt("ShowPvPQuests") then return true end
+    if IsInInstance then
+        local inside, kind = IsInInstance()
+        if inside and kind == "pvp" then return true end
+    end
+    return false
 end
 
 -- 2026-11-18 (user: the Magram / Gelkis quests - "highlight those items
@@ -1320,6 +1465,26 @@ function Catalog:TurnInNote(questID)
     return (QuestData.TurnInNotes or EMPTY)[questID]
 end
 
+-- 2026-12-01 (user, Gahz'ridian and Tanaris Field Sampling: "both of them
+-- still put a single point on the map near where ever i am ... get rid of
+-- that so there is no full zone quest clutter on the map", and "dont route
+-- on auto unless the only quest are full zone"). True when every
+-- unfinished objective has a `zone` note (QuestDBManual's ObjectiveNotes):
+-- found all over a zone, so the game's marker for it is just the nearest
+-- bit of the zone. The map then draws no pin for it, and auto-routing
+-- takes it only when no other quest has somewhere to go.
+function Catalog:IsZoneWide(questID, objectives)
+    local any = false
+    for _, o in ipairs(objectives or EMPTY) do
+        if not o.finished then
+            local n = self:ObjectiveNote(questID, o.text)
+            if not (n and n.zone) then return false end
+            any = true
+        end
+    end
+    return any
+end
+
 -- 2026-11-20: the quest's first `hold` note, for a quest whose log lists
 -- no objectives (QuestRouting.lua holds it the same way). nil if none.
 function Catalog:QuestHoldNote(questID)
@@ -1376,9 +1541,19 @@ function Catalog:WithDropRate(questID, text)
     return text
 end
 
+-- 2026-12-01 (user, Tanaris Field Sampling: "lets track how many of the
+-- unprocessed samples we have in our bags in the tracker"): a note with
+-- `bagItem = id` (and `bagLabel`, "untested") also counts that item in
+-- the bags: "(basilisks all over Tanaris, 5 untested)". The tracker draws
+-- again on BAG_UPDATE (QuestItems.lua), so the count keeps up.
 function Catalog:ObjectiveTag(questID, text)
     local n = self:ObjectiveNote(questID, text)
-    return n and (" |cff66ccff(%s)|r"):format(n.note) or ""
+    if not n then return "" end
+    local note = n.note
+    if n.bagItem then
+        note = ("%s, %d %s"):format(note, bagCount(n.bagItem), n.bagLabel or "in bags")
+    end
+    return (" |cff66ccff(%s)|r"):format(note)
 end
 
 -- 2026-11-18: the class a quest is meant for, when that isn't the

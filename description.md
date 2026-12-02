@@ -153,7 +153,7 @@ Azeroth Atlas is inspired by the work of these projects:
 *   [**Carbonite**](https://www.curseforge.com/wow/addons/carbonite): map engine, window code and quest data (GPL-3.0)
 *   [**Leatrix Maps**](https://www.curseforge.com/wow/addons/leatrix-maps) by Leatrix: map themes, dungeon pins and dungeon art, used with the author's permission
 *   [**Forever Dungeon Journal**](https://www.curseforge.com/wow/addons/forever-dungeon-journal) by Exehn: dungeon maps, boss and loot data
-*   **Dungeon Questie (DungeonGuideForever)**: dungeon quests and their chains
+*   [**Dungeon Questie (DungeonGuideForever)**](https://www.curseforge.com/wow/addons/dungeon-questie) by videocat: dungeon quests and their chains
 *   [**QuestieDB**](https://www.curseforge.com/wow/addons/questie): world rare spawn points (GPL-3.0)
 *   [**VMaNGOS**](https://github.com/vmangos/core): dungeon mob, ability and drop data (GPL)
 *   **[GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) / [GatherMate2\_Data](https://www.curseforge.com/wow/addons/gathermate2_data)**: gathering node positions and icons (GPL)

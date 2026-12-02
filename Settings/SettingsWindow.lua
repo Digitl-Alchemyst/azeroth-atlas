@@ -394,6 +394,15 @@ local function buildMapControls(content)
         end
     end
 
+    -- 2026-11-29 (user: "how dungeon maps zoom in a little when you go in,
+    -- make that happen when we enter a city").
+    y = y - 8
+    y = addHeader(content, y, "Cities")
+    addSlider(content, y, "Zoom in when you enter a city (clicks of +, 0 = off)", 0, 6, 1,
+        function() return tonumber(AzerothAtlas.db.profile.CityMapZoom) or 2 end,
+        function(v) AzerothAtlas.db.profile.CityMapZoom = v end, "%d")
+    y = y - 50
+
     -- 2026-11-18 (user request, from Carbonite: transparency by layer):
     -- the same sliders as the map's right-click menu (one list,
     -- MapContextMenu.SLIDERS).
@@ -785,6 +794,8 @@ local function buildQuestJournal(content)
         { key = "ShowPatrolPaths", label = "Draw the path a wandering quest NPC walks" },
         { key = "ShowLowLevel",    label = "Show low-level (gray) quests to pick up" },
         { key = "ShowEventQuests", label = "Show holiday / event quests to pick up" },
+        { key = "ShowPvPQuests",   label = "Show PvP quests to pick up (battlegrounds, marks of honor)" },
+        { key = "ShowTurninQuests", label = "Show reputation turn-ins (cloth donations, war effort, signets)" },
     })
     y = addNote(content, y - 2, "Which pins show at all: the map's Filter button.")
     return y

@@ -42,7 +42,7 @@ Q.DungeonJournal = DJ
 DJ.Rows = {}
 DJ.OpenBosses = {}      -- Overview: unused; kept for callers
 DJ.ClosedBosses = {}    -- Bosses tab: loot folded away
-DJ.OpenRuns = {}        -- Runs tab: a run's details shown
+DJ.ShownRun = nil       -- Runs tab: the run shown in the side panel
 
 local HEADER_H = 64     -- dropdown, buttons, summary
 local TABS_H = 22
@@ -572,7 +572,7 @@ local function createRow(parent)
 end
 
 local ROW_FIELDS = { "kind", "questID", "step", "state", "boss", "entry", "item", "run", "section", "sectionDefault",
-    "goto", "info", "fromBoss", "mob", "fold", "spell", "goal", "award", "cardFold" }
+    "goto", "info", "fromBoss", "mob", "fold", "spell", "goal", "award", "cardFold", "cardKeys", "collapse" }
 
 function DJ:AcquireRow(i)
     local row = self.Rows[i]
@@ -922,6 +922,7 @@ function DJ:Render()
 
     for n = ctx.used + 1, #self.Rows do self.Rows[n]:Hide() end
     self.Child:SetHeight(math.max(ctx.y, 1))
+    if self.RunFrm then self:RenderRunPanel() end
 end
 
 -- 2026-11-29: the journal's way of laying out rows, for any frame (`host`
@@ -999,6 +1000,11 @@ function DJ:QuestCard(ctx, r, full, indent)
         if extras then title = title .. extras(step, Q.State:GetQuest(step)) end
         local where = Index:WhereText(step)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
+    elseif r.state == "ready" and not r.turnInInside then
+        -- 2026-11-29 (user: "on the turn in else where quest on the title line
+        -- add (zone - subzone)"): where it's handed in.
+        local where = Index.QuestPlaceText and Index:QuestPlaceText(shown)
+        if where then title = title .. " |cff909090(" .. where .. ")|r" end
     elseif (r.state == "chain" or r.state == "turnin") then
         -- "Leads to <dungeon>" (user: "give the (zone - subzone) names like in
         -- the gathering list"): where the step in your log takes you.
@@ -1017,7 +1023,12 @@ function DJ:QuestCard(ctx, r, full, indent)
     local foldKey
     if full then
         foldKey = "card:" .. tostring(r.id)
-        if self:IsFolded(foldKey, Q.Core:Opt("DJCardsFolded") ~= false) then
+        local isFolded = self:IsFolded(foldKey, Q.Core:Opt("DJCardsFolded") ~= false)
+        if ctx.cardKeys then
+            ctx.cardKeys[#ctx.cardKeys + 1] = foldKey
+            if not isFolded then ctx.anyCardOpen = true end
+        end
+        if isFolded then
             full = false
             sub = nil
             title = "|cffa0a0a0+|r " .. title
@@ -1449,8 +1460,17 @@ function DJ:Page_overview(ctx)
 end
 
 -- Quests: full cards. A chain page: its quests in its own order.
+-- 2026-11-29 (user: "collapse all the quest text in the quest tab ... down
+-- to just the title and in your log ... or whatever else may go on that
+-- line"): one switch over every quest card on the page. A folded card is
+-- its title and, on the right, its state.
+local FOLD_ALL_TEXT = { [true] = "|cffa0a0a0-|r Collapse all quests", [false] = "|cffa0a0a0+|r Expand all quests" }
+
 function DJ:Page_quests(ctx)
     local e, plan = ctx.e, ctx.plan
+    ctx.cardKeys, ctx.anyCardOpen = {}, false
+    local switch = ctx.add({ kind = "foldall" }, { font = GameFontHighlightSmall, indent = 4, gap = 4,
+        text = FOLD_ALL_TEXT[true] })
     if e.chain then
         for _, q in ipairs((e.data and e.data.quests) or EMPTY) do
             local _, class = UnitClass("player")
@@ -1460,9 +1480,26 @@ function DJ:Page_quests(ctx)
                 self:QuestCard(ctx, rowFor(plan, q.id), true, 0)
             end
         end
-        return
+    else
+        self:QuestSections(ctx, true, "q_")
     end
-    self:QuestSections(ctx, true, "q_")
+    -- Collapse while any card is open; else Expand. Cards in a folded
+    -- section count too, once they've been drawn.
+    switch.cardKeys, switch.collapse = ctx.cardKeys, ctx.anyCardOpen
+    if #ctx.cardKeys == 0 then
+        switch.text:SetText("|cff707070- Collapse all quests|r")
+    else
+        switch.text:SetText(FOLD_ALL_TEXT[ctx.anyCardOpen])
+    end
+    ctx.cardKeys = nil
+end
+
+-- Folds (or opens) every quest card of the last Quests page.
+function DJ:FoldAllCards(keys, fold)
+    local d = settings()
+    d.folded = d.folded or {}
+    for _, k in ipairs(keys or EMPTY) do d.folded[k] = fold and true or false end
+    self:Render()
 end
 
 -- Enemies: the bosses (abilities and loot, each folding by itself), the
@@ -1651,7 +1688,7 @@ function DJ:DeleteRun(r)
     local when = date and date("%b %d %H:%M", r.start or 0) or ""
     self:ConfirmDelete(("Delete the %s run of %s?"):format(when, r.name or "this dungeon"), function()
         Run:Delete(r)
-        self.OpenRuns[r.id] = nil
+        if self.ShownRun == r then self.ShownRun = nil end
         self:Render()
     end)
 end
@@ -1674,16 +1711,13 @@ function DJ:RunMenu(row)
     local r, e = row.run, self:Entry()
     if not (BigMap and BigMap.OpenMenu) then return self:DeleteRun(r) end
     BigMap.OpenMenu(row, {
-        { self.OpenRuns[r.id] and "Hide its details" or "Show its details", function()
-            self.OpenRuns[r.id] = not self.OpenRuns[r.id] or nil
-            self:Render()
-        end },
+        { self.ShownRun == r and "Hide its details" or "Show its details", function() self:ShowRun(r) end },
         { "|cffff6060Delete this run|r", function() self:DeleteRun(r) end },
         e and { ("|cffff6060Delete every %s run|r"):format(e.name), function() self:DeleteRunsOf(e) end } or nil,
     })
 end
 
--- Runs: totals, then each run (click: its details).
+-- Runs: totals, then each run (click: its details, beside the journal).
 function DJ:Page_runs(ctx)
     local Run = Q.DungeonRun
     local runs = self:RunsOf(ctx.e)
@@ -1717,9 +1751,9 @@ function DJ:Page_runs(ctx)
         for _ in pairs(r.bosses or EMPTY) do nb = nb + 1 end
         local when = date and date("%b %d %H:%M", r.start or 0) or ""
         local live = (r == Run:Current()) and " |cff66b3ff(now)|r" or ""
-        local open = self.OpenRuns[r.id]
-        local text = ("|cffa0a0a0%s|r %s%s\n|cffffffff%s|r - %d bosses - %d deaths"):format(open and "-" or "+", when, live,
-            Run.FormatTime(secs), nb, r.deaths or 0)
+        local open = self.ShownRun == r
+        local text = ("%s %s%s\n|cffffffff%s|r - %d bosses - %d deaths"):format(open and "|cffffd100>|r" or "|cffa0a0a0>|r",
+            when, live, Run.FormatTime(secs), nb, r.deaths or 0)
         local mine = Q.DungeonPodium and Q.DungeonPodium:MyAwards(r) or EMPTY
         if mine[1] then
             text = text .. "\n|TInterface\\Icons\\Achievement_BG_winWSG:12|t |cffffd100" .. mine[1].award .. "|r"
@@ -1728,37 +1762,157 @@ function DJ:Page_runs(ctx)
             text = text .. "\n|TInterface\\Icons\\Achievement_BG_winWSG:12|t |cffa0a0a0Podium: " .. #r.podium.awards .. " awards|r"
         end
         local right = ("%s XP\n%s"):format(big(r.xp or 0), Run.FormatMoney(r.money or 0))
+        -- 2026-11-29: the run shown beside the journal stands out.
+        local bg = open and { 0.25, 0.2, 0.05, 0.7 } or (r.finish and CARD_BG or { 0.05, 0.08, 0.12, 0.6 })
+        local edge = open and { 1, 0.82, 0 } or (r.finish and { 0.4, 0.8, 0.4 } or { 0.4, 0.6, 0.9 })
         local row = ctx.add({ kind = "run", run = r }, { font = GameFontHighlightSmall, text = text, right = right,
-            bg = r.finish and CARD_BG or { 0.05, 0.08, 0.12, 0.6 }, edge = r.finish and { 0.4, 0.8, 0.4 } or { 0.4, 0.6, 0.9 }, pad = 3, gap = 2 })
+            bg = bg, edge = edge, pad = 3, gap = 2 })
         row.text:SetTextColor(0.9, 0.9, 0.9)
-        if open then
-            local kills = {}
-            for name, t in pairs(r.bosses or EMPTY) do kills[#kills + 1] = { name, t } end
-            table.sort(kills, function(a, b) return a[2] < b[2] end)
-            for _, k in ipairs(kills) do
-                local krow = ctx.add({ kind = "note" }, { indent = 14, font = GameFontHighlightSmall,
-                    text = TICK_TAG .. " |cffffffff" .. k[1] .. "|r", right = "|cffa0a0a0" .. Run.FormatTime(k[2] - (r.start or k[2])) .. "|r" })
-                krow.text:SetTextColor(1, 1, 1)
-                for _, d in ipairs(Run:DropsOf(r, k[1])) do
-                    local drow = ctx.add({ kind = "item", item = { d.id, 1, nil, d.link } }, { indent = 28, icon = 14,
-                        font = GameFontHighlightSmall, text = d.link or ("item " .. d.id), right = self:WinnerText(d) })
-                    drow.icon:SetTexture(itemIcon(d.id))
-                end
-            end
-            if r.podium then self:PodiumRows(ctx, r.podium) end
-            local other = {}
-            for _, d in ipairs(r.drops or EMPTY) do if not d.b then other[#other + 1] = d end end
-            if #other > 0 then
-                ctx.add({ kind = "note" }, { indent = 14, font = GameFontHighlightSmall, text = "|cffa0a0a0Other drops|r" })
-                for _, d in ipairs(other) do
-                    local drow = ctx.add({ kind = "item", item = { d.id, 1, nil, d.link } }, { indent = 28, icon = 14,
-                        font = GameFontHighlightSmall, text = d.link or ("item " .. d.id), right = self:WinnerText(d) })
-                    drow.icon:SetTexture(itemIcon(d.id))
-                end
-            end
-            ctx.gap(6)
+    end
+end
+
+-- A run's details: what it took, each boss with its time and drops, the
+-- podium, other drops. Drawn in the side panel (DJ:RenderRunPanel).
+function DJ:RunDetailRows(ctx, r)
+    local Run = Q.DungeonRun
+    local big = function(n) return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n) end
+    local nb = 0
+    for _ in pairs(r.bosses or EMPTY) do nb = nb + 1 end
+    local when = date and date("%b %d %H:%M", r.start or 0) or ""
+    local live = (r == Run:Current()) and "  |cff66b3ff(now)|r" or ""
+    local loot = Run.LootValue and Run:LootValue(r) or 0
+    ctx.add({ kind = "note" }, { font = GameFontHighlightSmall, bg = CARD_BG, edge = { 0.45, 0.35, 0.15 }, pad = 4, gap = 8,
+        text = ("|cffffd100%s|r%s\n|cffa0a0a0Time|r |cffffffff%s|r   |cffa0a0a0Bosses|r %d   |cffa0a0a0Deaths|r %d   |cffa0a0a0Trash|r %d\n|cffa0a0a0XP|r %s   |cffa0a0a0Gold|r %s   |cffa0a0a0Loot value|r %s"):format(
+            when, live, Run.FormatTime((Run:Elapsed(r))), nb, r.deaths or 0, r.trash or 0,
+            big(r.xp or 0), Run.FormatMoney(r.money or 0), Run.FormatMoney(loot)) })
+    local kills = {}
+    for name, t in pairs(r.bosses or EMPTY) do kills[#kills + 1] = { name, t } end
+    table.sort(kills, function(a, b) return a[2] < b[2] end)
+    for _, k in ipairs(kills) do
+        local krow = ctx.add({ kind = "note" }, { indent = 2, font = GameFontHighlightSmall,
+            text = TICK_TAG .. " |cffffffff" .. k[1] .. "|r", right = "|cffa0a0a0" .. Run.FormatTime(k[2] - (r.start or k[2])) .. "|r" })
+        krow.text:SetTextColor(1, 1, 1)
+        for _, d in ipairs(Run:DropsOf(r, k[1])) do
+            local drow = ctx.add({ kind = "item", item = { d.id, 1, nil, d.link } }, { indent = 16, icon = 14,
+                font = GameFontHighlightSmall, text = d.link or ("item " .. d.id), right = self:WinnerText(d) })
+            drow.icon:SetTexture(itemIcon(d.id))
         end
     end
+    if #kills == 0 then ctx.note("No bosses down yet.", 4) end
+    if r.podium then ctx.gap(4); self:PodiumRows(ctx, r.podium) end
+    local other = {}
+    for _, d in ipairs(r.drops or EMPTY) do if not d.b then other[#other + 1] = d end end
+    if #other > 0 then
+        ctx.gap(4)
+        ctx.add({ kind = "note" }, { indent = 2, font = GameFontHighlightSmall, text = "|cffa0a0a0Other drops|r" })
+        for _, d in ipairs(other) do
+            local drow = ctx.add({ kind = "item", item = { d.id, 1, nil, d.link } }, { indent = 16, icon = 14,
+                font = GameFontHighlightSmall, text = d.link or ("item " .. d.id), right = self:WinnerText(d) })
+            drow.icon:SetTexture(itemIcon(d.id))
+        end
+    end
+end
+
+-- 2026-11-29 (user: "when clicking on a run instead of showing all the info
+-- below like a collapsable show it to the side like the quest text does
+-- seems more managable"): a panel stuck to the journal's side, where the
+-- quest text goes (QuestDetails.lua): right of it, or left when the screen
+-- has no room. Click a run: it shows there; another: that one; the same one
+-- again, or the panel's close button: it goes. It goes too with the Runs
+-- tab, the journal, or the run itself (deleted).
+local RUN_PANEL_W = 340
+
+function DJ:RunPanel()
+    if self.RunFrm then return self.RunFrm end
+    local f = CreateFrame("Frame", "AzerothAtlasRunDetails", UIParent, "BackdropTemplate")
+    f:SetSize(RUN_PANEL_W, 400)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+    f:EnableMouse(true)
+    f:Hide()
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetPoint("TOPLEFT", 4, -4)
+    bg:SetPoint("BOTTOMRIGHT", -4, 4)
+    f.bg = bg
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 0, 0)
+    close:SetScript("OnClick", function() self:ShowRun(nil) end)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    f.title:SetPoint("TOPLEFT", 12, -10)
+    f.title:SetPoint("RIGHT", close, "LEFT", -2, 0)
+    f.title:SetJustifyH("LEFT")
+    local scroll = Widget.CreateScrollFrame(f, "AzerothAtlasRunDetailsScroll")
+    scroll:SetPoint("TOPLEFT", 8, -32)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 8)
+    f.scroll = scroll
+    f.host = DJ.RowHost(scroll.ScrollChild)
+    if self.Panel then self.Panel:HookScript("OnHide", function() self:ShowRun(nil) end) end
+    self.RunFrm = f
+    return f
+end
+
+-- Shows a run beside the journal (the shown one again, or nil: closes it).
+function DJ:ShowRun(r)
+    if r and self.ShownRun == r then r = nil end
+    if not r and not self.ShownRun then return end
+    self.ShownRun = r
+    if r then
+        local f = self:RunPanel()
+        -- one panel at the journal's side at a time
+        if Q.Details and Q.Details.IsShowing and Q.Details:IsShowing() then Q.Details:Hide() end
+        if f.scroll.SetVerticalScroll then pcall(f.scroll.SetVerticalScroll, f.scroll, 0) end
+    end
+    self:Render()       -- draws the panel too (DJ:RenderRunPanel)
+end
+
+function DJ:RenderRunPanel()
+    local f, r = self.RunFrm, self.ShownRun
+    if not f then return end
+    local e = self:Entry()
+    local list = (Q.List and Q.List.Win) or self.Panel
+    local still = false
+    if r and e and list and self.Panel and self.Panel:IsShown() and self:Tab() == "runs" then
+        for _, x in ipairs(self:RunsOf(e)) do if x == r then still = true end end
+    end
+    if not still then
+        self.ShownRun = nil
+        f:Hide()
+        return
+    end
+    -- Beside the journal, its height.
+    f:ClearAllPoints()
+    local function num(v) return type(v) == "number" and v or nil end
+    f:SetHeight(math.max(200, num(list:GetHeight()) or 0))
+    local es, fs = num(list:GetEffectiveScale()), num(f:GetEffectiveScale())
+    local scale = (es and fs and fs > 0) and es / fs or 1
+    local right, edge = num(list:GetRight()), UIParent and num(UIParent:GetRight())
+    if right and edge and right * scale + RUN_PANEL_W + 2 > edge then
+        f:SetPoint("TOPRIGHT", list, "TOPLEFT", -2, 0)
+    else
+        f:SetPoint("TOPLEFT", list, "TOPRIGHT", 2, 0)
+    end
+    -- The quest text panel's dark look: its parchment dimmed, or black.
+    if Q.Core:Opt("DetailsParchment") ~= false then
+        f.bg:SetTexture("Interface\\QuestFrame\\QuestBG")
+        f.bg:SetTexCoord(0, 0.586, 0, 0.65)
+        if f.bg.SetDesaturated then f.bg:SetDesaturated(true) end
+        f.bg:SetVertexColor(0.36, 0.36, 0.36, 1)
+    else
+        f.bg:SetColorTexture(0, 0, 0, 0.88)
+        f.bg:SetTexCoord(0, 1, 0, 1)
+    end
+    f:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
+    f.title:SetText(r.name or "Run")
+    f:Show()
+    local child = f.scroll.ScrollChild
+    local width = f:GetWidth() - 38
+    child:SetWidth(width)
+    local ctx = self:NewCtx(f.host, e, nil, width)
+    local ok, err = pcall(self.RunDetailRows, self, ctx, r)
+    if not ok then ctx.note("|cffff6060Couldn't draw this run:|r " .. tostring(err)) end
+    for n = ctx.used + 1, #f.host.Rows do f.host.Rows[n]:Hide() end
+    child:SetHeight(math.max(ctx.y, 1))
 end
 
 ---------------------------------------------------------------------------------------
@@ -2051,6 +2205,8 @@ function DJ:RowClick(row, button)
             wish = { entry = row.wishEntry or (self:Entry() and self:Entry().id), from = row.wishFrom or row.fromBoss and row.fromBoss.name },
             onChanged = function() self:Render() end,
         })
+    elseif row.kind == "foldall" then
+        if row.cardKeys and #row.cardKeys > 0 then self:FoldAllCards(row.cardKeys, row.collapse) end
     elseif row.kind == "delruns" then
         local e = self:Entry()
         if e then self:DeleteRunsOf(e) end
@@ -2059,8 +2215,7 @@ function DJ:RowClick(row, button)
             GameTooltip:Hide()
             if IsShiftKeyDown() then self:DeleteRun(row.run) else self:RunMenu(row) end
         else
-            self.OpenRuns[row.run.id] = not self.OpenRuns[row.run.id] or nil
-            self:Render()
+            self:ShowRun(row.run)
         end
     end
 end

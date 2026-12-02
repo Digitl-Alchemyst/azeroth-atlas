@@ -153,25 +153,22 @@ local DUNGEON_RARES = {
     -- (FDJ's statue markers, within 0.6%) - each troll lands out from one
     -- altar, so the pin sits on that altar's emblem. displayID: Leatrix's.
     ["Sunken Temple"] = {
-        -- 2026-11-29 (user: "2 of the 4 dragons are not on the map"): FDJ
-        -- pins each pair once; the four get a pin each (below), FDJ's
-        -- combined pin goes. Spots: vmangos spawns on the upper level,
-        -- fitted to this map through Jammal'an, Ogom, Eranikus and the
-        -- Morphaz/Hazzas pair (within 3%). Then (user: "still only showing
-        -- 2/4 of the dragon bosses that are in the bottom room") all four in
-        -- the bottom room, two by two, as the game's own map has them -
-        -- Dreamscythe and Weaver are fought there; in the database they
-        -- start out flying the circle round the ring. displayID: Leatrix's.
-        split = { ["Dreamscythe & Weaver"] = true, ["Morphaz & Hazzas"] = true },
+        -- 2026-11-29 (user: "2 of the 4 dragons are not on the map"), then
+        -- (user: "there are 4 dragons, they are fought in pairs give each pair
+        -- 1 icon instead of having 4 crammed in that room"): FDJ's two pair
+        -- pins. Morphaz & Hazzas in the bottom room; Dreamscythe & Weaver
+        -- (user: "more about where my cursor is ... on the edge of the main
+        -- room and that tunnel", cursor 50.1, 59.1) at the south tunnel's
+        -- mouth on the ring, where they come down to fight.
+        moved = {
+            ["Dreamscythe & Weaver"] = { x = 0.501, y = 0.591 },
+            ["Morphaz & Hazzas"] = { x = 0.499, y = 0.893 },
+        },
+        notes = {
+            ["Dreamscythe & Weaver"] = "Fought together - they fly round the ring until you come down here",
+            ["Morphaz & Hazzas"] = "Fought together, before the Shade of Eranikus",
+        },
         extra = {
-            { name = "Dreamscythe", floor = 1, x = 0.482, y = 0.835, displayID = 7553, npcID = 5721,
-              of = "Dreamscythe & Weaver", note = "With Weaver - they fly round the ring until you come down here" },
-            { name = "Weaver", floor = 1, x = 0.516, y = 0.835, displayID = 6375, npcID = 5720,
-              of = "Dreamscythe & Weaver", note = "With Dreamscythe - they fly round the ring until you come down here" },
-            { name = "Morphaz", floor = 1, x = 0.482, y = 0.893, displayID = 7975, npcID = 5719,
-              of = "Morphaz & Hazzas", note = "With Hazzas, before the Shade of Eranikus" },
-            { name = "Hazzas", floor = 1, x = 0.516, y = 0.893, displayID = 9584, npcID = 5722,
-              of = "Morphaz & Hazzas", note = "With Morphaz, before the Shade of Eranikus" },
             { name = "Mijan", floor = 1, x = 0.449, y = 0.324, displayID = 6707, npcID = 5717,
               note = "One of the six Altar Bosses: the north-west altar" },
             { name = "Hukku", floor = 1, x = 0.551, y = 0.324, displayID = 6702, npcID = 5715,
@@ -517,7 +514,7 @@ local function startsFor(questIDs, item)
     local Catalog, State = Quest and Quest.Catalog, Quest and Quest.State
     local _, class = UnitClass("player")
     local opts = { faction = UnitFactionGroup("player"), class = class, level = UnitLevel("player") or 1,
-        showLowLevel = true, showEvents = true }
+        showLowLevel = true, showEvents = true, showPvP = true, showTurnins = true }
     local lines
     for _, id in ipairs(questIDs) do
         local inLog = State and State.IsInLog and State:IsInLog(id)
@@ -1076,7 +1073,7 @@ local function collect(engine)
                 have[name] = true
                 local at = moved[name] or b
                 blist[#blist + 1] = { x = at.x, y = at.y, name = name, names = names, fdjBoss = b, npcID = b.npcID or journalNpcID(name),
-                    rare = rares[name] or nil }
+                    rare = rares[name] or nil, note = extras and extras.notes and extras.notes[name] or nil }
             end
         end
         for _, e in ipairs(extras and extras.extra or {}) do
@@ -1464,15 +1461,25 @@ local function spreadPins(engine, pts)
         end
         return a
     end
+    -- 2026-11-29 (user, Sunken Temple: "the boss icon size is moving the ?
+    -- quest turn in ... for altar of hakkar it shifts it left and right"):
+    -- bosses spread only from bosses, everything else only from the rest -
+    -- so the boss slider never moves a quest giver, turn-in or entrance
+    -- (and the icon slider never moves a boss). In every dungeon.
+    for a = 1, #list do
+        list[a].isBoss = list[a].pt.kind == "boss"
+    end
     for a = 1, #list do
         local A = list[a]
         for b = a + 1, #list do
             local B = list[b]
-            local lim = (A.s + B.s) * 0.5 * SPREAD_OVERLAP
-            local dx, dy = A.sx - B.sx, A.sy - B.sy
-            if dx * dx + dy * dy < lim * lim then
-                local ra, rb = find(a), find(b)
-                if ra ~= rb then parent[rb] = ra end
+            if A.isBoss == B.isBoss then
+                local lim = (A.s + B.s) * 0.5 * SPREAD_OVERLAP
+                local dx, dy = A.sx - B.sx, A.sy - B.sy
+                if dx * dx + dy * dy < lim * lim then
+                    local ra, rb = find(a), find(b)
+                    if ra ~= rb then parent[rb] = ra end
+                end
             end
         end
     end

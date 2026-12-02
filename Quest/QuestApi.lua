@@ -91,6 +91,37 @@ function Api:IsComplete(questID, rawInfo)
     return info ~= nil and info ~= false and info.isComplete == 1
 end
 
+-- 2026-12-01 (user, Tanaris Field Sampling failed on its two-hour power
+-- source: "show the timer in the tracker"). Seconds left on a timed quest
+-- in the log, or nil for one with no timer. The modern call gives the
+-- allowance and the time used; the classic one lists the running timers
+-- by log row (GetQuestTimers / GetQuestIndexForTimer). Globals are read at
+-- call time - only a timed quest ever reaches the classic path's loop.
+function Api:GetTimeLeft(questID)
+    if not questID then return nil end
+    local fn = modern("GetTimeAllowed")
+    if fn then
+        local ok, total, elapsed = pcall(fn, questID)
+        if ok and type(total) == "number" and total > 0 and type(elapsed) == "number" then
+            return math.max(0, total - elapsed)
+        end
+    end
+    local timers, indexFor = _G.GetQuestTimers, _G.GetQuestIndexForTimer
+    if type(timers) ~= "function" or type(indexFor) ~= "function" then return nil end
+    local list = { pcall(timers) }
+    if not list[1] or list[2] == nil then return nil end
+    local logIndex = self:GetLogIndexForQuestID(questID)
+    if not logIndex or logIndex <= 0 then return nil end
+    for i = 2, #list do
+        local ok, idx = pcall(indexFor, i - 1)
+        if ok and idx == logIndex then
+            local left = tonumber(list[i])
+            return left and math.max(0, left) or nil
+        end
+    end
+    return nil
+end
+
 function Api:IsFailed(questID, rawInfo)
     if rawInfo and rawInfo.isComplete == -1 then return true end
     local fn = modern("IsFailed")

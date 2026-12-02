@@ -174,6 +174,52 @@ check("trash, merged with its death line", run.trash == 1, run.trash)
 NOW = NOW + 10
 Run:OnChat("Deviate Slayer dies.")
 check("a second one is another kill", run.trash == 2, run.trash)
+-- 2026-11-29 (user: "live dungeon tracker is not counting trash mobs"):
+-- inside, PARTY_KILL hides who died - still a kill, once.
+issecretvalue = function(v) return v == "SECRET" end
+NOW = NOW + 10
+Run:OnEvent("PARTY_KILL", "SECRET", "SECRET")
+check("hidden kill: counted as trash", run.trash == 3, run.trash)
+Run:OnChat("Deviate Slayer dies, you gain 40 experience.")
+check("hidden kill + its XP line: one kill", run.trash == 3, run.trash)
+NOW = NOW + 10
+Run:OnEvent("PARTY_KILL", "SECRET", "SECRET")
+Run:OnEvent("PARTY_KILL", "SECRET", "SECRET")
+Run:OnChat("Deviate Slayer dies, you gain 40 experience.")
+Run:OnChat("Deviate Lasher dies, you gain 40 experience.")
+check("two hidden kills at once + their XP lines: two kills", run.trash == 5, run.trash)
+NOW = NOW + 10
+Run:OnChat("Deviate Slayer dies, you gain 40 experience.")
+Run:OnEvent("PARTY_KILL", "SECRET", "SECRET")
+check("XP line first, then the hidden kill: one kill", run.trash == 6, run.trash)
+issecretvalue = nil
+-- 2026-11-29 (user: "we killed hukku ... its not tracking"): the XP line in a
+-- group has the group bonus after it.
+NOW = NOW + 10
+local trashBeforeGroup = run.trash
+Run:OnChat("Deviate Slayer dies, you gain 1,040 experience. (+104 exp group bonus)")
+check("group XP line: a named kill", run.trash == trashBeforeGroup + 1 and run.kills[#run.kills].m == "Deviate Slayer"
+    and run.kills[#run.kills].x == 1040, run.kills[#run.kills].m)
+-- 2026-11-29 (user: the gold "not matching"): any coin gained inside counts,
+-- however the chat line comes - not a vendor's.
+do
+    local MONEY = 1000
+    GetMoney = function() return MONEY end
+    Run:OnMoney()
+    local m0 = run.money or 0
+    MONEY = 1050
+    Run:OnEvent("PLAYER_MONEY")
+    check("gold: coin looted counts without a chat line", run.money == m0 + 50, run.money)
+    Run:OnEvent("MERCHANT_SHOW")
+    MONEY = 5000
+    Run:OnEvent("PLAYER_MONEY")
+    Run:OnEvent("MERCHANT_CLOSED")
+    check("gold: not what you sell to a vendor", run.money == m0 + 50, run.money)
+    MONEY = 5010
+    Run:OnEvent("PLAYER_MONEY")
+    check("gold: counting again after the vendor", run.money == m0 + 60, run.money)
+    GetMoney = nil
+end
 
 -- XP from a kill
 XP.xp = 1000
@@ -217,6 +263,51 @@ NOW = NOW + 10
 Run:OnChat("Deviate Slayer dies.")
 check("after a reset, a new run", Run:Current() ~= run and #Run:Runs() == 2, #Run:Runs())
 check("the boss is up again", Run:BossDownByNames(43, { "Lord Cobrahn" }) == nil)
+-- 2026-11-29 (user: "does not reset on its own after leaving a dungeon and
+-- coming back to a fresh one, still showing old run with timer running").
+do
+    local U = {}
+    local savedG, savedD, savedP = UnitGUID, UnitIsDead, UnitPlayerControlled
+    UnitGUID = function(u) return U[u] and U[u].guid end
+    UnitIsDead = function(u) return U[u] and U[u].dead or false end
+    UnitPlayerControlled = function() return false end
+    local copyRun = Run:Current()
+    U.target = { guid = "Creature-0-1-43-500-3636-0009" }
+    Run:NoteUnit("target")
+    check("copy: learnt from a living mob", copyRun.zone == "1:500", copyRun.zone)
+    -- out, and into a fresh copy (no reset message)
+    INST = nil
+    Run:CheckZone()
+    SERVER_T = SERVER_T + 300
+    INST = 43
+    Run:CheckZone()
+    check("copy: back in, the run carries on at first", Run:Current() == copyRun)
+    U.target = { guid = "Creature-0-1-43-777-3636-0002" }
+    Run:NoteUnit("target")
+    check("copy: another copy - the old run is over", Run:Current() == nil and copyRun.closed == true)
+    NOW = NOW + 10
+    Run:OnChat("Deviate Slayer dies.")
+    local fresh = Run:Current()
+    check("copy: the next kill starts a new run", fresh ~= nil and fresh ~= copyRun)
+    -- a boss of this run standing alive again: a fresh copy too
+    Run:OnEncounterEnd(586, "Lord Cobrahn", 1)
+    SERVER_T = SERVER_T + 120
+    U.target = { guid = "Creature-0-1-43-777-3669-0001" }
+    Run:NoteUnit("target")
+    check("copy: a downed boss alive again - a new run", Run:Current() == nil and fresh.closed == true)
+    -- a finished run you walked out of is over
+    NOW = NOW + 10
+    Run:OnChat("Deviate Slayer dies.")
+    local done = Run:Current()
+    done.finish = SERVER_T
+    INST = nil
+    Run:CheckZone()
+    SERVER_T = SERVER_T + 60
+    INST = 43
+    Run:CheckZone()
+    check("finished and left: going back in is a new run", Run:Current() == nil and done.closed == true)
+    UnitGUID, UnitIsDead, UnitPlayerControlled = savedG, savedD, savedP
+end
 INST = nil
 Run:CheckZone()
 
@@ -372,8 +463,28 @@ Q.Core:Char("DungeonFocus").lootBlue = nil
 kinds = renderTab("runs")
 check("the run is listed", (kinds.run or 0) >= 1, kinds.run)
 for _, r in ipairs(DJ.Rows) do if r.kind == "run" and r.shownNow and r.run == run then DJ:RowClick(r, "LeftButton") break end end
-kinds = kindsOf()
-check("a run opens to its kills", (kinds.note or 0) >= 2, kinds.note)
+-- 2026-11-29 (user: "instead of showing all the info below like a
+-- collapsable show it to the side like the quest text does"): a click
+-- shows the run in the panel beside the journal, not under it.
+local listed = kindsOf()
+check("a run's details aren't under it", (listed.note or 0) == (kinds.note or 0), listed.note)
+local panelUp = true
+rawset(DJ.RunFrm, "Show", function() panelUp = true end)
+rawset(DJ.RunFrm, "Hide", function() panelUp = false end)
+check("a click shows the run beside the journal", DJ.ShownRun == run and DJ.RunFrm ~= nil)
+local side = {}
+for _, r in ipairs(DJ.RunFrm.host.Rows) do if r.shownNow and r.kind then side[r.kind] = (side[r.kind] or 0) + 1 end end
+check("the side panel has its summary and kills", (side.note or 0) >= 2, side.note)
+local summary
+for _, r in ipairs(DJ.RunFrm.host.Rows) do if r.shownNow and r.kind == "note" then summary = r.text:GetText() break end end
+check("the side panel: deaths, trash, gold, loot value", summary and summary:find("Deaths") and summary:find("Trash")
+    and summary:find("Gold") and summary:find("Loot value"), summary)
+for _, r in ipairs(DJ.Rows) do if r.kind == "run" and r.shownNow and r.run == run then DJ:RowClick(r, "LeftButton") break end end
+check("the same run again closes it", DJ.ShownRun == nil and not panelUp)
+for _, r in ipairs(DJ.Rows) do if r.kind == "run" and r.shownNow and r.run == run then DJ:RowClick(r, "LeftButton") break end end
+check("a click opens it again", DJ.ShownRun == run and panelUp)
+renderTab("loot")
+check("another tab closes it", DJ.ShownRun == nil and not panelUp)
 for _, tab in ipairs({ "overview", "quests", "enemies", "loot", "runs" }) do
     renderTab(tab)
     ok("every row's tooltip and click on " .. tab, function()
@@ -1237,6 +1348,20 @@ do
     check("tracker: every heading there", #missing == 0, table.concat(missing, ", "))
     check("tracker: gathering, leads to, pick up inside, inside, turn in inside, turn in elsewhere, wanted loot", inOrder,
         table.concat(lines, " | "))
+    -- 2026-11-29 (user: "on the turn in else where quest on the title line add
+    -- (zone - subzone)").
+    do
+        local realPlace = Index.QuestPlaceText
+        Index.QuestPlaceText = function() return "Swamp of Sorrows - Stonard" end
+        T:Render()
+        local l2 = shown()
+        local h = firstAt(l2, "Turn in elsewhere")
+        check("tracker: turn in elsewhere says where", h and l2[h + 1] and l2[h + 1]:find("(Swamp of Sorrows - Stonard)", 1, true),
+            h and l2[h + 1])
+        Index.QuestPlaceText = realPlace
+        T:Render()
+        lines = shown()
+    end
     -- 2026-11-29 (user: the notes "collapsible hidden by default"): the
     -- Idol's turn-in note and the inside pickup's "where" stay folded.
     check("turn-in note hidden by default", not firstAt(lines, "Idol of Hakkar") and firstAt(lines, "^%+ ") ~= nil,
@@ -1274,6 +1399,33 @@ do
     T:Render()
     small = shown()
     check("smaller: the top stays", firstAt(small, "Gathering") == 1 and not firstAt(small, "Wanted loot"), table.concat(small, " | "))
+    -- 2026-12-01 (user: "show the timer in the tracker"): a timed quest's
+    -- countdown after its title, red under 5 minutes; ticks every second.
+    do
+        H = 2000
+        local function has(lns, text)
+            for _, l in ipairs(lns) do if l:find(text, 1, true) then return true end end
+            return false
+        end
+        local realLeft = Q.Api.GetTimeLeft
+        Q.Api.GetTimeLeft = function(_, id) if id == insideQ then return 4327 end end
+        T:Render()
+        check("tracker: timed quest shows (1:12:07)", has(shown(), "q" .. insideQ .. " (1:12:07)"), table.concat(shown(), " | "))
+        check("tracker: ticks every second while a timer shows", T.Timed == true)
+        Q.Api.GetTimeLeft = function(_, id) if id == insideQ then return 125 end end
+        T:Render()
+        local raw
+        for i = 1, #T.Rows do
+            local t = rawget(T.Rows[i].text, "_t") or ""
+            if t:find("(2:05)", 1, true) then raw = t end
+        end
+        check("tracker: under 5 minutes, in red", raw and raw:find("|cffff4040(2:05)", 1, true) ~= nil, raw)
+        Q.Api.GetTimeLeft = realLeft
+        T:Render()
+        check("tracker: no timer, back to the slow refresh", T.Timed == false)
+        H = 36 + 15 * 8
+        T:Render()
+    end
     -- The journal, the same order.
     Q.DungeonFocus:SetJournal(st.id)
     DJ:SetTab("quests")
@@ -1339,6 +1491,28 @@ do
     check("opened: details, rewards and steps show", render() > 0)
     for _, k in ipairs(keys) do DJ:ToggleFold(k, true) end
     check("closed again", render() == 0)
+    -- 2026-11-29 (user: "collapse all the quest text in the quest tab").
+    local function switch()
+        for i = 1, 400 do
+            local r = DJ.Rows[i]
+            if not r then break end
+            if rawget(r, "kind") == "foldall" then return r end
+        end
+    end
+    local sw = switch()
+    check("collapse all: a switch at the top", sw ~= nil and rawget(sw, "cardKeys") and #rawget(sw, "cardKeys") == #keys,
+        sw and rawget(sw, "cardKeys") and #rawget(sw, "cardKeys"))
+    check("all folded: it offers Expand", sw and rawget(sw, "collapse") == false)
+    DJ:RowClick(sw, "LeftButton")
+    check("expand all: every card open", render() > 0)
+    local opened = 0
+    for _, k in ipairs(keys) do if not DJ:IsFolded(k, true) then opened = opened + 1 end end
+    check("expand all: each one", opened == #keys, opened)
+    DJ:ToggleFold(keys[1], true)
+    sw = switch()
+    check("one open is enough to offer Collapse", sw and rawget(sw, "collapse") == true)
+    DJ:RowClick(sw, "LeftButton")
+    check("collapse all: just the names again", render() == 0)
     DJ.QuestCard = origQC
     DJ.IsFolded = origFolded
     -- The Overview tab is unchanged (compact, no fold).
@@ -1376,6 +1550,8 @@ do
     check("ST: its six trolls", #kids == 6, #kids)
     local g = Index:BossFor(st, 5713)
     check("ST: Gasher's kill is a boss kill", g and g.name == "Gasher" and g.childOf == "Altar Bosses")
+    local hk = Index:BossFor(st, nil, "Hukku")
+    check("ST: a kill named Hukku is the Altar Boss", hk and hk.name == "Hukku", hk and hk.name)
     local run = { entry = st.id, inst = st.inst, bosses = { Gasher = 100, Hukku = 120 } }
     local down, total = Run:ChildrenDown(run, "Altar Bosses")
     check("ST: 2 of 6 down", #down == 2 and total == 6)

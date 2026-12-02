@@ -49,6 +49,8 @@ local COLLAPSED_H = 32      -- window height when rolled up: the title bar and i
 local CHROME_H = 36         -- title bar above the content and border below it
 local TRACKER_LEVEL = 10    -- frame level in HIGH
 local REFRESH_EVERY = 2     -- seconds between distance/order refreshes
+local TIMER_REFRESH = 1     -- ... while a timed quest's countdown is shown
+local TIMER_WARN = 300      -- the countdown turns red under 5 minutes
 
 local floor = math.floor
 
@@ -274,6 +276,15 @@ local function placeRow(row, parent, y, width, indent, fontObject, text, distTex
     return h
 end
 
+-- 2026-12-01 (user: "show the timer in the tracker"): a timed quest's
+-- time left after its title - "(1:52:07)", red in its last 5 minutes.
+local function timerText(left)
+    left = math.floor(left + 0.5)
+    local h, m, s = math.floor(left / 3600), math.floor(left % 3600 / 60), left % 60
+    local text = h > 0 and ("%d:%02d:%02d"):format(h, m, s) or ("%d:%02d"):format(m, s)
+    return (left < TIMER_WARN and " |cffff4040(%s)|r" or " |cffffcc00(%s)|r"):format(text)
+end
+
 local function distanceText(entry)
     if not entry or not entry.res then return "" end
     if entry.far then return "far" end
@@ -317,6 +328,7 @@ function Tracker:Render()
 
     -- 2026-11-22: say so when debug mode's simulated quests are in the list.
     local simulated = 0
+    self.Timed = false     -- set again below while a timed quest is listed
     for _, q in ipairs(quests) do
         if q.simulated then simulated = simulated + 1 end
     end
@@ -449,6 +461,12 @@ function Tracker:Render()
                     title = title .. Q.List.TitleExtras(questID, q)
                 end
                 if q.simulated then title = title .. " |cffff9933(debug)|r" end
+                local timeLeft = not q.isFailed and not q.simulated and Q.Api and Q.Api.GetTimeLeft
+                    and Q.Api:GetTimeLeft(questID)
+                if timeLeft then
+                    title = title .. timerText(timeLeft)
+                    self.Timed = true
+                end
                 if q.isFailed then
                     title = title .. " |cffff4040(Failed)|r"
                 elseif q.ready and Q.Catalog.TurnInInside and Q.Catalog:TurnInInside(questID) then
@@ -461,7 +479,10 @@ function Tracker:Render()
                 if Q.Party then title = title .. Q.Party:Badge(questID) end
                 -- 2026-11-28 (user: "in the leads to {dungeon name} section of
                 -- chain quest give the (zone - subzone) names"): where it takes you.
-                if dungeonMode and group.name and group.name:find("^Leads to") and Q.DungeonIndex.QuestPlaceText then
+                -- 2026-11-29 (user: "on the turn in else where quest on the title
+                -- line add (zone - subzone)"): where it's handed in.
+                if dungeonMode and group.name and (group.name:find("^Leads to") or group.name == "Turn in elsewhere")
+                        and Q.DungeonIndex.QuestPlaceText then
                     local where = Q.DungeonIndex:QuestPlaceText(questID)
                     if where then title = title .. " |cff909090(" .. where .. ")|r" end
                 end
@@ -816,7 +837,7 @@ function Tracker:Create()
     local elapsedTotal = 0
     win:SetScript("OnUpdate", function(_, elapsed)
         elapsedTotal = elapsedTotal + elapsed
-        if elapsedTotal >= REFRESH_EVERY then
+        if elapsedTotal >= (self.Timed and TIMER_REFRESH or REFRESH_EVERY) then
             elapsedTotal = 0
             self:Render()
         elseif Q.Items and Q.Items:IsStale(win) then

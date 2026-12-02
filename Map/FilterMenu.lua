@@ -70,6 +70,8 @@ local FILTERS = {
     { key = "Auctioneer",      label = "Auctioneers" },
     { key = "Banker",          label = "Bankers" },
     { key = "DungeonEntrance", label = "Dungeon/Raid Entrances" },
+    -- 2026-12-01 (user): caves and mines with a map of their own.
+    { key = "Cave",            label = "Caves" },
     { key = "ZoneTransition",  label = "Zone Transitions" },
     { key = "Boat",            label = "Boats" },
     { key = "Zeppelin",        label = "Zeppelins" },

@@ -194,7 +194,7 @@ function MinimapEngine:GetQuestRoomPins(level, place, zw)
                 local text = o.text:lower()
                 for _, d in ipairs(defs) do
                     local bagsOk = not (d.withItem or d.withoutItem)
-                        or not (Catalog and Catalog.ItemConditionMet) or Catalog:ItemConditionMet(d)
+                        or not (Catalog and Catalog.ItemConditionMet) or Catalog:ItemConditionMet(d, o)
                     local room = bagsOk and text:find(d.match, 1, true) and roomNamed(instanceID, d.room)
                     local u, v, r
                     if room then u, v, r = roomShape(room, level) end

@@ -42,7 +42,7 @@ DUNGEON_FILES = QUEST_FILES + [
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
     "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
-    "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
+    "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveExits.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
     "Quest/Data/QuestDBManual.lua", "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestPins.lua",

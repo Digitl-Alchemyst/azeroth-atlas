@@ -313,6 +313,28 @@ function BigMap:Attach(window, win, content)
     for _, child in ipairs({ bar:GetChildren() }) do w = w + child:GetWidth() + 3 end
     bar:SetWidth(w)
 
+    -- 2026-12-01 (user: "when we open a caves map put an x on the corner to
+    -- close it and zoom back out"): top right, on the toolbar's row, while
+    -- a cave's map is open from its pin (MinimapEngine:CloseCave).
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetSize(26, 26)
+    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -((win.BorderW or 4) + 2), -((win.TopH or 20) + 1))
+    close:SetFrameLevel((f:GetFrameLevel() or 1) + 50)
+    close:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        local E = engine()
+        if E then E:CloseCave() end
+    end)
+    close:SetScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+        GameTooltip:SetText("Close the cave map")
+        GameTooltip:AddLine("Back to the map you were looking at", 0.8, 0.8, 0.8)
+        GameTooltip:Show()
+    end)
+    close:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    close:Hide()
+    self.CaveClose = close
+
     -- Footer: coordinates.
     local foot = CreateFrame("Frame", nil, f)
     foot:SetSize(300, 16)
@@ -451,6 +473,7 @@ function BigMap:Update()
     end
     self.WasBig = big
     if self.HomeTint then self.HomeTint:SetShown(E:IsBrowsing()) end
+    if self.CaveClose then self.CaveClose:SetShown((big and E.BrowseCave) and true or false) end
 
     -- Dungeon level bar sits under the toolbar while it's showing.
     local window = self.Window

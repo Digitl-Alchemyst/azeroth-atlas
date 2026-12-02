@@ -166,6 +166,57 @@ local function clusterPoints(area, max)
 end
 
 -- The pin for an item that starts a quest shows the item's own icon.
+-- 2026-11-30 (user, Dadanga in Un'Goro: "he needs a blue ? his quest is a
+-- daily or weekly some sort of repeatable"): a giver whose quests can all
+-- be done again (QuestData.Repeatable, from QuestieDB's flags) gets the
+-- game's blue "?" - our IconQuestion recoloured, not a guessed Blizzard
+-- texture path.
+local REPEATABLE_SPEC = { tex = "Interface\AddOns\AzerothAtlas\Gfx\Map\IconQuestionBlue" }
+local Repeatable = AzerothAtlas.QuestData and AzerothAtlas.QuestData.Repeatable or {}
+
+function Pins:IsRepeatable(questID)
+    return Repeatable[questID] == true
+end
+
+-- 2026-12-01: items a giver wants before the quest can be taken
+-- (QuestData.PickupNeeds: the Egg-O-Matic's Hippogryph Egg). By map: the
+-- spots, unpacked once, and the quests each serves.
+local PickupNeeds = AzerothAtlas.QuestData and AzerothAtlas.QuestData.PickupNeeds or {}
+local needsByMap
+local function needAreas(mapId)
+    if not needsByMap then
+        needsByMap = {}
+        for questID, need in pairs(PickupNeeds) do
+            for part in tostring(need.spots or ""):gmatch("[^|]+") do
+                local m, coords = part:match("^(%d+):(.+)$")
+                m = tonumber(m)
+                if m then
+                    local area = { mapId = m, n = 0 }
+                    for x, y in coords:gmatch("([%d.]+),([%d.]+)") do
+                        area[area.n * 2 + 1], area[area.n * 2 + 2] = tonumber(x), tonumber(y)
+                        area.n = area.n + 1
+                    end
+                    local list = needsByMap[m] or {}
+                    needsByMap[m] = list
+                    list[#list + 1] = { questID = questID, need = need, area = area }
+                end
+            end
+        end
+    end
+    return needsByMap[mapId]
+end
+
+local function bagHas(itemID)
+    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if type(fn) ~= "function" then return false end
+    local ok, n = pcall(fn, itemID)
+    return ok and (tonumber(n) or 0) > 0
+end
+
+function Pins:PickupNeed(questID)
+    return PickupNeeds[questID]
+end
+
 local dropSpecs = {}
 local function dropSpec(itemId)
     local spec = dropSpecs[itemId]
@@ -198,19 +249,25 @@ function Pins:GetGivers(mapId)
     local key = table.concat({
         mapId, State.Serial, UnitLevel("player") or 0, Catalog.Count, Catalog.Version or 0,
         tostring(Core:Opt("ShowLowLevel")), tostring(Core:Opt("ShowEventQuests")),
+        tostring(Catalog.ShowPvP and Catalog.ShowPvP()), tostring(Core:Opt("ShowTurninQuests")),
         Rules and Rules.Serial or 0, Core.HiddenSerial or 0,
         Q.DungeonFocus and Q.DungeonFocus:Serial() or 0,
         -- "Already turned in" is asked of the client, which can still be
         -- filling that in just after login: don't trust one answer forever.
         math.floor(GetTime() / 30),
     }, ":")
+    -- A wanted item (PickupNeeds) picked up or handed over moves its pins.
+    for _, e in ipairs(needAreas(mapId) or {}) do
+        key = key .. (bagHas(e.need.item) and "+" or "-")
+    end
     if self._giverKey == key then return self._givers end
 
     local givers, byGiver = {}, {}
     local list = Catalog.GiversByMap[mapId]
     local dungeons = Catalog.DungeonsByOwner[mapId]
     local dropQuests = Rules and Rules:GetStartItemQuests(mapId)
-    if list or dungeons or dropQuests then
+    local needs = needAreas(mapId)
+    if list or dungeons or dropQuests or needs then
         local _, classToken = UnitClass("player")
         local opts = {
             faction = UnitFactionGroup("player"),
@@ -218,6 +275,9 @@ function Pins:GetGivers(mapId)
             level = UnitLevel("player") or 1,
             showLowLevel = Core:Opt("ShowLowLevel"),
             showEvents = Core:Opt("ShowEventQuests"),
+            -- 2026-11-29: PvP quests and reputation turn-ins, off by default.
+            showPvP = Catalog.ShowPvP and Catalog.ShowPvP(),
+            showTurnins = Core:Opt("ShowTurninQuests"),
         }
         local Map = AzerothAtlas.Map
 
@@ -244,6 +304,7 @@ function Pins:GetGivers(mapId)
             local h = Catalog:GetHeader(questID)
             g.quests[#g.quests + 1] = {
                 id = questID, title = h.name, level = h.level, trivial = trivial,
+                repeatable = Repeatable[questID] == true or nil,
             }
         end
 
@@ -306,6 +367,29 @@ function Pins:GetGivers(mapId)
             end
         end
 
+        -- 2026-12-01: where to get the item a giver wants first (the
+        -- Hippogryph Egg for the Egg-O-Matic) - the item's pin on its
+        -- spots, while the quest can be taken and the item isn't in the
+        -- bags. The giver's own pin stays where it is.
+        for _, e in ipairs(needs or {}) do
+            local ok, trivial = available(e.questID)
+            if ok and not bagHas(e.need.item) then
+                for n, c in ipairs(clusterPoints(e.area, 3)) do
+                    local slot = "need:" .. e.need.item .. ":" .. n
+                    local g = byGiver[slot]
+                    if not g then
+                        local wx, wy = Map:GetWorldPos(mapId, c.x, c.y)
+                        if wx then
+                            g = { x = wx, y = wy, mId = mapId, name = e.need.name, quests = {}, need = e.need }
+                            byGiver[slot] = g
+                            givers[#givers + 1] = g
+                        end
+                    end
+                    if g then addQuest(g, e.questID, trivial) end
+                end
+            end
+        end
+
         -- Quests picked up inside a dungeon entered from this zone: one
         -- pin at the entrance - where the map's own entrance flag is -
         -- listing them. Instances that share an entrance (the two
@@ -346,6 +430,12 @@ function Pins:GetGivers(mapId)
             g.trivial = true
             for _, quest in ipairs(g.quests) do
                 if not quest.trivial then g.trivial = false; break end
+            end
+            -- Blue "?" only when everything on it can be done again: one
+            -- new quest there keeps the usual "!".
+            g.repeatable = #g.quests > 0 or nil
+            for _, quest in ipairs(g.quests) do
+                if not quest.repeatable then g.repeatable = nil; break end
             end
             g.patrol = (g.id and Rules and Rules:GetPatrol(g.id)) and true or nil
         end
@@ -539,6 +629,10 @@ function Pins:Collect(engine, pts)
                 end
             end
             local e = not placed and liveById and liveById[questID]
+            -- 2026-12-01: not for a quest found all over the zone - the
+            -- game's marker is only the nearest bit of it (the tracker
+            -- and journal say where instead).
+            if e and Catalog:IsZoneWide(questID, q.objectives) then e = nil end
             if e then
                 local wx, wy = Map:GetWorldPos(mapId, e.x * 100, e.y * 100)
                 if wx then
@@ -566,6 +660,9 @@ function Pins:Collect(engine, pts)
                 if g.drop.droppers then
                     lines[2] = { "Drops from: " .. g.drop.droppers, 0.8, 0.8, 0.8, true }
                 end
+            elseif g.need then
+                lines[1] = { "Pick this up - a quest wants it", 1, 0.6, 0.2 }
+                lines[2] = { "Bring it to " .. tostring(g.need.bring), 0.8, 0.8, 0.8, true }
             elseif g.itemName then
                 lines[1] = { "Starts from the item: " .. g.itemName, 1, 0.6, 0.2 }
             end
@@ -577,12 +674,19 @@ function Pins:Collect(engine, pts)
             end
             for _, quest in ipairs(g.quests) do
                 local r, gg, b = core:Difficulty(quest.level, quest.id)
-                lines[#lines + 1] = { ("[%d] %s"):format(quest.level, quest.title), r, gg, b }
+                lines[#lines + 1] = { ("[%d] %s"):format(quest.level, quest.title)
+                    .. (quest.repeatable and " (repeatable)" or ""), r, gg, b }
+                -- What this giver wants first, and where it's found.
+                local need = not g.need and PickupNeeds[quest.id]
+                if need then
+                    lines[#lines + 1] = { ("Bring a %s - %s"):format(need.name, need.where), 1, 0.6, 0.2, true }
+                end
             end
             local pt = {
                 x = g.x, y = g.y, role = "giver", size = 16,
-                iconSpec = g.drop and dropSpec(g.drop.itemId) or giverSpec,
-                label = g.drop and ("Item: " .. g.name) or g.name, lines = lines, giver = g,
+                iconSpec = (g.drop and dropSpec(g.drop.itemId)) or (g.need and dropSpec(g.need.item))
+                    or (g.repeatable and REPEATABLE_SPEC) or giverSpec,
+                label = (g.drop or g.need) and ("Item: " .. g.name) or g.name, lines = lines, giver = g,
             }
             if g.trivial then
                 -- Low-level quests only: a gray marker, so it reads as

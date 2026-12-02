@@ -406,7 +406,13 @@ local function ResolveQuest(q, px, py, cont, playerMapId)
         if (not live or NearEndpoint(questID, live)) and hold.map then
             live = MarkerOnMap(questID, hold.map)
         end
-        if live and not NearEndpoint(questID, live) then return live, 0 end
+        if live and not NearEndpoint(questID, live) then
+            -- 2026-12-01: a quest found all over a zone (Catalog:IsZoneWide)
+            -- - the marker is just the nearest bit of it. Recalc only
+            -- auto-routes to it when nothing else has a destination.
+            if Catalog:IsZoneWide(questID, q.objectives) then live.zone = true end
+            return live, 0
+        end
         return nil
     end
 
@@ -487,6 +493,7 @@ function Routing:Recalc()
     local px, py, cont, mapId = self:GetPlayerPos()
     local info = {}
     local closest, closestD
+    local closestZone, closestZoneD     -- zone-wide quests: the fallback
     local now = GetTime()
     local recent = self.Progress or {}
 
@@ -502,7 +509,13 @@ function Routing:Recalc()
                     -- What's compared: nearer while you're working on it.
                     local t = recent[q.questID]
                     entry.eff = (t and now - t < WORKING_SECONDS) and d * WORKING_FACTOR or d
-                    if not closestD or entry.eff < closestD then closest, closestD = q, entry.eff end
+                    if res.zone then
+                        -- No real distance to a whole zone: none shown.
+                        entry.zone, entry.yards = true, nil
+                        if not closestZoneD or entry.eff < closestZoneD then closestZone, closestZoneD = q, entry.eff end
+                    elseif not closestD or entry.eff < closestD then
+                        closest, closestD = q, entry.eff
+                    end
                 else
                     entry.far = true
                 end
@@ -535,6 +548,8 @@ function Routing:Recalc()
         end
     end
     self.PickupInfo = pickupInfo
+    -- Only zone-wide quests have somewhere to go: auto-routing takes one.
+    if not closestD and closestZone then closest, closestD = closestZone, closestZoneD end
 
     local target
 
@@ -589,7 +604,7 @@ function Routing:Recalc()
             local cur = self.Target
             if cur and cur.kind == "quest" and cur.auto and cur.questID ~= questID then
                 local curEntry = info[cur.questID]
-                if curEntry and curEntry.eff and closestD > curEntry.eff * AUTO_SWITCH_FACTOR then
+                if curEntry and curEntry.eff and not curEntry.zone and closestD > curEntry.eff * AUTO_SWITCH_FACTOR then
                     questID = cur.questID
                 end
             end

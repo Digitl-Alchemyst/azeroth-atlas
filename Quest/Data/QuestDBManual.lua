@@ -16,6 +16,7 @@
 --                  fill a row that has no position of its own.
 --   ManualStartOverride  quest id -> Start, REPLACING the row's own (a
 --                  pickup the data places wrongly; checked in game).
+--   ManualEndOverride    the same for End (a turn-in placed wrongly).
 --   ManualRequiredClasses  quest id -> class bit mask (WARRIOR=1 PALADIN=2
 --                  HUNTER=4 ROGUE=8 PRIEST=16 SHAMAN=64 MAGE=128
 --                  WARLOCK=256 DRUID=1024), for class quests no source
@@ -437,6 +438,25 @@ QuestData.StepQuests = {
     [7067] = true,
 }
 
+-- 2026-12-01: quests whose giver wants an item before you can take them -
+-- the quest is taken and handed in on the spot, so it's never in the log
+-- while you're out getting the item, and its objective places never show.
+-- Quest id -> { item = id, name = item name, bring = who takes it,
+-- where = words for the tooltip, spots = "mapId:x,y;x,y;..." }. The spots
+-- are drawn as the item's pin while the quest is available and the item
+-- isn't in the bags (QuestPins.lua); the giver's tooltip says what to bring.
+-- The Super Egg-O-Matic (2741, then the repeatable 8893), Gadgetzan. User:
+-- "it works like you just give the quest item a hippogryph egg to the
+-- machine, flag where to pick up this item". The eggs are QuestieDB object
+-- 141931, nine spawns on the hippogryph nests in south-east Feralas.
+local EGG_SPOTS = "1444:58.62,75.53;58.27,76.71;55.91,76.03;57.01,78.22;57.31,77.35;58.48,76.11;56.65,75.89;57.98,76.3;53.66,74.37"
+QuestData.PickupNeeds = {
+    [2741] = { item = 8564, name = "Hippogryph Egg", bring = "the Egg-O-Matic in Gadgetzan",
+               where = "Feralas, the hippogryph nests (about 57, 77)", spots = EGG_SPOTS },
+    [8893] = { item = 8564, name = "Hippogryph Egg", bring = "the Egg-O-Matic in Gadgetzan",
+               where = "Feralas, the hippogryph nests (about 57, 77)", spots = EGG_SPOTS },
+}
+
 -- Paths a wandering quest giver walks, in Quest/Data/QuestDBRules.lua's
 -- Patrols shape: npc id -> "mapId:x,y;x,y;..." (several paths split by
 -- "|"). Added to (and replacing) the generated ones; drawn as the quest
@@ -456,6 +476,15 @@ QuestData.ManualPatrols = {
 -- numbered spots on the line). who = "Name": who walks it, for the line's
 -- tooltip ("Jom-jom's path").
 QuestData.ManualRoutes = {
+    -- 2026-12-01 (user, A Little Help From My Friends: "there is no set
+    -- escort path he follows you"). Quests where the NPC follows you have no
+    -- walk to draw; the generated start -> destination line (approx) was
+    -- made up. `false` drops it: the destination area stays the objective,
+    -- and ObjectiveNotes say what to do on the way.
+    [4491] = false,   -- A Little Help From My Friends: Ringo, Un'Goro -> Marshal's Refuge
+    [938] = false,    -- Mist: Mist, Teldrassil -> Sentinel Arynia Cloudsbreak
+    [2845] = false,   -- Wandering Shay: Shay Leafrunner, Feralas -> Rockbiter's camp
+    [5321] = false,   -- The Sleeper Has Awakened: Kerlonian, Darkshore -> Maestra's Post
     -- Jom-jom's Escape (94556, Horde): Jom-jom stands still until taken,
     -- in the Rotflesh Mushroom cave at 73.3, 24.8 (user, 2026-11-20)
     -- (user, 2026-11-19: "he also doesnt wander the route we highlighted
@@ -502,6 +531,19 @@ QuestData.ManualStartAlts = {
     [2875] = "142122|1446|32|66.82|22.29",
 }
 
+-- 2026-12-01: NPC id -> "mapId|x|y": where a giver / turn-in NPC really
+-- stands, moving every quest row that names them (Start and End) - for an
+-- NPC the source (Carbonite's quest data) places wrongly on all their
+-- quests. ManualStartOverride / ManualEndOverride still win for one quest.
+QuestData.ManualNpcPositions = {
+    -- Ketharas (256222), Mount Hyjal. User: "in moonglade i see an ! for 2
+    -- quest from ketharas, however she is not in moonglade she is in hyjal
+    -- at 73.2 81.8". Carbonite had her on Dendrite Starblaze's spot in
+    -- Moonglade (56.22, 30.64) on all 20 of her quests; QuestieDB has her
+    -- in Mount Hyjal at 73.34, 81.88, matching the user.
+    [256222] = "2482|73.34|81.88",
+}
+
 -- Quest id -> "giverId|mapId|32|x|y", REPLACING the row's Start (where
 -- ManualStart only fills a missing one) - for pickups the data places
 -- wrongly (checked in game).
@@ -511,11 +553,52 @@ QuestData.ManualStartOverride = {
     -- QuestieDB's object sits at 23.54, 58.80, classic's spot. The chain
     -- runs on to The Spider God in Zul'Farrak.
     [2933] = "142702|1425|32|31.0|57.0",
+    -- 2026-12-01, Tooga, Tanaris. User: "marked at 29.4 60.4 I dont see any
+    -- npc here", then "tooga just seems to wander around 30.4 70.8 and only
+    -- offers toogas quest". QuestieDB's first of his four spots (29.48,
+    -- 60.51) was the rows' Start.
+    [1560] = "5955|1446|32|30.4|70.8",
+    -- Oasis (97540), the Forever breadcrumb: picked up from Tooga on the
+    -- escort, at the pond at 41, 54, and turned in there (Wowhead Forever
+    -- comment, quoted by the user: "Take him to these coordinates first
+    -- during Tooga's Quest if you want to complete the breadcrumb quest
+    -- called Oasis. /way 41 54 ... You pick up the quest and turn it in
+    -- there."). ManualRules: only while Tooga's Quest is in the log.
+    -- Confirmed in game (user, same day): "you pick up oasis from tooga
+    -- once you reach the pond he gives it to you and it turns in right there".
+    [97540] = "5955|1446|32|41.0|54.0",
+}
+
+QuestData.ManualEndOverride = {
+    -- Cuergo's Gold: the chest opens at the landmark too (QuestieDB's
+    -- chest spot 53.09, 95.89; the row had another of its six, 54, 93).
+    [2882] = "142194|1446|32|53.09|95.89",
+    [97540] = "5955|1446|32|41.0|54.0",
 }
 
 -- Quest id -> a pickup rule in QuestDBRules' Rules format ("s=a,b;n=c";
 -- see the key list there), REPLACING the generated one.
 QuestData.ManualRules = {
+    -- Oasis (97540): only on Tooga's escort (ManualStartOverride).
+    [97540] = "p=1560",
+    -- 2026-12-01, Challenge of the Desert Wolf (the Odd Totem, Tanaris
+    -- 43.0, 41.3). User, level 53 Undead priest: "!" on the map, "but i
+    -- cannot pick it up". QuestieDB gives it no rule. Wowhead Forever lists
+    -- it as step 2 of the "Odd Totems" series, after Odd Totems (95751,
+    -- "Investigate the Odd Totems in Tanaris"). Neither QuestieDB nor
+    -- Carbonite has 95751. Its text ("The spirits have shown me a vision
+    -- ...", a ghostly wolf, totems) reads like a shaman's quest, but no
+    -- source says so, so only the series order is encoded. Rules:Check asks
+    -- the game whether 95751 is done, so it works without a row for it.
+    [95753] = "s=95751",
+    -- 2026-11-30, Hol'anyee's Big Book of Big Lizards (Hol'anyee Marshal,
+    -- Un'Goro): a lead-in to Mount Hyjal. No source gives a level (QuestieDB,
+    -- Wowhead Forever, GrumpyDragonAtlas all blank), so the map offered it
+    -- to anyone. User: level 52 Undead priest, "the quest is not in her
+    -- list". GrumpyDragonAtlas has Mount Hyjal's own new quests at 54
+    -- whatever their quest level (Area Denial Skunks, Tree Free, Lifted by
+    -- Legacy). If she still doesn't offer it at 54, raise this to 55.
+    [92020] = "l=54",
     -- 2026-11-27, Alcaz Prison: neither has a rule, so the map would offer
     -- them to anyone. Thrall Needs to Know comes from Folkar after Bad News
     -- for Folkar; Somber News from the note after The Secret Prison (FDJ
@@ -599,6 +682,60 @@ QuestData.TurnInNotes = {
 }
 
 QuestData.ObjectiveNotes = {
+    -- 2026-12-01: follow-you escorts (their made-up lines dropped in
+    -- ManualRoutes) - no set path, so say so and what to do on the way.
+    [4491] = { { match = "escort ringo", note = "he follows you - no set path",
+                 tip = "Ringo follows you: lead him north to Spraggle Frock at Marshal's Refuge (43.6, 8.5). When he faints, use Spraggle's Canteen on him" } },
+    [938] = { { match = "lead mist", note = "she follows you - no set path",
+                tip = "Mist follows you: lead her to Sentinel Arynia Cloudsbreak (38.3, 34.4)" } },
+    [2845] = { { match = "take shay", note = "she follows you - no set path",
+                 tip = "Shay follows you but wanders off: ring Shay's Bell to call her back, and lead her to Rockbiter's camp (42.4, 22.0)" } },
+    [5321] = { { match = "escort kerlonian", note = "he follows you - no set path",
+                 tip = "Kerlonian follows you to Maestra's Post in Ashenvale (27.3, 35.6). When he falls asleep, use the Horn of Awakening on him" } },
+    -- Cuergo's Gold (2882): user, "note to be ready for a 5+ mob ambush look
+    -- up the exact number". warcraft.wiki.gg (Cuergo's Gold (quest)): "When
+    -- you search the mast five level 45 Treasure Hunting Pirates appear",
+    -- one wave; a commenter saw a mix of 44s and 45s. "The key to the chest
+    -- drops from one of them."
+    [2882] = { { match = "cuergo's key", note = "5 pirates ambush at the mast",
+                 tip = "Use Cuergo's Treasure Map at the Inconspicuous Landmark (the mast, 53.1, 95.9). Five level 44-45 Treasure Hunting pirates spawn at once - be ready. One drops Cuergo's Key; then open the Pirate's Treasure! chest there" } },
+    -- 2026-12-01, Tanaris (user): "for both quest lets not mark the entire
+    -- zone as their spawn lets just notate this in the tracker and
+    -- journal". Their places are emptied in ManualObjectives; `hold` keeps
+    -- routing off the quest giver until they're done.
+    -- Gahz'ridian (3161): "collected from little sand mounds all across the
+    -- zone" - the Gahz'ridian Dirt (QuestieDB object 140971), found with
+    -- the Gahz'ridian Detector the quest gives.
+    -- `zone`: found all over the zone - no map pin from the game's marker,
+    -- and auto-routing only when nothing else has a destination
+    -- (Catalog:IsZoneWide; user: "dont route on auto unless the only quest
+    -- are full zone").
+    [3161] = { { match = "gahz'ridian ornament", hold = true, zone = true,
+                 note = "sand mounds all over Tanaris",
+                 tip = "Dig up the little sand mounds (Gahz'ridian Dirt) all over Tanaris - the Gahz'ridian Detector the quest gives you shows them" } },
+    -- Tanaris Field Sampling (654): "killing 3 different mobs across the
+    -- entire zone and processing the items they drop for a quest item (low
+    -- drop rate from the processing step) lets track how many of the
+    -- unprocessed samples we have in our bags". The Untested samples
+    -- (QuestieDB items 9437 / 9439 / 9442) drop from Tanaris's basilisks,
+    -- hyenas and scorpids; the Field Testing Kit turns some into the
+    -- Acceptable ones. `bagItem`: the tag counts the untested ones.
+    [654] = {
+        { match = "acceptable basilisk sample", hold = true, zone = true, bagItem = 9437, bagLabel = "untested",
+          note = "basilisks all over Tanaris",
+          tip = "Kill basilisks anywhere in Tanaris for Untested Basilisk Samples, then test them with the Field Testing Kit - only some come out Acceptable" },
+        { match = "acceptable hyena sample", hold = true, zone = true, bagItem = 9439, bagLabel = "untested",
+          note = "hyenas all over Tanaris",
+          tip = "Kill hyenas anywhere in Tanaris for Untested Hyena Samples, then test them with the Field Testing Kit - only some come out Acceptable" },
+        { match = "acceptable scorpid sample", hold = true, zone = true, bagItem = 9442, bagLabel = "untested",
+          note = "scorpids all over Tanaris",
+          tip = "Kill scorpids anywhere in Tanaris for Untested Scorpid Samples, then test them with the Field Testing Kit - only some come out Acceptable" },
+    },
+    -- Chemist Fuely's slime quests: see ManualObjectivesByText.
+    [4293] = { { match = "corrupted felwood sample", note = "Felwood oozes, then test in Undercity",
+                 tip = "Kill oozes in Felwood for Felwood Slime Samples (about 20). Then use them on the Testing Equipment next to Chemist Fuely in Undercity and open the boxes - about 1 in 3 holds a Corrupted Felwood Sample" } },
+    [4294] = { { match = "pure un'goro sample", note = "Un'Goro oozes, then test in Undercity",
+                 tip = "Kill oozes in Un'Goro Crater for Un'Goro Slime Samples (about 20). Then use them on the Testing Equipment next to Chemist Fuely in Undercity and open the boxes - about 1 in 3 holds a Pure Un'Goro Sample" } },
     -- 2026-11-29 (user: these "drop from mobs all over ST ... just note on
     -- the tracker"): the tracker's "(...)" after the objective.
     [1445] = {
@@ -844,6 +981,14 @@ QuestData.ObjectiveNotes = {
 -- item id, or { item = id, open = true when it's opened rather than
 -- used (no "Use:" line), tip = a line for the button's tooltip }.
 QuestData.ManualQuestItems = {
+    -- 2026-12-01: the follow-you escorts' wake-up / call-back items.
+    [4491] = { { item = 11804, tip = "Use it on Ringo when he faints" } },
+    [2845] = { { item = 9189, tip = "Ring it to call Shay back when she wanders off" } },
+    [5321] = { { item = 13536, tip = "Use it on Kerlonian when he falls asleep" } },
+    -- Chemist Fuely's slime quests (ManualObjectivesByText): the Testing
+    -- Equipment hands back a box per sample; the good sample is inside.
+    [4293] = { { item = 15103, open = true, tip = "Open it - about 1 in 3 holds a Corrupted Felwood Sample" } },
+    [4294] = { { item = 15102, open = true, tip = "Open it - about 1 in 3 holds a Pure Un'Goro Sample" } },
     -- Badlands Reagent Run II (2203 Horde, 2501 Alliance), user
     -- 2026-11-22: open the Thaumaturgy Vessel Lockbox (7870) for three
     -- Empty Thaumaturgy Vessels (7866), then use a vessel on a Scorched
@@ -868,6 +1013,154 @@ QuestData.ManualQuestItems = {
 -- index - for quests whose objective order no source gives. Only used
 -- while the quest is in the log (Catalog:GetObjectiveGeo).
 QuestData.ManualObjectivesByText = {
+    -- 2026-11-29 (user: "a sample of slime is done in felwood, the map is
+    -- routing me to under city to the quest giver" / "a batch of ooze ...
+    -- not showing on the map in un goro"). Chemist Fuely's slime quests,
+    -- A Sample of Slime... (4293) and ... and a Batch of Ooze (4294). The
+    -- log's objective is the TESTED sample, which QuestieDB says comes from
+    -- the Testing Equipment beside Fuely, so the row put it in Undercity,
+    -- on top of the giver. The raw samples drop from the oozes (QuestieDB
+    -- items 12230 / 12235: Cursed and Tainted Ooze and The Ongar in
+    -- Felwood; Muculent, Primal and Glutinous Ooze in Un'Goro; Forever's
+    -- Vile Moonwell Ooze 260975 has no spawns). Each test uses one raw
+    -- sample and gives a Tested Sample box, about 30% holding the good one
+    -- (warcraft.wiki.gg: "get at least 20"). The oozes (their spawns as
+    -- 1% cells with one cell of margin) until 4 raw samples per good one
+    -- still needed are in the bags, then the Testing Equipment (QuestieDB
+    -- objects 174848 / 175265). NOT a StepQuests quest (user, same day:
+    -- "we dont need dotted lines connecting random segregated spawn
+    -- locations, we just want the tracker to send us back and forth"):
+    -- the map shows only the step routing is on. The count
+    -- latches (QuestCatalog haveEnough): testing them doesn't send the
+    -- player back until the last raw sample is used.
+    [4293] = {
+        { match = "corrupted felwood sample", only = true, withoutItem = 12230, itemPerNeeded = 4,
+          label = "Felwood Slime Samples - from the oozes in Felwood",
+          drops = { name = "Felwood Slime Sample", item = 12230, npcs = { 7086, 7092, 14345, 260975 } },
+            "Felwood Slime Sample|1448|35|39|44|40.08|6.68",
+            "Felwood Slime Sample|1448|35|39|45|60.12|13.36",
+            "Felwood Slime Sample|1448|35|33|47|30.06|20.04",
+            "Felwood Slime Sample|1448|35|38|47|70.14|6.68",
+            "Felwood Slime Sample|1448|35|37|48|80.16|13.36",
+            "Felwood Slime Sample|1448|35|37|50|70.14|6.68",
+            "Felwood Slime Sample|1448|35|40|51|40.08|6.68",
+            "Felwood Slime Sample|1448|35|41|52|30.06|6.68",
+            "Felwood Slime Sample|1448|35|38|53|40.08|33.40",
+            "Felwood Slime Sample|1448|35|39|58|30.06|20.04",
+            "Felwood Slime Sample|1448|35|39|64|30.06|6.68",
+            "Felwood Slime Sample|1448|35|39|65|40.08|6.68",
+            "Felwood Slime Sample|1448|35|39|66|50.10|20.04",
+            "Felwood Slime Sample|1448|35|39|69|40.08|6.68",
+            "Felwood Slime Sample|1448|35|37|70|60.12|13.36",
+            "Felwood Slime Sample|1448|35|37|72|50.10|13.36",
+        },
+        { match = "corrupted felwood sample", only = true, withItem = 12230, itemPerNeeded = 4,
+          label = "Testing Equipment - test the samples, open the boxes",
+          "Testing Equipment|1458|32|47.85|73.48" },
+    },
+    [4294] = {
+        { match = "pure un'goro sample", only = true, withoutItem = 12235, itemPerNeeded = 4,
+          label = "Un'Goro Slime Samples - from the oozes in Un'Goro Crater",
+          drops = { name = "Un'Goro Slime Sample", item = 12235, npcs = { 6556, 6557, 6559 } },
+            "Un'Goro Slime Sample|1449|35|37|16|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|50|16|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|37|20|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|45|22|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|65|22|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|60|24|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|69|24|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|46|25|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|33|27|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|50|29|30.06|40.08",
+            "Un'Goro Slime Sample|1449|35|36|30|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|68|30|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|30|31|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|36|32|40.08|6.68",
+            "Un'Goro Slime Sample|1449|35|30|33|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|37|33|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|27|34|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|32|34|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|36|34|40.08|6.68",
+            "Un'Goro Slime Sample|1449|35|73|34|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|32|35|70.14|6.68",
+            "Un'Goro Slime Sample|1449|35|66|35|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|33|36|60.12|6.68",
+            "Un'Goro Slime Sample|1449|35|59|36|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|63|36|60.12|13.36",
+            "Un'Goro Slime Sample|1449|35|33|37|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|37|37|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|56|37|60.12|13.36",
+            "Un'Goro Slime Sample|1449|35|37|38|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|63|38|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|71|38|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|31|39|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|35|39|70.14|6.68",
+            "Un'Goro Slime Sample|1449|35|56|39|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|30|40|40.08|13.36",
+            "Un'Goro Slime Sample|1449|35|35|40|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|39|40|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|35|41|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|30|42|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|37|42|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|23|43|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|23|44|40.08|13.36",
+            "Un'Goro Slime Sample|1449|35|57|44|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|31|45|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|38|45|50.10|20.04",
+            "Un'Goro Slime Sample|1449|35|24|46|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|57|46|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|59|47|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|36|48|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|41|49|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|56|50|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|41|53|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|73|53|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|37|55|30.06|40.08",
+            "Un'Goro Slime Sample|1449|35|58|55|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|27|59|60.12|13.36",
+            "Un'Goro Slime Sample|1449|35|60|59|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|44|60|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|27|61|80.16|6.68",
+            "Un'Goro Slime Sample|1449|35|39|61|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|53|61|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|32|62|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|48|62|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|32|63|60.12|6.68",
+            "Un'Goro Slime Sample|1449|35|39|63|40.08|6.68",
+            "Un'Goro Slime Sample|1449|35|57|63|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|35|64|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|40|64|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|48|64|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|28|65|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|34|65|40.08|13.36",
+            "Un'Goro Slime Sample|1449|35|40|65|60.12|6.68",
+            "Un'Goro Slime Sample|1449|35|50|65|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|56|65|40.08|6.68",
+            "Un'Goro Slime Sample|1449|35|27|66|40.08|13.36",
+            "Un'Goro Slime Sample|1449|35|42|66|40.08|6.68",
+            "Un'Goro Slime Sample|1449|35|55|66|40.08|13.36",
+            "Un'Goro Slime Sample|1449|35|34|67|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|43|67|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|71|67|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|27|68|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|55|68|50.10|6.68",
+            "Un'Goro Slime Sample|1449|35|43|69|70.14|6.68",
+            "Un'Goro Slime Sample|1449|35|57|69|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|45|70|50.10|13.36",
+            "Un'Goro Slime Sample|1449|35|34|71|30.06|6.68",
+            "Un'Goro Slime Sample|1449|35|34|72|60.12|13.36",
+            "Un'Goro Slime Sample|1449|35|54|72|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|29|73|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|33|74|70.14|6.68",
+            "Un'Goro Slime Sample|1449|35|33|75|30.06|13.36",
+            "Un'Goro Slime Sample|1449|35|36|77|30.06|40.08",
+            "Un'Goro Slime Sample|1449|35|30|78|30.06|20.04",
+            "Un'Goro Slime Sample|1449|35|56|81|30.06|20.04",
+        },
+        { match = "pure un'goro sample", only = true, withItem = 12235, itemPerNeeded = 4,
+          label = "Testing Equipment - test the samples, open the boxes",
+          "Testing Equipment|1458|32|47.74|73.57" },
+    },
     -- Rot and Regret (93404), Woodwyrd, Forlorn Gardens: QuestieDB's
     -- objectives are Woodwyrd himself (put out his flame) and the Vial of
     -- Earth Song Water. Only Woodwyrd had a position, so routing sent the
@@ -1324,6 +1617,26 @@ QuestData.ExtraEntrances = {
 }
 
 QuestData.ManualObjectives = {
+    -- 2026-12-01, Elven Legends (Horde, 7481; user: its "!" missing in
+    -- Feralas, a Dungeon Journal quest). The row placed the objective on
+    -- open ground in north Feralas, unnamed ("nil"). It's the Skeletal
+    -- Remains of Telmius Dreamseeker (QuestieDB object 179544), which
+    -- only spawn inside Dire Maul - as the Alliance quest (7482) has it.
+    [7481] = { [1] = { "Master Kariel Winthalus Found|234|32|3.74|0|5.01|3.34" } },
+    -- 2026-12-01, Cuergo's Gold (2882), Land's End Beach, Tanaris. User:
+    -- "instead of the shaded area for cuergos gold it is a the point 53.1
+    -- 95.9". The row shaded the beach for the key's droppers. QuestieDB
+    -- gives the Inconspicuous Landmark (object 142189), the three pirate
+    -- types and the Pirate's Treasure! chest (142194) the same six possible
+    -- spots; 53.09, 95.89 is one of them. Using the map at the landmark
+    -- summons the pirates (ObjectiveNotes), so the key is found there.
+    [2882] = { [1] = { "Inconspicuous Landmark|1446|32|53.09|95.89" } },
+    -- 2026-12-01, Tanaris: no places for these (user: notes in the tracker
+    -- and journal instead of shading the zone) - see ObjectiveNotes.
+    -- Gahz'ridian's one point at 53, 45 and Field Sampling's zone-wide
+    -- strips are dropped.
+    [3161] = { [1] = {} },
+    [654] = { [1] = {}, [2] = {}, [3] = {} },
     -- 2026-11-24, Maraudon audit (user's screenshot: Vyletongue Corruption
     -- 2.0k yd away while the other Maraudon quests showed the entrance at
     -- 752): Carbonite's rows for the Horde Vyletongue Corruption (7029) and

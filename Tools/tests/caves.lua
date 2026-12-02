@@ -74,6 +74,32 @@ INST = false
 at(50, 50)
 check("elsewhere in Desolace: no cave", shown() == nil)
 
+-- 2026-12-01: cave mouths recorded where IsIndoors() flips and stays flipped.
+local store = E:CaveExitStore()
+local rec = store[1443] and store[1443][1]
+check("indoors flag off at Maraudon's mouth (held 4s): recorded", rec and math.abs(rec[1] - 29.2) < 0.01
+    and math.abs(rec[2] - 62.6) < 0.01, rec and (rec[1] .. "," .. rec[2]))
+store[1443] = nil
+E.CaveRawIndoor, E.CaveSettled, E.CaveFlip = nil, nil, nil
+at(29.6, 62.2)
+INDOORS = true; E:UpdateCaveState()
+NOW = NOW + 5; E:UpdateCaveState()
+INDOORS = false; E:UpdateCaveState()
+NOW = NOW + 1; INDOORS = true; E:UpdateCaveState()
+NOW = NOW + 5; E:UpdateCaveState()
+check("a 1-second blink isn't a mouth", #(store[1443] or {}) == 0, #(store[1443] or {}))
+E:AddCaveExit(1443, 29.2, 62.6)
+E:AddCaveExit(1443, 29.6, 62.2)
+check("a second reading nearby merges", #store[1443] == 1 and store[1443][1][3] == 2, #store[1443])
+check("merged spot is the average", math.abs(store[1443][1][1] - 29.4) < 0.01, store[1443][1][1])
+E:AddCaveExit(1443, 80, 80)
+check("far from any cave: kept, but not this cave's", #E:CaveExitsFor(purple) == 1 and #store[1443] == 2)
+AzerothAtlas.CaveExits[1443] = { { 29.45, 62.4 } }
+local ex = E:CaveExitsFor(purple)
+check("shipped mouth wins over the same recorded one", #ex == 1 and ex[1][3] == false, #ex)
+AzerothAtlas.CaveExits[1443] = nil
+store[1443] = nil
+
 -- Drawing.
 local function fake()
     local f = { shown = true }
@@ -89,6 +115,7 @@ local placed = {}
 E.ClipFrameTL = function(_, frm, x, y, w, h) frm.shown = true; placed[#placed + 1] = { x, y, w, h }; return true end
 local pins = {}
 E.ClipFrameW = function(_, frm, x, y) frm.shown = true; pins[#pins + 1] = { frm, x, y }; return true end
+local realIsBrowsing = E.IsBrowsing
 E.IsBrowsing = function() return false end
 E.Cont, E.MapId, E.HideDungeonArt = 1, 1443, nil
 E.CaveTileFrms, E.CavePortalFrms, E.CaveShown = nil, nil, nil
@@ -103,6 +130,15 @@ check("both portals marked", #pins == 2, #pins)
 local purplePin
 for _, p in ipairs(pins) do if p[1].caveLabel:find("purple") then purplePin = p end end
 check("purple portal tinted purple", purplePin and purplePin[1].texture.rgb[1] == 0.8 and purplePin[1].texture.rgb[3] == 1)
+check("cave drawn by name (its world pin steps aside)", E.CaveDrawn and E.CaveDrawn["Maraudon"])
+pins = {}
+E:AddCaveExit(1443, 29.2, 62.6)
+E:UpdateCaveMap()
+local exitPin
+for _, p in ipairs(pins) do if p[1].texture.path and p[1].texture.path:find("IconCaveExit") then exitPin = p end end
+check("the recorded mouth drawn on the cave map", #pins == 3 and exitPin
+    and math.abs(exitPin[2] - 29.2 * 10.02) < 1e-6 and exitPin[1].caveExitRecorded == true, #pins)
+E:CaveExitStore()[1443] = nil
 E.HideDungeonArt = true
 E:UpdateCaveMap()
 check("dungeon maps off: cave hidden", not t[1].shown and not E.CavePortalFrms[1].shown)
@@ -110,5 +146,73 @@ E.HideDungeonArt = nil
 E.IsBrowsing = function() return true end
 E:UpdateCaveMap()
 check("browsing another map: cave hidden", not t[1].shown)
+
+-- 2026-12-01: open a cave from its world-map pin (BrowseTo "cave").
+E.IsBrowsing = realIsBrowsing
+E.BrowseSavedScale, E.Scale = nil, 1
+E:BrowseTo("cave", 67)
+check("BrowseTo cave: its zone, the cave kept", E.BrowseCave == 67 and E.BrowseMapId == 1443
+    and E.BrowseName == orange.floor, E.BrowseName)
+E.MapId, E.Cont = 1443, 1
+at(50, 50)
+INDOORS = false
+placed = {}
+E:UpdateCaveMap()
+check("browsed cave drawn though you're nowhere near it", t[1].shown and t[1].texture.path == orange.art .. "_1"
+    and E.CaveDrawn and E.CaveDrawn["Maraudon"])
+E.MapId = 1446
+E:UpdateCaveMap()
+check("browsed cave hidden once another zone is up", not t[1].shown)
+E:StopBrowse()
+check("StopBrowse forgets the cave", E.BrowseCave == nil)
+E:BrowseTo("map", 1443)
+check("browsing a zone isn't a cave", E.BrowseCave == nil)
+E:StopBrowse()
+
+-- 2026-12-01: the cave's X (CloseCave) goes back to what was up before.
+E:BrowseTo("map", 1443, "Desolace")
+E.MapPosX, E.MapPosY, E.Scale = 123, 456, 2.5
+E:BrowseTo("cave", 68)
+E.MapPosX, E.MapPosY, E.Scale = 300, 360, 9
+E:BrowseTo("cave", 67)
+E:CloseCave()
+check("X: back to the zone that was being looked at", E.BrowseCave == nil and E.BrowseMapId == 1443
+    and E.BrowseName == "Desolace")
+check("X: its zoom and spot from before the first cave", E.CaveRestore and E.CaveRestore.x == 123
+    and E.CaveRestore.y == 456 and E.CaveRestore.scale == 2.5)
+E.CaveRestore = nil
+E:StopBrowse()
+E:BrowseTo("cave", 67)
+E:CloseCave()
+check("X with nothing browsed before: back to your own map", not E:IsBrowsing() and E.CaveReturn == nil)
+E:BrowseTo("cave", 67)
+E:BrowseTo("map", 1446)
+check("browsing elsewhere drops the cave's way back", E.CaveReturn == nil and E.BrowseCave == nil)
+E:StopBrowse()
+
+-- Cave pins on the zone map: one per cave (Maraudon's two maps share one).
+E.GetWorldPos = function(_, m, x, y) if m == 1443 then return x * 10.02, y * 6.68 end end
+E.MapId, E.WideView, E.GuideData = 1443, nil, {}
+E:RefreshServiceIcons()
+local cavePins = {}
+for _, pt in ipairs(E.SvcPts or {}) do if pt.caves then cavePins[#cavePins + 1] = pt end end
+local mar
+for _, pt in ipairs(cavePins) do if pt.caveName == "Maraudon" then mar = pt end end
+check("Maraudon's pin lists both maps", mar and #mar.caves == 2, mar and #mar.caves)
+local nM = 0
+for _, pt in ipairs(cavePins) do if pt.caveName == "Maraudon" then nM = nM + 1 end end
+check("one pin for Maraudon", nM == 1, nM)
+check("no known mouth: the pin in the middle of the map", mar and math.abs(mar.x - (orange.l + orange.r) / 2 * 10.02) < 1e-6)
+AzerothAtlas.CaveExits[1443] = { { 29.2, 62.6 } }
+E:RefreshServiceIcons()
+for _, pt in ipairs(E.SvcPts or {}) do if pt.caveName == "Maraudon" then mar = pt end end
+check("a known mouth: the pin there", mar and math.abs(mar.x - 29.2 * 10.02) < 1e-6)
+AzerothAtlas.CaveExits[1443] = nil
+E.WideView = true
+E:RefreshServiceIcons()
+local wide = 0
+for _, pt in ipairs(E.SvcPts or {}) do if pt.caves then wide = wide + 1 end end
+check("no cave pins on a continent view", wide == 0, wide)
+E.WideView = nil
 
 print(("%d passed, %d failed"):format(pass, fail))

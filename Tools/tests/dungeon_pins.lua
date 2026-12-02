@@ -356,7 +356,7 @@ setLog({
 LOG[#LOG + 1] = { questID = 3446, title = "Into the Depths", ready = true, objectives = {} }
 LOG[#LOG + 1] = { questID = 3447, title = "Secret of the Circle", ready = true, objectives = {} }
 pts = browse(109, 1)
-for _, n in ipairs({ "Morphaz", "Jammal'an the Prophet", "Avatar of Hakkar", "Shade of Eranikus" }) do
+for _, n in ipairs({ "Morphaz & Hazzas", "Jammal'an the Prophet", "Avatar of Hakkar", "Shade of Eranikus" }) do
     local b = boss(pts, n)
     check("ST: " .. n .. " gold", b and b.quest, b and table.concat(b.lines or {}, " | "))
 end
@@ -379,19 +379,42 @@ end
 check("ST: the six altar trolls, each with a portrait", altarSpots == 6, altarSpots)
 local mj, gs = boss(pts, "Mijan"), boss(pts, "Gasher")
 check("ST: Mijan north-west of Gasher", mj and gs and mj.x < gs.x and mj.y < gs.y)
--- 2026-11-29 (user: "2 of the 4 dragons are not on the map").
-local dragons = 0
-for _, n in ipairs({ "Dreamscythe", "Weaver", "Morphaz", "Hazzas" }) do
-    local bp = boss(pts, n)
-    if bp and bp.displayID then dragons = dragons + 1 end
+-- 2026-11-29 (user: "they are fought in pairs give each pair 1 icon").
+local dw, mh = boss(pts, "Dreamscythe & Weaver"), boss(pts, "Morphaz & Hazzas")
+check("ST: one pin per dragon pair", dw and mh)
+check("ST: no single dragon pins", not boss(pts, "Dreamscythe") and not boss(pts, "Weaver")
+    and not boss(pts, "Morphaz") and not boss(pts, "Hazzas"))
+check("ST: Morphaz & Hazzas in the bottom room", mh and mh.y - 100000 > 85, mh and mh.y)
+-- (user: "dreamscythe and weaver are more about ... the edge of the main room
+-- and that tunnel"): the south tunnel's mouth, between ring and bottom room.
+-- (the harness map is 150 x 100 world units, offset by 100000)
+check("ST: Dreamscythe & Weaver at the tunnel mouth", dw and math.abs(dw.x - 100075.15) < 0.5
+    and math.abs(dw.y - 100059.1) < 0.5, dw and (dw.x .. "," .. dw.y))
+check("ST: Morphaz & Hazzas gold for Blood of Morphaz", mh and mh.quest)
+check("ST: a pair says it's fought together", anyLine({ dw }, "Fought together"))
+-- 2026-11-29 (user: "the boss icon size is moving the ? quest turn in").
+do
+    local spreadPins
+    for i = 1, 80 do
+        local n, v = debug.getupvalue(E.UpdateDungeonPins, i)
+        if not n then break end
+        if n == "spreadPins" then spreadPins = v end
+    end
+    local b1 = { kind = "boss", x = 0, y = 0, size = 24 }
+    local b2 = { kind = "boss", x = 5, y = 0, size = 24 }
+    local q1 = { kind = "quest", x = 2, y = 0, size = 22 }
+    local q2 = { kind = "quest", x = 3, y = 0, size = 22 }
+    E.ScaleDraw, E.DungeonBossScale = 1, 3
+    local off = spreadPins(E, { b1, b2, q1, q2 })
+    check("spread: stacked bosses still spread", off[b1] and off[b2])
+    check("spread: stacked quest pins still spread", off[q1] and off[q2])
+    off = spreadPins(E, { b1, q1 })
+    check("spread: a big boss doesn't move a quest pin", not off[q1] and not off[b1])
+    E.DungeonBossScale = 1
 end
-check("ST: the four dragons, a pin each", dragons == 4, dragons)
-local dr, mo = boss(pts, "Dreamscythe"), boss(pts, "Morphaz")
-check("ST: all four dragons in the bottom room", dr and mo and math.abs(dr.y - mo.y) < math.abs(dr.y - (boss(pts, "Atal'alarion") or dr).y))
-check("ST: no combined dragon pins", not boss(pts, "Dreamscythe & Weaver") and not boss(pts, "Morphaz & Hazzas"))
 LOG[#LOG] = nil
 check("ST: no statues without Secret of the Circle", #spots(browse(109, 1), "questmark") == 0)
 setLog({})
-check("ST: nothing gold with an empty log", not boss(browse(109, 1), "Morphaz").quest)
+check("ST: nothing gold with an empty log", not boss(browse(109, 1), "Morphaz & Hazzas").quest)
 
 print(("%d passed, %d failed"):format(pass, fail))

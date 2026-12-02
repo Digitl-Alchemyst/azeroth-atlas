@@ -5,6 +5,236 @@ in progress goes under **Unreleased** until a version ships; it then gets
 that version's number and date. Within a version, entries are dated and
 grouped by area.
 
+## Unreleased
+
+- **2026-12-01: Ketharas is in Mount Hyjal.** User: "in moonglade i see an
+  ! for 2 quest from ketharas, however she is not in moonglade she is in
+  hyjal at 73.2 81.8". Carbonite's quest data put her on Dendrite
+  Starblaze's spot in Moonglade on all 20 of her quests. New
+  `ManualNpcPositions` (QuestDBManual.lua) moves an NPC on every quest that
+  names them; she now stands at 73.3, 81.9 in Mount Hyjal (QuestieDB's
+  spot), for her pickups and her turn-ins.
+
+- **2026-12-01: Elven Legends (Horde) points into Dire Maul.** While
+  checking the user's report of missing "!"s for Pusillin and the Elder
+  Azj'Tordin and Elven Legends (both need level 54; they show from 54),
+  the Horde Elven Legends turned out to place its objective on open ground
+  in north Feralas, unnamed. Telmius Dreamseeker's remains are only inside
+  Dire Maul, as the Alliance quest has it; the Horde one now matches.
+
+- **2026-12-01: no made-up lines for follow-you escorts.** User, on A
+  Little Help From My Friends: "there is no set escort path he follows
+  you". Ringo, Mist, Shay Leafrunner and Kerlonian follow you, so their
+  straight start-to-destination lines (generated because no real path was
+  known) are gone. The destination stays the objective, and the tracker
+  says the NPC follows you. Its tooltip says what to do on the way, and the
+  item for it gets a tracker button: Spraggle's Canteen when Ringo faints,
+  Shay's Bell when Shay wanders off, the Horn of Awakening when Kerlonian
+  falls asleep.
+
+- **2026-12-01: drop rates use Wowhead's numbers.** User, on The Scent of
+  Lar'korwi: "no drop rate on this quest". QuestieDB's drop file has two
+  tables, Wowhead's observed rates and cmangos' loot-table chances, and the
+  generator let cmangos win. cmangos puts a flat 100% on hundreds of quest
+  items, and the tracker hides 100% as a sure drop, so those showed no
+  rate at all (the Ravasaur Pheromone Gland is 87% on Wowhead). Wowhead's
+  rate now wins wherever it has one; cmangos only fills gaps. Items shown
+  as sure drops fell from 430 to 70, and 629 quests' rates changed.
+
+- **2026-12-01: cave entrances on cave maps.** User, in the Gaping Chasm:
+  "there is no enterance or exit marked on the map ... mark those for all
+  caves where you can". No data source we have places cave mouths, so the
+  addon now records them: where the game's indoors flag flips inside a
+  cave's map and settles the other way (held 3 seconds, so a blink isn't
+  one), that spot is saved per account and drawn on the cave map with a
+  new cave-mouth icon. `/aatlas cave` lists the known ones, `/aatlas cave
+  exit` marks one by hand, `/aatlas cave forget` clears this cave's.
+  Checked ones go in Map/Data/CaveExits.lua so everyone gets them.
+- **2026-12-01: cave pins on the zone map.** User: "mark caves that have
+  their own maps on the world map give us the ability to click to open the
+  cave map like we do for dungeons". Every cave or mine with its own map
+  gets a pin (new Caves filter) at its known entrance, else the middle of
+  its map. On the big map, clicking it opens the cave's map zoomed to fit;
+  caves with two maps (Maraudon, Blackrock Mountain) offer a menu. The pin
+  steps aside while that cave's map is up.
+- **2026-12-01: an X closes a cave's map.** User: "when we open a caves map
+  put an x on the corner to close it and zoom back out". While a cave's map
+  is open from its pin, an X sits in the big map's top-right corner. It
+  goes back to what was up before: the zone you were looking at, at the
+  same zoom and spot, or your own map if you weren't browsing.
+
+- **2026-12-01: the Egg-O-Matic's Hippogryph Egg is on the map.** User:
+  the Super Egg-O-Matic "works like you just give the quest item a
+  hippogryph egg to the machine, flag where to pick up this item". The
+  quest is taken and handed in on the spot, so it's never in your log while
+  you look for the egg. While you can take it and have no egg, the egg's
+  pin now sits on the hippogryph nests in south-east Feralas (about
+  57, 77), and the machine's tooltip says what to bring and where. The pin
+  goes once an egg is in your bags.
+
+- **2026-12-01: timed quests count down in the tracker.** User, after
+  Tanaris Field Sampling failed when its two-hour power source ran out:
+  "show the timer in the tracker". A quest with a time limit shows the
+  time left after its title, "(1:52:07)" in yellow and red in its last 5
+  minutes. The tracker redraws every second while one is listed.
+
+- **2026-12-01: Cuergo's Gold points at the mast, and warns of the
+  ambush.** User: "instead of the shaded area for cuergos gold it is a the
+  point 53.1 95.9" and "note to be ready for a 5+ mob ambush". The key
+  objective and the chest are now one point at the Inconspicuous Landmark
+  (53.1, 95.9) instead of the shaded beach. The tracker says "5 pirates
+  ambush at the mast": using the treasure map there spawns five level 44-45
+  Treasure Hunting pirates at once (warcraft.wiki.gg), and one drops the
+  key.
+
+- **2026-12-01: zone-wide quests stay off the map and out of auto-routing.**
+  User: Gahz'ridian and Tanaris Field Sampling "still put a single point on
+  the map near where ever i am ... get rid of that so there is no full zone
+  quest clutter on the map", and "dont route on auto unless the only quest
+  are full zone". That point was the game's own marker for the quest, which
+  for these is just the nearest bit of the zone. A quest whose open
+  objectives are all found zone-wide no longer gets that pin, shows no
+  distance in the tracker, and the arrow only picks it on Auto when no other
+  tracked quest has somewhere to go. You can still pick it yourself.
+
+- **2026-12-01: Gahz'ridian and Tanaris Field Sampling are notes, not
+  shading.** User: "for both quest lets not mark the entire zone as their
+  spawn lets just notate this in the tracker and journal". Gahz'ridian had
+  one wrong spot; its ornaments come from sand mounds all over Tanaris.
+  Field Sampling shaded most of the zone for its basilisks, hyenas and
+  scorpids. Neither quest marks the map now. The tracker and Quest Journal
+  say what to do ("sand mounds all over Tanaris", "basilisks all over
+  Tanaris"), and the arrow doesn't send you back to the quest giver until
+  they're done. Each Field Sampling line also counts the untested samples
+  in your bags ("basilisks all over Tanaris, 5 untested"), since only some
+  come out Acceptable from the Field Testing Kit.
+
+- **2026-12-01: Tooga is where he really stands, and Oasis is on his
+  escort.** User: Tooga's "!" in Tanaris was "marked at 29.4 60.4 I dont
+  see any npc here"; in game he wanders "around 30.4 70.8 and only offers
+  toogas quest". His pin is there now. Oasis, the new breadcrumb, isn't
+  offered there: you get it from Tooga on the escort, at the pond at
+  41, 54, and turn it in there too (a Wowhead Forever comment). The map
+  shows Oasis at the pond only while Tooga's Quest is in your log.
+
+- **2026-12-01: Challenge of the Desert Wolf waits for Odd Totems.** User,
+  level 53 Undead priest: the Odd Totem in Tanaris showed a "!" "but i
+  cannot pick it up". Wowhead Forever lists it as the second step of the
+  Odd Totems series, after Odd Totems (95751), which no quest database we
+  read has. The map now offers it only once you've done Odd Totems.
+
+- **2026-11-30: Hol'anyee's Big Book of Big Lizards waits for level 54.**
+  User, level 52: the map showed Hol'anyee Marshal's "!" in Un'Goro, but
+  "the quest is not in her list". No source gives the quest a level, so it
+  was offered to everyone. It now shows from level 54, the level Mount
+  Hyjal's other new quests ask for.
+
+- **2026-11-30: repeatable quests get a blue "?".** User, at Dadanga in
+  Un'Goro: "he needs a blue ? his quest is a daily or weekly some sort of
+  repeatable". A quest giver whose quests can all be done again (Dadanga is
+  Hungry!, cloth and war-effort turn-ins, Darkmoon Faire, Craftsman's Writs:
+  745 quests, from QuestieDB) shows the game's blue "?" instead of the "!",
+  and its tooltip marks each one "(repeatable)". A giver with a new quest
+  as well keeps the "!".
+
+- **2026-11-29: Chemist Fuely's slime quests lead to the oozes.** User: "a
+  sample of slime is done in felwood, the map is routing me to under city
+  to the quest giver" / "a batch of ooze doing the same thing in un goro is
+  not showing on the map". A Sample of Slime... and ... and a Batch of
+  Ooze ask for the tested samples, which come out of the Testing Equipment
+  beside Fuely, so the map had them in Undercity. The map and the tracker
+  now send you back and forth between the two places, showing only the one
+  you're on (no dotted lines). First, the oozes in Felwood or Un'Goro
+  Crater, whose tooltips name the sample they drop. Then, once
+  you carry about 4 raw samples for every good one still needed (20 to
+  start: only about 1 test in 3 comes out good), the Testing Equipment.
+  It stays there while you test, and goes back to the oozes only when
+  every raw sample is used and you're still short. The tracker's item
+  button opens the tested-sample boxes.
+
+- **2026-11-29: PvP quests and reputation turn-ins hidden by default.**
+  User: "in cities we have a bunch of pvp related quest and rep turn in
+  quest for trade items, lets have those off by default then be able to
+  turn them on in our settings". Two new settings under Quest pins on the
+  map, both off: PvP quests (the Warsong Gulch, Arathi Basin and Alterac
+  Valley quests, the marks of honor turn-ins, A Call to Arms: The
+  Plaguelands!) and reputation turn-ins (the cloth donations, the war
+  effort's "The Horde / Alliance Needs ...!", commendation signets, signets
+  for war supplies). Inside a battleground its PvP quests always show.
+  Quests already in your log aren't affected.
+
+- **2026-11-29: the map zooms in when you enter a city.** User: "how
+  dungeon maps zoom in a little when you go in, make that happen when we
+  enter a city". Walking into Orgrimmar, Thunder Bluff, Undercity,
+  Stormwind, Ironforge or Darnassus zooms the map in two clicks of "+" from
+  where it was; leaving puts your zoom back. Back from Ragefire Chasm into
+  Orgrimmar keeps the city's zoom. Settings > Map controls > Cities sets the clicks
+  (0 turns it off).
+- **2026-11-29: a run's details open beside the journal.** User: "when
+  clicking on a run instead of showing all the info below like a collapsable
+  show it to the side like the quest text does seems more managable". The
+  Runs tab keeps the list of runs; clicking one shows it in a panel at the
+  journal's side, where the quest text goes: its time, bosses, deaths, trash,
+  XP, gold and loot value, then each boss with its time and drops, the
+  podium and the other drops. Another run replaces it; the same run again,
+  the close button, another tab or closing the journal hides it. The shown
+  run is highlighted in the list.
+- **2026-11-29: A fresh copy of a dungeon is a new run.** User: "live dungeon
+  tracker does not reset on its own after leaving a dungeon and coming back
+  to a fresh one, still showing old run with timer running". A run knew its
+  copy of the dungeon only from the GUIDs of kills, which this client hides
+  inside - so a fresh copy looked like the old one, carried on for 90
+  minutes. Now the creatures you target, mouse over or see nameplates of
+  tell it (as Forever Dungeon Journal reads them): another copy ends the old
+  run, and the next kill starts a new one, with a line in chat. So does a
+  boss of this run seen alive again, and walking back into a run whose last
+  boss is dead.
+
+- **2026-11-29: Turn in elsewhere says where.** User: "on the turn in else
+  where quest on the title line add (zone - subzone)". On the tracker in
+  Dungeon mode and on the journal's Quests tab, a quest to hand in outside
+  the dungeon has its turn-in place after its name, as Leads to has.
+
+- **2026-11-29: Kills named in a group.** User: "we killed hukku one of the 6
+  sub bosses and its not tracking on the live tracker" (Trash 0 too). In a
+  group the XP line ends "(+N exp group bonus)", and our pattern wanted the
+  line to stop after "experience." - so no kill was ever named in a group:
+  no trash, and no boss the game reports no fight for (the six Altar Bosses,
+  and rares). The XP line may now go on, as Forever Dungeon Journal reads it.
+
+- **2026-11-29: Dungeon Run window counts trash and gold properly.** User:
+  "live dungeon tracker is not counting trash mobs and not matching the loot
+  value and gold to what dungeon journal shows"; "we want gold and loot value
+  separate in our tracker and we want to keep trash kill counts". Inside a
+  dungeon this client hides who died (PARTY_KILL names no one); those kills
+  were dropped, so only mobs that also gave an XP or death line counted. They
+  count now, as Forever Dungeon Journal counts them, merged with the XP or
+  death line for the same mob. Gold waited for the money chat line, which can
+  come after the coin - so often nothing counted; now any coin gained inside
+  counts, except selling at a vendor. Gold and Loot value stay separate (FDJ's
+  Loot value is the two added together).
+
+- **2026-11-29: Sunken Temple dragons in pairs; the boss slider no longer
+  moves quest pins.** User: "there are 4 dragons, they are fought in pairs
+  give each pair 1 icon instead of having 4 crammed in that room"; "the boss
+  icon size is moving the ? quest turn in ... for altar of hakkar it shifts it
+  left and right". Dreamscythe & Weaver and Morphaz & Hazzas are one pin each
+  again, with a "fought together" line on hover: Morphaz & Hazzas in the
+  bottom room, Dreamscythe & Weaver where the south tunnel meets the ring
+  (user: "more about where my cursor is ... on the edge of the main room and
+  that tunnel"). Pins drawn on top of each other are spread apart:
+  bosses now only from bosses, everything else only from the rest - so
+  making bosses bigger never pushes a quest giver, turn-in or entrance off
+  its spot, in any dungeon.
+
+- **2026-11-29: Quests tab - Collapse all / Expand all.** User: "we want to
+  be able to collapse all the quest text in the quest tab on the dungeon
+  journal down to just the title and in your log if its there or what ever
+  else may go on that line depending on state". A switch at the top of the
+  Quests tab folds every quest card to its name, with its state on the right
+  (In your log, Pick up, Turn in inside, ...), or opens them all. It offers
+  Collapse while any card is open. Each card's own +/- still works.
+
 ## 1.1.1 (2026-11-29)
 
 - **2026-11-29: Wanted loot by Shift-right-click - clearer; a boss's whole

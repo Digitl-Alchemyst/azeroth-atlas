@@ -2000,6 +2000,22 @@ function MinimapEngine.DungeonOpenScale(mapW, mapH, zw, zh)
 end
 local DUNGEON_DEFAULT_SCALE = 1.5   -- ~690 yards across
 
+-- 2026-11-29 (user: "how dungeon maps zoom in a little when you go in, make
+-- that happen when we enter a city"): walking into a main city zooms the
+-- map in from where it was by this many clicks of the window's "+" (a
+-- setting; 0 = don't), and leaving puts the zoom back, as a dungeon does.
+MinimapEngine.CITY_OPEN_CLICKS = 2
+function MinimapEngine.CityClicks()
+    local v = tonumber(AzerothAtlas.db and AzerothAtlas.db.profile and AzerothAtlas.db.profile.CityMapZoom)
+    return math.max(0, math.min(6, v or MinimapEngine.CITY_OPEN_CLICKS))
+end
+function MinimapEngine.CityOpenScale(scale, clicks)
+    local ScrollScale = AzerothAtlas.Modules.Map.ScrollScale
+    if not (ScrollScale and scale) then return scale end
+    for _ = 1, (clicks or MinimapEngine.CityClicks()) * 2 do scale = ScrollScale:Compute(scale, 1) end
+    return scale
+end
+
 -- 2026-11-24 (user: "we currently have no maps in battlegrounds"): the
 -- classic battlegrounds (1459/1460/1461) have catalog rows in NxMapData
 -- but belong to no continent, and this function used to turn away
@@ -2623,6 +2639,109 @@ local CAVE_GRACE = 2          -- seconds a cave stays up after IsIndoors() blink
 local CAVE_PORTAL_SIZE = 22
 local CAVE_PORTAL_ICON = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Map\\IconPortal"
 
+-- 2026-12-01 (user, in the Gaping Chasm: "there is no enterance or exit
+-- marked on the map ... mark those for all caves where you can"). No source
+-- places cave mouths, so they're recorded: inside a cave's rectangle, the
+-- spot where IsIndoors() flips - and stays flipped CAVE_EXIT_HOLD seconds,
+-- since it blinks at the mouth - is a way in or out. Kept per account
+-- (AzerothAtlasDB.global.CaveExits), merged within CAVE_EXIT_MERGE zone
+-- percent; checked ones are copied to Map/Data/CaveExits.lua for everyone.
+-- Drawn on the cave map with the portals. /aatlas cave exit marks one by
+-- hand, /aatlas cave forget drops this cave's recorded ones.
+local CAVE_EXIT_SIZE = 20
+local CAVE_EXIT_ICON = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Map\\IconCaveExit"
+local CAVE_EXIT_HOLD = 3      -- seconds the indoors flag must stay flipped
+local CAVE_EXIT_MERGE = 1.0   -- zone percent: closer than this is the same mouth
+local CAVE_EXIT_MARGIN = 2    -- zone percent past a cave's rectangle that still counts as its mouth
+MinimapEngine.CAVE_EXIT_HOLD = CAVE_EXIT_HOLD
+
+local function round2(v) return math.floor(v * 100 + 0.5) / 100 end
+
+-- Is zone percent x, y at cave c (its rectangle, give or take the margin)?
+local function nearCave(c, x, y)
+    return x >= c.l - CAVE_EXIT_MARGIN and x <= c.r + CAVE_EXIT_MARGIN
+        and y >= c.t - CAVE_EXIT_MARGIN and y <= c.b + CAVE_EXIT_MARGIN
+end
+MinimapEngine.NearCave = nearCave
+
+-- The recorded mouths, { [zone] = { {x, y, n}, ... } }; a session table
+-- when the saved variables aren't there (tests).
+function MinimapEngine:CaveExitStore()
+    local db = AzerothAtlas.db and AzerothAtlas.db.global
+    if db then
+        db.CaveExits = db.CaveExits or {}
+        return db.CaveExits
+    end
+    self.CaveExitsSession = self.CaveExitsSession or {}
+    return self.CaveExitsSession
+end
+
+-- Records a mouth at zone percent x, y (merged into one already close).
+function MinimapEngine:AddCaveExit(zone, x, y)
+    local store = self:CaveExitStore()
+    local list = store[zone] or {}
+    store[zone] = list
+    x, y = round2(x), round2(y)
+    for _, e in ipairs(list) do
+        if math.abs(e[1] - x) <= CAVE_EXIT_MERGE and math.abs(e[2] - y) <= CAVE_EXIT_MERGE then
+            local n = e[3] or 1
+            e[1], e[2], e[3] = round2((e[1] * n + x) / (n + 1)), round2((e[2] * n + y) / (n + 1)), n + 1
+            return e
+        end
+    end
+    list[#list + 1] = { x, y, 1 }
+    return list[#list]
+end
+
+-- Every mouth known for cave c, shipped and recorded: { {x, y, recorded}, ... }.
+function MinimapEngine:CaveExitsFor(c)
+    local out = {}
+    local lists = { (AzerothAtlas.CaveExits or {})[c.zone] or {}, self:CaveExitStore()[c.zone] or {} }
+    for pass, list in ipairs(lists) do
+        for _, e in ipairs(list or {}) do
+            if nearCave(c, e[1], e[2]) then
+                local dup
+                for _, o in ipairs(out) do
+                    if math.abs(o[1] - e[1]) <= CAVE_EXIT_MERGE and math.abs(o[2] - e[2]) <= CAVE_EXIT_MERGE then dup = true end
+                end
+                if not dup then out[#out + 1] = { e[1], e[2], pass == 2 } end
+            end
+        end
+    end
+    return out
+end
+
+-- The player's spot in zone percent of the first cave here: zone, x, y, caves.
+function MinimapEngine:PlayerCaveSpot()
+    local here = self:CavesAtPlayer()
+    local r = here and here[1]
+    if not r then return nil end
+    return r.cave.zone, (self.PlyrX - r.zx) / r.zw * 100, (self.PlyrY - r.zy) / r.zh * 100, here
+end
+
+-- Watches IsIndoors() for the flip at a cave's mouth (UpdateCaveState):
+-- where it flips inside a cave's rectangle and settles the other way
+-- (held CAVE_EXIT_HOLD seconds) is a mouth. A blink - off and back on -
+-- settles where it started, so it isn't one.
+function MinimapEngine:WatchCaveMouth(now)
+    local raw = (IsIndoors and IsIndoors()) and true or false
+    if self.CaveSettled == nil then self.CaveSettled = raw end
+    if raw ~= self.CaveRawIndoor then
+        self.CaveRawIndoor = raw
+        self.CaveFlip = nil
+        if raw ~= self.CaveSettled and not (UnitOnTaxi and UnitOnTaxi("player")) then
+            local zone, x, y = self:PlayerCaveSpot()
+            if zone then self.CaveFlip = { at = now, zone = zone, x = x, y = y } end
+        end
+        self.CaveFlipAt = now
+    elseif raw ~= self.CaveSettled and now - (self.CaveFlipAt or now) >= CAVE_EXIT_HOLD then
+        self.CaveSettled = raw
+        local f = self.CaveFlip
+        self.CaveFlip = nil
+        if f then self:AddCaveExit(f.zone, f.x, f.y) end
+    end
+end
+
 -- Caves on continent `cont` as rectangles in the engine's coordinates.
 function MinimapEngine:CaveRects(cont)
     local cache = self.CaveRectCache or {}
@@ -2666,6 +2785,7 @@ end
 -- self.CaveShown (the one drawn), or both nil.
 function MinimapEngine:UpdateCaveState()
     local now = GetTime()
+    self:WatchCaveMouth(now)
     if (IsIndoors and IsIndoors()) or self.ContinentZone then self.CaveIndoorAt = now end
     local list = self.CaveIndoorAt and now - self.CaveIndoorAt < CAVE_GRACE and self:CavesAtPlayer() or nil
     if not list then
@@ -2711,21 +2831,56 @@ local function CavePortalOnEnter(frm)
     GameTooltip:Show()
 end
 
+local function CaveExitOnEnter(frm)
+    GameTooltip:SetOwner(frm, "ANCHOR_CURSOR")
+    GameTooltip:SetText("Cave entrance / exit")
+    GameTooltip:AddLine(frm.caveExitRecorded and "Recorded when you walked through it"
+        or "The way in and out of this cave", 0.7, 0.7, 0.7)
+    GameTooltip:Show()
+end
+
 function MinimapEngine:HideCaveMap()
     for _, f in ipairs(self.CaveTileFrms or {}) do f:Hide() end
     for _, f in ipairs(self.CavePortalFrms or {}) do f:Hide() end
+    for _, f in ipairs(self.CaveExitFrms or {}) do f:Hide() end
+    self.CaveDrawn = nil
+end
+
+-- 2026-12-01: the cave opened from its world-map pin (BrowseTo("cave")),
+-- as UpdateCaveState's rectangle, or nil.
+function MinimapEngine:BrowsedCave()
+    local id = self.BrowseCave
+    if not id or not self.Cont then return nil end
+    for _, r in ipairs(self:CaveRects(self.Cont)) do
+        if r.cave.id == id then return r end
+    end
+    return nil
 end
 
 -- Draws the cave picked by UpdateCaveState, when the map is showing the
 -- player's own surroundings (not a dungeon, city map or another zone).
 function MinimapEngine:UpdateCaveMap()
     local r = self:UpdateCaveState()
-    local viewMap = self:GetViewMapId()
-    if not r or self.HideDungeonArt or self:IsBrowsing() or self.Cont ~= self.PlyrCont
-        or self:GetAreaMapKind(viewMap) then
-        self:HideCaveMap()
-        return
+    local caves = self.CaveList
+    -- 2026-12-01: a cave opened from its pin on the big map.
+    if self.BrowseCave then
+        r = self:BrowsedCave()
+        caves = r and { r } or nil
+        if not r or self.HideDungeonArt or self.MapId ~= r.cave.zone then
+            self:HideCaveMap()
+            return
+        end
+    else
+        local viewMap = self:GetViewMapId()
+        if not r or self.HideDungeonArt or self:IsBrowsing() or self.Cont ~= self.PlyrCont
+            or self:GetAreaMapKind(viewMap) then
+            self:HideCaveMap()
+            return
+        end
     end
+    -- The caves drawn, by name: their world-map pins step aside.
+    self.CaveDrawn = {}
+    for _, cr in ipairs(caves) do self.CaveDrawn[cr.cave.name] = true end
     local frms = self.CaveTileFrms or {}
     self.CaveTileFrms = frms
     local lvl = (self.Frm:GetFrameLevel() or 1) + CITY_LEVEL_OFFSET
@@ -2762,7 +2917,7 @@ function MinimapEngine:UpdateCaveMap()
     local size = CAVE_PORTAL_SIZE * (self.PoiIconScale or 1)
     local plvl = (self.Frm:GetFrameLevel() or 1) + SERVICE_LEVEL_OFFSET
     local done = {}
-    for _, cr in ipairs(self.CaveList) do
+    for _, cr in ipairs(caves) do
         for _, p in ipairs(cr.cave.portals or {}) do
             if not done[p[1]] then
                 done[p[1]] = true
@@ -2785,7 +2940,75 @@ function MinimapEngine:UpdateCaveMap()
         end
     end
     for i = n + 1, #pfrms do pfrms[i]:Hide() end
+
+    -- 2026-12-01: the ways in and out (recorded, or Map/Data/CaveExits.lua).
+    local efrms = self.CaveExitFrms or {}
+    self.CaveExitFrms = efrms
+    local en = 0
+    local esize = CAVE_EXIT_SIZE * (self.PoiIconScale or 1)
+    local seen = {}
+    for _, cr in ipairs(caves) do
+        for _, e in ipairs(self:CaveExitsFor(cr.cave)) do
+            local key = cr.cave.zone .. ":" .. e[1] .. ":" .. e[2]
+            if not seen[key] then
+                seen[key] = true
+                en = en + 1
+                local frm = efrms[en]
+                if not frm then
+                    frm = self:CreateMiniFrame()
+                    frm.texture:SetTexture(CAVE_EXIT_ICON)
+                    frm:EnableMouse(true)
+                    frm:SetScript("OnEnter", CaveExitOnEnter)
+                    frm:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    efrms[en] = frm
+                end
+                frm.caveExitRecorded = e[3]
+                if self:ClipFrameW(frm, cr.zx + e[1] / 100 * cr.zw, cr.zy + e[2] / 100 * cr.zh, esize, esize) then
+                    frm:SetFrameLevel(plvl)
+                end
+            end
+        end
+    end
+    for i = en + 1, #efrms do efrms[i]:Hide() end
 end
+
+-- /aatlas cave [exit|forget] (2026-12-01).
+AzerothAtlas.Core.SlashCommands:Register("cave", function(rest)
+    local E = MinimapEngine
+    local function say(msg)
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Azeroth Atlas|r: " .. msg) end
+    end
+    local zone, x, y, here = E:PlayerCaveSpot()
+    if not zone then
+        say("you're not inside a cave's map here.")
+        return
+    end
+    rest = (rest or ""):lower()
+    if rest == "exit" then
+        E:AddCaveExit(zone, x, y)
+        say(("marked a way in / out here (%.1f, %.1f)."):format(x, y))
+    elseif rest == "forget" then
+        local list = E:CaveExitStore()[zone] or {}
+        local n = 0
+        for i = #list, 1, -1 do
+            for _, r in ipairs(here) do
+                if nearCave(r.cave, list[i][1], list[i][2]) then
+                    table.remove(list, i)
+                    n = n + 1
+                    break
+                end
+            end
+        end
+        say(("forgot %d recorded way(s) in / out of this cave."):format(n))
+    else
+        local parts = {}
+        for _, e in ipairs(E:CaveExitsFor(here[1].cave)) do
+            parts[#parts + 1] = ("%.1f, %.1f%s"):format(e[1], e[2], e[3] and " (recorded)" or "")
+        end
+        say(("in %s at %.1f, %.1f. Ways in / out: %s. /aatlas cave exit marks one here, /aatlas cave forget clears the recorded ones.")
+            :format(here[1].cave.name, x, y, #parts > 0 and table.concat(parts, "; ") or "none yet"))
+    end
+end, "cave [exit|forget] - mark a cave's way in / out where you stand, or clear the recorded ones")
 
 ---------------------------------------------------------------------------------------
 -- 2026-11-16: City / Dungeon map layer (user request). Inside one of
@@ -4415,6 +4638,10 @@ local SERVICE_ICON_LABEL = {
 -- call the big map's Zones and Dungeons menus make.
 ---------------------------------------------------------------------------------------
 
+-- 2026-12-01: cave pins (RefreshServiceIcons).
+local CAVE_PIN_SPEC = { tex = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Map\\IconCave" }
+local CAVE_PIN_SIZE = 20
+
 local function BigMapShown()
     local BigMap = AzerothAtlas.Modules.Map.BigMap
     return BigMap and BigMap.IsBig and BigMap:IsBig() or false
@@ -4440,6 +4667,9 @@ end
 -- What clicking the point would open, as a tooltip line, or nil.
 local function ServiceClickHint(pt)
     if not pt or not BigMapShown() then return nil end
+    if pt.caves then
+        return #pt.caves == 1 and "Click to open the cave's map" or "Click to pick a map"
+    end
     if pt.dest and pt.dest ~= MinimapEngine.MapId then
         return "Click to open " .. MinimapEngine:MapName(pt.dest)
     end
@@ -4455,6 +4685,21 @@ local function ServiceFrameOnClick(frm)
     local pt = frm.svcPt
     if not pt or not BigMapShown() then return end
     local E = MinimapEngine
+    -- 2026-12-01: a cave's pin opens the cave's map.
+    if pt.caves then
+        GameTooltip:Hide()
+        if #pt.caves == 1 then
+            E:BrowseTo("cave", pt.caves[1].id)
+        else
+            local BigMap = AzerothAtlas.Modules.Map.BigMap
+            local items = {}
+            for _, c in ipairs(pt.caves) do
+                items[#items + 1] = { c.floor or c.name, function() E:BrowseTo("cave", c.id) end }
+            end
+            if BigMap and BigMap.OpenMenu then BigMap.OpenMenu(frm, items) end
+        end
+        return
+    end
     if pt.dest and pt.dest ~= E.MapId then
         GameTooltip:Hide()
         E:BrowseTo("map", pt.dest)
@@ -4701,6 +4946,33 @@ function MinimapEngine:RefreshServiceIcons()
         end
     end
 
+    -- 2026-12-01 (user: "mark caves that have their own maps on the world
+    -- map give us the ability to click to open the cave map like we do for
+    -- dungeons"): one pin per cave (its floors share it), at its known way
+    -- in, else the middle of its map. Zone views only.
+    if IsMapFilterOn("Cave") and not self.WideView then
+        local byName = {}
+        for _, c in ipairs(AzerothAtlas.CaveMaps or {}) do
+            if c.zone == self.MapId then
+                local pt = byName[c.name]
+                if pt then
+                    pt.caves[#pt.caves + 1] = c
+                else
+                    local ex = self:CaveExitsFor(c)[1]
+                    local px = ex and ex[1] or (c.l + c.r) / 2
+                    local py = ex and ex[2] or (c.t + c.b) / 2
+                    local wx, wy = self:GetWorldPos(c.zone, px, py)
+                    if wx then
+                        pt = { x = wx, y = wy, iconSpec = CAVE_PIN_SPEC, label = c.name,
+                            size = CAVE_PIN_SIZE, caves = { c }, caveName = c.name }
+                        byName[c.name] = pt
+                        pts[#pts + 1] = pt
+                    end
+                end
+            end
+        end
+    end
+
     -- Found and fixed live, 2026-11-10: the original check here
     -- (`node.state == Enum.FlightPathState.Reachable/.Current`) never
     -- matched anything on this server build - no flight-master icon
@@ -4863,7 +5135,10 @@ function MinimapEngine:UpdateServiceIcons()
         -- 2026-11-22 (user: "on our right click menu lets get main map
         -- icon size adjuster"): MapContextMenu's "Map icon size".
         local size = (pt.size or SERVICE_ICON_SIZE) * (self.PoiIconScale or 1)
-        if self:ClipFrameW(frm, pt.x, pt.y, size, size, pt.rot) then
+        -- 2026-12-01: a cave's pin steps aside while its map is drawn.
+        if pt.caveName and self.CaveDrawn and self.CaveDrawn[pt.caveName] then
+            frm:Hide()
+        elseif self:ClipFrameW(frm, pt.x, pt.y, size, size, pt.rot) then
             frm:SetFrameLevel(level)
             frm:SetAlpha(self.PoiOpacity or 1)      -- 2026-11-18: a slider
         end
@@ -6156,10 +6431,20 @@ function MinimapEngine:RefreshCurrentZone()
     -- GetWorldZoneInfo return values.
     local _, x, y, zw, zh = self:GetWorldZoneInfo(cont, mapId)
     if allConts then x, y, zw, zh = self:GetAzerothRect() end
+    -- 2026-12-01: a cave opened from its pin fits the cave, not the zone.
+    local cr = browsing and self.BrowseCave and self:BrowsedCave()
+    if cr then x, y, zw, zh = cr.x, cr.y, cr.w, cr.h end
     local ZoomController = AzerothAtlas.Modules.Map.ZoomController
     if ZoomController and x and browsing and self.MapW and self.MapH and zw > 0 then
-        -- Browsing: fit what was picked into the window.
-        ZoomController:Move(x + zw / 2, y + zh / 2, min(self.MapW / zw, self.MapH / zh) * .9, 15)
+        -- Browsing: fit what was picked into the window - or, back from a
+        -- cave (CloseCave), the zoom and spot from before it.
+        local back = self.CaveRestore
+        self.CaveRestore = nil
+        if back then
+            ZoomController:Move(back.x, back.y, back.scale, 15)
+        else
+            ZoomController:Move(x + zw / 2, y + zh / 2, min(self.MapW / zw, self.MapH / zh) * .9, 15)
+        end
     elseif ZoomController and x then
         -- 2026-11-16: a dungeon floor opens zoomed to fit the window
         -- (it's far smaller than a zone, so the outdoor zoom would show
@@ -6168,9 +6453,24 @@ function MinimapEngine:RefreshCurrentZone()
         if cont == self.DUNGEON_CONT and self.MapW and self.MapH and zw > 0 then
             if not self.ScaleBeforeDungeon then self.ScaleBeforeDungeon = self.Scale end
             scale = MinimapEngine.DungeonOpenScale(self.MapW, self.MapH, zw, zh)
-        elseif self.ScaleBeforeDungeon then
-            scale = self.ScaleBeforeDungeon
-            self.ScaleBeforeDungeon = nil
+        else
+            if self.ScaleBeforeDungeon then
+                scale = self.ScaleBeforeDungeon
+                self.ScaleBeforeDungeon = nil
+            end
+            -- 2026-11-29: a main city zooms in from the zoom you came in
+            -- with (once: back from a city's dungeon - Ragefire Chasm - it
+            -- keeps the city's), and leaving gives that zoom back.
+            local clicks = MinimapEngine.CityClicks()
+            if MinimapEngine.CITY_MAPS and MinimapEngine.CITY_MAPS[mapId] and clicks > 0 then
+                if not self.ScaleBeforeCity then
+                    self.ScaleBeforeCity = scale or self.Scale
+                    scale = MinimapEngine.CityOpenScale(self.ScaleBeforeCity, clicks)
+                end
+            elseif self.ScaleBeforeCity then
+                scale = self.ScaleBeforeCity
+                self.ScaleBeforeCity = nil
+            end
         end
         ZoomController:Move(x + zw / 2, y + zh / 2, scale, 15)
     end
@@ -6251,6 +6551,24 @@ function MinimapEngine:MapName(mapId)
 end
 
 function MinimapEngine:BrowseTo(kind, id, name)
+    -- 2026-12-01: "cave" - a cave's own map over its zone, zoomed to it.
+    if kind == "cave" then
+        local cave
+        for _, c in ipairs(AzerothAtlas.CaveMaps or {}) do if c.id == id then cave = c end end
+        if not cave then return end
+        -- What to go back to when the cave's X is clicked (CloseCave):
+        -- kept from the first cave opened, not one cave to the next.
+        if not self.BrowseCave then
+            self.CaveReturn = {
+                mapId = self.BrowseMapId, instance = self.BrowseInstance, name = self.BrowseName,
+                x = self.MapPosX, y = self.MapPosY, scale = self.Scale,
+            }
+        end
+        self.BrowseCave = id
+        kind, id, name = "map", cave.zone, name or cave.floor or cave.name
+    else
+        self.BrowseCave, self.CaveReturn = nil, nil
+    end
     if kind == "azeroth" then
         self.BrowseMapId, self.BrowseInstance = self.AZEROTH_MAP, nil
     elseif kind == "dungeon" then
@@ -6268,6 +6586,7 @@ end
 function MinimapEngine:StopBrowse()
     if not self:IsBrowsing() then return end
     self.BrowseMapId, self.BrowseInstance, self.BrowseName = nil, nil, nil
+    self.BrowseCave, self.CaveReturn = nil, nil
     self.WideView, self.ShowAllConts = nil, nil
     self.MapId = nil
     self.ViewFloor = nil
@@ -6282,6 +6601,24 @@ end
 
 -- Back to the player: stop browsing, and re-centre even when not
 -- browsing (after a manual pan).
+-- 2026-12-01 (user: "when we open a caves map put an x on the corner to
+-- close it and zoom back out"): the big map's X while a cave is open.
+-- Back to what was up before the cave: a zone being looked at, at the zoom
+-- and spot it had, or your own map.
+function MinimapEngine:CloseCave()
+    if not self.BrowseCave then return end
+    local back = self.CaveReturn
+    if back and back.mapId then
+        self:BrowseTo("map", back.mapId, back.name)
+        self.CaveRestore = back.x and back
+    elseif back and back.instance then
+        self:BrowseTo("dungeon", back.instance, back.name)
+        self.CaveRestore = back.x and back
+    else
+        self:StopBrowse()
+    end
+end
+
 function MinimapEngine:ShowPlayer()
     if self:IsBrowsing() then
         self:StopBrowse()

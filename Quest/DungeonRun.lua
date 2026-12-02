@@ -42,7 +42,6 @@ local RESUME_OPEN = 90 * 60
 local RESUME_DONE = 20 * 60
 local MERGE_WINDOW = 3
 local XP_WINDOW = 4
-local MONEY_WINDOW = 3
 local ROLL_BOSS_WINDOW = 180
 local PREFIX = "AzerothAtlas1"
 local EMPTY = {}
@@ -100,7 +99,9 @@ end
 -- Chat patterns, from the game's own format strings (so any language works)
 ---------------------------------------------------------------------------------------
 
-local function makePattern(fmt)
+-- openEnd: anything may follow (the XP line in a group ends "(+N exp group
+-- bonus)").
+local function makePattern(fmt, openEnd)
     if type(fmt) ~= "string" or fmt == "" then return nil end
     local out, order, i, auto = {}, {}, 1, 0
     while i <= #fmt do
@@ -126,7 +127,7 @@ local function makePattern(fmt)
             i = i + 1
         end
     end
-    return { pattern = "^" .. table.concat(out) .. "$", order = order }
+    return { pattern = "^" .. table.concat(out) .. (openEnd and "" or "$"), order = order }
 end
 Run.MakePattern = makePattern
 
@@ -152,7 +153,11 @@ local function P()
     if patterns then return patterns end
     local G = _G
     patterns = {
-        xp = makePattern(G.COMBATLOG_XPGAIN_FIRSTPERSON),
+        -- 2026-11-29 (user: "we killed hukku one of the 6 sub bosses and its
+        -- not tracking", Trash 0): in a group the line goes on "(+N exp group
+        -- bonus)" and never matched - no kill was named, so only bosses the
+        -- game reports a fight for (ENCOUNTER_END) counted.
+        xp = makePattern(G.COMBATLOG_XPGAIN_FIRSTPERSON, true),
         dies = makePattern(G.UNITDIESOTHER),
         slain = makePattern(G.SELFKILLOTHER),
         youWon = makePattern(G.LOOT_ROLL_YOU_WON),
@@ -189,7 +194,7 @@ local recent = {}              -- kills of the last seconds: { clock, kill, key,
 local killedGUID = {}          -- [spawn key] = true, this session
 local pendingXP = {}           -- XP gains waiting for their kill: { clock, amount }
 local lastXP, lastXPMax, lastLevel
-local lastMoney, moneyChatAt = nil, -100
+local lastMoney, atMerchant = nil, false
 local rollLinks = {}           -- [rollID] = link
 local choices = {}             -- [itemID] = { [lower name] = "need"/"greed"/"pass"/"de" }
 local rollNums = {}            -- [itemID] = { [lower name] = n }
@@ -281,6 +286,12 @@ local function enter(inst)
     Run.enteredAt = now()
     closeStale()
     local r = lastOpenRun(inst)
+    -- 2026-11-29: a run you finished (its last boss down) and walked out of
+    -- is over - going in again is a new one (as Forever Dungeon Journal).
+    if r and r.finish and r.left then
+        r.closed = true
+        r = nil
+    end
     if r then
         -- Back in: the time outside is logged.
         if r.left then
@@ -414,7 +425,7 @@ local function takeXP(kill)
     end
 end
 
--- One death, from any source. how: "boss" | "guid" | "xp" | "chat" | "corpse" | "loot" | "group".
+-- One death, from any source. how: "boss" | "guid" | "party" (hidden) | "xp" | "chat" | "corpse" | "loot" | "group".
 -- Returns the kill record (new or merged).
 function Run:AddKill(info, how)
     if not inside then return nil end
@@ -450,6 +461,9 @@ function Run:AddKill(info, how)
             elseif name and k.m and lower(name) == lower(k.m) then same = true
             elseif not k.m and not k.b and name then same = true
             elseif not name and not b and key and not r.key then same = true
+            -- 2026-11-29: a kill the game hid (PARTY_KILL inside a dungeon
+            -- names no one) is the death another source just told of.
+            elseif not name and not b and not key and how == "party" then same = true
             end
         end
         if same then
@@ -610,14 +624,18 @@ function Run:OnXP()
     changed()
 end
 
+-- 2026-11-29 (user: the gold "not matching ... what dungeon journal
+-- shows"): any coin gained inside counts - looted, a share of the group's,
+-- a quest's - except selling at a vendor. It waited for the money chat line
+-- before, which this client can send after the coin arrives: none counted.
 function Run:OnMoney()
     local m = GetMoney and plain(GetMoney())
     if type(m) ~= "number" then return end
     local before = lastMoney
     lastMoney = m
-    if not inside or not before then return end
+    if not inside or not before or atMerchant then return end
     local gain = m - before
-    if gain > 0 and clock() - moneyChatAt <= MONEY_WINDOW then
+    if gain > 0 then
         local run = current
         if run then
             run.money = (run.money or 0) + gain
@@ -878,14 +896,53 @@ function Run:OnChat(text)
     if a then return self:AddKill({ name = a[1] }, "chat") end
 end
 
+-- A kill whose victim the game hides. Not a run's first kill when it's a
+-- critter on your target (FDJ's check too).
+function Run:OnHiddenKill()
+    if not inside then return end
+    if not current and UnitExists and plain(UnitExists("target")) and plain(UnitIsDead and UnitIsDead("target"))
+            and plain(UnitCreatureType and UnitCreatureType("target")) == "Critter" then
+        return
+    end
+    return self:AddKill({}, "party")
+end
+
 -- A dead boss on the target or a nameplate that we never counted.
+-- 2026-11-29 (user: "live dungeon tracker does not reset on its own after
+-- leaving a dungeon and coming back to a fresh one, still showing old run
+-- with timer running"): a living creature tells which copy of the dungeon
+-- this is (the zone part of its GUID - Forever Dungeon Journal reads it the
+-- same way). Kills inside hide their GUIDs, so the run never learned its
+-- copy and a fresh one looked like the old. Now the target, the mouseover
+-- and nameplates teach it; another copy - or a boss of this run standing
+-- alive again - is a new run, from the next kill.
+function Run:NewCopy(why)
+    if not current then return end
+    local name = current.name or "dungeon"
+    current.closed = true
+    current = nil
+    recent = {}
+    say("A fresh %s - a new run starts with the next kill.", name)
+    changed()
+end
+
 function Run:NoteUnit(unit)
-    if not inside or not current then return end
-    local dead = UnitIsDead and plain(UnitIsDead(unit))
-    if not dead then return end
+    if not inside then return end
     local guid = UnitGUID and plain(UnitGUID(unit))
     local npc, zone = parseGUID(guid)
-    if not npc or (current.zone and zone ~= current.zone) then return end
+    if not npc then return end
+    local dead = UnitIsDead and plain(UnitIsDead(unit))
+    if not dead then
+        if not current or (UnitPlayerControlled and plain(UnitPlayerControlled(unit))) then return end
+        if zone and current.zone and zone ~= current.zone then return self:NewCopy("copy") end
+        if zone and not current.zone then current.zone = zone; changed() end
+        local b = bossOf(current, npc, nil)
+        if b and not b.rare and current.bosses[b.name] and (now() - (current.bosses[b.name] or 0)) > 60 then
+            return self:NewCopy("boss")
+        end
+        return
+    end
+    if not current or (current.zone and zone ~= current.zone) then return end
     local b = bossOf(current, npc, nil)
     if b and not current.bosses[b.name] then
         self:AddKill({ guid = guid, boss = b, name = b.name }, "corpse")
@@ -1025,7 +1082,7 @@ local EVENTS = {
     "CHAT_MSG_COMBAT_XP_GAIN", "CHAT_MSG_COMBAT_HOSTILE_DEATH", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
     "PLAYER_MONEY", "CHAT_MSG_MONEY", "PLAYER_DEAD", "LOOT_READY", "LOOT_OPENED", "START_LOOT_ROLL",
     "CHAT_MSG_LOOT", "CHAT_MSG_SYSTEM", "PLAYER_TARGET_CHANGED", "NAME_PLATE_UNIT_ADDED", "QUEST_TURNED_IN",
-    "CHAT_MSG_ADDON",
+    "CHAT_MSG_ADDON", "MERCHANT_SHOW", "MERCHANT_CLOSED", "UPDATE_MOUSEOVER_UNIT",
 }
 
 function Run:OnEvent(event, ...)
@@ -1039,7 +1096,15 @@ function Run:OnEvent(event, ...)
         self:OnEncounterEnd(id, name, success)
     elseif event == "PARTY_KILL" then
         local _, guid = ...
-        if plain(guid) then self:AddKill({ guid = guid }, "guid") end
+        if plain(guid) then
+            self:AddKill({ guid = guid }, "guid")
+        else
+            -- 2026-11-29 (user: "live dungeon tracker is not counting trash
+            -- mobs"): inside a dungeon this client hides who died - the kill
+            -- still counts (as Forever Dungeon Journal counts it), merged
+            -- with the XP or death line for the same mob when one comes.
+            self:OnHiddenKill()
+        end
     elseif event == "UNIT_DIED" then
         local guid = ...
         if plain(guid) and parseGUID(guid) then self:AddKill({ guid = guid }, "guid") end
@@ -1050,7 +1115,6 @@ function Run:OnEvent(event, ...)
     elseif event == "QUEST_TURNED_IN" then
         self.questXPAt = clock()
     elseif event == "CHAT_MSG_MONEY" then
-        moneyChatAt = clock()
         Q.Core:After(0.2, function() self:OnMoney() end)
     elseif event == "PLAYER_MONEY" then
         self:OnMoney()
@@ -1066,10 +1130,15 @@ function Run:OnEvent(event, ...)
         self:OnSystem(...)
     elseif event == "PLAYER_TARGET_CHANGED" then
         self:NoteUnit("target")
+    elseif event == "UPDATE_MOUSEOVER_UNIT" then
+        self:NoteUnit("mouseover")
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         self:NoteUnit(...)
     elseif event == "CHAT_MSG_ADDON" then
         self:OnAddonMessage(...)
+    elseif event == "MERCHANT_SHOW" or event == "MERCHANT_CLOSED" then
+        atMerchant = event == "MERCHANT_SHOW"
+        lastMoney = GetMoney and plain(GetMoney()) or lastMoney
     end
 end
 
