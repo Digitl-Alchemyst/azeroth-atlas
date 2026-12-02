@@ -1,16 +1,11 @@
 -- Azeroth Atlas | Quest / DungeonRun
--- 2026-11-28 (user: "once we enter the dungeon and make our first kill want
--- to start a dungeon tracker just like dungeon journal does where it tracks
--- what bosses are up ... we want to track the gold and xp and time ... show
--- the loots on bosses ... and after they are defeated we want a hover to
--- show what actually dropped and who won it. if it was need or greed").
---
--- Records each dungeon run of this character. Our own code; the approach is
--- the one Forever Dungeon Journal's Run Log showed works on this client:
--- WoW Forever closes COMBAT_LOG_EVENT_* to addons, and much of what the
--- client hands over inside a dungeon is a secret value (issecretvalue) -
--- every value is checked before it's used. Kills come from:
---   ENCOUNTER_END          a boss fight won, by encounter id (best: any language)
+-- Records each dungeon run of this character: bosses down, kills, gold,
+-- XP, time, and what dropped and who won it (need / greed). Our own code;
+-- the approach is the one Forever Dungeon Journal's Run Log showed works
+-- on this client. WoW Forever closes COMBAT_LOG_EVENT_* to addons, and much
+-- of what the client hands over inside a dungeon is a secret value
+-- (issecretvalue): check every value before using it. Kills come from:
+--   ENCOUNTER_END          a boss fight won, by encounter id (any language)
 --   PARTY_KILL / UNIT_DIED a death, by GUID (when the GUID can be read)
 --   the XP and death chat  "X dies, you gain N experience." / "X dies."
 --   a boss's corpse        on the target or a nameplate
@@ -18,10 +13,10 @@
 --   the group              another Azeroth Atlas in the group saw it (K message)
 -- One death told by several of these within a few seconds is counted once.
 --
--- A run is one copy of the dungeon (the zone part of the creatures' GUIDs).
+-- A run is one copy of the dungeon (the zone part of creatures' GUIDs).
 -- It starts with the first kill inside. Going back in within 90 minutes (20
--- once the last boss is dead) carries on the same run - corpse runs and
--- vendor trips; "<dungeon> has been reset." or a new copy starts a new one.
+-- once the last boss is dead) carries on the same run (corpse runs, vendor
+-- trips); "<dungeon> has been reset." or a new copy starts a new one.
 --
 -- Saved per character in Quest.DungeonRuns = { runs = { newest last }, nextId }.
 -- A run: { id, inst, entry (activity id), name, zone, entered, start, last,
@@ -153,10 +148,8 @@ local function P()
     if patterns then return patterns end
     local G = _G
     patterns = {
-        -- 2026-11-29 (user: "we killed hukku one of the 6 sub bosses and its
-        -- not tracking", Trash 0): in a group the line goes on "(+N exp group
-        -- bonus)" and never matched - no kill was named, so only bosses the
-        -- game reports a fight for (ENCOUNTER_END) counted.
+        -- In a group the XP line goes on "(+N exp group bonus)": the pattern
+        -- must allow trailing text, or no trash kill is ever named.
         xp = makePattern(G.COMBATLOG_XPGAIN_FIRSTPERSON, true),
         dies = makePattern(G.UNITDIESOTHER),
         slain = makePattern(G.SELFKILLOTHER),
@@ -286,8 +279,8 @@ local function enter(inst)
     Run.enteredAt = now()
     closeStale()
     local r = lastOpenRun(inst)
-    -- 2026-11-29: a run you finished (its last boss down) and walked out of
-    -- is over - going in again is a new one (as Forever Dungeon Journal).
+    -- A run you finished (its last boss down) and walked out of is over:
+    -- going in again is a new one (as Forever Dungeon Journal).
     if r and r.finish and r.left then
         r.closed = true
         r = nil
@@ -307,10 +300,8 @@ local function enter(inst)
     changed()
 end
 
--- 2026-11-29 (user: "add a reset button" on the Dungeon Run window): the
--- run so far is closed (kept in the journal's Runs tab as it is) and the
--- next kill starts a new one - after an instance reset, a wipe you'd
--- rather not count, a new group.
+-- The Reset button: the run so far is closed (kept in the journal's Runs
+-- tab) and the next kill starts a new one.
 function Run:ResetCurrent()
     if current then
         current.closed = true
@@ -355,7 +346,7 @@ local function bossOf(run, npc, name)
         b = Index:BossFor(w, npc, name)
         if b then return b, w end
     end
-    -- 2026-11-28: a rare the game called rare that our lists didn't have
+    -- A rare the game called rare that our lists didn't have
     -- (DungeonRares.lua learns them): a rare kill, not trash.
     local Rares = Q.DungeonRares
     local lr = Rares and Rares:LearnedRecord(run.inst, npc, name)
@@ -461,8 +452,8 @@ function Run:AddKill(info, how)
             elseif name and k.m and lower(name) == lower(k.m) then same = true
             elseif not k.m and not k.b and name then same = true
             elseif not name and not b and key and not r.key then same = true
-            -- 2026-11-29: a kill the game hid (PARTY_KILL inside a dungeon
-            -- names no one) is the death another source just told of.
+            -- A kill the game hid (PARTY_KILL inside a dungeon names no
+            -- one) is the death another source just told of.
             elseif not name and not b and not key and how == "party" then same = true
             end
         end
@@ -531,7 +522,7 @@ function Run:BossDownByNames(inst, names, name)
             if want[lower(a) or ""] then return t, run end
         end
     end
-    -- 2026-11-29: a group (the Altar Bosses) is down when all of it is.
+    -- A group (the Altar Bosses) is down when all of it is.
     local down, total, last = Run:ChildrenDown(run, name)
     if total > 0 and #down == total then return last, run end
     return nil
@@ -624,10 +615,9 @@ function Run:OnXP()
     changed()
 end
 
--- 2026-11-29 (user: the gold "not matching ... what dungeon journal
--- shows"): any coin gained inside counts - looted, a share of the group's,
--- a quest's - except selling at a vendor. It waited for the money chat line
--- before, which this client can send after the coin arrives: none counted.
+-- Any coin gained inside counts (looted, a group share, a quest's) except
+-- selling at a vendor. Read from the money itself, not the money chat
+-- line, which this client can send after the coin arrives.
 function Run:OnMoney()
     local m = GetMoney and plain(GetMoney())
     if type(m) ~= "number" then return end
@@ -853,8 +843,7 @@ function Run:OnLootChat(text)
     -- Who received it: free-for-all and master loot have no roll.
     a = match(p.lootSelfMulti, text) or match(p.lootSelf, text)
     if a then
-        -- 2026-11-29 (user: "add loot value, separate it from gold"): every
-        -- item you receive, for what it sells for (Run:LootValue).
+        -- Every item you receive, for what it sells for (Run:LootValue).
         local id = itemIdOf(a[1])
         if current and id then
             current.looted = current.looted or {}
@@ -908,14 +897,12 @@ function Run:OnHiddenKill()
 end
 
 -- A dead boss on the target or a nameplate that we never counted.
--- 2026-11-29 (user: "live dungeon tracker does not reset on its own after
--- leaving a dungeon and coming back to a fresh one, still showing old run
--- with timer running"): a living creature tells which copy of the dungeon
--- this is (the zone part of its GUID - Forever Dungeon Journal reads it the
--- same way). Kills inside hide their GUIDs, so the run never learned its
--- copy and a fresh one looked like the old. Now the target, the mouseover
--- and nameplates teach it; another copy - or a boss of this run standing
--- alive again - is a new run, from the next kill.
+--
+-- NewCopy: a living creature tells which copy of the dungeon this is (the
+-- zone part of its GUID, as Forever Dungeon Journal reads it). Kills
+-- inside hide their GUIDs, so the target, the mouseover and nameplates
+-- teach it; another copy, or a boss of this run standing alive again, is a
+-- new run from the next kill.
 function Run:NewCopy(why)
     if not current then return end
     local name = current.name or "dungeon"
@@ -950,8 +937,8 @@ function Run:NoteUnit(unit)
 end
 
 ---------------------------------------------------------------------------------------
--- The group (2026-11-28): boss kills shared, so a member who missed one
--- still sees it down. "K|inst|npc|boss name".
+-- The group: boss kills shared, so a member who missed one still sees it
+-- down. "K|inst|npc|boss name".
 ---------------------------------------------------------------------------------------
 
 local function groupChannel()
@@ -1042,8 +1029,7 @@ function Run:Delete(run)
     end
 end
 
--- 2026-11-29 (user: "add the ability to delete runs from the runs log"):
--- every run `drop(run)` says to drop (all of them, without one); how many.
+-- Every run `drop(run)` says to drop (all of them, without one); how many.
 function Run:DeleteWhere(drop)
     local runs = store().runs
     local n = 0
@@ -1099,10 +1085,10 @@ function Run:OnEvent(event, ...)
         if plain(guid) then
             self:AddKill({ guid = guid }, "guid")
         else
-            -- 2026-11-29 (user: "live dungeon tracker is not counting trash
-            -- mobs"): inside a dungeon this client hides who died - the kill
-            -- still counts (as Forever Dungeon Journal counts it), merged
-            -- with the XP or death line for the same mob when one comes.
+            -- Inside a dungeon this client hides who died: the kill
+            -- still counts (as Forever Dungeon Journal counts it),
+            -- merged with the XP or death line for the same mob when
+            -- one comes.
             self:OnHiddenKill()
         end
     elseif event == "UNIT_DIED" then

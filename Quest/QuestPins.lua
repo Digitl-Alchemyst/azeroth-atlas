@@ -1,38 +1,27 @@
 -- Azeroth Atlas | Quest / QuestPins
 -- Decides which quest pins belong on the map window. The map engine
--- (Map/MinimapEngine.lua's RefreshQuestIcons/UpdateQuestIcons) owns the
--- frames and draws them through the same CreateMiniFrame/ClipFrameW
--- pool every other icon category uses; this file only fills its point
--- list. Three roles, the same three Carbonite's own generic quest pin
--- defines (Carbonite/Modules/Map/Pins/QuestPin.lua):
+-- (MinimapEngine's RefreshQuestIcons/UpdateQuestIcons) owns the frames and
+-- draws them through the same pool as every other icon; this file only
+-- fills its point list. Three roles, as in Carbonite's QuestPin.lua:
 --
---   turnin     a quest ready to hand in. Blizzard's live POI where it
---              publishes one for the zone being shown, otherwise the
---              turn-in point from the bundled database.
+--   turnin     a quest ready to hand in: the database's turn-in point,
+--              else Blizzard's live POI.
 --   objective  something still to do for a tracked quest. One pin per
 --              cluster of the database's locations for each unfinished
 --              objective, anywhere on the continent; the dungeon's
---              entrance for objectives found only inside one; Blizzard's
---              live POI for a quest the database knows no place for.
---   giver      a quest this character could pick up, in the zone being
---              shown. One pin per giver, listing every quest they offer;
---              quests picked up inside a dungeon are listed on one pin
---              at that dungeon's entrance.
---              A quest begun by an item that drops gets pins showing
---              that item's icon where it drops, instead. Only quests
---              this character could take right now are listed
---              (Quest/QuestRules.lua); a pin offering nothing but
---              low-level quests is drawn gray.
+--              entrance for objectives only found inside one; Blizzard's
+--              live POI for a quest the database has no place for.
+--   giver      a quest this character could pick up, in the zone shown.
+--              One pin per giver, listing every quest they offer; quests
+--              picked up inside a dungeon are listed on one pin at its
+--              entrance. A quest begun by a dropped item gets pins with
+--              the item's icon where it drops instead. Only quests this
+--              character could take right now are listed
+--              (Catalog:IsAvailableNow, QuestRules.lua); a pin offering
+--              only low-level quests is grey.
 --
--- The giver role is new logic, not a port. Carbonite defines the role
--- and its icon but never draws it at a distance - its "what does this
--- NPC offer" is a tooltip on an NPC you are already looking at
--- (Tooltips.lua:524). What makes it possible here is Carbonite's data:
--- every row's Start string carries the giver's map and coordinates.
--- Availability is judged from that data - faction, class, level, event
--- category - plus Quest/QuestRules.lua's prerequisites, exclusives,
--- race, profession and reputation checks and the live "already done /
--- already in the log" ones.
+-- The giver role is ours: Carbonite never draws givers at a distance. It
+-- works because every row's Start carries the giver's map and coordinates.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -50,15 +39,14 @@ local OBJECTIVE_SIZE = 14
 local ACTIVE_SCALE = 1.35       -- pins of the quest the arrow is on
 local FOCUS_SCALE = 1.7         -- pins of the quest hovered in the quest list
 
--- A colour per quest, so its objective pins and map areas read as one
--- set and match the swatch on its tracker row.
+-- A colour per quest, so its objective pins and map areas read as one set
+-- and match the swatch on its tracker row.
 --
 -- The log holds up to 40 quests, so there are 40 colours: 20 hues round
--- the whole wheel, each in a light and a slightly deeper pastel. They
--- are handed out in an order that keeps the quests you pick up close
--- together far apart on the wheel (hue steps of 7/20 of a turn,
--- alternating light and deep), and every quest in the log holds its
--- own until it leaves the log - no two quests share one, and a quest
+-- the wheel, each in a light and a slightly deeper pastel. They're handed
+-- out so quests picked up close together are far apart on the wheel (hue
+-- steps of 7/20 of a turn, alternating light and deep), and each quest
+-- keeps its colour until it leaves the log: no two share one, and a quest
 -- doesn't change colour when another is turned in.
 local PALETTE_SIZE = 40
 local PALETTE = {}
@@ -165,12 +153,9 @@ local function clusterPoints(area, max)
     return clusters
 end
 
--- The pin for an item that starts a quest shows the item's own icon.
--- 2026-11-30 (user, Dadanga in Un'Goro: "he needs a blue ? his quest is a
--- daily or weekly some sort of repeatable"): a giver whose quests can all
--- be done again (QuestData.Repeatable, from QuestieDB's flags) gets the
--- game's blue "?" - our IconQuestion recoloured, not a guessed Blizzard
--- texture path.
+-- The pin for an item that starts a quest shows the item's own icon. A
+-- giver whose quests can all be done again (QuestData.Repeatable, from
+-- QuestieDB's flags) gets a blue "?": our IconQuestion recoloured.
 local REPEATABLE_SPEC = { tex = "Interface\AddOns\AzerothAtlas\Gfx\Map\IconQuestionBlue" }
 local Repeatable = AzerothAtlas.QuestData and AzerothAtlas.QuestData.Repeatable or {}
 
@@ -178,9 +163,9 @@ function Pins:IsRepeatable(questID)
     return Repeatable[questID] == true
 end
 
--- 2026-12-01: items a giver wants before the quest can be taken
--- (QuestData.PickupNeeds: the Egg-O-Matic's Hippogryph Egg). By map: the
--- spots, unpacked once, and the quests each serves.
+-- Items a giver wants before the quest can be taken (QuestData.PickupNeeds:
+-- the Egg-O-Matic's Hippogryph Egg). By map: the spots, unpacked once, and
+-- the quests each serves.
 local PickupNeeds = AzerothAtlas.QuestData and AzerothAtlas.QuestData.PickupNeeds or {}
 local needsByMap
 local function needAreas(mapId)
@@ -275,20 +260,20 @@ function Pins:GetGivers(mapId)
             level = UnitLevel("player") or 1,
             showLowLevel = Core:Opt("ShowLowLevel"),
             showEvents = Core:Opt("ShowEventQuests"),
-            -- 2026-11-29: PvP quests and reputation turn-ins, off by default.
+            -- PvP quests and reputation turn-ins, off by default.
             showPvP = Catalog.ShowPvP and Catalog.ShowPvP(),
             showTurnins = Core:Opt("ShowTurninQuests"),
         }
         local Map = AzerothAtlas.Map
 
-        -- 2026-11-28: the tracker's Dungeon mode (Quest/DungeonFocus.lua)
-        -- keeps only the givers of the focused dungeon's next pickups.
+        -- The tracker's Dungeon mode (Quest/DungeonFocus.lua) keeps only the
+        -- givers of the focused dungeon's next pickups.
         local Focus = Q.DungeonFocus
         local onlyThese = Focus and Focus:IsActive() and Focus:PickupSet() or nil
         local optsAll = setmetatable({ showLowLevel = true }, { __index = opts })
 
         -- ok, trivial: could this character pick the quest up right now?
-        -- (Catalog:IsAvailableNow - the dungeon planner asks the same.)
+        -- (Catalog:IsAvailableNow; the dungeon planner asks the same.)
         local function available(questID)
             if onlyThese and not onlyThese[questID] then return false end
             -- A dungeon chain step shows even when it's grey to you.
@@ -367,8 +352,7 @@ function Pins:GetGivers(mapId)
             end
         end
 
-        -- 2026-12-01: where to get the item a giver wants first (the
-        -- Hippogryph Egg for the Egg-O-Matic) - the item's pin on its
+        -- Where to get the item a giver wants first: the item's pin on its
         -- spots, while the quest can be taken and the item isn't in the
         -- bags. The giver's own pin stays where it is.
         for _, e in ipairs(needs or {}) do
@@ -475,8 +459,8 @@ function Pins:Collect(engine, pts)
     local mapId, cont = engine.MapId, engine.Cont
     local target = Q.Routing and Q.Routing.Target
     local activeQuest = target and target.kind == "quest" and target.questID or nil
-    -- 2026-11-17: the quest hovered in the quest list (Pins:SetFocus) -
-    -- shown whatever the filters and tracking say, everything else faded.
+    -- The quest hovered in the quest list (Pins:SetFocus) is shown whatever
+    -- the filters and tracking say; everything else fades.
     local focus = self.FocusQuest
 
     local live = Api:GetQuestsOnMap(mapId)
@@ -495,7 +479,7 @@ function Pins:Collect(engine, pts)
     local turnInSpec = StyleOptions:GetOption("QuestIcon")
     local objectiveSpec = StyleOptions:GetOption("QuestObjectiveIcon")
 
-    -- 2026-11-28: Dungeon mode shows only the focused dungeon's quests.
+    -- Dungeon mode shows only the focused dungeon's quests.
     local DFocus = Q.DungeonFocus
     local allow = DFocus and DFocus:IsActive() and DFocus:AllowSet() or nil
 
@@ -511,11 +495,10 @@ function Pins:Collect(engine, pts)
                 local lines = { { "Ready to turn in", 0.4, 1, 0.4 } }
                 local placed = false
                 local endpoints = Catalog:GetEndpoints(questID, true)
-                -- 2026-11-17: the database's turn-in comes first, as in
-                -- routing. Blizzard's marker is only a fallback: on this
-                -- server it can point back at the giver (Twice Misplaced
-                -- Trust 97332, taken from Lozgil in Booty Bay, is handed
-                -- in to Whizzbuzz in the Riverglades).
+                -- The database's turn-in comes first, as in routing.
+                -- Blizzard's marker is only a fallback: on this server it
+                -- can point back at the giver (Twice Misplaced Trust 97332,
+                -- taken in Booty Bay, handed in in the Riverglades).
                 local dbKnown = Catalog:GetEndpointDungeons(questID, true) ~= nil
                 for i = 1, endpoints and #endpoints or 0 do
                     if dbKnown then break end
@@ -610,7 +593,7 @@ function Pins:Collect(engine, pts)
             if dungeons then
                 placed = true
                 for id, lines in pairs(dungeons) do
-                    -- At each way in (2026-11-22: Uldaman's back entrance).
+                    -- At each way in (Uldaman has a back entrance).
                     local first = true
                     for _, e in ipairs(Catalog:GetInstanceEntrances(id)) do
                         local name, owner, wx, wy = e[1], e[2], e[3], e[4]
@@ -629,9 +612,9 @@ function Pins:Collect(engine, pts)
                 end
             end
             local e = not placed and liveById and liveById[questID]
-            -- 2026-12-01: not for a quest found all over the zone - the
-            -- game's marker is only the nearest bit of it (the tracker
-            -- and journal say where instead).
+            -- Not for a quest found all over the zone: the game's
+            -- marker is only the nearest bit of it (the tracker and
+            -- journal say where instead).
             if e and Catalog:IsZoneWide(questID, q.objectives) then e = nil end
             if e then
                 local wx, wy = Map:GetWorldPos(mapId, e.x * 100, e.y * 100)
@@ -714,11 +697,10 @@ function Pins:Collect(engine, pts)
     end
 end
 
--- Lights one quest up on the map (nil: back to normal). Called while the
--- quest is hovered in the quest list.
--- 2026-11-22: objIndex - one objective of it hovered: the dungeon map
--- lights up only what that objective needs (FocusObjective
--- "questID:index"; Map/DungeonPins.lua).
+-- Lights one quest up on the map (nil: back to normal), while it's hovered
+-- in the quest list. objIndex: one objective hovered; the dungeon map
+-- lights only what that objective needs (FocusObjective "questID:index";
+-- Map/DungeonPins.lua).
 function Pins:SetFocus(questID, objIndex)
     local objective = questID and objIndex and (questID .. ":" .. objIndex) or nil
     if self.FocusQuest == questID and self.FocusObjective == objective then return end
@@ -809,7 +791,7 @@ function Pins:OnRightClick(frm, pt)
     local menu = self.HideMenu
     if not menu then
         menu = CreateFrame("Frame", "AzerothAtlasQuestHideMenu", UIParent, "BackdropTemplate")
-        -- Above the map (DIALOG strata since 2026-11-16).
+        -- Above the map (which is DIALOG strata).
         menu:SetFrameStrata("TOOLTIP")
         menu:SetClampedToScreen(true)
         menu:EnableMouse(true)

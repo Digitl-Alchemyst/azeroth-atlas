@@ -62,9 +62,9 @@ local POINT_ARRIVAL_YARDS = 7   -- same radius the map's own goto uses
 -- this factor, so two objectives at similar distances don't trade the
 -- arrow back and forth as the player moves.
 local AUTO_SWITCH_FACTOR = 0.85
--- 2026-11-18 (with Carbonite's auto-watch): for a while after one of its
--- objectives moves, a quest counts as this much nearer when picking the
--- closest - the arrow stays on what you're doing.
+-- For a while after one of its objectives moves, a quest counts as this
+-- much nearer when picking the closest (Carbonite's auto-watch idea): the
+-- arrow stays on what you're doing.
 local WORKING_FACTOR = 0.5
 local WORKING_SECONDS = 180
 
@@ -143,9 +143,7 @@ local function LiveQuestPos(questID, playerMapId)
         return hit.mapID, hit.x, hit.y
     end
 
-    -- 2026-11-20 (user: A Conqueror's Crown "routes me back to desolace"
-    -- in the Badlands, where its marker shows on the map): the quest's
-    -- marker on the map the player is on comes first; the game's
+    -- The quest's marker on the map the player is on comes first; the game's
     -- next-waypoint, which points across zones, only when there is none.
     local mapID, x, y
     if playerMapId then
@@ -180,12 +178,11 @@ local function LiveTarget(questID, playerMapId)
     return { mId = mapID, cont = cont, x = wx, y = wy, source = "live" }
 end
 
--- 2026-11-18: Blizzard's marker for a quest this server added can sit
--- on the NPC who gave it rather than on the next step (the Riverglades
--- breadcrumbs, taken all over the world and handed in at Farholde Keep,
--- Rog'mar or Powderfuse Port). True when the live point is within
--- GIVER_YARDS of one of the quest's pickup points while the database
--- has a turn-in somewhere else - then the turn-in is the better guess.
+-- Blizzard's marker for a quest this server added can sit on the NPC who
+-- gave it rather than on the next step (the Riverglades breadcrumbs). True
+-- when the live point is within GIVER_YARDS of one of the quest's pickup
+-- points while the database has a turn-in elsewhere: then the turn-in is
+-- the better guess.
 local GIVER_YARDS = 30
 
 local function endpointPoints(questID, useEnd)
@@ -210,8 +207,8 @@ local function nearAny(points, x, y, cont)
 end
 
 -- True when a live point sits on one of the quest's pickup or turn-in
--- points (2026-11-20): for a quest held by an objective note, a marker
--- there says nothing about where the thing is.
+-- points: for a quest held by an objective note, a marker there says
+-- nothing about where the thing is.
 local function NearEndpoint(questID, res)
     return nearAny(endpointPoints(questID, false), res.x, res.y, res.cont)
         or nearAny(endpointPoints(questID, true), res.x, res.y, res.cont)
@@ -260,7 +257,7 @@ local function EntranceTarget(dungeons, px, py, cont)
         end
     end
     local res, bestD
-    -- Every way in (2026-11-22: Uldaman's back entrance), the nearest wins.
+    -- Every way in (Uldaman has a back entrance); the nearest wins.
     for i = 1, #dungeons do
         for _, e in ipairs(Catalog:GetInstanceEntrances(dungeons[i])) do
             local name, owner, wx, wy = e[1], e[2], e[3], e[4]
@@ -383,16 +380,13 @@ local function ResolveQuest(q, px, py, cont, playerMapId)
 
     if entrance then return entrance, 0 end
 
-    -- 2026-11-18 (user, the Magram / Gelkis quests): an unfinished
-    -- objective the player has to bring - crafted, bought, or looted
-    -- somewhere no data places (Catalog:ObjectiveNote "hold") - means
-    -- there is nothing at the quest giver yet. No destination, rather
-    -- than "go back to the giver"; Blizzard's POI points there too.
-    -- 2026-11-20: unless the game's marker is somewhere else - then it
-    -- marks the thing (A Conqueror's Crown: the crypt in the Badlands). A
-    -- note can name the zone to look for that marker in (`map`), and holds
-    -- a quest whose log lists no objectives at all (that quest's only line
-    -- is its description, so no objective text could match).
+    -- An unfinished objective the player has to bring (crafted, bought, or
+    -- looted somewhere no data places: Catalog:ObjectiveNote "hold") means
+    -- there's nothing at the quest giver yet: no destination, rather than
+    -- "go back to the giver", where Blizzard's POI points too. Unless the
+    -- game's marker is somewhere else: then it marks the thing. A note can
+    -- name the zone to look for that marker in (`map`), and holds a quest
+    -- whose log lists no objectives (its only line is its description).
     local hold
     for _, o in ipairs(q.objectives) do
         if not o.finished then
@@ -407,9 +401,9 @@ local function ResolveQuest(q, px, py, cont, playerMapId)
             live = MarkerOnMap(questID, hold.map)
         end
         if live and not NearEndpoint(questID, live) then
-            -- 2026-12-01: a quest found all over a zone (Catalog:IsZoneWide)
-            -- - the marker is just the nearest bit of it. Recalc only
-            -- auto-routes to it when nothing else has a destination.
+            -- A quest found all over a zone (Catalog:IsZoneWide): the marker
+            -- is just the nearest bit of it. Recalc auto-routes to it only
+            -- when nothing else has a destination.
             if Catalog:IsZoneWide(questID, q.objectives) then live.zone = true end
             return live, 0
         end
@@ -478,8 +472,8 @@ local function questTarget(q, entry, auto)
         name = name, detail = detail,
         inside = res.inside, entrance = res.entrance, turnin = res.turnin,
         source = res.source, auto = auto or nil,
-        -- 2026-11-18: who / what is there, for the arrow's click-to-
-        -- target (the turn-in NPC, the mob or object of an objective).
+        -- Who / what is there, for the arrow's click-to-target
+        -- (the turn-in NPC, the mob or object of an objective).
         npc = (res.source == "db-se" or res.source == "db") and not res.entrance
             and res.name ~= "?" and res.name or nil,
     }
@@ -525,9 +519,9 @@ function Routing:Recalc()
     end
     self.QuestInfo = info
 
-    -- 2026-11-28: the tracker's Dungeon mode (DungeonFocus.lua) - quests to
-    -- pick up for the focused dungeon are destinations too, nearest first
-    -- with the rest. Routing.PickupInfo[questID] is their distance column.
+    -- The tracker's Dungeon mode (DungeonFocus.lua): quests to pick up for the
+    -- focused dungeon are destinations too, nearest first with the rest.
+    -- Routing.PickupInfo[questID] is their distance column.
     local pickupInfo, closestPickup = {}, nil
     local Focus = Q.DungeonFocus
     local focusOn = px and Focus and Focus:IsActive()
@@ -582,9 +576,8 @@ function Routing:Recalc()
         end
 
         local auto = false
-        -- 2026-11-28 (user: "a button like auto on the tracker but fastest"):
-        -- Dungeon mode's Fastest order (DungeonRoute.lua) - the arrow takes
-        -- its next stop, unless you pinned something yourself.
+        -- Dungeon mode's Fastest order (DungeonRoute.lua): the arrow takes its
+        -- next stop, unless you pinned something yourself.
         local Route = Q.DungeonRoute
         local stop = not questID and focusOn and Route and Route:IsOn() and Route:Next()
         if stop then
@@ -646,9 +639,9 @@ function Routing:Recalc()
     self:SetTarget(target)
 end
 
--- 2026-11-28: where to pick a quest up, for Dungeon mode: our data's giver,
--- else Dungeon Questie's pin for it (DungeonIndex:PickupPin), else the
--- entrance when it's picked up inside. res, inside.
+-- Where to pick a quest up, for Dungeon mode: our data's giver, else
+-- Dungeon Questie's pin for it (DungeonIndex:PickupPin), else the entrance
+-- when it's picked up inside. res, inside.
 local function PickupRes(questID, px, py, cont)
     local res, inside = EndpointTarget(questID, false, px, py, cont)
     if not res and Q.DungeonIndex then
@@ -662,12 +655,12 @@ local function PickupRes(questID, px, py, cont)
     return res, inside
 end
 Routing.PickupRes = PickupRes
--- 2026-11-28: for the Fastest order (DungeonRoute.lua).
+-- For the Fastest order (DungeonRoute.lua).
 Routing.EndpointRes = EndpointTarget
 Routing.ObjectiveRes = ObjectiveTarget
 Routing.EntranceRes = EntranceTarget
 
--- 2026-11-28: a quest to pick up (Dungeon mode) as a destination.
+-- A quest to pick up (Dungeon mode) as a destination.
 function Routing:PickupTarget(questID, entry)
     local res = entry and entry.res
     if not res then return nil end
@@ -727,8 +720,8 @@ end
 -- Manual control
 ---------------------------------------------------------------------------------------
 
--- 2026-11-18: one of this quest's objectives just moved (Quest/
--- QuestNotify.lua) - see WORKING_FACTOR.
+-- One of this quest's objectives just moved (QuestNotify.lua); see
+-- WORKING_FACTOR.
 function Routing:NoteProgress(questID)
     self.Progress = self.Progress or {}
     self.Progress[questID] = GetTime()

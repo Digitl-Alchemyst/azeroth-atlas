@@ -1,13 +1,7 @@
 -- Azeroth Atlas | Settings / SettingsWindow
 -- The settings window: /aatlas settings. Built on UI/SmallWindow.lua's
--- chrome (AzerothAtlas.UI.Window).
---
--- 2026-11-29 (user: "everything we have been working on today and the
--- entire dungeon journal system need settings exposed in our settings
--- menu which is getting a bit cluttered - can you make it bigger and
--- redesign it to be more intuitive"). Was a 380x440 window with five
--- tabs of long scrolling lists; now 820x620 with a sidebar of short pages
--- in five groups:
+-- chrome (AzerothAtlas.UI.Window). 820x620, a sidebar of short pages in
+-- five groups:
 --
 --   GENERAL    General, Style
 --   MAP        Layers & icons, Map controls, Navigation, Gathering
@@ -18,10 +12,10 @@
 --
 -- Each page has a title and a line saying what's on it; a page is built
 -- the first time it's opened. The last page opened is remembered
--- (profile.SettingsPage). Every switch still saves the moment it's
--- clicked - nothing to Apply. Options' wiring is unchanged: map ones in
--- the profile, quest / dungeon ones through Quest Core:Opt/SetOpt (which
--- fires the event the feature listens for).
+-- (profile.SettingsPage). Every switch saves the moment it's clicked;
+-- there's no Apply. Map options live in the profile; quest and dungeon
+-- ones go through Quest Core:Opt/SetOpt, which fires the event the feature
+-- listens for.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Nx = AzerothAtlas
@@ -96,8 +90,8 @@ local function optBox(parent, y, key, label, tip)
         function(value) Core:SetOpt(key, value) end, tip)
 end
 
--- 2026-11-18: a labelled slider ("Arrow size: 1.2"), refreshed with the
--- checkboxes. Takes 46 pixels of height; fmt formats the value.
+-- A labelled slider ("Arrow size: 1.2"), refreshed with the checkboxes.
+-- Takes 46 pixels of height; fmt formats the value.
 local sliders = {}
 local nextSliderID = 0
 
@@ -234,10 +228,8 @@ local function buildGeneral(content)
         function(value) Logger:SetLevel(value and "DEBUG" or "INFO") end)
     y = y - 26
 
-    -- Icon bar (the MinimapDock window) orientation - a single line of
-    -- icons, either a row or a column, never wrapping (see
-    -- Map/MinimapDock.lua's Layout/IsVertical), so it can be docked
-    -- flush against another window's edge.
+    -- Icon bar orientation: a single line of icons, a row or a column, never
+    -- wrapping (Map/MinimapDock.lua's Layout/IsVertical).
     addCheckbox(content, y, "Icon bar: vertical column",
         function()
             local MinimapDock = AzerothAtlas.Modules.Map.MinimapDock
@@ -306,7 +298,7 @@ local function buildMapLayers(content)
             function(value) MinimapEngine:SetLayerShown(key, value) end)
         y = y - 26
     end
-    -- 2026-11-18 (user request, from Carbonite): subzone names.
+    -- Subzone names (from Carbonite).
     addCheckbox(content, y, "Subzone names (Goldshire...) as you zoom in",
         function() return AzerothAtlas.db.profile.ShowAreaNames ~= false end,
         function(value)
@@ -353,8 +345,8 @@ end
 
 local function buildMapControls(content)
     local y = -6
-    -- 2026-11-18 (user request, from Carbonite): Map/MouseActions.lua.
-    -- A button per click; clicking it lists the jobs it can have.
+    -- Map/MouseActions.lua: a button per click; clicking it lists the jobs it
+    -- can have.
     local MouseActions = AzerothAtlas.Modules.Map.MouseActions
     if MouseActions then
         y = y - 8
@@ -394,8 +386,7 @@ local function buildMapControls(content)
         end
     end
 
-    -- 2026-11-29 (user: "how dungeon maps zoom in a little when you go in,
-    -- make that happen when we enter a city").
+    -- Zoom in a little on entering a city, as dungeon maps do.
     y = y - 8
     y = addHeader(content, y, "Cities")
     addSlider(content, y, "Zoom in when you enter a city (clicks of +, 0 = off)", 0, 6, 1,
@@ -403,9 +394,8 @@ local function buildMapControls(content)
         function(v) AzerothAtlas.db.profile.CityMapZoom = v end, "%d")
     y = y - 50
 
-    -- 2026-11-18 (user request, from Carbonite: transparency by layer):
-    -- the same sliders as the map's right-click menu (one list,
-    -- MapContextMenu.SLIDERS).
+    -- Transparency by layer: the same sliders as the map's right-click menu
+    -- (one list, MapContextMenu.SLIDERS).
     local MapContextMenu = AzerothAtlas.Modules.Map.MapContextMenu
     if MapContextMenu and MapContextMenu.SLIDERS then
         y = y - 8
@@ -423,7 +413,7 @@ local function buildMapControls(content)
         end
     end
 
-    -- 2026-11-18 (user request, from Carbonite): Map/CombatState.lua.
+    -- Map/CombatState.lua.
     y = y - 8
     y = addHeader(content, y, "In combat")
     for _, o in ipairs({
@@ -438,7 +428,7 @@ local function buildMapControls(content)
         y = y - 26
     end
 
-    -- 2026-11-17: the big map (M) - Map/BigMap.lua.
+    -- The big map (M): Map/BigMap.lua.
     y = y - 8
     y = addHeader(content, y, "Big map (M)")
     addCheckbox(content, y, "Player and cursor coordinates",
@@ -456,7 +446,7 @@ local function buildNavigation(content)
     local y = -6
     y = y - 8
     y = addHeader(content, y, "Navigation")
-    -- 2026-11-18 (user request, from Carbonite): Map/Travel.lua.
+    -- Map/Travel.lua.
     addCheckbox(content, y, "Travel routes: use flight paths, boats and portals",
         function() return AzerothAtlas.db.profile.TravelRoute ~= false end,
         function(value)
@@ -469,7 +459,7 @@ local function buildNavigation(content)
         function() return AzerothAtlas.db.profile.TrackFlight ~= false end,
         function(value) AzerothAtlas.db.profile.TrackFlight = value end)
     y = y - 26
-    -- 2026-11-18 (user request, from Carbonite): Map/Waypoints.lua.
+    -- Map/Waypoints.lua.
     addCheckbox(content, y, "Act as TomTom: /way, and waypoints from other addons (/reload)",
         function() return AzerothAtlas.db.profile.EmulateTomTom ~= false end,
         function(value) AzerothAtlas.db.profile.EmulateTomTom = value end)
@@ -509,7 +499,7 @@ local function buildNavigation(content)
         .. "With the M / L option on, Alt+M and Alt+L open the game's own world map and "
         .. "quest log. Unticking it gives plain M and L back to them.")
 
-    -- 2026-11-18 (user request, from Carbonite): MinimapEngine:UpdateTrail.
+    -- MinimapEngine:UpdateTrail.
     y = y - 8
     y = addHeader(content, y, "Movement trail")
     addCheckbox(content, y, "Show a trail of dots where you've walked",
@@ -533,7 +523,7 @@ end
 
 local function buildGathering(content)
     local y = -6
-    -- 2026-11-18 (user request, from Carbonite): Map/GatherRecorder.lua.
+    -- Map/GatherRecorder.lua.
     local Recorder = AzerothAtlas.Modules.Map.GatherRecorder
     if Recorder then
         y = y - 8
@@ -571,12 +561,11 @@ local function buildGathering(content)
         end
         y = y - 30
 
-        -- 2026-11-18 (user request, from Carbonite): one-off import.
+        -- One-off import.
         local imp = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         imp:SetSize(220, 22)
         imp:SetPoint("TOPLEFT", 4, y)
-        -- 2026-11-25: GatherMate2_Data's nodes plus GatherMate2's own
-        -- (GatherRecorder:Import), so not just "GatherMate2_Data".
+        -- GatherMate2_Data's nodes plus GatherMate2's own (GatherRecorder:Import).
         imp:SetText("Import from GatherMate2")
         local rem = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         rem:SetSize(120, 22)
@@ -767,14 +756,13 @@ local function buildQuestJournal(content)
     local Core = questCore()
     if not Core then return noQuestModule(content) end
     local y = -6
-    -- 2026-11-18 (user request, from Carbonite): quest IDs, chain parts.
+    -- Quest IDs, chain parts.
     y = addHeader(content, y, "Quest Journal and Quest Tracker")
     addCheckbox(content, y, "Show which part of a chain a quest is (part 2/4)",
         function() return Core:Opt("ListShowChain") ~= false end,
         function(value) Core:SetOpt("ListShowChain", value) end)
     y = y - 26
-    -- 2026-11-19: the chains leading to a dungeon (2026-11-22: dungeon
-    -- quests themselves are no longer flagged).
+    -- The chains leading to a dungeon.
     addCheckbox(content, y, "Flag quest chains that lead to a dungeon",
         function() return Core:Opt("ListShowDungeon") ~= false end,
         function(value) Core:SetOpt("ListShowDungeon", value) end)
@@ -805,14 +793,13 @@ local function buildQuestText(content)
     local Core = questCore()
     if not Core then return noQuestModule(content) end
     local y = -6
-    -- 2026-11-18 (user request, from Carbonite): Quest/QuestDetails.lua.
+    -- Quest/QuestDetails.lua.
     y = addHeader(content, y, "Quest text")
     addCheckbox(content, y, "Show quest text in a panel beside the Quest Journal",
         function() return Core:Opt("ListTextSide") ~= false end,
         function(value) Core:SetOpt("ListTextSide", value) end)
     y = y - 26
-    -- 2026-11-18 (user: "make the quest scroll window dark mode, see
-    -- darkmode addon, darkmode is default"): on by default.
+    -- On by default.
     addCheckbox(content, y, "Dark mode (dimmed like the DarkMode addon)",
         function() return Core:Opt("DetailsDark") ~= false end,
         function(value) Core:SetOpt("DetailsDark", value) end)
@@ -863,7 +850,7 @@ local function buildProgress(content)
     local Core = questCore()
     if not Core then return noQuestModule(content) end
     local y = -6
-    -- 2026-11-18 (user request, from Carbonite): Quest/QuestNotify.lua.
+    -- Quest/QuestNotify.lua.
     local Notify = AzerothAtlas.Modules.Quest.Notify
     if Notify then
         y = addHeader(content, y, "Quest progress")
@@ -899,8 +886,7 @@ local function buildProgress(content)
         play:SetText("Play")
         play:SetScript("OnClick", function() Notify:PlaySound() end)
         y = y - 28
-        -- 2026-11-18 (user request, from Carbonite): progress to the group.
-        -- 2026-11-23: split into three switches, count up to 30, and the
+        -- Progress to the group: three switches, a count up to 30, and the
         -- big-count rule (QuestNotify.lua's OnProgress).
         local function groupBox(label, key)
             addCheckbox(content, y, label,
@@ -920,8 +906,7 @@ local function buildProgress(content)
             function() return Core:Opt("GroupMsgBigQuiet") ~= false end,
             function(value) Core:SetOpt("GroupMsgBigQuiet", value) end)
         y = y - 26
-        -- 2026-11-18 (user request, from Carbonite): auto-watch.
-        -- 2026-11-18 (user request, from Carbonite): Quest/QuestTooltips.lua.
+        -- Auto-watch; Quest/QuestTooltips.lua.
         addCheckbox(content, y, "Quest progress on mob and item tooltips",
             function() return Core:Opt("QuestTooltips") ~= false end,
             function(value) Core:SetOpt("QuestTooltips", value) end)
@@ -939,8 +924,8 @@ local function buildProgress(content)
 end
 
 ---------------------------------------------------------------------------------------
--- DUNGEONS (2026-11-29: the Dungeon Journal, Dungeon mode, the Dungeon Run
--- window, wanted loot and rares, dungeon maps - all in one place)
+-- DUNGEONS: the Dungeon Journal, Dungeon mode, the Dungeon Run window,
+-- wanted loot and rares, dungeon maps
 ---------------------------------------------------------------------------------------
 
 local function Q() return AzerothAtlas.Modules.Quest end
@@ -1128,16 +1113,13 @@ end
 
 local SWATCH_SIZE = 28
 local SWATCH_GAP = 6
--- Numeric, not queried via GetWidth() - the scroll child's width is
--- set explicitly below (see buildStyle), and GetWidth() on a frame
--- sized purely by anchors isn't reliably resolved yet on the same
--- frame it's built in.
+-- A number, not GetWidth(): the scroll child's width is set explicitly
+-- below (see buildStyle), and GetWidth() on a frame sized by anchors
+-- isn't resolved yet in the same frame it's built.
 local SCROLL_CHILD_WIDTH = PAGE_W - 8
 
--- Re-run after every swatch click (any category) so the one just
--- picked lights up and every other swatch in that same row goes back
--- to its normal border - simplest correct approach given how few
--- swatches this tab ever has (at most 12, Window Skin).
+-- Re-run after every swatch click so the one just picked lights up and
+-- the rest of its row go back to normal.
 local swatchRefreshers = {}
 
 local function highlightSwatch(btn, selected)
@@ -1164,12 +1146,11 @@ local function makeSwatchButton(parent)
 end
 
 -- `items` is a list of { id, label, tex=<path> } / { id, label,
--- atlas=<name> } / { id, label, tex=<path>, coords={l,r,t,b} } (icon
--- preview - a StyleOptions option table, rendered via its own
--- ApplyIconSpec) or { id, label, bg={r,g,b,a}, accent={r,g,b,a} }
--- (Window Skin's two-tone color preview - no texture). `getSelectedId()` and
--- `onSelect(id)` close over whichever system (Skin or StyleOptions)
--- actually owns that category's persisted choice.
+-- atlas=<name> } / { id, label, tex=<path>, coords={l,r,t,b} } (an icon
+-- preview: a StyleOptions option table, drawn with ApplyIconSpec) or
+-- { id, label, bg={r,g,b,a}, accent={r,g,b,a} } (a skin's two-tone
+-- preview, no texture). `getSelectedId()` and `onSelect(id)` close over
+-- whichever system (Skin or StyleOptions) owns that category's choice.
 local function buildCategoryRow(parent, yPos, label, items, getSelectedId, onSelect)
     local lbl = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     lbl:SetPoint("TOPLEFT", 4, yPos)
@@ -1193,13 +1174,9 @@ local function buildCategoryRow(parent, yPos, label, items, getSelectedId, onSel
             local icon = btn:CreateTexture(nil, "ARTWORK")
             icon:SetPoint("CENTER")
             icon:SetSize(SWATCH_SIZE - 8, SWATCH_SIZE - 8)
-            -- Build-order step 14, 2026-11-11: `item` is already shaped
-            -- exactly like a StyleOptions spec table (tex/atlas/coords),
-            -- since buildTextureItems below just passes those fields
-            -- straight through - so the same ApplyIconSpec that renders
-            -- the live icon also renders its preview here, instead of
-            -- re-deriving the atlas-vs-texcoord-vs-plain branching a
-            -- second time in this file.
+            -- `item` is shaped like a StyleOptions spec (tex/atlas/coords),
+            -- so the same ApplyIconSpec that draws the live icon draws its
+            -- preview.
             AzerothAtlas.UI.StyleOptions:ApplyIconSpec(icon, item)
         else
             btn:SetBackdropColor(item.bg[1], item.bg[2], item.bg[3], item.bg[4] or 1)
@@ -1287,10 +1264,9 @@ local function buildStyle(child)
         if Tracker and Tracker.Win then Tracker.Win:ApplySkin() end
     end
 
-    -- 2026-11-18 (user request: every theme on either map): one list -
-    -- the window skins and the map themes (Map/BigMapThemes.lua) - in
-    -- both rows. A skin picked for the minimap is the window skin, worn
-    -- by every window, as the old "Window Skin" row did.
+    -- One list, the window skins and the map themes (Map/BigMapThemes.lua),
+    -- in both rows. A skin picked for the minimap is the window skin, worn by
+    -- every window.
     local Themes = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.BigMapThemes
     local BigMap = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.BigMap
     if Themes and BigMap then
@@ -1504,8 +1480,7 @@ local function buildDebug(content, panel)
         end)
         clear:SetScript("OnLeave", function() GameTooltip:Hide() end)
         y = y - 30
-        -- 2026-11-22 (user: "a button ... export it in a nice neat format ...
-        -- create the file or files then give us the location"): Quest/QuestExport.lua.
+        -- Quest/QuestExport.lua: writes the collected data to a file and says where.
         local Export = QM.Export
         if Export then
             button(4, y, 332, "Export recorded data to a file", function()
@@ -1689,7 +1664,7 @@ local function create()
         title  = "Azeroth Atlas Settings",
         width  = WIN_W,
         height = WIN_H,
-        -- 2026-11-16: above the map, which now sits in DIALOG strata.
+        -- Above the map, which sits in DIALOG strata.
         strata = "FULLSCREEN_DIALOG",
     }
 

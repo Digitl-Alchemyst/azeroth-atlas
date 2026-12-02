@@ -1,38 +1,26 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas | Map/DungeonPins.lua
---
--- 2026-11-16 (user request: "show all the quest locations on the
--- dungeon map"). Marks drawn over a dungeon level:
---   bosses       the boss's portrait (skull when none can be drawn);
---                gold and larger when a quest in your log needs it
---   transitions  the way to another level: an arrow, click to look at
---                that level
+-- Marks drawn over a dungeon level:
+--   bosses       the boss's portrait (skull when none can be drawn); gold
+--                and larger when a quest in your log needs it
+--   transitions  the way to another level: an arrow, click to look at it
 --   entrance     where you come in
---   quests       givers and turn-ins standing inside the dungeon
+--   quests       givers, turn-ins and objective spots inside the dungeon
 --
--- 2026-11-17 (user request: "mark the entrance with the Leatrix icons",
--- "it still shows the skulls not the boss portraits", "1 quest is not
--- showing, a quest I can pick up here is not showing"):
---   * Leatrix Maps' own pins come first (Map/Data/LeatrixDungeonPins.lua,
---     keyed by the game map of the level): every classic dungeon level's
---     entrance, level arrows and bosses - with each boss's display ID,
---     so its portrait can always be drawn. Forever Dungeon Journal's
---     DUNGEON_MAPS is the fallback (WoW Forever's own dungeons).
---   * Icons are Leatrix's: the game's Dungeon / Raid map pin for the
---     entrance, Garr_LevelUpgradeArrow for the level arrows.
+-- Sources, in order: Leatrix Maps' pins (Map/Data/LeatrixDungeonPins.lua,
+-- keyed by the level's game map: every classic level's entrance, arrows and
+-- bosses, with display IDs for portraits), then Forever Dungeon Journal's
+-- DUNGEON_MAPS (WoW Forever's own dungeons; our snapshot, never the addon).
+-- Icons are Leatrix's: the game's Dungeon / Raid pin for the entrance,
+-- Garr_LevelUpgradeArrow for the level arrows.
 --   * A boss without a display ID is matched by name to FDJ's journal
---     record (FDJ.DB[dungeon].bosses: its NPC id), which is what
---     FDJ.SetBossPortrait needs - the map's own boss rows have only a
---     name and a spot, which is why the skulls stayed.
+--     (FDJ.DB[dungeon].bosses: its NPC id), which FDJ.SetBossPortrait needs.
 --   * A quest needs a boss when an unfinished objective names it, or FDJ's
---     journal text for the quest does ("kill Amnennar the Coldbringer and
---     return his skull" - the objective itself only says "Skull of the
---     Coldbringer").
---   * Quest givers and turn-ins inside the dungeon come from FDJ's
---     MAP_QUEST_PINS (Belnistrasz in Razorfen Downs): a turn-in for a
---     quest in your log, a pickup for one you can take.
--- Positions are 0-1 on the level's art, the same art drawn under them,
--- so they line up whether or not the game reports where you are.
+--     journal text for the quest does ("kill Amnennar ... return his
+--     skull": the objective only says "Skull of the Coldbringer").
+--   * Quest givers and turn-ins inside come from FDJ's MAP_QUEST_PINS.
+-- Positions are 0-1 on the level's art, the same art drawn under them, so
+-- they line up whether or not the game reports where you are.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -54,28 +42,20 @@ local SPEC = {
     ring     = { tex = GFX .. "IconRing" },
     tick     = { tex = "Interface\RaidFrame\ReadyCheck-Ready" },
 }
-local DOWN_ALPHA = 0.55                   -- a boss killed this run (2026-11-28)
--- 2026-11-19 (user: "put a gold dragon around bosses and silver dragon
--- around rares"). The game's own target-frame dragons, which are only
--- the dragon (no frame): gold for an elite / boss, silver for a rare
--- elite. Placed the way the target frame places them: the atlas's top
--- right 8 right / 7 down of the frame's top right corner, round a 58
--- pixel portrait whose top right is 26 left / 19 down of it - so the
--- portrait's centre sits 63 left / 41 down of the atlas's top right.
--- (First try, the classic frame's dragon cut out of its frame art, lost
--- the dragon's head to the cut - user screenshot.)
+local DOWN_ALPHA = 0.55                   -- a boss killed this run
+-- Gold dragon round bosses, silver round rares: the game's target-frame
+-- dragons (the atlas is only the dragon). Placed as the target frame does:
+-- the atlas's top right 8 right / 7 down of the frame's top right, round a
+-- 58 px portrait whose top right is 26 left / 19 down of it.
 local DRAGON_ATLAS = {
     boss = "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold",
     rare = "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Rare-Silver",
 }
--- The pin's width in atlas units: 58 is the target frame's portrait;
--- 53 draws the dragon ~10% bigger round the pin, so its coil clears the
--- picture instead of covering its right edge (user screenshot).
+-- The pin's width in atlas units: 58 is the target frame's portrait; 53
+-- draws the dragon ~10% bigger so its coil clears the picture.
 local DRAGON_PORTRAIT = 53
--- Portrait centre -> atlas top right (right, up). The target frame's
--- 63 / 41 left the coil about 18 right / 6 below the portrait on the
--- map pins (user screenshot, measured enlarged); 45 / 47 then covered
--- the picture's right edge a little; 50 / 47.
+-- Portrait centre to atlas top right (right, up), tuned by eye on the map
+-- pins.
 local DRAGON_TR_X, DRAGON_TR_Y = 50, 47
 local dragonGeo = {}
 -- { spec, w, h, ox, oy } in portrait pixels, or nil when this client
@@ -98,14 +78,11 @@ local function dragonFor(kind)
     return g or nil
 end
 
--- 2026-11-19: rares the dungeon data doesn't mark, and ones it doesn't
--- have at all, by FDJ dungeon name. Source: the user (a Drowned City
--- route guide): Umbra by a staircase in the naga section on the way to
--- Var'Taka; Gill in the flooded central ring, near the way down to the
--- Primeval Elemental (back wall, before the tunnel) - placed by that
--- description between the Flooded Shrine and FDJ's swim-down point,
--- approximate; "Pyromancer" Braxton in the pirate area toward Captain
--- Dreadrise.
+-- Rares the dungeon data doesn't mark or doesn't have, by FDJ dungeon name.
+-- The Drowned City's, from a route guide (approximate): Umbra by a
+-- staircase in the naga section toward Var'Taka; Gill in the flooded
+-- central ring near the way down to the Primeval Elemental; "Pyromancer"
+-- Braxton in the pirate area toward Captain Dreadrise.
 local DUNGEON_RARES = {
     ["The Drowned City"] = {
         rares = { ["Umbra"] = true, ["Gill"] = true, ["\"Pyromancer\" Braxton"] = true },
@@ -114,25 +91,15 @@ local DUNGEON_RARES = {
               note = "Approximate: the flooded central ring, near the way down to the Primeval Elemental" },
         },
     },
-    -- 2026-11-20: FDJ's map of Zul'Farrak lists 8 of its bosses; the five
-    -- the quests need beside them (Theka's tablet and the Spider God's
-    -- name, Velratha's Tiara and tablet, Bly's rod, Nekrum's medallion)
-    -- were missing. Positions from Leatrix Maps' pins for ZF's map (219),
-    -- which share FDJ's frame - Antu'sul, Zum'rah and Gahz'rilla sit on
-    -- the same spot in both.
-    -- 2026-11-20: Krol'dok Stronghold's two quest mobs, positions from
-    -- Forever Dungeon Journal 2.1.1 (20 Nov 2026, newer than our snapshot):
-    -- Tunk, the ogre blacksmith at his forge east of War Handler Ashka,
-    -- drops the Krol'dok Moulding that starts Krol'dok Moulding (94973
-    -- Horde / 94980 Alliance), then Key Ingredients - everyone in the
-    -- group can loot it; Zalfan Moonshadow (Vengeance of the Highborne)
-    -- up the ramp toward Nar'gurk, where he paths.
-    -- 2026-11-22 (user: "valfan moonshadow is showing a skull on the map
-    -- instead of his portrait"): the added pins had no portrait to draw.
-    -- displayID from FDJ 2.1.1's Data/Bosses.lua (268423 -> 145448,
-    -- 259256 -> 144671); both have a baked picture (BakedPortraits.lua).
-    -- Same day: FDJ 2.1.1 also moved Nar'gurk to the spot its testers
-    -- marked ("move Nar'gurk to the green dot"; our snapshot predates it).
+    -- Zul'Farrak: FDJ's map lists 8 bosses; the five quests need beside them
+    -- (Theka, Velratha, Bly, Nekrum and the Spider God's tablet) come from
+    -- Leatrix's pins for ZF's map (219), which share FDJ's frame.
+    -- Krol'dok Stronghold: two quest mobs from FDJ 2.1.1, newer than our
+    -- snapshot. Tunk, at his forge east of War Handler Ashka, drops the
+    -- Krol'dok Moulding (starts 94973 Horde / 94980 Alliance, then Key
+    -- Ingredients; everyone can loot it); Zalfan Moonshadow (Vengeance of the
+    -- Highborne) up the ramp toward Nar'gurk. displayIDs from FDJ 2.1.1's
+    -- Data/Bosses.lua; both have baked portraits. FDJ 2.1.1 also moved Nar'gurk.
     ["Krol'dok Stronghold"] = {
         moved = { ["Nar'gurk"] = { x = 0.381, y = 0.526 } },
         extra = {
@@ -143,23 +110,15 @@ local DUNGEON_RARES = {
               note = "Paths up the ramp toward Nar'gurk - turn right going up" },
         },
     },
-    -- 2026-11-29 (user: "lets get portraits and dragons for the 6 altar
-    -- bosses and place them where they go"). FDJ's map of Sunken Temple has
-    -- no pin for them, Leatrix stacks all six on one spot. Each stands at one
-    -- of the six altars round the balcony ring (the emblems in the art):
-    -- which troll at which, from the vmangos world database's spawns (all
-    -- six at the balcony height, z -67), turned into map positions by
-    -- fitting the six Atal'ai Statues' spawns to their spots on this map
-    -- (FDJ's statue markers, within 0.6%) - each troll lands out from one
-    -- altar, so the pin sits on that altar's emblem. displayID: Leatrix's.
+    -- Sunken Temple's six Altar Bosses: FDJ has no pins for them and Leatrix
+    -- stacks all six on one spot. Each stands at one of the six altars round
+    -- the balcony ring; which troll at which comes from vmangos spawns, mapped
+    -- by fitting the six Atal'ai Statues' spawns to FDJ's statue markers.
+    -- displayIDs: Leatrix's.
     ["Sunken Temple"] = {
-        -- 2026-11-29 (user: "2 of the 4 dragons are not on the map"), then
-        -- (user: "there are 4 dragons, they are fought in pairs give each pair
-        -- 1 icon instead of having 4 crammed in that room"): FDJ's two pair
-        -- pins. Morphaz & Hazzas in the bottom room; Dreamscythe & Weaver
-        -- (user: "more about where my cursor is ... on the edge of the main
-        -- room and that tunnel", cursor 50.1, 59.1) at the south tunnel's
-        -- mouth on the ring, where they come down to fight.
+        -- The four dragons are fought in pairs: one pin per pair (FDJ's).
+        -- Morphaz & Hazzas in the bottom room; Dreamscythe & Weaver at the south
+        -- tunnel's mouth on the ring, where they come down.
         moved = {
             ["Dreamscythe & Weaver"] = { x = 0.501, y = 0.591 },
             ["Morphaz & Hazzas"] = { x = 0.499, y = 0.893 },
@@ -195,41 +154,34 @@ local DUNGEON_RARES = {
     },
 }
 
--- 2026-11-29 (user: "i do not see where to pick up essence of eranikus"):
--- bosses whose drop starts a quest, by name, whichever list the map's
--- bosses come from (DUNGEON_RARES' `extra` covers only the ones it adds).
+-- Bosses whose drop starts a quest (Essence of Eranikus), by name,
+-- whichever list the map's bosses come from.
 local BOSS_STARTS = {
     ["Shade of Eranikus"] = { item = "Essence of Eranikus", starts = { 3373 },
         note = "Loot the Essence of Eranikus from him; it starts a quest you hand in at the Essence Font next door" },
 }
 
--- 2026-11-22 (user: "for zf the entrance icon should sit on 56.5 90.0"):
--- entrances moved off the data's spot, in the order the data lists them
--- (0-1 on the level's map): Leatrix's by the game map of the level, Forever
--- Dungeon Journal's by its dungeon name. Zul'Farrak is drawn from FDJ's
--- own picture, so FDJ's entrance is the one shown (first fix moved only
--- Leatrix's - user screenshot: still at 55.2, 88.0).
+-- Entrances moved off the data's spot, in the order the data lists them
+-- (0-1 on the level's map): Leatrix's by the level's game map, FDJ's by
+-- dungeon name. Zul'Farrak is drawn from FDJ's picture, so FDJ's entrance
+-- is the one shown.
 local ENTRANCE_MOVED = {
     [219] = { { 0.565, 0.900 } },              -- Zul'Farrak, Leatrix (55.2, 88.0)
     ["Zul'Farrak"] = { { 0.565, 0.900 } },     -- Zul'Farrak, FDJ (55.2, 88.0)
 }
 
--- 2026-11-22 (user: "when we have our map and quest journal open we want to
--- hover a quest and highlight it on the map even if its on a boss icon").
--- The quest hovered in the Quest Journal (Quest Pins:SetFocus): its pins
--- grow and pulse over a glow, everything else on the level fades back.
+-- The quest hovered in the Quest Journal (QuestPins:SetFocus): its pins
+-- grow and pulse over a glow, even on a boss icon; everything else on the
+-- level fades back.
 local FOCUS_SCALE = 1.35
 local FOCUS_GLOW = 2.2       -- the glow behind a hovered pin, times the pin
 local FOCUS_DIM = 0.35       -- alpha of the other pins meanwhile
 local PULSE_SPEED = 5        -- radians a second
 local NEVER_DIM = { you = true, member = true, room = true }
 
--- The hovered quest, and the hovered objective ("questID:index", nil
--- when the quest's own row is hovered).
--- 2026-11-22 (user, The Prophecy of Mosh'aru: "hovering the quest name
--- [should] highlight both items at both bosses ... hovering the
--- individual [objective should] only highlight that boss/item"). Pins
--- carry objKeys, the objectives they're for, beside questIDs.
+-- The hovered quest, and the hovered objective ("questID:index", nil when
+-- the quest's own row is hovered): the quest lights every pin for it, an
+-- objective only its own. Pins carry objKeys beside questIDs.
 local function focusQuest()
     local Quest = AzerothAtlas.Modules.Quest
     local Pins = Quest and Quest.Pins
@@ -258,20 +210,18 @@ local function specFor(pt)
     return s
 end
 
--- 2026-11-19 (user: "we dont want to rely on any other addons"): FDJ's
--- data comes from our snapshot of it (Map/Data/DungeonJournalData.lua),
--- not from the addon. Its transitions carry their text already (label /
--- tip) and its bosses the portrait FDJ drew (portrait = { d = display
--- id } or { f = file }) - Map/DungeonJournalSnapshot.lua.
+-- FDJ's data comes from our snapshot (Map/Data/DungeonJournalData.lua,
+-- see Map/DungeonJournalSnapshot.lua), never the addon. Its transitions
+-- carry their text (label / tip) and its bosses FDJ's portrait
+-- (portrait = { d = display id } or { f = file }).
 local function fdj()
     local t = AzerothAtlas.DungeonJournal
     return type(t) == "table" and t or nil
 end
 
--- 2026-11-22: a portrait photographed in game (FDJ's baked pictures,
--- Map/Data/BakedPortraits.lua) instead of the game's live render, which
--- garbled Nar'gurk (user screenshot: grey shapes, a black notch, a dark
--- square round the pin). True when drawn.
+-- A portrait photographed in game (FDJ's baked pictures,
+-- Map/Data/BakedPortraits.lua) instead of the live model render, which
+-- garbles some (Nar'gurk). True when drawn.
 local BAKED_PATH = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Dungeons\\FDJ\\Portraits\\"
 local function bakedPortrait(texture, displayID)
     local baked = AzerothAtlas.BakedPortraits
@@ -306,10 +256,9 @@ local function bossNames(name)
         if part ~= "" then names[#names + 1] = part end
     end
     if #names == 0 then names[1] = name end
-    -- 2026-11-29 (user, Sunken Temple: none of the quests needing a boss
-    -- were flagged): "Morphaz & Hazzas" is two bosses in one pin ("Blood of
-    -- Morphaz"), and "Head of Jammal'an" names Jammal'an the Prophet by his
-    -- name alone - each half, and the name before " the ", match too.
+    -- Names that hold more than one boss ("Morphaz & Hazzas") or a short form
+    -- ("Jammal'an" for Jammal'an the Prophet): each half, and the name before
+    -- " the ", match too.
     local n = #names
     local function also(s)
         if s and #s >= 4 then
@@ -326,9 +275,8 @@ local function bossNames(name)
     return name, names
 end
 
--- A boss's npc id by name (lower case), from FDJ's journal entries -
--- the map lists (DUNGEON_MAPS) carry no ids. For matching what players'
--- recordings say an item came from (2026-11-25). Built once.
+-- A boss's npc id by name (lower case), from FDJ's journal (the map lists
+-- carry no ids), to match what recordings say an item came from. Built once.
 local journalNpcIDs
 local function journalNpcID(name)
     if not journalNpcIDs then
@@ -385,14 +333,12 @@ local function journalBoss(dungeon, names)
 end
 
 -- Lower-cased boss name -> { "Quest title: objective", ... } for every
--- unfinished objective in the log that needs that boss: the objective
--- names it, QuestData.DungeonQuestBosses says it drops the item, FDJ's
--- journal text for the quest names it, or - by
--- QuestData.DungeonObjectiveHints - the objective is found near it (the
--- Tablets of I'lalai, which no addon or database has a position for), or
--- players' recordings say the item came from it (2026-11-25,
--- QuestCollector:SourceNpcs - by npc id, since the game hides mob names
--- inside dungeons).
+-- unfinished objective that needs that boss: the objective names it,
+-- QuestData.DungeonQuestBosses says it drops the item, FDJ's journal text
+-- names it, QuestData.DungeonObjectiveHints places the objective near it
+-- (the Tablets of I'lalai), or recordings say the item came from it
+-- (QuestCollector:SourceNpcs, by npc id: the game hides mob names inside
+-- dungeons).
 local function questNeeds(bosses, instanceID)
     local Quest = AzerothAtlas.Modules.Quest
     local State = Quest and Quest.State
@@ -505,10 +451,9 @@ local function canPickUp(questID)
     return true
 end
 
--- 2026-11-20 (user: "a mob called tunk drops Krol'dok moulding that starts
--- a quest, flag tunk on the map"). Tooltip lines for the quests a mob's
--- drop starts that this character could take now (not done, not in the
--- log, its faction and prerequisites), or nil: the pin then turns gold.
+-- Tooltip lines for the quests a mob's drop starts that this character
+-- could take now (not done, not in the log, faction and prerequisites
+-- met), or nil. The pin then turns gold.
 local function startsFor(questIDs, item)
     local Quest = AzerothAtlas.Modules.Quest
     local Catalog, State = Quest and Quest.Catalog, Quest and Quest.State
@@ -528,9 +473,9 @@ local function startsFor(questIDs, item)
     return lines
 end
 
--- 2026-11-20: whether FDJ's "loot" spot for a quest in the log still
--- matters: the objective naming its item is unfinished (any unfinished
--- objective when the spot names no item, or none matches).
+-- Whether FDJ's "loot" spot for a quest in the log still matters: the
+-- objective naming its item is unfinished (any unfinished objective when
+-- the spot names no item or none matches).
 local function spotOpen(inLog, itemName)
     local item = type(itemName) == "string" and itemName:lower() or nil
     local any, named = false, nil
@@ -543,14 +488,11 @@ local function spotOpen(inLog, itemName)
     return any or #(inLog.objectives or {}) == 0
 end
 
--- Quest givers and turn-ins inside the dungeon (FDJ.MAP_QUEST_PINS).
--- 2026-11-20 (user: "if it happens separate from the boss like ... pick
--- ups around the dungeon ... highlight the room and the quest"): FDJ's
--- spots where something is looted, used or explored for a quest in the
--- log too (Uldaman's Shadowforge Cache, Conspicuous Urn, Tablet of Will,
--- the Hidden Chamber; BRD's Dark Coffer; ...) - the room round the spot
--- shaded in the quest's colour (or a disc where no room is known), with
--- a ring carrying the tooltip, as for QuestDBManual's objective rooms.
+-- Quest givers and turn-ins inside the dungeon (FDJ.MAP_QUEST_PINS), and
+-- FDJ's spots where something is looted, used or explored for a quest in
+-- the log (Uldaman's Shadowforge Cache, BRD's Dark Coffer...): the room
+-- round the spot shaded in the quest's colour (or a disc where no room is
+-- known), with a ring carrying the tooltip.
 local OBJECTIVE_ACTS = { loot = true, use = true, explore = true, kill = true }
 local SPOT_RADIUS = 0.035     -- of the map's width, where no room is known
 local ITEM_SPOT_SIZE = 24
@@ -573,15 +515,11 @@ local function itemIconSpec(itemID)
     return spec
 end
 
--- 2026-11-24 (user: "make sure the maraudon maps support all quest the 2
--- inside quest pick up"). Quest givers inside dungeons that Forever
--- Dungeon Journal's MAP_QUEST_PINS lacks, in its shape and frame (0-1 on
--- the game's map of the level); added to its list, so a new FDJ snapshot
--- doesn't drop them. Maraudon: Celebras the Redeemed appears where
--- Celebras the Cursed falls (FDJ's own turn-in spot for him) - Legends of
--- Maraudon is handed in and The Scepter of Celebras picked up and handed
--- in there; Zaetar's Spirit appears where Princess Theradras dies and
--- gives Seed of Life (warcraft.wiki.gg: Zaetar's Grave).
+-- Quest givers inside dungeons that FDJ's MAP_QUEST_PINS lacks, in its
+-- shape and frame (0-1 on the level's game map); added to its list, so a
+-- new snapshot doesn't drop them. Maraudon: Celebras the Redeemed appears
+-- where Celebras the Cursed falls (Legends of Maraudon, The Scepter of
+-- Celebras); Zaetar's Spirit where Princess Theradras dies (Seed of Life).
 local EXTRA_QUEST_PINS = {
     ["Maraudon"] = {
         { floor = 2, x = 0.245, y = 0.143, spots = {
@@ -596,17 +534,12 @@ local EXTRA_QUEST_PINS = {
             } },
         } },
     },
-    -- 2026-11-27 (user: "quest are not showing properly in the dungeon map
-    -- for alcaz prison"). FDJ has no quest spots here at all. Everything
-    -- below is on the Maximum Security level (FDJ's level 2), placed from
-    -- what the guides say, so approximate: Warcraft Tavern - "Behind
-    -- Katerina, you'll see Commander Folkar. This chained orc is a quest
-    -- giver for the Horde"; "One of the cells in Zarla's room contains
-    -- Mason Connery"; after Blazeroar "a note on the ground by her".
-    -- wowforever.gg puts the note's quests at the "Window beyond Zarla
-    -- Ober". Quests and chains: FDJ 2.1.7 (Data/QuestUpdates.lua,
-    -- alcazquests2) and DungeonGuideForever. `faction`: only that side's
-    -- players see the quest here.
+    -- Alcaz Prison: FDJ has no quest spots here. All on Maximum Security
+    -- (FDJ's level 2), placed from guides, so approximate: Commander Folkar
+    -- chained behind Katerina (Horde); Mason Connery in a cell in Zarla's
+    -- room; a note by Blazeroar, at the window beyond Zarla Ober. Quests and
+    -- chains: FDJ 2.1.7 (alcazquests2) and DungeonGuideForever. `faction`:
+    -- only that side sees the quest here.
     ["Alcaz Prison"] = {
         { floor = 2, x = 0.375, y = 0.785, note = "Approximate: chained up behind Katerina the Cleaner",
           spots = {
@@ -658,10 +591,8 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
     local Quest = AzerothAtlas.Modules.Quest
     local State = Quest and Quest.State
     local StyleOptions = AzerothAtlas.UI.StyleOptions
-    -- 2026-11-17: a quest that ends somewhere other than its giver (FDJ
-    -- lists Extinguishing the Idol as ending at Belnistrasz and at his
-    -- brazier; the escort ends at the brazier, the bonfire) is handed in
-    -- only there.
+    -- A quest that ends somewhere other than its giver (Extinguishing the Idol
+    -- ends at Belnistrasz's brazier) is handed in only there.
     local endsElsewhere = {}
     for _, g in ipairs(list) do
         for _, s in ipairs(type(g) == "table" and type(g.spots) == "table" and g.spots or {}) do
@@ -753,11 +684,8 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
                 }
                 if roomName then objLines[#objLines + 1] = "|cffa0a0a0In " .. roomName .. "|r" end
                 local wx, wy = place(g.x, g.y)
-                -- 2026-11-22 (user: Uldaman's Find the Gems - "the topaz gem
-                -- is not marked on the map, ruby too"): a loot spot shows the
-                -- item itself, ringed in the quest's colour, as big as a
-                -- quest boss - the small ring alone was easy to miss next to
-                -- the gold boss pins for the sapphire and the power source.
+                -- A loot spot shows the item itself, ringed in the quest's colour, as big
+                -- as a quest boss; a small ring alone was easy to miss.
                 local icon = objItem and itemIconSpec(objItem)
                 if icon then
                     local dot = {
@@ -782,16 +710,11 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
     end
 end
 
--- 2026-11-22 (user: "the addon is not showing which room the player is in
--- inside of kroldok stronghold ... it only shows inside kroldok
--- stronghold no matter where the player is"). Krol'dok's map has no
--- rooms in any data, and the game names none: every spot inside is
--- "Krol'dok Stronghold", and it gives no position (UnitPosition nil,
--- no best map). So where no room is known, the pin falls back to the
--- last boss or quest mob on this map that you saw up close - its
--- nameplate showed, you targeted or moused over it, or its encounter
--- began - shaded round its spot. Units whose names the game keeps
--- secret are skipped.
+-- Where no room is known (Krol'dok Stronghold has no rooms in any data,
+-- and the game gives no position or room name there), the "you are here"
+-- pin falls back to the last boss or quest mob on this map seen up close
+-- (nameplate shown, targeted, moused over, or its encounter began), shaded
+-- round its spot. Units with secret names are skipped.
 local NEAR_RADIUS = 0.05          -- of the map's width
 local NEAR_TTL = 15 * 60          -- seconds a sighting stays useful
 local sightings = { instance = nil, byName = {} }
@@ -884,18 +807,13 @@ local function nearPins(pts, engine, blist, place, zw)
     return you
 end
 
--- 2026-11-22 (user, Zul'Farrak: "the troll tempers come from trolls
--- everywhere ... flash an overlay that covers most of the dungeon", "the
--- scarabs are in a large area but not the whole dungeon"). Objectives found
--- across an area of a dungeon our room data doesn't cover
+-- Objectives found across an area our room data doesn't cover
 -- (QuestData.DungeonObjectiveAreas): an ellipse shaded in the quest's
--- colour while the objective is unfinished. One marked `hover` covers most
--- of the level, so it shows only while its quest is hovered in the Quest
--- Journal - pulsing, like every hovered area. `maps`: the game map ids
--- this level is drawn from. 2026-11-27: or `floor` instead of `map`, a
--- level of Forever Dungeon Journal's own art (Alcaz Prison's levels are
--- no game map), 0-1 on that picture like its boss spots; `fdjFloor` is
--- the level shown, nil when it isn't FDJ's.
+-- colour while unfinished. One marked `hover` covers most of the level, so
+-- it shows only while its quest is hovered in the Quest Journal. `maps`:
+-- the game map ids this level is drawn from; or `floor`, a level of FDJ's
+-- own art (0-1 on that picture), with `fdjFloor` the level shown (nil when
+-- it isn't FDJ's).
 local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
     local QD = AzerothAtlas.QuestData or {}
     local defs = engine.DungeonInstance and QD.DungeonObjectiveAreas and QD.DungeonObjectiveAreas[engine.DungeonInstance]
@@ -908,10 +826,8 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
     end
     local fq, fo = focusQuest()
     for _, q in ipairs(State.Quests) do
-        -- 2026-11-27 (user, Alcaz Prison's naga: "we can just do one area dot
-        -- for the 2 mobs they are in the same place, 2 next to each other
-        -- doesnt really work"): one area per entry and quest; each further
-        -- objective it covers joins its tooltip and hover keys.
+        -- One area per entry and quest; each further objective it covers joins its
+        -- tooltip and hover keys.
         local made = {}
         for oi, o in ipairs(q.objectives or {}) do
             if not o.finished and type(o.text) == "string" and o.text ~= "" then
@@ -920,9 +836,7 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
                 for _, d in ipairs(defs) do
                     local here = (d.map and onLevel[d.map]) or (d.floor and d.floor == fdjFloor)
                     local focused = fq == q.questID and (not fo or fo == okey)
-                    -- 2026-11-29 (user, Sunken Temple: the trash collections
-                    -- weren't "flagged in any way"): `pin` = { x, y } - a
-                    -- hover-only area still keeps a marker there, always.
+                    -- `pin` = { x, y }: a hover-only area still keeps a marker there.
                     if here and d.pin and d.hover and not focused and text:find(d.match, 1, true) and not made[d] then
                         local cr, cg, cb = 1, 0.82, 0
                         if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(q.questID) end
@@ -972,17 +886,16 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
     end
 end
 
--- 2026-11-29 (user: "my blizzard map shows all statues on the map and the
--- order"): numbered spots for a quest in the log (QuestData.DungeonQuestMarks,
--- by instance): Secret of the Circle's six statues, numbered in the order
--- they're lit. `map`: the game map of the level, 0-1 on it.
+-- Numbered spots for a quest in the log (QuestData.DungeonQuestMarks, by
+-- instance): Secret of the Circle's six statues, numbered in lighting
+-- order. `map`: the level's game map, 0-1 on it.
 local function questMarks(pts, engine, place, maps)
     local QD = AzerothAtlas.QuestData or {}
     local defs = engine.DungeonInstance and QD.DungeonQuestMarks and QD.DungeonQuestMarks[engine.DungeonInstance]
     local Quest = AzerothAtlas.Modules.Quest
     local State, Pins = Quest and Quest.State, Quest and Quest.Pins
     if type(defs) ~= "table" or not State or not State.GetQuest then return end
-    -- 2026-11-29: a setting (Dungeon maps, settings window).
+    -- A setting (Dungeon maps).
     if Quest.Core and Quest.Core.Opt and Quest.Core:Opt("DungeonQuestMarks") == false then return end
     local onLevel = {}
     for i = 1, 4 do
@@ -1037,11 +950,10 @@ local function collect(engine)
     if type(data) ~= "table" then data = {} end
     floor = floor or 0
 
-    -- Leatrix's pins: on any drawing of the game's own map of the level
-    -- (C_Map art, the game's map tiles FDJ points at, Leatrix's art) -
-    -- not on FDJ's own picture of a level (spec.path), whose spots differ.
-    -- 2026-11-17: FDJ's Razorfen Downs is the game's tiles, and FDJ's list
-    -- there lacks Plaguemaw (the quilboar at the bonfire) - Leatrix has him.
+    -- Leatrix's pins: on any drawing of the level's game map (C_Map art, the
+    -- game's tiles, Leatrix's art), not on FDJ's own picture of a level
+    -- (spec.path), whose spots differ. Leatrix also has bosses FDJ lacks
+    -- (Plaguemaw in Razorfen Downs).
     local all = AzerothAtlas.LeatrixDungeonPins
     local lkey = all and ((all[mapId] and mapId) or (spec and spec.clientMap and all[spec.clientMap] and spec.clientMap)
         or (winfo.PosMap and all[winfo.PosMap] and winfo.PosMap))
@@ -1089,7 +1001,7 @@ local function collect(engine)
     for _, b in ipairs(blist) do
         local wx, wy = place(b.x, b.y)
         local need, needIDs, needKeys = needsFor(needs, b)
-        -- 2026-11-20: a mob whose drop starts a quest you can still take.
+        -- A mob whose drop starts a quest you can still take.
         local bs = BOSS_STARTS[b.name]
         if bs and not b.starts then b.starts, b.item, b.note = bs.starts, bs.item, b.note or bs.note end
         local starts = b.starts and startsFor(b.starts, b.item)
@@ -1114,8 +1026,7 @@ local function collect(engine)
             level = b.level, rare = b.rare, skullLevel = b.skullLevel, questIDs = needIDs, objKeys = needKeys,
         }
         pts[#pts + 1] = bossPt
-        -- 2026-11-28 (user: "we also want to gray out downed bosses on our
-        -- map"): killed this run (Quest/DungeonRun.lua) - grey, faded, ticked.
+        -- Killed this run (Quest/DungeonRun.lua): grey, faded, ticked.
         local Run = AzerothAtlas.Modules.Quest.DungeonRun
         local downAt = Run and Run.BossDownByNames and Run:BossDownByNames(engine.DungeonInstance, b.names, b.name)
         if downAt then
@@ -1212,12 +1123,12 @@ local function collect(engine)
     -- Quest givers and turn-ins inside.
     questSpots(pts, fdjName, floor, place, engine, level, zw)
 
-    -- 2026-11-19: rooms a quest's objective is found in, shaded.
+    -- Rooms a quest's objective is found in, shaded.
     if engine.GetQuestRoomPins then
         for _, p in ipairs(engine:GetQuestRoomPins(level, place, zw)) do pts[#pts + 1] = p end
     end
 
-    -- 2026-11-22: areas of a dungeon with no rooms in our data.
+    -- Areas of a dungeon with no rooms in our data.
     objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap },
         fdjName and floor or nil)
     questMarks(pts, engine, place, { mapId, lkey, spec and spec.clientMap, winfo.PosMap })
@@ -1296,7 +1207,7 @@ local function PinOnEnter(frm)
     if pt.kind == "you" and not pt.near then
         GameTooltip:AddLine("The game names the room you're in, not the spot.", 0.9, 0.9, 0.9, true)
     end
-    -- 2026-11-28: its loot - or, killed this run, what dropped and who won it.
+    -- Its loot, or, killed this run, what dropped and who won it.
     if pt.kind == "boss" then
         local DJ = AzerothAtlas.Modules.Quest.DungeonJournal
         if DJ and DJ.AddBossTooltip then
@@ -1415,14 +1326,10 @@ function setPinArt(frm, pt, now)   -- the local declared above collect
     return false
 end
 
--- 2026-11-22 (user, Zul'Farrak next to Leatrix Maps: "several things stack
--- up"). Pins drawn on top of each other - Ruuzlu on Chief Ukorz, Gahz'rilla
--- on Hydromancer Velratha, a quest giver on a loot spot - are spread side
--- by side round their shared spot, the way Leatrix lays them out, in rows
--- of up to SPREAD_ROW. Worked out in screen pixels, so it follows the zoom
--- and the size sliders: pins that stop overlapping when you zoom in go
--- back to their own spots. A pin's dragon and ring move with it (anchor).
--- You and your group are never moved - they show where people are.
+-- Pins drawn on top of each other are spread side by side round their
+-- shared spot, as Leatrix does, in rows of up to SPREAD_ROW. Worked out in
+-- screen pixels, so it follows zoom and the size sliders. A pin's dragon
+-- and ring move with it. You and your group are never moved.
 local SPREAD_OVERLAP = 0.8     -- closer than this share of their sizes = stacked
 local SPREAD_GAP = 3           -- pixels between spread pins
 local SPREAD_ROW = 4
@@ -1461,11 +1368,9 @@ local function spreadPins(engine, pts)
         end
         return a
     end
-    -- 2026-11-29 (user, Sunken Temple: "the boss icon size is moving the ?
-    -- quest turn in ... for altar of hakkar it shifts it left and right"):
-    -- bosses spread only from bosses, everything else only from the rest -
-    -- so the boss slider never moves a quest giver, turn-in or entrance
-    -- (and the icon slider never moves a boss). In every dungeon.
+    -- Bosses spread only from bosses, everything else only from the rest, so
+    -- the boss size slider never moves a quest giver or entrance (and the icon
+    -- slider never moves a boss).
     for a = 1, #list do
         list[a].isBoss = list[a].pt.kind == "boss"
     end
@@ -1586,7 +1491,7 @@ function MinimapEngine:UpdateDungeonPins()
             portrait = false
         end
         frm.pin = pt
-        -- 2026-11-29: a number on the pin (the statues' order).
+        -- A number on the pin (the statues' order).
         if pt.label then
             if not frm.label then
                 frm.label = frm:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1600,10 +1505,10 @@ function MinimapEngine:UpdateDungeonPins()
         local mul = pinScale(self, pt)
         local size = pt.size and pt.size * mul
         if pt.worldSize then size = math.max(pt.minSize or 16, pt.worldSize * sc) end
-        -- 2026-11-19: a pin of its own shape (the boss dragons), placed
-        -- off its point by ox / oy screen pixels.
+        -- A pin of its own shape (the boss dragons), placed off its point by
+        -- ox / oy screen pixels.
         local w, h = pt.w and pt.w * mul or size, pt.h and pt.h * mul or size
-        -- 2026-11-22: an area drawn as an ellipse (DungeonObjectiveAreas).
+        -- An area drawn as an ellipse (DungeonObjectiveAreas).
         if pt.worldW then
             w = math.max(pt.minSize or 16, pt.worldW * sc)
             h = math.max(pt.minSize or 16, pt.worldH * sc)

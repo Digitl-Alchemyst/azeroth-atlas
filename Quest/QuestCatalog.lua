@@ -1,54 +1,32 @@
 -- Azeroth Atlas | Quest / QuestCatalog
--- Accessors over the bundled quest database (Quest/Data/*.lua - a
--- generated port of Carbonite.Quests' own Questie-merged "camelot"
--- data, see Tools/gen_quest_data.py). This is static knowledge: where
--- a quest starts and ends, where its objectives are found, what it
--- requires. Live state - what is in the log, what is finished - is
--- QuestState.lua's job, and the two are never merged; that split is
--- Carbonite's own (QuestCatalog.lua's header: "Blizzard is the
--- authority for mutable runtime quest state... the two stores are
--- intentionally separate").
+-- Accessors over the bundled quest database (Quest/Data/*.lua, generated
+-- by Tools/gen_quest_data.py from Carbonite.Quests' Questie-merged data,
+-- then corrected by the override layers below). Static knowledge only:
+-- where a quest starts and ends, where its objectives are, what it
+-- requires. Live state (what's in the log, what's finished) is
+-- QuestState.lua's; the two are never merged, as in Carbonite.
 --
--- Row shape, exactly as Carbonite ships it:
+-- Row shape, as Carbonite ships it:
 --   Quest      = "name|side|level|minLevel|nextId|category|xp"
 --   Start, End = "giverId|mapId|32|x|y"         (x/y: 0-100 zone percent)
 --   Objectives = { [n] = { "name|mapId|typ|x|y|w|h", ... } }
 --                typ 32 = a point; typ 35 = a rectangle whose w/h are in
 --                1002x668 zone-pixel units.
--- mapId is this client's own uiMapID - the same ids Map/Data/
--- NxMapData.lua's MapWorldInfo is keyed by - so Map:GetWorldPos
--- converts these positions with no id translation.
+-- mapId is the client's uiMapID (as in NxMapData's MapWorldInfo), so
+-- Map:GetWorldPos converts these with no id translation.
 --
--- Ported from Carbonite.Quests/DataAndComm.lua: Unpack (:39),
--- _pickAltSE/ResolveStart/ResolveEnd (:168-208), UnpackSE (:210),
--- IsUsableLocation (:513), GetClosestObjectivePos' table branch
--- (:583-644). What differs, and why:
+-- From Carbonite.Quests/DataAndComm.lua (Unpack, ResolveStart/End,
+-- UnpackSE, IsUsableLocation, GetClosestObjectivePos), with differences:
 --   - Objective lists are parsed once into flat world-space arrays
---     (GetObjectiveGeo) instead of being re-split on every distance
---     check. Same numbers, without the per-tick string garbage.
---   - GetClosestObjectivePos' single-string branch isn't ported: every
---     objective in this data set is a list.
---   - Instance maps have no world position here (Map:GetWorldPos only
---     knows continent zones), so an objective inside a dungeon is
---     reported in geo.dungeons and resolved to an entrance by
---     QuestRouting.lua, from QuestData.Instances - the same instances,
---     at the same places, as the map's own entrance flags
---     (Map/Data/GuideDungeonEntrance.lua).
---   - The data writes a dungeon objective a second way that Carbonite
---     itself ignores: the outdoor zone the dungeon is entered from,
---     with the coordinates zeroed ("Garrett Family Treasure|1418|32|0|0"
---     - Uldaman, by way of the Badlands). Carbonite's IsUsableLocation
---     rejects those rows and its tracking falls through to the turn-in
---     NPC, which sends the player back to the quest giver. Such a row
---     doesn't say which dungeon either, and a zone can lead to several.
---     QuestData.ObjectiveDungeons carries the answer for each of them,
---     worked out per objective when the data is generated; the rows
---     themselves are skipped here just as Carbonite skips them.
---   - An objective can be found in more than one dungeon (an item
---     several bosses drop), so geo.dungeons is a list.
---   - GetObjectiveClusters and the giver index are new; Carbonite has
---     no at-a-distance giver pins and draws objective areas a
---     different way.
+--     (GetObjectiveGeo), not re-split on every distance check.
+--   - Instance maps have no world position, so an objective inside a
+--     dungeon is reported in geo.dungeons (a list: an item several bosses
+--     drop) and resolved to an entrance by QuestRouting.lua.
+--   - The data also writes a dungeon objective as its outdoor zone with
+--     zeroed coordinates ("Garrett Family Treasure|1418|32|0|0": Uldaman,
+--     via the Badlands). Those rows are skipped, as Carbonite does;
+--     QuestData.ObjectiveDungeons says which dungeon each one means.
+--   - GetObjectiveClusters and the giver index are ours.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -63,12 +41,12 @@ local Names = QuestData.Names or {}
 local Prev = QuestData.Prev or {}
 local RequiredClasses = QuestData.RequiredClasses or {}
 local StartAlts = QuestData.StartAlts or {}
--- 2026-11-19: escort routes (QuestDBRoutes.lua, generated) and hand-traced
--- ones (QuestDBManual.lua's ManualRoutes, which win).
+-- Escort routes (QuestDBRoutes.lua, generated) and hand-traced ones
+-- (QuestDBManual.lua's ManualRoutes, which win).
 local RouteData = QuestData.Routes or {}
 for questID, route in pairs(QuestData.ManualRoutes or {}) do RouteData[questID] = route end
--- 2026-11-19: more givers from QuestDBManual.lua's ManualStartAlts, added
--- to the generated ones.
+-- More givers from QuestDBManual.lua's ManualStartAlts, added to the
+-- generated ones.
 for questID, packed in pairs(QuestData.ManualStartAlts or {}) do
     StartAlts[questID] = StartAlts[questID] and (StartAlts[questID] .. ";" .. packed) or packed
 end
@@ -83,12 +61,12 @@ local QuestDungeons = QuestData.QuestDungeons or {}
 local ManualStart = QuestData.ManualStart or {}
 local ManualEnd = QuestData.ManualEnd or {}
 local ManualObjectives = QuestData.ManualObjectives or {}
--- 2026-11-18: class quests no source marks (Ground to Keep, rogue).
+-- Class quests no source marks (Ground to Keep, rogue).
 for questID, mask in pairs(QuestData.ManualRequiredClasses or {}) do
     RequiredClasses[questID] = mask
 end
--- 2026-11-18: items the player brings (QuestDBRules' ProvidedItems, plus
--- QuestDBManual's ManualProvidedItems) and hand-written objective notes.
+-- Items the player brings (QuestDBRules' ProvidedItems plus QuestDBManual's
+-- ManualProvidedItems) and hand-written objective notes.
 local ProvidedItems = QuestData.ProvidedItems or {}
 for questID, packed in pairs(QuestData.ManualProvidedItems or {}) do
     ProvidedItems[questID] = packed
@@ -108,25 +86,21 @@ local tonumber = tonumber
 local floor = math.floor
 local huge = math.huge
 
--- Carbonite's own list of event categories (Data/Shared/QuestCats.lua,
--- Nx.QuestCategoryHoliday): Children's Week, Darkmoon Faire, Lunar
--- Festival, Midsummer, Love is in the Air, Hallow's End, Harvest
--- Festival, Winter Veil and the rest. These quests exist only while
--- their event runs, which this addon can't tell, so pickup pins leave
--- them out unless asked.
+-- Carbonite's event categories (Data/Shared/QuestCats.lua,
+-- Nx.QuestCategoryHoliday). These quests exist only while their event
+-- runs, which the addon can't tell, so pickup pins leave them out unless
+-- asked.
 local HOLIDAY_CATEGORY = {
     [3] = true, [15] = true, [24] = true, [29] = true, [32] = true, [33] = true,
     [37] = true, [39] = true, [40] = true, [41] = true, [89] = true, [118] = true,
     [131] = true, [169] = true, [185] = true, [186] = true,
 }
 
--- 2026-11-29 (user: "in cities we have a bunch of pvp related quest and rep
--- turn in quest for trade items, lets have those off by default then be
--- able to turn them on in our settings"). Known by name - the data gives
--- them no category of their own:
+-- Hidden by default, shown by a setting. Known by name; the data gives
+-- them no category:
 --   pvp     battleground quests and mark turn-ins, Alterac Valley's,
 --           A Call to Arms: The Plaguelands!
---   turnin  repeatable reputation hand-ins of trade goods: the cloth
+--   turnin  repeatable reputation hand-ins of trade goods: cloth
 --           donations, the war effort's "The Horde / Alliance Needs ...!",
 --           commendation signets, signets for war supplies
 local PVP_QUEST_NAMES = { "Warsong Gulch", "Arathi Basin", "Alterac Valley" }
@@ -150,11 +124,10 @@ local CLASS_BIT = {
 -- Loading
 ---------------------------------------------------------------------------------------
 
--- The data files only define builder functions; the rows are created
--- here, one file's worth per timer tick, so login doesn't pay for all
--- of it in one frame (Carbonite staggers its own load the same way,
--- SuperTrack.lua's LoadQuestDB). Each builder is dropped once run so
--- its compiled body can be collected.
+-- The data files only define builder functions; rows are built here, one
+-- file per timer tick, so login doesn't pay for it all in one frame (as
+-- Carbonite's LoadQuestDB staggers it). Each builder is dropped once run,
+-- so its compiled body can be collected.
 function Catalog:Start()
     self:StartLearning()
     if self.Ready or self.Loading then return end
@@ -193,8 +166,8 @@ end
 
 function Catalog:FinishLoad()
     self:ApplyManual()
-    -- 2026-11-22: what has been recorded while questing (QuestCollector.lua),
-    -- before Learned, which only fills what is still missing.
+    -- What was recorded while questing (QuestCollector.lua) comes before
+    -- Learned, which only fills what's still missing.
     if Q.Collector then
         local ok, err = pcall(Q.Collector.ApplyAll, Q.Collector)
         if not ok then Q.Core.log:error("collected quest data failed to apply: %s", tostring(err)) end
@@ -218,8 +191,8 @@ function Catalog:IsBlacklisted(questID)
     if not blacklist then
         blacklist = {}
         for id in tostring(QuestData.Blacklist or ""):gmatch("%d+") do blacklist[tonumber(id)] = true end
-        -- 2026-11-28: quests Questie drops that this server has after all
-        -- (QuestDBManual's BlacklistKeep).
+        -- Quests Questie drops that this server has after all (QuestDBManual's
+        -- BlacklistKeep).
         for id in pairs(QuestData.BlacklistKeep or EMPTY) do blacklist[id] = nil end
     end
     return blacklist[questID] == true
@@ -228,13 +201,11 @@ end
 ---------------------------------------------------------------------------------------
 -- Learned positions
 --
--- Some quests have no giver or turn-in position in any data the addon
--- ships (this server's own quests especially: QuestieDB knows "Big, No,
--- MASSIVE Iron Axes" and its giver Grolkar, but not where Grolkar
--- stands). When the player is offered such a quest, or hands one in,
--- the NPC they're talking to is right there: its id and the player's
--- position are saved (per profile, so every character benefits) and
--- used as the quest's Start / End from then on.
+-- Some quests have no giver or turn-in position in any shipped data (this
+-- server's own quests especially). When the player is offered such a
+-- quest, or hands one in, the NPC they're talking to is right there: its
+-- id and the player's position are saved (per profile, so every character
+-- benefits) and used as the quest's Start / End from then on.
 ---------------------------------------------------------------------------------------
 
 local function hasPosition(se)
@@ -246,23 +217,23 @@ end
 -- Fills the rows' missing Start / End from Quest/Data/QuestDBManual.lua.
 -- Runs before ApplyLearned, which only fills what is still missing.
 function Catalog:ApplyManual()
-    -- 2026-11-18: whole rows no source has (A New Need for Shadow Protection).
+    -- Whole rows no source has (A New Need for Shadow Protection).
     for questID, row in pairs(QuestData.ManualRows or EMPTY) do
         if not self.Quests[questID] then
             self.Quests[questID] = row
             self.Count = self.Count + 1
         end
     end
-    -- 2026-12-02: Wowhead Forever's faction for the quest
-    -- (QuestDBWowhead.lua), then the hand-set ones below, which win.
+    -- Wowhead Forever's faction for the quest (QuestDBWowhead.lua), then the
+    -- hand-set ones below, which win.
     for questID, side in pairs(QuestData.WowheadSide or EMPTY) do
         local row = self.Quests[questID]
         if row and type(row.Quest) == "string" and not (QuestData.ManualSide or EMPTY)[questID] then
             row.Quest = row.Quest:gsub("^([^|]*)|[^|]*", "%1|" .. (side == 0 and "" or side), 1)
         end
     end
-    -- 2026-11-19: a row's faction, when its source has it wrong (Not My
-    -- Circus). The side is the header's second field.
+    -- A row's faction when its source has it wrong (Not My Circus). The side
+    -- is the header's second field.
     for questID, side in pairs(QuestData.ManualSide or EMPTY) do
         local row = self.Quests[questID]
         if row and type(row.Quest) == "string" then
@@ -277,10 +248,9 @@ function Catalog:ApplyManual()
         local row = self.Quests[questID]
         if row and not hasPosition(row.End) then row.End = se end
     end
-    -- 2026-12-01: an NPC the rows place wrongly on all their quests
-    -- (Ketharas: Moonglade in the data, Mount Hyjal in game) - moved
-    -- wherever a Start or End names them. Before the per-quest overrides,
-    -- which still win.
+    -- An NPC the rows place wrongly on all their quests (Ketharas: Moonglade in
+    -- the data, Mount Hyjal in game), moved wherever a Start or End names them.
+    -- Applied before the per-quest overrides, which still win.
     local npcPos = QuestData.ManualNpcPositions or EMPTY
     if next(npcPos) then
         for _, row in pairs(self.Quests) do
@@ -298,8 +268,8 @@ function Catalog:ApplyManual()
             end
         end
     end
-    -- 2026-11-20: a pickup the row places wrongly (checked in game) -
-    -- replaced, unlike ManualStart (Venom Bottles' table, Hinterlands).
+    -- A pickup the row places wrongly (checked in game): replaced, unlike
+    -- ManualStart.
     for questID, se in pairs(QuestData.ManualStartOverride or EMPTY) do
         local row = self.Quests[questID]
         if row then
@@ -307,8 +277,8 @@ function Catalog:ApplyManual()
             row._startDungeons = nil
         end
     end
-    -- 2026-12-01: the same for a turn-in (Oasis: handed in to Tooga at the
-    -- pond on the escort, not where he stands).
+    -- The same for a turn-in (Oasis: handed in to Tooga at the pond on the
+    -- escort, not where he stands).
     for questID, se in pairs(QuestData.ManualEndOverride or EMPTY) do
         local row = self.Quests[questID]
         if row then
@@ -316,7 +286,7 @@ function Catalog:ApplyManual()
             row._endDungeons = nil
         end
     end
-    -- 2026-11-18: unlike Start / End, these replace what the row has.
+    -- Unlike Start / End, these replace what the row has.
     for questID, objs in pairs(ManualObjectives) do
         local row = self.Quests[questID]
         if row then
@@ -343,9 +313,7 @@ end
 -- item or no one).
 local function talkingTo()
     local guid = UnitGUID("npc")
-    -- 2026-11-22: the game can hand back a "secret" GUID / name (error
-    -- log: "string conversion on a secret string value" here); nothing
-    -- to learn from those.
+    -- The game can hand back a secret GUID or name; nothing to learn from it.
     if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return nil end
     local kind, _, _, _, _, id = strsplit("-", guid)
     if kind ~= "Creature" then return nil end
@@ -441,19 +409,15 @@ function Catalog:CurrentInstance()
     return self:InstanceKey(tonumber(id))
 end
 
--- QuestData.Instances key for an instance id. WoW Forever's own dungeons
--- are keyed by instance id; the classic ones by their first map's
--- uiMapID (Wailing Caverns: instance 43, key 279) - found through the
--- room data's map list (Map/Data/DungeonRoomData.lua). 2026-11-16.
--- 2026-11-20 (user: "there are 2 uldaman dungeons listed one is actually
--- blackrock depths"): the room data's map list is asked first. An
--- instance id can equal another dungeon's key - Blackrock Depths is
--- instance 230, and 230 is also Uldaman's first map, Uldaman's key - so
--- `Instances[id]` alone named BRD "Uldaman" (in the big map's dungeon
--- list, and for "already inside it" in routing).
--- 2026-11-28: dungeons whose quests and entrance are filed under an old
--- zone id none of their floors use (Carbonite's): Scarlet Monastery's floors
--- are 302-305, its key 435; Dire Maul's 234.
+-- QuestData.Instances key for an instance id. Forever's own dungeons are
+-- keyed by instance id; classic ones by their first map's uiMapID (Wailing
+-- Caverns: instance 43, key 279), found through the room data's map list
+-- (Map/Data/DungeonRoomData.lua). Ask the room data first: an instance id
+-- can equal another dungeon's key (Blackrock Depths is instance 230, and
+-- 230 is Uldaman's first map), so Instances[id] alone gets it wrong.
+-- INSTANCE_ALIAS: dungeons whose quests and entrance are filed under an
+-- old zone id none of their floors use (Carbonite's): Scarlet Monastery
+-- 435, Dire Maul 234.
 local INSTANCE_ALIAS = { [189] = 435, [429] = 234 }
 
 function Catalog:InstanceKey(id)
@@ -485,9 +449,9 @@ function Catalog:GetInstanceEntrance(zone)
     return name, owner, wx, wy
 end
 
--- 2026-11-22 (user: "uldaman has a second portal a back entrance"). Every
--- way into an instance: { { name, owner, wx, wy }, ... } - the main
--- entrance first, then QuestDBManual's ExtraEntrances. Empty if unknown.
+-- Every way into an instance: { { name, owner, wx, wy }, ... }, the main
+-- entrance first, then QuestDBManual's ExtraEntrances (Uldaman's back
+-- entrance). Empty if unknown.
 local entranceLists = {}
 function Catalog:GetInstanceEntrances(zone)
     local list = zone and entranceLists[zone]
@@ -544,7 +508,7 @@ function Catalog:GetHeader(questID)
             minLevel = tonumber(minLevel) or 0,
             nextId = tonumber(nextId) or 0,
             category = tonumber(category) or 0,
-            xp = tonumber(xp) or 0,     -- 2026-11-18: QuestieDB's XP, the details panel's fallback
+            xp = tonumber(xp) or 0,     -- QuestieDB's XP, the details panel's fallback
         }
         row._h = h
     end
@@ -590,13 +554,11 @@ function Catalog:GetEndpoints(questID, useEnd)
     return #list > 0 and list or nil
 end
 
--- A quest's route (2026-11-19): the way an escort walks, or the walk of a
--- target that wanders. { kind = "escort" | "caravan" | "patrol", obj = objective
--- index, approx = true when it's only start -> destination, paths = {
--- { mapId=, n=, x, y, ... }, ... }, ambush = { { mapId=, x=, y= }, ... }
--- (2026-11-20: where mobs jump the escort, in the order it meets them),
--- who = who walks it (for the line's tooltip) }
--- or nil.
+-- A quest's route: the way an escort walks, or the walk of a wandering
+-- target. { kind = "escort" | "caravan" | "patrol", obj = objective index,
+-- approx = true when it's only start -> destination, paths = { { mapId=,
+-- n=, x, y, ... }, ... }, ambush = { { mapId=, x=, y= }, ... } (where mobs
+-- jump the escort, in order), who = who walks it (for the tooltip) } or nil.
 local routes = {}
 function Catalog:GetRoute(questID)
     local route = routes[questID]
@@ -719,10 +681,9 @@ end
 --   geo[...]      n * GEO_STRIDE numbers (see GEO_STRIDE)
 --   geo.dungeons  { instanceId, ... } when it is found inside dungeons;
 --                 each id is one GetInstanceEntrance knows
--- 2026-11-24: hand-placed objectives matched by the objective's text in
--- the quest log (QuestDBManual's ManualObjectivesByText), for quests
--- whose objective order no source gives (Powering the Pylons, Corrupting
--- Tears). Only for quests in the log: the text comes from there.
+-- Hand-placed objectives can be matched by the objective's text in the
+-- quest log (QuestDBManual's ManualObjectivesByText), for quests whose
+-- objective order no source gives. Only for quests in the log.
 local ManualObjectivesByText = QuestData.ManualObjectivesByText or {}
 
 -- The live objective's text, lower case, without a leading "0/1 ".
@@ -733,11 +694,11 @@ local function liveObjectiveText(o)
     return (text:lower():gsub("^%d+%s*/%s*%d+%s+", ""))
 end
 
--- 2026-11-25: an entry can also depend on the bags - `withoutItem = id`
--- (only while it isn't in them) and `withItem = id` (only once it is).
--- Khan Hratha: the War Horn Mouthpiece comes off the Maraudine centaurs
--- first, then it calls Khan Hratha out on the peak. The log has only
--- the key fragment, so both steps hang off that one objective.
+-- An entry can depend on the bags: `withoutItem = id` (only while it isn't
+-- there) and `withItem = id` (only once it is). Khan Hratha: the War Horn
+-- Mouthpiece comes off the Maraudine centaurs first, then it calls the Khan
+-- out on the peak; the log has only the key fragment, so both steps hang
+-- off that one objective.
 local function bagCount(itemID)
     local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
     if type(fn) ~= "function" then return 0 end
@@ -745,12 +706,11 @@ local function bagCount(itemID)
     return ok and tonumber(n) or 0
 end
 
--- 2026-11-29: how many of the item count as "in the bags". Default 1.
--- `itemCount = n`: a fixed number. `itemPerNeeded = n`: n for each one
--- the objective still needs (o = the live objective). Used by A Sample of
--- Slime (4293) and ... and a Batch of Ooze (4294): a raw slime sample
--- tests good only about 30% of the time (warcraft.wiki.gg), so keep
--- gathering until about 4 raw samples per good one still needed.
+-- How many of the item count as "in the bags" (default 1). `itemCount = n`:
+-- a fixed number. `itemPerNeeded = n`: n for each one the objective still
+-- needs (o = the live objective). A Sample of Slime (4293) and ... and a
+-- Batch of Ooze (4294): a raw sample tests good only ~30% of the time, so
+-- gather about 4 raw per good one still needed.
 local function itemThreshold(e, o)
     local per = e.itemPerNeeded
     if per and o and tonumber(o.numRequired) then
@@ -760,11 +720,10 @@ local function itemThreshold(e, o)
     return e.itemCount or 1
 end
 
--- True once a `withoutItem` step is done (enough of its item in the bags).
--- A counted item latches: once the count is reached it stays "enough"
--- until the last one leaves the bags. Testing the slime samples uses
--- them up one at a time, and without the latch the first test would
--- send the player back to Felwood. The latch is kept per character
+-- True once a `withoutItem` step is done. A counted item latches: once the
+-- count is reached it stays "enough" until the last one leaves the bags.
+-- Testing the slime samples uses them up one at a time; without the latch
+-- the first test would send the player back to Felwood. Kept per character
 -- (Core:Char), so a reload at the Testing Equipment doesn't lose it.
 local sessionLatch = {}
 local function haveEnough(itemID, e, o)
@@ -788,8 +747,8 @@ local function itemConditionMet(e, o)
     return true
 end
 
--- For other data with the same conditions (2026-11-27: the dungeon map's
--- quest rooms, DungeonRooms.lua).
+-- For other data with the same conditions (the dungeon map's quest rooms,
+-- DungeonRooms.lua).
 function Catalog:ItemConditionMet(e, o)
     return itemConditionMet(e, o)
 end
@@ -843,15 +802,14 @@ end
 
 -- The ManualObjectivesByText entry for one live objective, or nil. An
 -- entry's `after` (lower-case objective texts) keeps it off the map until
--- those objectives are finished: the pylons are no use before the sieve.
--- The first entry that matches and whose item condition holds wins.
+-- those objectives are finished. The first entry that matches and whose
+-- item condition holds wins.
 --
--- 2026-11-25, ahead (the map, for a StepQuests quest): every step still to
--- come, so the map shows them all, joined by the dotted line - a
--- `withItem` step counts before the item is in the bags (it's next), a
--- `withoutItem` step stops counting once it is (it's done). Several make
--- one combined entry, cached so the geo cache keeps it (Khan Hratha: the
--- mouthpiece area "1a", then the Khan's peak "1b").
+-- `ahead` (the map, for a StepQuests quest): every step still to come, so
+-- the map shows them all joined by the dotted line. A `withItem` step
+-- counts before its item is in the bags (it's next); a `withoutItem` step
+-- stops counting once it is (done). Several make one combined entry,
+-- cached so the geo cache keeps it.
 local combinedCache = {}
 
 local function waitsOnAfter(e, objectives)
@@ -974,9 +932,8 @@ function Catalog:GetObjectiveGeo(questID, objIndex, ahead)
 
     geo = { n = 0, byText = byText }
     local n = 0
-    -- 2026-11-25: each place's own label (a step's `label`), by geo slot,
-    -- for the map's tooltip (QuestOverlay names "1a" and "1b" apart).
-    -- The text entry's places come first in `list`.
+    -- Each place's own label (a step's `label`), by geo slot, for the map's
+    -- tooltip ("1a", "1b"). The text entry's places come first in `list`.
     for i = 1, #list do
         local name, zone, typ, x, y, w, h = strsplit("|", list[i])
         local label = byText and i <= #byText
@@ -1030,16 +987,14 @@ function Catalog:GetObjectiveGeo(questID, objIndex, ahead)
     return geo
 end
 
--- 2026-11-25: the items a quest in the log wants dropped by an NPC, from
--- its hand-placed steps (ManualObjectivesByText `drops`), for the mob
--- tooltips (QuestTooltips.lua): { {npcs = {[id] = true}, name =, item =}, ... }
--- for the steps that are still to do. Khan Hratha: the Maraudine
--- centaurs drop the War Horn Mouthpiece, the Khan the key fragment.
+-- The items a quest in the log wants dropped by an NPC, from its
+-- hand-placed steps (ManualObjectivesByText `drops`), for mob tooltips
+-- (QuestTooltips.lua): { {npcs = {[id] = true}, name =, item =}, ... } for
+-- steps still to do.
 function Catalog:ManualDrops(questID)
     local entries = ManualObjectivesByText[questID]
     if not entries then return nil end
-    -- 2026-11-27: only while the objective it's for is still open (10/10
-    -- Shadowshard Fragments: the elementals stop saying so).
+    -- Only while the objective it's for is still open.
     local q = Q.State and Q.State:GetQuest(questID)
     local open, openObj = {}, {}
     for _, o in ipairs(q and q.objectives or EMPTY) do
@@ -1072,9 +1027,8 @@ function Catalog:ManualDrops(questID)
     return out
 end
 
--- Number of objective slots the database has for a quest: the highest
--- one with data (2026-11-20: a hand-placed objective 2 with no objective 1,
--- It Takes Guts' mushrooms, counted 0 when this stopped at the first gap).
+-- The highest objective slot with data. There can be gaps (a hand-placed
+-- objective 2 with no objective 1), so don't stop at the first one.
 function Catalog:GetNumObjectives(questID)
     local row = self.Quests[questID]
     local objs = row and row.Objectives
@@ -1320,9 +1274,8 @@ function Catalog:IsEligible(questID, opts)
 
     local faction = opts.faction
     if (h.side == 1 and faction == "Horde") or (h.side == 2 and faction == "Alliance") then
-        -- 2026-12-02: unless the quest recordings show this faction doing it
-        -- (or a quest it leads to) - Carbonite's faction field is wrong for
-        -- some Forever quests (Outcast Necromancers, Tattered Journal).
+        -- Unless the quest recordings show this faction doing it (or a quest it
+        -- leads to): Carbonite's faction field is wrong for some Forever quests.
         if not (Q.Rules and Q.Rules.RecordedForFaction and Q.Rules:RecordedForFaction(questID, faction)) then
             return false
         end
@@ -1348,12 +1301,11 @@ function Catalog:IsEligible(questID, opts)
     return true, trivial
 end
 
--- 2026-11-28 (Dungeon Journal): "could this character pick the quest up
--- right now?" - moved here from QuestPins.lua's giver pins so the pins and
--- the dungeon planner (DungeonPlan.lua) never disagree. ok, trivial, why.
--- opts: Catalog:IsEligible's (faction, class, level, showLowLevel,
--- showEvents, showPvP, showTurnins); opts.ignoreHidden skips the player's
--- hidden-quests list.
+-- "Could this character pick the quest up right now?" Shared by the giver
+-- pins (QuestPins.lua) and the dungeon planner (DungeonPlan.lua) so they
+-- never disagree. Returns ok, trivial, why. opts: IsEligible's (faction,
+-- class, level, showLowLevel, showEvents, showPvP, showTurnins);
+-- opts.ignoreHidden skips the hidden-quests list.
 function Catalog:IsAvailableNow(questID, opts)
     local Core, State, Api, Rules = Q.Core, Q.State, Q.Api, Q.Rules
     if not opts.ignoreHidden and Core and Core:ProfileTable("HiddenQuests")[questID] then
@@ -1398,14 +1350,12 @@ function Catalog.ShowPvP()
     return false
 end
 
--- 2026-11-18 (user: the Magram / Gelkis quests - "highlight those items
--- as player provided not a drop" and "not route back to the quest giver
--- until we have them"). What to say about one of a quest's objectives,
--- matched by name in the objective's text ("Advanced Target Dummy: 0/1"):
+-- What to say about one of a quest's objectives, matched by name in the
+-- objective's text ("Advanced Target Dummy: 0/1"):
 --   note     short text for the tracker / list ("craft or AH", "vendor",
 --            or a hand-written hint from QuestDBManual's ObjectiveNotes)
---   hold     true: while it's unfinished, routing doesn't fall back to
---            the quest giver - there's nothing there to go back for
+--   hold     true: while it's unfinished, routing doesn't fall back to the
+--            quest giver (there's nothing there to go back for)
 -- nil when nothing is known about it.
 local notesCache = {}
 local function objectiveNotes(questID)
@@ -1431,13 +1381,11 @@ local function objectiveNotes(questID)
     return list
 end
 
--- The objective's text has to START with the name (after any "0/1 "
--- count, which newer clients put first): "Craftsman's Writ: Azure Silk
--- Hood" is not the Azure Silk Hood.
--- 2026-11-27 (user, The Pariah's Instructions: "still cant find kahns 3
--- and 4"): an objective done in labelled steps (ManualObjectivesByText,
--- by the bags) gets the step it's on as its note - "Gem of the Third Kahn
--- - Magra, ..." - with the quest's own tip kept for the hover.
+-- The objective's text has to START with the name (after any "0/1 " count,
+-- which newer clients put first): "Craftsman's Writ: Azure Silk Hood" is
+-- not the Azure Silk Hood. An objective done in labelled steps
+-- (ManualObjectivesByText, by the bags) gets the step it's on as its note,
+-- with the quest's own tip kept for the hover.
 local stepNotes = setmetatable({}, { __mode = "k" })
 
 function Catalog:ObjectiveNote(questID, text)
@@ -1460,9 +1408,9 @@ function Catalog:ObjectiveNote(questID, text)
     return base
 end
 
--- 2026-11-29: turned in inside a dungeon? The instance ids its turn-in is
--- in (Catalog:GetEndpointDungeons), and where in there in words
--- (QuestDBManual.lua's TurnInNotes) - nil when it's turned in outside.
+-- Turned in inside a dungeon? The instance ids its turn-in is in
+-- (GetEndpointDungeons) and where in there, in words (QuestDBManual's
+-- TurnInNotes); nil when it's turned in outside.
 function Catalog:TurnInInside(questID, key)
     local list = questID and self:GetEndpointDungeons(questID, true)
     if not (list and list[1]) then return nil end
@@ -1478,14 +1426,10 @@ function Catalog:TurnInNote(questID)
     return (QuestData.TurnInNotes or EMPTY)[questID]
 end
 
--- 2026-12-01 (user, Gahz'ridian and Tanaris Field Sampling: "both of them
--- still put a single point on the map near where ever i am ... get rid of
--- that so there is no full zone quest clutter on the map", and "dont route
--- on auto unless the only quest are full zone"). True when every
--- unfinished objective has a `zone` note (QuestDBManual's ObjectiveNotes):
--- found all over a zone, so the game's marker for it is just the nearest
--- bit of the zone. The map then draws no pin for it, and auto-routing
--- takes it only when no other quest has somewhere to go.
+-- True when every unfinished objective has a `zone` note (QuestDBManual's
+-- ObjectiveNotes): found all over a zone, so the game's marker for it is
+-- just the nearest bit of the zone. The map draws no pin for it, and
+-- auto-routing takes it only when no other quest has somewhere to go.
 function Catalog:IsZoneWide(questID, objectives)
     local any = false
     for _, o in ipairs(objectives or EMPTY) do
@@ -1498,8 +1442,8 @@ function Catalog:IsZoneWide(questID, objectives)
     return any
 end
 
--- 2026-11-20: the quest's first `hold` note, for a quest whose log lists
--- no objectives (QuestRouting.lua holds it the same way). nil if none.
+-- The quest's first `hold` note, for a quest whose log lists no objectives
+-- (QuestRouting.lua holds it the same way). nil if none.
 function Catalog:QuestHoldNote(questID)
     if not questID then return nil end
     for _, n in ipairs(objectiveNotes(questID)) do
@@ -1509,17 +1453,13 @@ function Catalog:QuestHoldNote(questID)
 end
 
 -- " (craft or AH)" for an objective line, or "".
--- 2026-11-22 (user: "on the quest tracker can you include the drop rate
--- for quest items that drop from mobs (#%) after the item name in a
--- different color"). An objective line with its item's drop rate put
--- right after the item's name ("Undamaged Venom Sac (10%): 3/10"), or
--- the line unchanged when there's no rate. Rates: QuestDBDropRates.lua
--- (QuestieDB's Wowhead drop tables, median over the mobs that drop it).
+-- DropRateText: the objective line with its item's drop rate after the
+-- item's name ("Undamaged Venom Sac (10%): 3/10"), or unchanged when
+-- there's no rate. Rates: QuestDBDropRates.lua (QuestieDB's Wowhead drop
+-- tables, median over the mobs that drop it).
 local DROP_COLOR = "|cffff9933"
 local dropCache = {}
--- 2026-11-22 (user: "if the drop rate is 100% like boss drop items and
--- stuff and unique ones dont show the drop rate %"): a sure drop says
--- nothing worth reading, so no rate is shown for it (shipped or recorded).
+-- A sure drop (boss and unique items): no rate shown.
 local SURE_DROP = 99.5
 local TRUSTED_LOOTS, TRUSTED_RATIO = 20, 1.5
 local function sureDrop(rate)
@@ -1542,10 +1482,8 @@ function Catalog:WithDropRate(questID, text)
         local s, en = text:find(e[1], 1, true)
         if s then
             local rate = e[2]
-            -- 2026-12-02 (QuestDataSuggestions.md item 7, option b): Forever
-            -- often drops quest items far more than Wowhead says (Theradric
-            -- Crystal Carving 78% in 32 corpses, Wowhead 6%). A recorded rate
-            -- from TRUSTED_LOOTS corpses or more that's 1.5x off wins, "~".
+            -- Forever often drops quest items far more than Wowhead says. A recorded
+            -- rate from TRUSTED_LOOTS corpses or more that's 1.5x off wins, marked "~".
             if Q.Collector and Q.Collector.DropRateFor then
                 local seen, _, _, raw, loots = Q.Collector:DropRateFor(questID, text)
                 local shipped = tonumber(rate)
@@ -1558,8 +1496,8 @@ function Catalog:WithDropRate(questID, text)
             return text:sub(1, en) .. " " .. DROP_COLOR .. "(" .. rate .. "%)|r" .. text:sub(en + 1)
         end
     end
-    -- 2026-11-22: no shipped rate - the one recorded while questing
-    -- (QuestCollector.lua), marked "~".
+    -- No shipped rate: the one recorded while questing (QuestCollector.lua),
+    -- marked "~".
     local rate, at, en
     if Q.Collector then rate, at, en = Q.Collector:DropRateFor(questID, text) end
     if rate and not sureDrop(rate) then
@@ -1568,11 +1506,9 @@ function Catalog:WithDropRate(questID, text)
     return text
 end
 
--- 2026-12-01 (user, Tanaris Field Sampling: "lets track how many of the
--- unprocessed samples we have in our bags in the tracker"): a note with
--- `bagItem = id` (and `bagLabel`, "untested") also counts that item in
--- the bags: "(basilisks all over Tanaris, 5 untested)". The tracker draws
--- again on BAG_UPDATE (QuestItems.lua), so the count keeps up.
+-- A note with `bagItem = id` (and `bagLabel`, "untested") also counts that
+-- item in the bags: "(basilisks all over Tanaris, 5 untested)". The
+-- tracker redraws on BAG_UPDATE (QuestItems.lua), so the count keeps up.
 function Catalog:ObjectiveTag(questID, text)
     local n = self:ObjectiveNote(questID, text)
     if not n then return "" end
@@ -1583,10 +1519,9 @@ function Catalog:ObjectiveTag(questID, text)
     return (" |cff66ccff(%s)|r"):format(note)
 end
 
--- 2026-11-18: the class a quest is meant for, when that isn't the
--- player's - a class quest someone shared with you (Ground to Keep, a
--- rogue quest). "Rogue", "Warrior or Paladin", ...; nil when the quest
--- is for every class or includes yours.
+-- The class a quest is meant for, when that isn't the player's (a class
+-- quest someone shared): "Rogue", "Warrior or Paladin"...; nil when it's for
+-- every class or includes yours.
 local CLASS_LABEL = {
     WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue",
     PRIEST = "Priest", DEATHKNIGHT = "Death Knight", SHAMAN = "Shaman", MAGE = "Mage",
@@ -1614,16 +1549,15 @@ function Catalog:GetPrerequisite(questID)
     return Prev[questID]
 end
 
--- 2026-11-18 (user request, from Carbonite: "Part 2 of 4" for chains).
--- part, total for a quest in a chain of two or more, else nil. Back
--- through the prerequisites (Prev), forward through the header's next
--- quest. Cached; a loop in the data can't run away (50 steps at most).
+-- part, total for a quest in a chain of two or more, else nil ("Part 2 of
+-- 4", as Carbonite shows). Back through the prerequisites (Prev), forward
+-- through the header's next quest. Cached; a loop in the data can't run
+-- away (50 steps at most).
 local chainCache = {}
 
--- 2026-11-19: hand-written chains (QuestDBManual.lua's ManualChains) come
--- first - the generated links miss most of WoW Forever's new chains
--- (Encroaching Twilight showed no part). A quest in two chains keeps the
--- first one's numbers.
+-- Hand-written chains (QuestDBManual.lua's ManualChains) come first: the
+-- generated links miss most of Forever's new chains. A quest in two chains
+-- keeps the first one's numbers.
 local manualChain
 local function manualChainPart(questID)
     if not manualChain then
@@ -1642,11 +1576,10 @@ local function manualChainPart(questID)
     return manualChain[questID]
 end
 
--- 2026-11-19 (user: "a lot of the riverglades quest that are part of
--- chains are not being flagged"): Tools/gen_quest_chains.py's chains from
--- QuestieDB's links (QuestDBChains.lua), counted per faction: "part/total",
--- or "A part/total|H part/total" where the factions' branches differ, an
--- "A" / "H" alone meaning one faction only.
+-- Tools/gen_quest_chains.py's chains from QuestieDB's links
+-- (QuestDBChains.lua), counted per faction: "part/total", or "A part/total|H
+-- part/total" where the factions' branches differ; "A" / "H" alone means
+-- one faction only.
 local ChainData = QuestData.Chains or {}
 local ChainNext = QuestData.ChainNext or {}
 local function generatedChainPart(questID)
@@ -1701,25 +1634,18 @@ function Catalog:GetChainPart(questID)
     return before + 1, total
 end
 
--- 2026-11-19 (user: "flag them as dungeon chains and the dungeon they go
--- to, treat all dungeon quests like this so they are easy to visually pick
--- out"). The dungeon a quest is done in: instance id, name - or nil. Found
--- from QuestDBManual's QuestDungeons, objectives inside an instance
--- (ObjectiveDungeons, or an objective row on the instance's own map), and
--- a pick-up or turn-in inside one.
+-- The dungeon a quest is done in: instance id, name, or nil. From
+-- QuestDBManual's QuestDungeons, objectives inside an instance
+-- (ObjectiveDungeons, or an objective row on the instance's own map), and a
+-- pickup or turn-in inside one.
 local function instanceName(id)
     local packed = id and Instances[id]
     return packed and (strsplit("|", packed)) or nil
 end
 
--- 2026-11-22 (user: the dungeon flag "shows different for different quest
--- on different loads"). Two causes, both fixed: answers were cached from
--- the first time a quest was drawn - often before the catalog had finished
--- loading - and kept for the session; and a quest with objectives in
--- several dungeons took whichever pairs() met first, which isn't the same
--- every load. Now nothing is cached until the catalog is ready, the caches
--- are emptied whenever it changes (QUEST_CATALOG_READY), and objectives
--- are looked at in index order.
+-- Nothing is cached until the catalog is ready, the caches are emptied
+-- whenever it changes (QUEST_CATALOG_READY), and objectives are read in
+-- index order (not pairs()), so the answer is the same on every load.
 local questDungeonCache, chainDungeonCache = {}, {}
 EventBus:Subscribe("QUEST_CATALOG_READY", function()
     for k in pairs(questDungeonCache) do questDungeonCache[k] = nil end
@@ -1823,10 +1749,8 @@ function Catalog:GetChainDungeon(questID)
     return hit, instanceName(hit)
 end
 
--- 2026-11-28 (user: "after (part 3/3) add (part # in dungeon or #-# in
--- dungeon) ... the quest a lot of times have many steps after dungeon and can
--- seem more daunting than they are"): first, last - the parts of a quest's
--- chain, in GetChainPart's numbering, done inside a dungeon - or nil.
+-- first, last: the parts of a quest's chain (GetChainPart's numbering) done
+-- inside a dungeon, or nil. Shown after the part as "(part # in dungeon)".
 local dungeonPartsCache = {}
 EventBus:Subscribe("QUEST_CATALOG_READY", function()
     for k in pairs(dungeonPartsCache) do dungeonPartsCache[k] = nil end

@@ -1,20 +1,21 @@
 -- Azeroth Atlas | Quest / QuestList
--- The full quest list: every quest in the log - tracked or not - under
--- its zone or dungeon, with a tick box per quest and per zone that
--- decides what the tracker shows. The tracker is the short "what am I
--- doing now" view and only lists what fits; this is the whole log.
+-- The Quest Journal: every quest in the log, tracked or not, under its
+-- zone or dungeon, with a tick box per quest and per zone that decides
+-- what the tracker shows. The tracker is the short "what am I doing now"
+-- view; this is the whole log.
 --
 --   Tick box on a quest    track / untrack it
 --   Tick box on a zone     track / untrack everything in that zone
---   Click a quest          route the arrow to it (click again to release)
---   Right-click a quest    show / hide its objectives
+--   Click a quest          its quest text; Shift: route; Ctrl: track
+--   Right-click a quest    the quest menu (QuestMenu.lua)
 --   Click a zone heading   fold / unfold it
 --   Track all / none       every quest in the log
 --
--- New UI on the small-window chrome (UI/SmallWindow.lua), like the
--- tracker. Opened from the tracker's "List" button, the Settings
--- window, or /aatlas quest list. Reads QuestState; tracking changes go
--- through QuestState too, so the tracker, map pins and arrow follow.
+-- On the small-window chrome (UI/SmallWindow.lua), like the tracker. Its
+-- second tab is the Dungeon Journal (DungeonJournal.lua). Opened from the
+-- tracker's "Journal" button, the Settings window, L, or /aatlas quest
+-- list. Reads QuestState; tracking changes go through QuestState too, so
+-- the tracker, map pins and arrow follow.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -26,17 +27,17 @@ Q.List = List
 
 List.Rows = {}
 
-local TOP_BAR_H = 50        -- buttons, then the search box (2026-11-18)
+local TOP_BAR_H = 50        -- buttons, then the search box
 local CHECK = 14
 local TEXT_X = CHECK + 6
 local RIGHT_W = 70
 local QUEST_INDENT = 10
--- 2026-11-18: a quest's +/- sits right of its tick box, where a zone's
--- sits (user screenshot); the title moves over by this much.
+-- A quest's +/- sits right of its tick box, where a zone's sits; the
+-- title moves over by this much.
 local EXPAND_W = 13
 local OBJECTIVE_INDENT = 46
--- Every row starts this far in: the zones' tick boxes touched the
--- window's left border and were cut off by it (user screenshot).
+-- Every row starts this far in, so the zones' tick boxes clear the
+-- window's left border.
 local LEFT_PAD = 4
 local SCROLLBAR_W = 26
 
@@ -90,12 +91,12 @@ local function rowOnClick(row, button)
     elseif row.kind == "quest" or row.kind == "objective" or row.kind == "text" then
         local questID = row.questID
         if button == "RightButton" and IsShiftKeyDown() and Q.Links then
-            Q.Links:InsertInChat(questID)       -- 2026-11-18: link in chat
+            Q.Links:InsertInChat(questID)       -- link in chat
         elseif button == "RightButton" then
-            -- 2026-11-16: the quest menu (Quest/QuestMenu.lua) - quest
+            -- The quest menu (Quest/QuestMenu.lua): quest
             -- text, objectives, route, track, share, abandon.
             local open, text = Core:Char("ListOpen"), Core:Char("ListText")
-            -- 2026-11-18: the quest text opens in the side panel
+            -- The quest text opens in the side panel
             -- (Quest/QuestDetails.lua) unless it's set to open under
             -- the quest.
             local Details = Q.Details
@@ -123,7 +124,7 @@ local function rowOnClick(row, button)
     end
 end
 
--- 2026-11-18 (user): left-click on a quest -
+-- Left-click on a quest:
 --   click        its quest text (the side panel, or under the quest)
 --   Shift-click  route the arrow there / stop
 --   Ctrl-click   track / untrack
@@ -146,8 +147,8 @@ function List:QuestClick(questID)
     end
 end
 
--- 2026-11-18 (user): the +/- beside a quest with objectives folds them
--- open or shut - the same as the menu's "Show objectives".
+-- The +/- beside a quest with objectives folds them open or shut, the
+-- same as the menu's "Show objectives".
 local function expandOnClick(btn)
     local questID = btn:GetParent().questID
     if not questID then return end
@@ -158,9 +159,9 @@ end
 
 local function rowOnEnter(row)
     if row.kind == "dquest" or row.kind == "dchain" then return List:DebugTooltip(row) end
-    -- 2026-11-17: hovering a quest lights it up on the map.
+    -- Hovering a quest lights it up on the map.
     local Pins = Q.Pins
-    -- 2026-11-22: an objective's row lights up only that objective.
+    -- An objective's row lights up only that objective.
     if Pins and Pins.SetFocus and row.kind ~= "zone" and row.questID then
         Pins:SetFocus(row.questID, row.kind == "objective" and row.objIndex or nil)
     end
@@ -273,7 +274,7 @@ local function createRow(parent)
     check:SetScript("OnLeave", rowOnLeave)
     row.check = check
 
-    -- 2026-11-18: +/- left of a quest's tick box (List:Render shows it).
+    -- +/- left of a quest's tick box (List:Render shows it).
     local expand = CreateFrame("Button", nil, row)
     expand:SetSize(EXPAND_W, CHECK)
     expand:SetPoint("TOPLEFT", 0, -2)
@@ -369,33 +370,25 @@ end
 ---------------------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------------------
--- Party view (2026-11-18, user request, from Carbonite's quest list
--- Party tab: "See your party members' quest logs, or only the quests
--- you share"). One foldable header per group member, then their quests
--- (Party:GetMemberLogs). "Shared only" keeps just the quests you have
--- too. A quest you have is clickable like on your own list.
+-- Party view (Carbonite's quest list Party tab): one foldable header per
+-- group member, then their quests (Party:GetMemberLogs). "Shared only"
+-- keeps just the quests you have too. A quest you have is clickable like
+-- on your own list.
 ---------------------------------------------------------------------------------------
 
--- 2026-11-18 (user request, from Carbonite: quest IDs, chain parts,
--- dailies).
+-- Quest IDs, chain parts, dailies (from Carbonite).
 local DAILY = (Enum and Enum.QuestFrequency and Enum.QuestFrequency.Daily) or _G.LE_QUEST_FREQUENCY_DAILY or 1
 local function isDaily(q)
     return q and (q.frequency == DAILY or q.frequency == true)
 end
 List.IsDaily = isDaily
 
--- A quest whose chain leads to a dungeon (2026-11-19, user: "put a leatrix
--- dungeon icon and a chain icon on its title line after the quest title"):
--- Leatrix's dungeon icon (the game's "Dungeon" atlas, as
--- Map/DungeonPins.lua draws entrances) and our chain (Gfx/QuestChain.tga,
--- Tools/make_chain_icon.py) after the title; the dungeon's name is in the
--- row's tooltip. Settings > Quests, "Flag quest chains..." (ListShowDungeon).
--- 2026-11-22 (user: "no dont use this get rid of it, its also buggy and
--- shows different for different quest on different loads. we will make
--- notes to dungeon quest if they are done outside the dungeon only"): quests
--- done in a dungeon are no longer flagged - the key before the title and
--- the [Dungeon] after it are gone. Most dungeon quests are done inside;
--- the ones that aren't get a note (QuestDBManual.lua's ObjectiveNotes).
+-- A quest whose chain leads to a dungeon: the game's "Dungeon" atlas (as
+-- Map/DungeonPins.lua draws entrances) and our chain icon
+-- (Gfx/QuestChain.tga, Tools/make_chain_icon.py) after the title; the
+-- dungeon's name is in the row's tooltip. Settings > Quests, "Flag quest
+-- chains..." (ListShowDungeon). Quests done in a dungeon themselves aren't
+-- flagged; ones done outside get a note (QuestDBManual's ObjectiveNotes).
 local CHAIN_ICONS
 local function chainIcons()
     if not CHAIN_ICONS then
@@ -427,15 +420,15 @@ end
 local function titleExtras(questID, q)
     local s = ""
     if dungeonFlags(questID) == "chain" then s = s .. chainIcons() end
-    -- 2026-11-18: a class quest shared with another class.
+    -- A class quest shared with another class.
     local other = Q.Catalog and Q.Catalog:OtherClassQuest(questID)
     if other then s = s .. (" |cffff6060(%s quest)|r"):format(other) end
     if isDaily(q) then s = s .. " |cff66b3ff(Daily)|r" end
     if Q.Core:Opt("ListShowChain") ~= false and Q.Catalog then
         local part, total = Q.Catalog:GetChainPart(questID)
         if part then s = s .. (" |cff9d9d9d(part %d/%d)|r"):format(part, total) end
-        -- 2026-11-28 (user): which parts are done in the dungeon, for a chain
-        -- that leads to one - "(part 4 in dungeon)", "(part 4-5 in dungeon)".
+        -- Which parts of a chain leading to a dungeon are done in it:
+        -- "(part 4 in dungeon)", "(part 4-5 in dungeon)".
         if part and Q.Catalog.GetChainDungeonParts and dungeonFlags(questID) == "chain" then
             local a, b = Q.Catalog:GetChainDungeonParts(questID)
             if a then
@@ -446,8 +439,7 @@ local function titleExtras(questID, q)
     if Q.Core:Opt("ListShowIDs") then s = s .. (" |cff9d9d9d#%d|r"):format(questID) end
     return s
 end
--- The tracker uses the same extras (2026-11-18, user: "on the tracker its
--- not showing part # of #").
+-- The tracker uses the same extras.
 List.TitleExtras = titleExtras
 
 local function formatSeconds(sec)
@@ -473,9 +465,9 @@ function List:DailyLine()
     return s
 end
 
--- 2026-11-18 (user request, from Carbonite): the search box. True when
--- the quest matches what's typed (no search: everything matches) -
--- its title, its zone heading or any objective, ignoring case.
+-- The search box. True when the quest matches what's typed (no search:
+-- everything matches): its title, its zone heading or any objective,
+-- ignoring case.
 local function matches(search, title, group, objectives)
     if not search then return true end
     if title and title:lower():find(search, 1, true) then return true end
@@ -587,9 +579,9 @@ function List:UpdateTrackerButton()
     if up then b.text:SetTextColor(1, 0.82, 0) else b.text:SetTextColor(0.6, 0.6, 0.6) end
 end
 
--- 2026-11-28: the window's tabs - "Quest Journal" (everything below) and
--- "Dungeon Journal" (DungeonJournal.lua, which takes the window's content
--- over while it's selected).
+-- The window's tabs: "Quest Journal" (everything below) and "Dungeon
+-- Journal" (DungeonJournal.lua, which takes the window's content over
+-- while it's selected).
 function List:Tab()
     return Q.Core:Opt("ListTab") == "dungeons" and "dungeons" or "quests"
 end
@@ -657,7 +649,7 @@ function List:Render()
     local win = self.Win
     if not win or not win:IsShown() then return end
     if self:Tab() == "dungeons" then return end
-    -- 2026-11-22: quest debug mode (QuestDebug.lua) browses the database instead.
+    -- Quest debug mode (QuestDebug.lua) browses the database instead.
     if Q.Debug and Q.Debug:IsOn() then
         local width = win:GetWidth() - 16 - SCROLLBAR_W
         self.Child:SetWidth(width)
@@ -801,8 +793,8 @@ function List:Render()
                     y = y + 4
                 end
 
-                -- 2026-11-16: the quest's own text, as Blizzard's quest
-                -- log shows it (opened from the quest menu).
+                -- The quest's own text, as Blizzard's quest log shows it
+                -- (opened from the quest menu).
                 if textOpen[questID] and not (Q.Details and Q.Details:SidePanelOn()) then
                     local desc, summary = Q.Api:GetQuestText(questID)
                     local function textRow(s, font, r, g, b, after)
@@ -840,8 +832,8 @@ function List:Render()
 end
 
 ---------------------------------------------------------------------------------------
--- Quest debug mode (2026-11-22, QuestDebug.lua): the database by zone,
--- chains together, a tick box per quest to simulate having it.
+-- Quest debug mode (QuestDebug.lua): the database by zone, chains
+-- together, a tick box per quest to simulate having it.
 ---------------------------------------------------------------------------------------
 
 function List:OpenDebugRegions(btn)
@@ -1125,7 +1117,7 @@ function List:Create()
         title = "Quest Journal",
         width = 340,
         height = 460,
-        -- Above the map, which sits in DIALOG strata (2026-11-16).
+        -- Above the map, which sits in DIALOG strata.
         strata = "FULLSCREEN_DIALOG",
         dbAnchor = anchor,
         dbSize = Core:ProfileTable("ListSize"),
@@ -1138,9 +1130,8 @@ function List:Create()
     AzerothAtlas.UI.Mixins.Resizable.RestoreSize(win)
     AzerothAtlas.UI.Mixins.Draggable.RestoreAnchor(win, UIParent)
 
-    -- 2026-11-22 (user: "give the journal a button to open the tracker"):
-    -- "Tracker" in the title bar, beside the close button - as the tracker
-    -- has "Journal" in its own. Gold while the tracker is up, grey when not.
+    -- "Tracker" in the title bar, beside the close button (the tracker has
+    -- "Journal" in its own). Gold while the tracker is up, grey when not.
     local trackerBtn = CreateFrame("Button", nil, win)
     trackerBtn:SetSize(48, 16)
     trackerBtn:SetPoint("TOPRIGHT", -26, -8)
@@ -1184,7 +1175,7 @@ function List:Create()
     end
     self.TrackAllBtn = barButton(0, "Track all", function() Q.State:SetGroupWatched(nil, true) end)
     self.TrackNoneBtn = barButton(80, "Track none", function() Q.State:SetGroupWatched(nil, false) end)
-    -- 2026-11-18: the party view (List:RenderParty) and its filter.
+    -- The party view (List:RenderParty) and its filter.
     self.SharedBtn = barButton(0, "Shared only", function()
         Core:SetOpt("ListPartySharedOnly", not Core:Opt("ListPartySharedOnly"))
         self:UpdateBar()
@@ -1193,7 +1184,7 @@ function List:Create()
     self.ViewBtn = barButton(160, "Party", function()
         self:SetView(Core:Opt("ListView") == "party" and "mine" or "party")
     end)
-    -- 2026-11-22: quest debug mode's bar (QuestDebug.lua).
+    -- Quest debug mode's bar (QuestDebug.lua).
     self.DebugZoneBtn = barButton(0, "Pick a zone", function(btn) self:OpenDebugRegions(btn) end)
     self.DebugZoneBtn:SetWidth(150)
     self.DebugFactionBtn = barButton(154, "My side", function()
@@ -1210,7 +1201,7 @@ function List:Create()
     self.DebugButtons = { self.DebugZoneBtn, self.DebugFactionBtn, self.DebugClearBtn, exit }
     self:UpdateBar()
 
-    -- 2026-11-18 (user request, from Carbonite): type to filter the list.
+    -- Type to filter the list.
     local search = CreateFrame("EditBox", "AzerothAtlasQuestListSearch", content, "SearchBoxTemplate")
     search:SetHeight(20)
     search:SetPoint("TOPLEFT", 6, -24)
@@ -1243,14 +1234,14 @@ function List:Create()
     self.Scroll = scroll
     self.Child = scroll.ScrollChild
 
-    -- 2026-11-28: the tabs, hanging under the window as the game's own do.
+    -- The tabs, hanging under the window as the game's own do.
     self.QuestWidgets = { search, summary, scroll }
     for _, b in ipairs({ self.TrackAllBtn, self.TrackNoneBtn, self.SharedBtn, self.ViewBtn }) do
         table.insert(self.QuestWidgets, b)
     end
     for _, b in ipairs(self.DebugButtons) do table.insert(self.QuestWidgets, b) end
-    -- 2026-11-28 (user: "tabs overlap"): our own fixed-width tabs - the
-    -- game's PanelTabButtonTemplate sized them wrong on this client.
+    -- Our own fixed-width tabs: the game's PanelTabButtonTemplate sizes them
+    -- wrong on this client (they overlap).
     self.Tabs = {}
     local TAB_W, TAB_H = 118, 22
     local prevTab
@@ -1289,10 +1280,10 @@ function List:Create()
 end
 
 ---------------------------------------------------------------------------------------
--- Docking (2026-11-17, user request: a button on the big map "that will
--- pop out an attached quest list"). Dock(frame) shows the list beside
--- the frame, full height - outside its right edge when there's room on
--- screen, else inside it. Dock(nil) puts it back where it was saved.
+-- Docking: the big map's button pops the list out beside it. Dock(frame)
+-- shows the list beside the frame, full height: outside its right edge
+-- when there's room on screen, else inside it. Dock(nil) puts it back
+-- where it was saved.
 ---------------------------------------------------------------------------------------
 
 function List:IsDocked()
@@ -1340,7 +1331,7 @@ function List:Start()
     end)
     EventBus:Subscribe("QUEST_STATE_CHANGED", redraw)
     EventBus:Subscribe("QUEST_PARTY_CHANGED", redraw)
-    -- 2026-11-18: quest IDs / chain parts shown or not.
+    -- Quest IDs / chain parts shown or not.
     EventBus:Subscribe("QUEST_OPTION_CHANGED", function(_, key)
         if key == "ListShowIDs" or key == "ListShowChain" or key == "ListShowDungeon" then redraw() end
         if key == "TrackerShown" or key == "TrackerCollapsed" then self:UpdateTrackerButton() end

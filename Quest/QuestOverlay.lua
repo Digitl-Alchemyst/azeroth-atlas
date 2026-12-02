@@ -2,44 +2,34 @@
 -- What the map shows under the quest pins:
 --
 --   areas    where a tracked quest's unfinished objectives are found,
---            shaded in that quest's colour - the pins stay, this fills
---            in the ground between them. Drawn at the data's own
---            resolution: Carbonite.Quests stores each objective's spawn
---            area as strips half a percent of the zone tall (its "35"
---            rows), which is what Carbonite draws too. Neighbouring
---            strips are joined, and lone spawn points (its "32" rows)
---            get a small round patch.
---   steps    a quest whose objectives are found in separate places gets
---            a numbered badge on each area ("1", "2" per objective) and
---            a dotted line in the quest's colour from one objective's
---            area to the next's. One objective found in several places
---            (mobs that spawn, a drop found, in a few spots) is not a
---            step and gets neither (2026-11-20) - except the quests
---            QuestData.StepQuests names, whose one objective is two
---            places in turn (Kodo Roundup: "1a", "1b"). See AddSteps.
---   drops    the same shading, in orange, over the places an item that
---            starts a quest drops (QuestPins.lua's "dropped item" pins).
---   patrols  a bright line along the path a wandering quest giver or
---            turn-in NPC walks (Quest/Data/QuestDBRules.lua's Patrols).
---   routes   2026-11-19: an escort's way (or the walk of a target that
---            wanders), drawn as that quest's objective: the patrols'
---            neon line (user: "i dont want the dotted line for the
---            escort path") - red-orange for an escort, cyan for a walk -
---            straight from start to
---            destination where the path isn't known, and a patch where an
---            escort ends (Catalog:GetRoute); numbered spots where mobs
---            jump the escort (2026-11-20).
+--            shaded in that quest's colour. Drawn at the data's own
+--            resolution: Carbonite.Quests stores spawn areas as strips half
+--            a percent of the zone tall (its "35" rows); neighbouring strips
+--            are joined, and lone spawn points ("32" rows) get a small
+--            round patch.
+--   steps    a quest whose objectives are in separate places gets a
+--            numbered badge per objective and a dotted line in its colour
+--            from one objective's area to the next. One objective found in
+--            several places is not a step and gets neither, except the
+--            quests QuestData.StepQuests names ("1a", "1b"). See AddSteps.
+--   drops    the same shading, in orange, where an item that starts a
+--            quest drops (QuestPins.lua's "dropped item" pins).
+--   patrols  a bright line along the path a wandering giver or turn-in NPC
+--            walks (Quest/Data/QuestDBRules.lua's Patrols).
+--   routes   an escort's way (or a wandering target's walk), drawn as that
+--            quest's objective: a solid neon line, red-orange for an
+--            escort, cyan for a walk; straight from start to destination
+--            where the path isn't known; a patch where an escort ends
+--            (Catalog:GetRoute); numbered spots where mobs jump the escort.
 --
--- Where areas overlap, the smaller one is drawn over the larger, so a
--- small area inside a big one stays visible. Everything here is drawn
--- below the map's icons (one frame level under them), so no area ever
--- covers a pin. Hovering anywhere over an area shows what it is for -
--- every quest whose area is under the cursor, smallest first.
+-- Where areas overlap, the smaller is drawn over the larger. Everything
+-- here is one frame level under the map's icons, so no area covers a pin.
+-- Hovering an area lists every quest whose area is under the cursor,
+-- smallest first.
 --
--- New code, not a port. The map engine calls Draw every tick
--- (Map/MinimapEngine.lua's Update); shapes are rebuilt only when quest
--- state, the zone shown or an option changes, and re-placed only when
--- the map has actually panned or zoomed.
+-- Ours, not a port. The engine calls Draw every tick (MinimapEngine's
+-- Update); shapes are rebuilt only when quest state, the zone shown or an
+-- option changes, and re-placed only when the map panned or zoomed.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -56,8 +46,7 @@ local FOCUS_ALPHA = 0.5     -- areas of the quest hovered in the quest list
 local DIM_ALPHA = 0.06      -- every other area meanwhile
 local DROP_COLOR = { 1, 0.6, 0.2 }
 local PATROL_COLOR = { 0.2, 1, 1 }
--- 2026-11-19 (user: "a neon redish orange color for escorts so its
--- different from the wandering npcs").
+-- Escorts in neon red-orange, apart from wandering NPCs' paths.
 local ESCORT_COLOR = { 1, 0.3, 0.08 }
 local REBUILD_EVERY = 2     -- seconds; pickup pins can change without an event
 local HOVER_EVERY = 0.05
@@ -112,11 +101,8 @@ local function addDisc(list, cx, cy, r)
     list[n + 9], list[n + 10], list[n + 11], list[n + 12] = cx - r * 0.7, cy + r * 0.4, cx + r * 0.7, cy + r * 0.75
 end
 
--- 2026-11-23 (user, A Boar's Delight's berry field: "there seems to be a
--- bunch of overlapping overlays on the map make it one area"). Strips
--- are drawn see-through, so where two overlapped - spawn patches close
--- together, recorded cells on top of the data's - the colour doubled up.
--- This turns a list of strips into the same ground covered by strips
+-- Strips are drawn see-through, so where two overlap the colour doubles
+-- up. This turns a list of strips into the same ground covered by strips
 -- that don't overlap: cut at every strip's top and bottom edge, and in
 -- each band between two cuts, join the strips' x ranges.
 local function unionRects(flat)
@@ -283,11 +269,10 @@ local function objectiveShapes(geo, cont)
     if not geo.labels then
         shapes = build(nil)
     else
-        -- 2026-11-25: places with their own label (a hand-placed step's
-        -- `label`, QuestCatalog) are areas of their own, named by it, in
-        -- the steps' order ("1a" the first step) instead of by size -
-        -- never merged with a neighbouring step (2026-11-27: the Khans of
-        -- Maraudon's outer caves stand a few yards apart).
+        -- Places with their own label (a hand-placed step's `label`,
+        -- QuestCatalog) are areas of their own, named by it, in the
+        -- steps' order ("1a" first) instead of by size, and never
+        -- merged with a neighbouring step, however close.
         shapes = {}
         local order, firstOf = {}, {}
         for i = 0, geo.n - 1 do
@@ -371,24 +356,22 @@ end
 ---------------------------------------------------------------------------------------
 -- Steps: badges and dotted lines
 --
--- 2026-11-20 (user: "we only want to use the dotted line for quest where
--- you have to do something at one location then go to a second location
--- and do something else" - not for mobs that spawn, or a drop that is
--- found, in several places). One objective in several places is one thing
--- to do: no line, no badge. Different objectives in different places are
--- steps: each objective's areas get its number, and a dotted line joins
--- one objective to the next where they lie apart (the nearest two of
--- their areas; none where they touch or overlap - the same camp).
--- QuestData.StepQuests (QuestDBManual.lua) marks the few quests whose one
--- objective really is two places in turn (Kodo Roundup: tame a kodo in
--- one spot, lead it to another): their parts are joined, "1a" -> "1b".
+-- The dotted line is only for doing something in one place, then
+-- something else in another. One objective in several places (mobs that
+-- spawn, a drop found, in a few spots) is one thing to do: no line, no
+-- badge. Different objectives in different places are steps: each
+-- objective's areas get its number, and a dotted line joins one objective
+-- to the next where they lie apart (the nearest two of their areas; none
+-- where they touch or overlap). QuestData.StepQuests (QuestDBManual.lua)
+-- marks the few quests whose one objective is two places in turn (Kodo
+-- Roundup: tame a kodo here, lead it there): "1a" -> "1b".
 ---------------------------------------------------------------------------------------
 
 local StepQuests = (AzerothAtlas.QuestData or {}).StepQuests or {}
 
--- 2026-11-25: a lettered step done inside a dungeon (Rot and Regret's
--- vial, in Maraudon) is shaded at the dungeon's entrance, so the dotted
--- line has somewhere to start. Per instance key; nil off `cont`.
+-- A lettered step done inside a dungeon (Rot and Regret's vial, in
+-- Maraudon) is shaded at the dungeon's entrance, so the dotted line has
+-- somewhere to start. Per instance key; nil off `cont`.
 local entranceShapeCache = {}
 local function entranceShapes(key, cont)
     local c = entranceShapeCache[key]
@@ -461,7 +444,7 @@ function Overlay:AddSteps(questID, mine, links, r, g, b)
                     a.badge = tostring(idx) .. (a.part and string.char(96 + min(a.part, 26)) or "")
                 end
                 if list[1].label then
-                    -- 2026-11-27: labelled steps (hand-placed, in order):
+                    -- Labelled steps (hand-placed, in order):
                     -- a chain, each step to the next.
                     for k = 2, #list do link(list[k], list[k - 1]) end
                 else
@@ -499,8 +482,8 @@ function Overlay:Rebuild(engine)
 
     local budget = MAX_RECTS
     local showAreas = Core:Opt("ShowQuestAreas")
-    -- 2026-11-17: the quest hovered in the quest list (Pins:SetFocus) is
-    -- shaded whatever the options and tracking say.
+    -- The quest hovered in the quest list (Pins:SetFocus) is shaded whatever
+    -- the options and tracking say.
     local focus = Pins and Pins.FocusQuest
     self.FocusBuilt = focus
     local areasOn = showAreas and isFilterOn("QuestObjective")
@@ -532,8 +515,7 @@ function Overlay:Rebuild(engine)
                 local r, g, b = Pins:QuestColor(q.questID)
                 local mine = {}
                 local letters = StepQuests[q.questID] == "letters"
-                -- Every step still to come, for any step quest
-                -- (2026-11-25: Khan Hratha's two places in turn).
+                -- Every step still to come, for any step quest.
                 local ahead = StepQuests[q.questID] ~= nil
                 for i, o in ipairs(q.objectives) do
                     if not o.finished then
@@ -584,8 +566,8 @@ function Overlay:Rebuild(engine)
                             end
                         end
                     end
-                    -- 2026-11-20: where mobs jump the escort, numbered in
-                    -- the order it meets them, in the line's red-orange.
+                    -- Where mobs jump the escort, numbered in the
+                    -- order it meets them, in the line's red-orange.
                     for k, p in ipairs(route.ambush or {}) do
                         if Catalog:GetContinent(p.mapId) == cont then
                             p.shapes = p.shapes or pointShapes(p.mapId, p.x, p.y)
@@ -771,7 +753,7 @@ function Overlay:Draw(engine)
                         t:SetDrawLayer(layer, sub)
                         local alpha = AREA_ALPHA
                         if focus then alpha = (a.questID == focus) and FOCUS_ALPHA or DIM_ALPHA end
-                        -- 2026-11-18: the map menu's "Quest areas" slider.
+                        -- The map menu's "Quest areas" slider.
                         alpha = math.min(1, alpha * (engine.QuestAreaOpacity or 1))
                         t:SetColorTexture(a.r, a.g, a.b, alpha)
                         t:ClearAllPoints()
@@ -926,9 +908,8 @@ function Overlay:AreasAt(engine)
         end
     end
     if hits then table.sort(hits, function(a, b) return a.shape.size < b.shape.size end) end
-    -- 2026-11-20 (user: "If we hover over the line can we have it tell us
-    -- this is jomjoms path"): a quest's route line within a few pixels of
-    -- the cursor - one per quest, before the areas.
+    -- A quest's route line within a few pixels of the cursor (one per quest,
+    -- before the areas): hovering it says whose path it is.
     local reach = LINE_HOVER_PX / engine.ScaleDraw
     local seen
     for _, l in ipairs(self.Lines or {}) do
@@ -991,9 +972,7 @@ function Overlay:UpdateHover(engine, now)
     end
     for _, a in ipairs(hits) do
         if a.line then
-            -- A route line: whose way it is.
-            -- 2026-11-20 (user: "hover the line and be told its the escort
-            -- path"): what the line is first, then whose and which quest.
+            -- A route line: what the line is first, then whose and which quest.
             local route, who = a.route, a.route.who
             local what = (route.kind == "patrol" and "Patrol path")
                 or (route.kind == "caravan" and "Caravan route") or "Escort path"

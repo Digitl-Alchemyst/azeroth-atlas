@@ -1,96 +1,18 @@
 -- Azeroth Atlas | Map / MapContextMenu
--- Right-click popup menu for the map window (wired from
--- MinimapEngine:OnMouseUp's RightButton branch). Not a port -
--- Carbonite's own menu system (Nx.Menu, Modules/UI/UIEngine.lua) is
--- thousands of lines deeply coupled to its own options schema; porting
--- it for one slider would be a large, disproportionate undertaking.
--- Built instead on plain Blizzard frame primitives, the same way
--- Settings/SettingsWindow.lua already does for this addon's other
--- small UI - structured as a list of rows so later items are just
--- another row, not a rewrite.
+-- The map window's right-click menu (from MinimapEngine:OnMouseUp). Plain
+-- Blizzard frames, not Carbonite's Nx.Menu, but styled like it: thin
+-- borderless highlight rows.
 --
--- Row 1: a brightness slider for the static world-art tile background
--- (MinimapEngine:MoveZoneTiles's own texture:SetVertexColor call - see
--- that function's header comment for why this is "brightness," allowed
--- above 1, rather than plain 0-1 alpha transparency). Persisted as
--- AzerothAtlas.db.profile.BackgndBrightness, applied live to
--- MinimapEngine.BackgndAlpha on every slider move.
+-- Top: Set Goto Here / Clear Goto (Carbonite's own menu items), add a
+-- waypoint, rare spawns on/off. Below: two columns ("Map layers", "Icons")
+-- of compact sliders, one row each of MapContextMenu.SLIDERS. Each slider
+-- is a profile value applied live to a MinimapEngine field; Settings > Map
+-- builds the same list. Brightness sliders may go above 100% (they tint
+-- with SetVertexColor); opacity sliders stop at 100%. Terrain brightness is
+-- manual only, never faded automatically.
 --
--- Row 2 (build-order step 9g, 2026-11-10): an opacity slider for the
--- gathering-node icons (MinimapEngine:UpdateGatherIcons's own
--- texture:SetAlpha call) - plain 0-1 transparency multiplied on top of
--- the existing near/dimmed distinction, not a brightness overlay like
--- row 1, so it stays capped at 100%. Persisted as
--- AzerothAtlas.db.profile.GatherIconOpacity, applied live to
--- MinimapEngine.GatherOpacity on every slider move.
---
--- Row 3 (build-order step 9h, 2026-11-10, same "can barely see them"
--- visibility pass as row 2's dim-ratio/backdrop fixes): a size slider
--- for the same icons, 50%-300% of their base size
--- (MinimapEngine.lua's GATHER_ICON_SIZE). Allowed above 100% - unlike
--- row 1/2, making these bigger than their natural size is exactly the
--- point. Persisted as AzerothAtlas.db.profile.GatherIconScale, applied
--- live to MinimapEngine.GatherIconScale on every slider move.
---
--- Row 4 (build-order step 9i, 2026-11-10, follow-up to row 3's own
--- backdrop halo): a separate opacity slider just for that backdrop
--- (MinimapEngine:UpdateGatherIcons's frm.backdrop, a BackdropTemplate
--- frame, not the icon itself) - user wanted it independently
--- controllable rather than fixed. 0-100%, same capped-at-100% reasoning
--- as row 2. Persisted as AzerothAtlas.db.profile.GatherBackdropOpacity,
--- applied live to MinimapEngine.GatherBackdropOpacity on every slider
--- move.
---
--- Row 7 (build-order step 19 follow-up, 2026-11-11): a brightness
--- slider for the Terrain Texture layer (MinimapEngine:UpdateMiniFrames'
--- own texture:SetVertexColor call) - added after the dynamic-coverage
--- fix's first version auto-faded this layer out once its coverage cap
--- was exceeded, and the user explicitly didn't want that ("no fading,
--- always bright by default... expose that variable as a slider... so
--- i have control of it"). Same persisted-value/live-apply shape as
--- row 1's Tile Map Brightness (0-100%, same "no over-brightening past
--- natural color" range), but a SEPARATE, independent control rather
--- than sharing row 1's value - Terrain and Art Map are different
--- layers the user may want to balance differently, and row 1 already
--- existed and worked a certain way before this request. Persisted as
--- AzerothAtlas.db.profile.TerrainBrightness, applied live to
--- MinimapEngine.TerrainBrightness on every slider move.
---
--- Rows 5/6 (build-order step 10, 2026-11-11): "Set Goto Here" and
--- "Clear Goto" - real Carbonite's own right-click menu has these same
--- two items (Menu_OnGoto/Menu_OnClearGoto, MapEngine.lua:3968-3975),
--- confirmed by reading its source rather than assumed, so this isn't a
--- new idea bolted onto an unrelated menu - it's the same feature's own
--- real UI. See MinimapEngine.lua's own "Build-order step 10" section
--- header for the position-capture/world-math/ant-trail details behind
--- what these two rows actually do.
---
--- Live-tested working 2026-11-11 (goto, ant-trail direction, arrival
--- detection/sound all confirmed correct) - then moved to the TOP of
--- the menu and restyled as thin highlight rows (createMenuRow, below)
--- instead of UIPanelButtonTemplate buttons, per explicit user request
--- to match Carbonite's own menu look. Real Carbonite's row style
--- (Nx.Menu:Update, UIEngine.lua:5740-5862) is a plain Button-ish
--- frame spanning the menu width, ~12px tall, no border/button
--- texture, with a tinted highlight that fades in on hover and a
--- left-justified label - createMenuRow below is that same look (a
--- WoW HIGHLIGHT-layer texture standing in for Carbonite's own manual
--- alpha-fade-on-OnUpdate, since Blizzard's highlight layer already
--- does the show/hide-on-hover part for free).
-
--- 2026-11-18 (user request, from Carbonite's "Transparency by layer":
--- "do this but make it work how the ones we already have do, put in
--- both settings menu and the right click menu on map make the right
--- click menu more tidy, make it open up or down depending on where on
--- screen it is so it never flows off screen"): every slider is now one
--- row of MapContextMenu.SLIDERS - the five above plus city maps,
--- dungeon maps, unexplored areas, map icons, quest icons and quest
--- areas - each a profile value applied live to a MinimapEngine field,
--- exactly like the first five. Settings > Map builds the same list.
--- The menu itself: the goto rows on top, then two columns ("Map
--- layers", "Icons") of compact sliders each showing its value, and it
--- opens down and right from the cursor, or up / left when that would
--- run off the screen.
+-- The menu opens down and right from the cursor, or up / left when that
+-- would run off the screen.
 
 local AzerothAtlas = _G.AzerothAtlas
 AzerothAtlas.Modules.Map = AzerothAtlas.Modules.Map or {}
@@ -119,9 +41,7 @@ MapContextMenu.SLIDERS = {
       min = 0, max = 1, step = 0.05, default = 0.35 },
     { col = 1, key = "QuestAreaOpacity", field = "QuestAreaOpacity", label = "Quest areas",
       min = 0, max = 3, step = 0.1, default = 1, changed = questOverlayChanged },
-    -- 2026-11-28 (user: "add rare spawn locations to the world zone maps
-    -- with option to turn off resize and change opacity in the right click
-    -- menu"): Map/RarePins.lua. The on/off is the row above the sliders.
+    -- Map/RarePins.lua. The on/off is the row above the sliders.
     { col = 1, key = "RareIconOpacity", field = "RareOpacity", label = "Rare icons",
       min = 0, max = 1, step = 0.05, default = 1 },
     { col = 1, key = "RareIconScale", field = "RareIconScale", label = "Rare icon size",
@@ -129,8 +49,8 @@ MapContextMenu.SLIDERS = {
     -- Icons
     { col = 2, key = "PoiOpacity", field = "PoiOpacity", label = "Map icons",
       min = 0, max = 1, step = 0.05, default = 1 },
-    -- 2026-11-22 (user): size of the same icons - dungeon entrances,
-    -- mailboxes, innkeepers, flight masters, boats and the rest.
+    -- Size of the same icons: dungeon entrances, mailboxes, innkeepers,
+    -- flight masters, boats and the rest.
     { col = 2, key = "PoiIconScale", field = "PoiIconScale", label = "Map icon size",
       min = 0.5, max = 3, step = 0.1, default = 1 },
     { col = 2, key = "QuestIconOpacity", field = "QuestIconOpacity", label = "Quest icons",
@@ -141,8 +61,6 @@ MapContextMenu.SLIDERS = {
       min = 0.5, max = 3, step = 0.1, default = 1 },
     { col = 2, key = "GatherBackdropOpacity", field = "GatherBackdropOpacity", label = "Gathering backdrop",
       min = 0, max = 1, step = 0.05, default = 0.7 },
-    -- 2026-11-22 (user: "allow for adjusting icon sizes on the right click
-    -- menu for dungeons, boss size and other icons should be separate").
     -- Map/DungeonPins.lua: bosses (portrait, dragon, quest ring) vs every
     -- other dungeon pin (entrance, level arrows, quest givers, objectives,
     -- you); room shading keeps its size.
@@ -186,11 +104,9 @@ local PAD = 12
 local SLIDER_H = 38
 local HEADER_H = 18
 
--- Thin, borderless highlight row matching real Carbonite's own menu
--- item look (see header comment above) - a Button (for OnClick/hover)
--- rather than UIPanelButtonTemplate, spanning the menu width minus
--- margins, with a HIGHLIGHT-layer texture WoW already shows/hides on
--- hover for free instead of Carbonite's own manual alpha-fade.
+-- Thin, borderless highlight row in Carbonite's menu style: a Button
+-- spanning the menu width, with a HIGHLIGHT-layer texture WoW shows on
+-- hover by itself.
 local function createMenuRow(parent, text, yOffset, onClick)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_H)
@@ -272,7 +188,7 @@ local function create()
         return r
     end
     menu.gotoRow = row("Set goto here", function(E) E:SetGotoAtClick() end)
-    -- 2026-11-18: a waypoint here, queued behind the goto (Map/Waypoints.lua).
+    -- A waypoint here, queued behind the goto (Map/Waypoints.lua).
     menu.waypointRow = row("Add a waypoint here", function(E)
         if not E.ClickFrmX then return end
         local wx, wy = E:FramePosToWorldPos(E.ClickFrmX, E.ClickFrmY)
@@ -284,7 +200,7 @@ local function create()
         end
     end)
     menu.clearGotoRow = row("Clear goto", function(E) E:ClearGoto() end)
-    -- 2026-11-28: rare spawns on / off (the map Filter menu's "Rare Spawns").
+    -- Rare spawns on / off (the map Filter menu's "Rare Spawns").
     menu.rareRow = row("Rare spawns", function()
         local FilterMenu = AzerothAtlas.Modules.Map.FilterMenu
         if FilterMenu and FilterMenu.SetFilterOn then
@@ -320,18 +236,11 @@ local function create()
     local bottom = math.min(colY[1], colY[2])
     menu:SetSize(PAD * 2 + COL_W * 2, -bottom + 8)
 
-    -- Dismiss on an outside click WITHOUT an intercepting frame: a
-    -- full-screen clickable Button over UIParent sat above Blizzard's
-    -- own protected action bars and tripped "AzerothAtlas has been
-    -- blocked from an action only available to the Blizzard UI" -
-    -- confirmed live, 2026-11-10. This polls instead (an OnUpdate
-    -- never touches or blocks a click meant for something else, so it
-    -- can't taint a secure frame's click the way an overlapping
-    -- mouse-enabled frame can).
-    --
-    -- Found and fixed live, 2026-11-10: the global MouseIsOver()
-    -- function doesn't exist on this server's client build - the
-    -- frame's own :IsMouseOver() method is used instead.
+    -- Dismiss on an outside click by polling, never with a full-screen
+    -- click-catcher: a mouse-enabled frame over UIParent sits above
+    -- Blizzard's protected action bars and gets the addon blocked ("only
+    -- available to the Blizzard UI"). Use the frame's :IsMouseOver(); the
+    -- global MouseIsOver() doesn't exist on this client.
     menu:SetScript("OnUpdate", function(self)
         if not self:IsShown() then return end
         if (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton"))

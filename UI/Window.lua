@@ -1,67 +1,28 @@
 -- Azeroth Atlas | UI / Window
--- Ported from Carbonite/Modules/UI/UIEngine.lua's Nx.Window class
--- (lines 1524-4171) - the REAL legacy window chrome behind
--- Carbonite's undocked big map (free-drag resize from any edge/
--- corner via IsOnWinUI's hit-test feeding real StartSizing/
--- StartMoving, not a toggle between preset sizes), not the
--- simplified Carbonite/UI/Window.lua stand-in. See UI/SmallWindow.lua
--- for that simplified chrome, used by the Settings window instead.
+-- Carbonite's Nx.Window class (Modules/UI/UIEngine.lua): the window chrome
+-- behind the map window. Free resize from any edge or corner (IsOnWinUI's
+-- hit-test feeding StartSizing/StartMoving), title bar, close and maximise
+-- buttons, per-layout-mode position and size. UI/SmallWindow.lua is the
+-- simpler chrome the Settings window uses.
 --
--- Per the build plan's porting technique: copied nearly byte-for-
--- byte, aliased via `local Nx = AzerothAtlas` so the `Nx.Whatever`/
--- `self:Whatever` references inside copied bodies work unmodified.
--- The only changes from the real source are whole-function/whole-
--- branch deletions (never a rewrite of kept logic):
+-- Copied close to verbatim, aliased via `local Nx = AzerothAtlas` so the
+-- `Nx.Whatever` references inside work unmodified. Changes are removals:
+--   - Init() is trimmed: no right-click menu, no layout-version reset.
+--   - OpenMenu is a no-op stub; the right-click branches that call it are
+--     kept as they are and do nothing.
+--   - OnCloseBut only closes.
+--   - Removed what only served the menu or Carbonite's slash commands and
+--     options (Menu_*, Console*, ResetLayouts, AdjustAll, ...), the shared
+--     minimize-position functions (never called), ResetBackdrops (no skin
+--     switcher), and Nx.FixWin/Nx.InitWins: the map window is created on
+--     demand, so MinimapWindow.lua calls InitLayoutData + SetLayoutMode(1)
+--     itself.
+--   - The minimize-button code is kept but never reached (no caller asks
+--     for a "miner" button).
 --
---   - Init() is a trimmed replacement: Carbonite's real version also
---     builds the right-click context menu (Nx.Menu:Create/AddItem)
---     and a SavedVariable-backed layout-data version/reset check
---     (Nx:GetData("Win")). Neither is ported - the context menu is
---     explicitly optional polish per the plan ("the user didn't ask
---     for it"), and the version/reset check only matters across
---     Carbonite's own version history, not this addon's.
---   - OpenMenu is a no-op stub for the same reason (right-click menu
---     not ported); OnMouseDown/OnMaxBut's own right-click branches
---     call it completely unmodified, they just do nothing now.
---   - OnCloseBut is trimmed to close-only per the plan's explicit
---     anchor note ("wire this to close-only, nothing else") - the
---     real version's else-branch toggles lock state or opens the
---     (unported) menu on any other click.
---   - Deleted whole functions that only existed to serve the unported
---     menu (Menu_OnHideInCombat..Menu_OnTrans - 7 functions) or
---     Carbonite's own slash-command/options layer this addon doesn't
---     have (ConsolePos/ConsoleShow/ConsoleSize/ParseConsole/
---     ResetLayouts/AdjustAll/UpdateCombat/CopyLayoutsCheck/
---     ClrSaveData/GetAttribute/SetAttribute/EnableMenu/Find/
---     FindNoCase). None of these are called by anything kept below.
---   - Deleted CaptureIndependentMinimizePositions/
---     RestoreIndependentMinimizePositions/SetShareMinimizePosition:
---     dead without a caller - nothing here ever calls
---     SetShareMinimizePosition, so self.ShareMinimizePosition is
---     always nil and every kept function's check of it is already a
---     harmless no-op branch.
---   - Deleted ResetBackdrops (the all-windows skin-change sweep,
---     plus its NineSliceUtil/atlas-chrome layering): CreateBorders
---     already applies the one fixed skin's backdrop directly at
---     creation, and this addon has no skin-switcher UI to trigger a
---     live re-skin.
---   - Deleted OnEvent and the window frame's OnMinBut/minimize-button
---     machinery isn't deleted (kept verbatim, see IsSizeMin etc.) but
---     is simply never reached: CreateButtons only wires it when a
---     caller asks for a "miner" button, which this addon never does.
---   - Deleted Nx.FixWin/Nx.InitWins (the post-login deferred-init
---     batch Create() queues every new frame into): this addon's
---     window is only ever created on demand, well after login, so
---     MinimapWindow.lua just calls InitLayoutData + SetLayoutMode(1)
---     directly instead of relying on that batch.
---   - CreateBorders drops the already-dead, already-commented-out
---     per-edge-texture block from the real source (its active code
---     was already just the two SetBackdrop lines kept here).
---
--- Nx.db.profile.Map.Compatibility (read by Adjust/SetLayoutMode,
--- Carbonite's own "don't touch secure frames in combat" safety flag)
--- is provided as a fixed default by Map/MinimapWindow.lua's
--- dbDefaults - see that file.
+-- Nx.db.profile.Map.Compatibility (Carbonite's "don't touch secure frames
+-- in combat" flag, read by Adjust/SetLayoutMode) is a fixed default in
+-- Map/MinimapWindow.lua's dbDefaults.
 
 local AzerothAtlas = _G.AzerothAtlas
 local Nx = AzerothAtlas
@@ -121,16 +82,9 @@ function Window:Create(name, minResizeW, minResizeH, secure, titleLines, borderT
 
     local c2rgba = Nx.Util_str2rgba
 
-    -- Real source reads/writes this window's layout (position, size,
-    -- lock state, fade) through Nx:GetData("Win")[name], a Carbonite
-    -- character-data accessor this addon doesn't have. Backed by
-    -- AzerothAtlas.db.profile.WindowLayouts instead (an AceDB profile
-    -- table, see Core/SavedVariables.lua's bind()) - confirmed live
-    -- 2026-11-09 that drag/resize/lock already worked fine all along
-    -- (OnMouseUp already calls RecordLayoutData, :1791-1808) but never
-    -- persisted, because `wd` used to be a fresh empty table on every
-    -- single Create() call, so `wd[name]` could never find anything
-    -- saved by a previous session no matter what wrote into it.
+    -- Layout data (position, size, lock, fade) is saved in
+    -- AzerothAtlas.db.profile.WindowLayouts[name], in place of Carbonite's
+    -- Nx:GetData("Win").
     AzerothAtlas.db = AzerothAtlas.db or {}
     AzerothAtlas.db.profile = AzerothAtlas.db.profile or {}
     AzerothAtlas.db.profile.WindowLayouts = AzerothAtlas.db.profile.WindowLayouts or {}
@@ -145,12 +99,10 @@ function Window:Create(name, minResizeW, minResizeH, secure, titleLines, borderT
         svdata["FI"] = self.CFadeIn or 1
         svdata["FO"] = self.CFadeOut or .75
 
-        -- Link the new table back into `wd` so it's actually the same
-        -- table AzerothAtlas.db.profile.WindowLayouts[name] holds, not
-        -- an orphan local - every later SetLayoutData/RecordLayoutData
-        -- call below mutates this same table in place (never
-        -- reassigns self.SaveData), so this one link-up is all that's
-        -- needed for every future write to reach the real saved file.
+        -- Link the new table into `wd`, so it IS the saved
+        -- WindowLayouts[name] table. Later writes (SetLayoutData,
+        -- RecordLayoutData) mutate it in place and never reassign
+        -- self.SaveData, so this one link is enough for them to persist.
         if name then
             wd[name] = svdata
         end
@@ -319,10 +271,9 @@ end
 -- Create border frames
 ---------------------------------------------------------------------------------------
 
--- 2026-11-18: a window can wear its own look (Map/BigMapThemes.lua puts
--- any theme on the map window, small or big): self.SkinOverride =
--- { Backdrop, BdCol, BgCol }, each optional - what's missing comes from
--- the window skin.
+-- A window can wear its own look (Map/BigMapThemes.lua puts a theme on
+-- the map window): self.SkinOverride = { Backdrop, BdCol, BgCol }, each
+-- optional; what's missing comes from the window skin.
 function Window:SkinBackdrop()
     local o = self.SkinOverride
     return (o and o.Backdrop) or Nx.Skin:GetBackdrop()
@@ -435,9 +386,8 @@ end
 ---------------------------------------------------------------------------------------
 
 function Window:Adjust(skipChildren)
-    -- 2026-11-18 (user request: open, close and resize the map in
-    -- combat): only a window with protected children has to wait for
-    -- combat to end - see Map/CombatState.lua.
+    -- Only a window with protected children has to wait for combat to end
+    -- (see Map/CombatState.lua); the map opens, closes and resizes in combat.
     if InCombatLockdown() and self.Secure and Nx.db.profile.Map.Compatibility then
         return
     end
@@ -1222,9 +1172,8 @@ end
 ---------------------------------------------------------------------------------------
 
 function Window:SetLayoutMode(mode)
-    -- 2026-11-18 (user request: open, close and resize the map in
-    -- combat): only a window with protected children has to wait for
-    -- combat to end - see Map/CombatState.lua.
+    -- Only a window with protected children has to wait for combat to end
+    -- (see Map/CombatState.lua).
     if InCombatLockdown() and self.Secure and Nx.db.profile.Map.Compatibility then
         return
     end
@@ -1457,9 +1406,8 @@ function Window:SetFrmStrata(layer)
     local svdata = self.SaveData
     svdata[self.LayoutMode.."L"] = layer
 
-    -- ForceStrata (AzerothAtlas addition, 2026-11-16): a window that must
-    -- always sit above other addons' frames (the map) pins its strata
-    -- here instead of using the saved per-layout layer.
+    -- ForceStrata (ours): a window that must sit above other addons'
+    -- frames (the map) pins its strata here instead of the saved layer.
     self.Frm:SetFrameStrata(self.ForceStrata or self.StrataNames[layer] or "MEDIUM")
     if self.OnStrataChanged then self.OnStrataChanged(self) end
 end
@@ -2038,9 +1986,7 @@ function Window:OnUpdate(elapsed)
 end
 
 ---------------------------------------------------------------------------------------
--- The X - close only, nothing else (trimmed per the build plan; the
--- real source's else-branch toggles lock state or opens the unported
--- right-click menu on any other click).
+-- The X: close only.
 ---------------------------------------------------------------------------------------
 
 function Window:OnCloseBut(but, id, click)
@@ -2062,10 +2008,8 @@ function Window:OnMaxBut(but, id, click)
     end
 end
 
--- Right-click context menu isn't ported (optional polish, not
--- required for v1 - see file header). Call sites (OnMouseDown's
--- right-click branch, OnMaxBut's non-left-click branch) are
--- unmodified; this just makes them no-ops.
+-- The right-click menu isn't ported; its call sites (OnMouseDown,
+-- OnMaxBut) are kept and do nothing.
 function Window:OpenMenu(noLock)
 end
 

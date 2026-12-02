@@ -1,24 +1,20 @@
 -- Azeroth Atlas | Quest / DungeonJournal
--- 2026-11-28 (user: "we want a new tab of the quest journal the dungeon
--- journal ... track all activity for a dungeon in one place, bosses rares
--- loot and quest both inside and out"). The Quest Journal window's second
--- tab (QuestList.lua hands the window over while it's selected).
+-- The Quest Journal window's second tab (QuestList.lua hands the window
+-- over while it's selected): everything about one dungeon in one place,
+-- bosses, rares, loot and quests inside and out.
 --
---   [Maraudon 46-55 v]                        the dungeon - or a quest chain page -
---                                             from a list in level order; grey
---                                             dungeons and ones whose quests are too
---                                             high are hidden until "Show all"
---   [Track on tracker] [x] Ready             Dungeon mode on the tracker for it;
+--   [Maraudon 46-55 v]                        the dungeon, or a quest chain
+--                                             page, from a list in level
+--                                             order; grey dungeons and ones
+--                                             whose quests are too high are
+--                                             hidden until "Show all"
+--   [Track on tracker] [x] Ready             Dungeon mode on the tracker;
 --                                             manual "done gathering"
 --   Gathering - 2 of 9 in your log ...
---   [Overview][Quests][Bosses][Loot][Runs]   2026-11-28 (user: "give the dungeon
---                                             journal ... 5 tabs the first should
---                                             show all of the main 3 quest bosses
---                                             and loot ... enhance the boss and
---                                             loot view")
+--   [Overview][Quests][Bosses][Loot][Runs]
 --
 -- Overview: the dungeon's description, its quests, bosses and best loot.
--- Quests:   a card per quest - objective, pickup, turn-in, rewards, notes -
+-- Quests:   a card per quest (objective, pickup, turn-in, rewards, notes)
 --           with its chain's steps under it.
 -- Bosses:   portrait, level, rare / killed tags, the quest that needs it, the
 --           game's own description; its loot under it (click: fold).
@@ -99,9 +95,8 @@ function DJ:Entry()
     if e then return e end
     e = Index:ForInstance() or Focus:Entry()
     if e then return e end
-    -- 2026-11-28 (user: "default dungeon it shows me is sm lib but im lvl 50
-    -- its grey to me"): the one whose range your level sits best in, never a
-    -- grey one - else the next one up.
+    -- The default dungeon: the one whose range your level sits best in, never
+    -- a grey one; else the next one up.
     local level = UnitLevel("player") or 1
     local best, bestD
     for _, x in ipairs(Index:List()) do
@@ -182,7 +177,7 @@ function DJ:OpenDungeonMenu(btn)
         local vis = self:Visible(e)
         if vis or showAll then item(e, vis) else hidden = hidden + 1 end
     end
-    -- 2026-11-28: the quest chain pages, under the dungeons.
+    -- The quest chain pages, under the dungeons.
     local chains = Index:Chains()
     if #chains > 0 then
         items[#items + 1] = { "Quest chains", nil, false, true }
@@ -360,7 +355,7 @@ function DJ:AddBossTooltip(tip, o)
         end
         return
     end
-    -- 2026-11-28: what it does, the dangerous parts marked.
+    -- What it does, the dangerous parts marked.
     local abil = Index:BossAbilities(b)
     if #abil > 0 and not o.noAbilities then
         local names = {}
@@ -523,7 +518,7 @@ local function createRow(parent)
     row.badge = row:CreateTexture(nil, "OVERLAY", nil, 2)
     row.badge:SetSize(12, 12)
     row.badge:SetTexture(TICK)
-    -- 2026-11-28: "!" on a dangerous enemy's picture (CC, heals, enrages).
+    -- "!" on a dangerous enemy's picture (CC, heals, enrages).
     row.alert = row:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     row.alert:SetText("!")
     row.alert:SetTextColor(1, 0.25, 0.1)
@@ -535,7 +530,7 @@ local function createRow(parent)
     row.right:SetJustifyH("RIGHT")
     if row.right.SetWordWrap then row.right:SetWordWrap(false) end
     row.right:SetPoint("TOPRIGHT", -4, -3)
-    -- 2026-11-28: "track" a piece of loot (DungeonWishlist.lua).
+    -- "Track" a piece of loot (DungeonWishlist.lua).
     row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
     row.check:SetSize(20, 20)
     row.check:SetPoint("RIGHT", row, "RIGHT", -2, 0)
@@ -550,9 +545,7 @@ local function createRow(parent)
     end)
     row.check:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row.check:Hide()
-    -- 2026-11-29 (user: "on the quest tab all the quest text and reward
-    -- stuff should collapse so we can only see the quest name and expand
-    -- back"): the "+" / "-" before a quest card's name opens / closes it.
+    -- The "+" / "-" before a quest card's name opens / closes it.
     row.cardFoldBtn = CreateFrame("Button", nil, row)
     row.cardFoldBtn:SetSize(14, 16)
     row.cardFoldBtn:SetScript("OnClick", function()
@@ -634,8 +627,7 @@ local function place(row, y, width, o)
         row.check:Show()
     end
     row:ClearAllPoints()
-    -- 2026-11-29: its own frame's top (the journal's, or the Dungeon Run window's -
-    -- user: "our new dungeon tracker window for runs is empty").
+    -- Its own frame's top (the journal's, or the Dungeon Run window's).
     row:SetPoint("TOPLEFT", row:GetParent() or DJ.Child, "TOPLEFT", indent, -y)
     row:SetSize(width - indent, h)
     row:Show()
@@ -711,31 +703,27 @@ function DJ:StateText(row)
     return right, sub
 end
 
--- 2026-11-28 (user: "show a section of the current quest we are on like the
--- tracker windows does, leads to sunken temple"): a quest whose chain you're
--- partway through shows under "Leads to <dungeon>" as the step in your log.
--- 2026-11-29 (user: the order, journal and tracker alike: "gathering, leads
--- to, outside dungeon quest, pick up quest inside, inside dungeon quest, turn
--- in inside, turn in elsewhere, loot want list"). `outside` / `inside` pick rows by
--- where the work is (DungeonPlan's row.outside) or where it's handed in
--- (row.turnInInside).
+-- Section order, journal and tracker alike: gathering, leads to, outside
+-- quests, pick up inside, inside quests, turn in inside, turn in elsewhere,
+-- loot want list. A quest whose chain you're partway through shows under
+-- "Leads to <dungeon>" as the step in your log. `outside` / `inside` pick
+-- rows by where the work is (DungeonPlan's row.outside) or where it's
+-- handed in (row.turnInInside).
 local SECTIONS = {
     { id = "gather", label = "Quests to gather", states = { pickup = 1, level = 1, blocked = 1, info = 1 } },
     { id = "leads", label = "Leads to %s", states = { chain = 1, turnin = 1 } },
     { id = "outside", label = "Outside %s", states = { packed = 1 }, match = function(r) return r.outside == true end },
-    -- 2026-11-28 (user: "separate out from the gathering list quests that are
-    -- picked up in dungeon give them their own section").
+    -- Quests picked up in the dungeon get their own section.
     { id = "inside", label = "Pick up inside %s", states = { inside = 1 } },
     { id = "held", label = "Inside %s", states = { packed = 1 }, match = function(r) return r.outside ~= true end },
-    -- 2026-11-29 (user: "a turn in section or a turn in inside the dungeon
-    -- section ... separate so players do not miss in dungeon turn ins").
+    -- Turn-ins inside the dungeon get their own section, so they aren't missed.
     { id = "turninside", label = "Turn in inside %s", states = { ready = 1 }, match = function(r) return r.turnInInside == true end },
     { id = "turnin", label = "Turn in elsewhere", states = { ready = 1 }, match = function(r) return r.turnInInside ~= true end },
     { id = "wanted", label = "Wanted loot", wanted = true },
     { id = "done", label = "Done", states = { done = 1 } },
 }
 
--- 2026-11-28 (user: "if a quest is not available say why"): the reason, in words.
+-- Why a quest isn't available, in words.
 local PROFESSION = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [182] = "Herbalism",
     [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [393] = "Skinning",
     [129] = "First Aid", [185] = "Cooking", [356] = "Fishing", [755] = "Jewelcrafting" }
@@ -925,8 +913,8 @@ function DJ:Render()
     if self.RunFrm then self:RenderRunPanel() end
 end
 
--- 2026-11-29: the journal's way of laying out rows, for any frame (`host`
--- has Rows, Child and AcquireRow - DJ.RowHost).
+-- The journal's way of laying out rows, for any frame (`host` has Rows,
+-- Child and AcquireRow: DJ.RowHost).
 function DJ.RowHost(child)
     return { Rows = {}, Child = child, AcquireRow = DJ.AcquireRow }
 end
@@ -981,7 +969,7 @@ function DJ:QuestCard(ctx, r, full, indent)
     if level and not h then title = title .. (" |cffa0a0a0(%d)|r"):format(level) end
     local right, sub = self:StateText(r)
     if r.state == "info" then right = info and info.noPickUp and "|cffa0a0a0No quest to pick up|r" or "" end
-    -- 2026-11-29: handed in inside the dungeon - say so, and where.
+    -- Handed in inside the dungeon: say so, and where.
     if r.turnInInside then
         right = "|cff66b3ffTurn in inside|r"
         local note = Catalog:TurnInNote(r.id)
@@ -990,10 +978,8 @@ function DJ:QuestCard(ctx, r, full, indent)
         if who == "?" or who == "" then who = nil end
         sub = note or (who and ("at " .. who)) or ("inside " .. ((self:Entry() or {}).name or "the dungeon"))
     end
-    -- 2026-11-28 (user: "the quest to gather outside each quest name put
-    -- (zone - subzone)"): where its giver (or its chain's first giver) is.
-    -- 2026-11-28 (user: "in the gathering list of quest also give the dungeon
-    -- chain icon set and (part #/#)"): the step's, as the Quest Journal shows.
+    -- (zone - subzone) of its giver (or its chain's first giver), and the
+    -- step's dungeon chain icons and (part #/#), as the Quest Journal shows.
     local extras = Q.List and Q.List.TitleExtras
     if r.state == "pickup" or r.state == "level" or r.state == "blocked" then
         local step = r.step or r.id
@@ -1001,13 +987,11 @@ function DJ:QuestCard(ctx, r, full, indent)
         local where = Index:WhereText(step)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
     elseif r.state == "ready" and not r.turnInInside then
-        -- 2026-11-29 (user: "on the turn in else where quest on the title line
-        -- add (zone - subzone)"): where it's handed in.
+        -- (zone - subzone) where it's handed in.
         local where = Index.QuestPlaceText and Index:QuestPlaceText(shown)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
     elseif (r.state == "chain" or r.state == "turnin") then
-        -- "Leads to <dungeon>" (user: "give the (zone - subzone) names like in
-        -- the gathering list"): where the step in your log takes you.
+        -- "Leads to <dungeon>": where the step in your log takes you.
         if extras then title = title .. extras(shown, Q.State:GetQuest(shown)) end
         local where = Index.QuestPlaceText and Index:QuestPlaceText(shown)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
@@ -1017,9 +1001,7 @@ function DJ:QuestCard(ctx, r, full, indent)
         sub = nil
         full = false
     end
-    -- 2026-11-29 (user: on the Quests tab the text and rewards "collapse so
-    -- we can only see the quest name and expand back ... when we need"):
-    -- folded by default, one line; "+" / "-" opens and closes it.
+    -- Folded by default, one line; "+" / "-" opens and closes it.
     local foldKey
     if full then
         foldKey = "card:" .. tostring(r.id)
@@ -1078,8 +1060,7 @@ function DJ:QuestCard(ctx, r, full, indent)
             right = info.rewardChoice and "|cff909090choice|r" or nil })
         row.icon:SetTexture(itemIcon(it[1]))
     end
-    -- The chain's steps.
-    -- 2026-11-28: the steps already done fold into one line.
+    -- The chain's steps; the ones already done fold into one line.
     local chain = Index:Chain(r.id)
     if #chain > 0 and r.state ~= "done" then
         local opts = { implied = {} }
@@ -1127,8 +1108,7 @@ function DJ:QuestSections(ctx, full, prefix)
         elseif #rows > 0 then
             local id = (prefix or "") .. sec.id
             local label = sec.label:find("%%s") and sec.label:format(ctx.e.name or "the dungeon") or sec.label
-            -- 2026-11-28 (user: "when we are ready for the dungeon ... hide the
-            -- gathering quest section"): folded once Ready (or inside).
+            -- The gathering section folds once Ready (or inside).
             local foldDefault = (sec.id == "done" and full == false) or (sec.id == "gather" and plan.phase ~= "gather")
             if not ctx.header(id .. (sec.id == "gather" and plan.phase ~= "gather" and ":ready" or ""), label, tostring(#rows), foldDefault) then
                 for _, r in ipairs(rows) do self:QuestCard(ctx, r, full, 6) end
@@ -1142,8 +1122,8 @@ function DJ:QuestSections(ctx, full, prefix)
     end
 end
 
--- 2026-11-29: the loot you want from this dungeon, after the quests (the
--- tracker's order too).
+-- The loot you want from this dungeon, after the quests (the tracker's
+-- order too).
 function DJ:WantedSection(ctx, id)
     local Wish = Q.DungeonWishlist
     local list = Wish and ctx.e and Wish:List(ctx.e.id) or EMPTY
@@ -1184,7 +1164,7 @@ local function bossLists(e)
     for _, b in ipairs(Q.DungeonIndex:Bosses(e)) do
         if not b.rare then bosses[#bosses + 1] = b end
     end
-    -- 2026-11-28: with the ones the game itself called rare (DungeonRares.lua).
+    -- With the ones the game itself called rare (DungeonRares.lua).
     if Q.DungeonRares then
         for _, b in ipairs(Q.DungeonRares:Known(e)) do rares[#rares + 1] = b end
     else
@@ -1255,7 +1235,7 @@ function DJ:BossCard(ctx, b, o)
     if #loot > 0 then meta[#meta + 1] = #loot .. " items" end
     if downAt and run then meta[#meta + 1] = ("|cff60ff60killed %s in|r"):format(Run.FormatTime(downAt - (run.start or downAt))) end
     if #meta > 0 then lines[#lines + 1] = "|cffa0a0a0" .. table.concat(meta, " - ") .. "|r" end
-    -- 2026-11-29: a group (Sunken Temple's Altar Bosses) - which are down.
+    -- A group (Sunken Temple's Altar Bosses): which are down.
     local kids = Index:Children(e, b)
     if #kids > 0 and not downAt then
         local cur = Run:Current()
@@ -1397,7 +1377,7 @@ function DJ:Page_overview(ctx)
         ctx.gap(4)
     end
 
-    -- 2026-11-28: the trash to watch out for.
+    -- The trash to watch out for.
     local bad = {}
     for _, m in ipairs(Q.DungeonIndex:Trash(e)) do
         if next(m.danger) then bad[#bad + 1] = m end
@@ -1459,11 +1439,9 @@ function DJ:Page_overview(ctx)
     end
 end
 
--- Quests: full cards. A chain page: its quests in its own order.
--- 2026-11-29 (user: "collapse all the quest text in the quest tab ... down
--- to just the title and in your log ... or whatever else may go on that
--- line"): one switch over every quest card on the page. A folded card is
--- its title and, on the right, its state.
+-- Quests: full cards. A chain page: its quests in its own order. One
+-- switch folds every quest card on the page; a folded card is its title
+-- and, on the right, its state.
 local FOLD_ALL_TEXT = { [true] = "|cffa0a0a0-|r Collapse all quests", [false] = "|cffa0a0a0+|r Expand all quests" }
 
 function DJ:Page_quests(ctx)
@@ -1577,7 +1555,7 @@ function DJ:Page_loot(ctx)
     for _, b in ipairs(rares) do groups[#groups + 1] = { boss = b } end
     local trash = Index:TrashLoot(e)
     if trash then groups[#groups + 1] = { boss = trash, trash = true } end
-    -- 2026-11-28: what the trash mobs themselves drop (DungeonMobData.lua).
+    -- What the trash mobs themselves drop (DungeonMobData.lua).
     local mobItems, seenItem = {}, {}
     for _, m in ipairs(Index:Trash(e)) do
         for _, it in ipairs(m.loot or EMPTY) do
@@ -1658,9 +1636,7 @@ function DJ:PodiumRows(ctx, pod)
     end
 end
 
--- 2026-11-29 (user: "add the ability to delete runs from the runs log"):
--- right-click a run - delete it, or every run of the dungeon; both ask
--- first.
+-- Right-click a run: delete it, or every run of the dungeon; both ask first.
 StaticPopupDialogs["AZEROTHATLAS_DELETE_RUNS"] = {
     text = "%s",
     button1 = DELETE or "Delete",
@@ -1762,7 +1738,7 @@ function DJ:Page_runs(ctx)
             text = text .. "\n|TInterface\\Icons\\Achievement_BG_winWSG:12|t |cffa0a0a0Podium: " .. #r.podium.awards .. " awards|r"
         end
         local right = ("%s XP\n%s"):format(big(r.xp or 0), Run.FormatMoney(r.money or 0))
-        -- 2026-11-29: the run shown beside the journal stands out.
+        -- The run shown beside the journal stands out.
         local bg = open and { 0.25, 0.2, 0.05, 0.7 } or (r.finish and CARD_BG or { 0.05, 0.08, 0.12, 0.6 })
         local edge = open and { 1, 0.82, 0 } or (r.finish and { 0.4, 0.8, 0.4 } or { 0.4, 0.6, 0.9 })
         local row = ctx.add({ kind = "run", run = r }, { font = GameFontHighlightSmall, text = text, right = right,
@@ -1813,13 +1789,11 @@ function DJ:RunDetailRows(ctx, r)
     end
 end
 
--- 2026-11-29 (user: "when clicking on a run instead of showing all the info
--- below like a collapsable show it to the side like the quest text does
--- seems more managable"): a panel stuck to the journal's side, where the
+-- A clicked run shows in a panel stuck to the journal's side, where the
 -- quest text goes (QuestDetails.lua): right of it, or left when the screen
--- has no room. Click a run: it shows there; another: that one; the same one
--- again, or the panel's close button: it goes. It goes too with the Runs
--- tab, the journal, or the run itself (deleted).
+-- has no room. Another run replaces it; the same one again, or the close
+-- button, hides it. It also goes with the Runs tab, the journal, or the run
+-- itself (deleted).
 local RUN_PANEL_W = 340
 
 function DJ:RunPanel()
@@ -1993,8 +1967,7 @@ function DJ:RowEnter(row)
         self:AddBossTooltip(GameTooltip, { entry = row.entry, boss = row.boss, noAbilities = true })
         local abil = Q.DungeonIndex:BossAbilities(row.boss)
         self:AbilitiesTooltip(abil)
-        -- 2026-11-29 (user: "right click opens the menu, left click should
-        -- not open the right click menu").
+        -- Left click never opens the right-click menu.
         GameTooltip:AddLine((self:Tab() == "enemies" and "Click: fold / unfold" or "Click: the Enemies tab")
             .. "    Right-click: menu (link its loot table)", 0.6, 0.6, 0.6)
     elseif row.kind == "mob" then
@@ -2083,10 +2056,9 @@ function DJ:RunTooltip(tip, r)
 end
 
 
--- 2026-11-28 (user: "an option to copy info about mobs like i want to use it
--- to share info about dangerous mobs to the chat"): a mob or boss in one
--- line: "Name (level 24-25 elite) in Wailing Caverns - DANGER: Druid's
--- Slumber (CC), Healing Touch (heals); also: Lightning Bolt".
+-- A mob or boss in one line, to share in chat: "Name (level 24-25 elite) in
+-- Wailing Caverns - DANGER: Druid's Slumber (CC), Healing Touch (heals);
+-- also: Lightning Bolt".
 function DJ:MobInfoText(m, e, isBoss)
     local Index = Q.DungeonIndex
     local name, lvl, kind, abil
@@ -2129,7 +2101,7 @@ function DJ:MobInfoText(m, e, isBoss)
 end
 
 function DJ:MobMenu(m, e, isBoss, extra)
-    -- 2026-11-29: its loot, to link in chat (a group's: all its members' too).
+    -- Its loot, to link in chat (a group's: all its members' too).
     local loot = {}
     local seen = {}
     local function add(list)
@@ -2137,8 +2109,8 @@ function DJ:MobMenu(m, e, isBoss, extra)
             if it[1] and not seen[it[1]] then seen[it[1]] = true; loot[#loot + 1] = it end
         end
     end
-    -- The whole table (2026-11-29, user: "the bosses entire loot table"):
-    -- its own drops, shared and probable ones, as the journal lists them.
+    -- The whole table: its own drops, shared and probable ones, as the journal
+    -- lists them.
     local Index = Q.DungeonIndex
     add(isBoss and Index.BossLoot and Index:BossLoot(m) or m.loot)
     if isBoss and e and Index.Children then
@@ -2155,11 +2127,9 @@ function DJ:RowClick(row, button)
         return self:SetTab(row["goto"])
     elseif row.kind == "quest" or row.kind == "step" then
         if not row.questID or row.questID <= 0 then return end
-        -- 2026-11-28 (user: "the same things with a quest from right clicking
-        -- them and shift control click ... as we can with the quest journal"):
-        -- QuestMenu.lua's QuestClick - click text, Shift route, Ctrl track,
-        -- right-click menu, Shift-right-click link. Routing a quest not in
-        -- the log goes to the giver of its chain's step to pick up first.
+        -- QuestMenu.lua's QuestClick: click text, Shift route, Ctrl track,
+        -- right-click menu, Shift-right-click link. Routing a quest not in the log
+        -- goes to the giver of its chain's step to pick up first.
         local step = row.step
         Q.Menu:QuestClick(row.questID, button, {
             route = function(id)
@@ -2199,8 +2169,8 @@ function DJ:RowClick(row, button)
             if link then Q.Menu.InsertText(link) end
         end
     elseif row.kind == "item" then
-        -- 2026-11-28: Shift-click link, Ctrl-click try on, right-click menu
-        -- (link, try on, want it, Wowhead).
+        -- Shift-click link, Ctrl-click try on, right-click menu (link, try on, want
+        -- it, Wowhead).
         Q.Menu:ItemClick(row.item, button, {
             wish = { entry = row.wishEntry or (self:Entry() and self:Entry().id), from = row.wishFrom or row.fromBoss and row.fromBoss.name },
             onChanged = function() self:Render() end,
@@ -2246,9 +2216,8 @@ end
 -- Finding a group
 ---------------------------------------------------------------------------------------
 
--- 2026-11-29 (user: "add a find group button to the journal that will open
--- blizzards group finder, and another one that will open our own lfg
--- forever addon instead if installed, otherwise hide the button").
+-- Find group: Blizzard's group finder, and LFG Forever's when installed
+-- (that button hides otherwise).
 
 -- The game's Looking For Group window (Forever: LFGParentFrame, opened
 -- through whichever of these the client has). Stops once it's up, so a
@@ -2436,7 +2405,7 @@ function DJ:Build(content)
     if summary.SetWordWrap then summary:SetWordWrap(false) end
     self.Summary = summary
 
-    -- 2026-11-28: the five tabs.
+    -- The five tabs.
     self.TabButtons = {}
     for _, t in ipairs(TABS) do
         local b = flatButton(panel, 60, TABS_H, t.label)

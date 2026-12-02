@@ -1,44 +1,37 @@
 -- Azeroth Atlas | Quest / QuestCollector
 ---------------------------------------------------------------------------------------
--- Quest field data (2026-11-22, user: "a system that will collect data on
--- the quest a user is on while they are doing them, and use the data to
--- refine our own data and systems ... item collection location, quest
--- mob, item drop rates, quest giver location").
+-- Records quest data while you quest, to refine the shipped data.
 --
--- What it watches, while you quest:
---   * Givers and turn-ins - every quest dialog (QUEST_DETAIL, QUEST_PROGRESS,
+-- What it watches:
+--   * Givers and turn-ins: every quest dialog (QUEST_DETAIL, QUEST_PROGRESS,
 --     QUEST_COMPLETE): the NPC or object you're talking to and where you
---     stand. Unlike Catalog:LearnPosition, which only fills a quest with no
---     position, every one is kept, so a giver the data puts in the wrong
---     place shows up.
---   * Objective spots - when an objective's count goes up (3/10 -> 4/10):
+--     stand. Unlike Catalog:LearnPosition (which only fills a quest with no
+--     position), every one is kept, so a wrongly placed giver shows up.
+--   * Objective spots: when an objective's count goes up (3/10 -> 4/10):
 --     where you are, what did it (the corpse or object you just looted, the
 --     mob you were fighting, the object you just used), and the dungeon
 --     you're in, if any.
---   * Drop rates - every corpse you loot while an item objective is
---     unfinished counts as a try for that mob, and the quest item being in
---     its loot counts as a drop.
+--   * Drop rates: every corpse looted while an item objective is unfinished
+--     counts as a try for that mob; the item in its loot counts as a drop.
 --   * Quests the database doesn't have at all: name, level and the above.
 --
--- Stored account-wide (every character adds to it) in
--- AzerothAtlasDB.global.QuestCollect - see Collector:Store for the shape.
--- No player names are stored.
+-- Stored account-wide in AzerothAtlasDB.global.QuestCollect (shape: see
+-- "The store" below). No player names are stored.
 --
 -- What it does with it (Collector:Apply, run by Catalog:FinishLoad and
--- again shortly after each new observation):
+-- shortly after each new observation):
 --   * a quest with no giver / turn-in position gets the one seen;
---   * a giver / turn-in seen well away from every position the data has
---     becomes one more place the quest is picked up / handed in;
---   * an objective with no location gets the spots recorded for it, and
---     one with locations gets the recorded spots that are well away from
---     all of them (shown as small areas, the same 0.5% squares Carbonite's
---     data uses);
+--   * a giver / turn-in seen well away from every known position becomes
+--     one more place the quest is picked up / handed in;
+--   * an objective with no location gets the recorded spots; one with
+--     locations gets the recorded spots well away from all of them (as
+--     0.5% squares, like Carbonite's data);
 --   * an objective done inside a dungeon gets that dungeon;
---   * the tracker's drop rate falls back to ours ("~25%") for items the
---     shipped drop tables don't have;
+--   * the tracker's drop rate falls back to ours ("~25%");
 --   * a quest no source has gets a row of its own.
+-- Hand-placed data always wins over recordings (setByHand, matchesText).
 --
--- The same shape also ships with the addon: Quest/Data/QuestDBCollected.lua,
+-- The same shape ships with the addon: Quest/Data/QuestDBCollected.lua,
 -- built by Tools/import_collected.py from any number of SavedVariables
 -- files (ours and testers'). Both are merged here, shipped first.
 ---------------------------------------------------------------------------------------
@@ -125,9 +118,9 @@ function Collector:Store()
         db.global.QuestCollect = s
     end
     s.quests, s.drops, s.names = s.quests or {}, s.drops or {}, s.names or {}
-    -- A random id for this store (2026-11-22): Tools/import_collected.py
-    -- files each player's data under it, so importing their file again -
-    -- the live one or an export - replaces it instead of counting it twice.
+    -- A random id for this store: Tools/import_collected.py files each
+    -- player's data under it, so importing the same file again replaces it
+    -- instead of counting it twice.
     if type(s.id) ~= "string" then
         s.id = ("%08x%08x"):format(math.random(0, 0x7fffffff), (time and time() or 0) % 0x7fffffff)
     end
@@ -147,11 +140,10 @@ function Collector:Sources()
     return list
 end
 
--- 2026-12-02 (user: "dont mark it alliance only if my horde brother did
--- the quest"): whether the recordings show a player of this faction ("A" or
--- "H") with the quest. QuestRules.lua lets that beat a race limit that
--- shuts the faction out - QuestieDB 1.1.9 made Hyjal quests a Horde player
--- had done Alliance-only.
+-- Whether the recordings show a player of this faction ("A" or "H") with
+-- the quest. QuestRules.lua lets that beat a race limit that shuts the
+-- faction out (QuestieDB marks some Hyjal quests Alliance-only that Horde
+-- players do).
 function Collector:FactionDid(questID, side)
     if not side then return false end
     for _, store in ipairs(self:Sources()) do
@@ -219,9 +211,8 @@ local function playerPlace()
     end
     local mapId = Map and Map.GetDisplayableMapForPlayer and Map:GetDisplayableMapForPlayer()
     if not mapId or mapId == 0 or not C_Map or not C_Map.GetPlayerMapPosition then return nil, nil, nil, inst end
-    -- 2026-11-25 (first export): a tick while zoning into Maraudon was put
-    -- on the Kalimdor continent map. Only zone-sized maps or smaller
-    -- (UIMapType Zone = 3 and up) are fine enough to be any use.
+    -- Only zone-sized maps or smaller (UIMapType Zone = 3 and up) are fine
+    -- enough to use; a tick while zoning can land on a continent map.
     if C_Map.GetMapInfo then
         local okInfo, info = pcall(C_Map.GetMapInfo, mapId)
         if okInfo and type(info) == "table" and type(info.mapType) == "number" and not secret(info.mapType)
@@ -328,10 +319,9 @@ function Collector:NoteTarget()
     local kind, id = self.ParseGUID(guid)
     local ctx, t = self.Context, now()
     local key = kind == "npc" and ("npc:" .. id) or nil
-    -- What you were fighting until a moment ago (2026-11-25): a mob that
-    -- dies often clears or changes your target before the kill credit
-    -- comes, and a fight outlasts CONTEXT_SECONDS from when you first
-    -- targeted it - the first export had no source on any "slain" tick.
+    -- What you were fighting until a moment ago: a dying mob often clears or
+    -- changes your target before the kill credit comes, and a fight can
+    -- outlast CONTEXT_SECONDS from the first target.
     if ctx.target and ctx.target.key ~= key then
         ctx.left = { key = ctx.target.key, t = t }
     end
@@ -483,12 +473,9 @@ function Collector:OnLoot()
                     if type(got) == "number" then d.id = got end
                     local m = d.m[id]
                     if not m then
-                        -- Full: every corpse you loot counts for every
-                        -- unfinished item, wherever it is, so the list
-                        -- fills with mobs that never drop it (2026-11-25:
-                        -- Theradric Crystal Carving's 40 slots were full of
-                        -- Zul'Farrak trolls before Maraudon). Make room by
-                        -- forgetting the least-looted one that never has.
+                        -- Full: every corpse looted counts for every unfinished item,
+                        -- wherever it is, so the list fills with mobs that never drop
+                        -- it. Make room by forgetting the least-looted one that never has.
                         local count, spare = 0, nil
                         for npc, x in pairs(d.m) do
                             count = count + 1
@@ -557,9 +544,9 @@ function Collector:RecordTick(questID, index, o, delta)
     if inst then
         rec.inst = rec.inst or {}
         rec.inst[inst] = (rec.inst[inst] or 0) + delta
-        -- The room (2026-11-25, user: record dungeon positions too). Inside
-        -- a dungeon the game gives addons no position, only the room's
-        -- name (Map/DungeonRooms.lua) - kept as "instanceID|room".
+        -- The room. Inside a dungeon the game gives addons no position,
+        -- only the room's name (Map/DungeonRooms.lua): kept as
+        -- "instanceID|room".
         local room = Collector.DungeonRoom()
         if room then
             rec.rooms = rec.rooms or {}
@@ -594,11 +581,9 @@ function Collector:OnQuestState()
         local prev = self.Last[id]
         local cur = {}
         for i, o in ipairs(q.objectives or {}) do
-            -- The highest count seen this session, not the last one
-            -- (2026-11-25): the first export had 372 ticks for a single
-            -- objective of Mountain of Bones: the count must have dipped
-            -- and come back (likely reading low for a moment while
-            -- looting), and every recovery counted again. Keyed by the
+            -- The highest count seen this session, not the last one: a
+            -- count can dip and come back (reading low for a moment while
+            -- looting), and each recovery would count again. Keyed by the
             -- objective's text too, so a quest whose objectives change
             -- part-way starts afresh.
             local p, text = progress(o), self.CleanText(o.text)
@@ -850,9 +835,8 @@ end
 
 -- Is this objective (by its recorded text) placed by hand in
 -- QuestDBManual's ManualObjectivesByText? Those quests' objective order
--- differs between the data and the log (2026-11-25: Powering the
--- Pylons' recorded sieve spot landed on a pylon), and the hand-placed
--- spots are checked ones - they win, nothing recorded is added by index.
+-- differs between the data and the log, and hand-placed spots are checked
+-- ones: they win, nothing recorded is added by index.
 local function matchesText(entries, text, flag)
     if type(entries) ~= "table" or type(text) ~= "string" then return false end
     local lower = text:lower():gsub("^%d+%s*/%s*%d+%s+", "")
@@ -868,11 +852,9 @@ local function placedByText(questID, text)
     return matchesText((QuestData.ManualObjectivesByText or {})[questID], text)
 end
 
--- 2026-12-02 (QuestDataSuggestions.md item A): hand data wins. Nothing
--- recorded is added to an objective QuestDBManual's ManualObjectives sets
--- (emptied or not: Gahz'ridian and Tanaris Field Sampling were emptied on
--- purpose, and the recordings would have shaded Tanaris again), nor to one
--- whose ObjectiveNotes entry says it's zone-wide (`zone`).
+-- Hand data wins. Nothing recorded is added to an objective QuestDBManual's
+-- ManualObjectives sets (even emptied: some are emptied on purpose), nor to
+-- one whose ObjectiveNotes entry says it's zone-wide (`zone`).
 local function setByHand(questID, index, text)
     local manual = (QuestData.ManualObjectives or {})[questID]
     if type(manual) == "table" and manual[index] ~= nil then return true end
@@ -939,8 +921,7 @@ local function applyObjectives(questID, row, c)
             end
             if not hasDungeon and not (QuestData.QuestDungeons or {})[questID] then
                 for inst in pairs(o.inst or {}) do
-                    -- ObjectiveDungeons already has most classic dungeon
-                    -- objectives (2026-11-25: 9 of the first export's 13).
+                    -- ObjectiveDungeons already has most classic dungeon objectives.
                     if Instances[inst] and not knownDungeon(questID, index, inst) then
                         list[#list + 1] = ("%s|%d|32|0|0"):format(name, inst)
                         added = added + 1
@@ -966,7 +947,7 @@ end
 Collector.Filled = { start = {}, finish = {} }
 
 ---------------------------------------------------------------------------------------
--- Using it: dungeons (2026-11-25)
+-- Using it: dungeons
 ---------------------------------------------------------------------------------------
 
 -- The room data's own spelling of a room of this instance, or nil.
