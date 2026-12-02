@@ -80,7 +80,6 @@ Today the game assembles each quest at login from about 20 override tables, and 
 | Item | Why | More |
 | --- | --- | --- |
 | A declared way for quest code to hand pins to the map | Today the map looks quest parts up by name. The tests catch a broken name, but a declared hand-off would be clearer | [Hub](../ARCHITECTURE.md#how-the-parts-reach-each-other) |
-| A new letter for the reused `P` addon message | `P` means a position on guild and whisper channels but objective progress on group channels | [Page 9](09-Map-Content.md#addon-messages-between-players) |
 | One shared file for the collector code | It's copied into the companion addon and can drift | [Page 10](10-Data-and-Tools.md#the-companion-addons-companion) |
 | A `THIRD_PARTY.md`: sources, licences, permissions | Must be settled before any public release | [Hub, risk 8](../ARCHITECTURE.md#risks-most-important-first) |
 

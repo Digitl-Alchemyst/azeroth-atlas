@@ -67,6 +67,26 @@ AzerothAtlas.VERSION_STRING = "test"
 DEFAULT_CHAT_FRAME = { AddMessage = function() end }
 AzerothAtlas.Core.SlashCommands = { Register = function(_, cmd, fn) if cmd == "errors" then SLASH_ERRORS = fn end end }
 """
+# Quest/QuestParty.lua in a party of two: Tri (party1) and us. Timers run
+# at once; sent messages land in SENT; the event handler in ON_EVENT.
+PARTY_SETUP = """
+SENT = {}
+C_ChatInfo = { SendAddonMessage = function(prefix, msg, channel) SENT[#SENT + 1] = { msg = msg, channel = channel } end,
+    RegisterAddonMessagePrefix = function() end }
+C_Timer = { After = function(_, fn) fn() end }
+function IsInGroup() return true end
+function IsInRaid() return false end
+function UnitExists(u) return u == "party1" end
+function UnitIsUnit() return false end
+function UnitName(u) if u == "party1" then return "Tri" end if u == "player" then return "Me" end end
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+function CreateFrame()
+    local f = {}
+    function f:SetScript(_, fn) ON_EVENT = fn end
+    function f:RegisterEvent() end
+    return f
+end
+"""
 # 2026-11-29: the settings window - the pieces it reaches for, stood in.
 SETTINGS_SETUP = """
 AzerothAtlas.Modules.Settings = {}
@@ -219,6 +239,7 @@ if __name__ == "__main__":
                                        permissive=True, setup=SETTINGS_SETUP)),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),
+        ("party.lua", lambda: suite("party.lua", ["Quest/QuestParty.lua"], setup=PARTY_SETUP)),
         ("globals (static)", lambda: static_suite(static_checks.globals_check)),
         ("lookups (static)", lambda: static_suite(static_checks.lookups_check)),
     ]:

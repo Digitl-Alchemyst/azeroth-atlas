@@ -12,7 +12,7 @@
 -- QUEST_PARTY_CHANGED when the answer may have changed.
 --
 -- The game tells no addon another player's objective counts, so Azeroth
--- Atlas users also share their progress ("P" messages); the tooltip shows
+-- Atlas users also share their progress ("O" messages); the tooltip shows
 -- it beside each name. A member without the addon shows as on the quest,
 -- progress unknown.
 ---------------------------------------------------------------------------------------
@@ -124,7 +124,8 @@ end
 -- Our progress on every quest: "id:r" when ready to turn in, else
 -- "id:have/need,have/need" in objective order (an objective with no
 -- count: 1/1 done, 0/1 not). Quests joined by ";", sent in parts of at
--- most CHUNK bytes as "P|part|of|entries", only when it changed.
+-- most CHUNK bytes as "O|part|of|entries", only when it changed. Not "P":
+-- that letter is PlayerBlips' position message on guild and whisper.
 local lastProgress, progressQueued, lastProgressAt = nil, false, 0
 local function sendProgress()
     progressQueued = false
@@ -168,7 +169,7 @@ local function sendProgress()
     end
     parts[#parts + 1] = cur
     for i, part in ipairs(parts) do
-        pcall(C_ChatInfo.SendAddonMessage, PREFIX, ("P|%d|%d|%s"):format(i, #parts, part), channel)
+        pcall(C_ChatInfo.SendAddonMessage, PREFIX, ("O|%d|%d|%s"):format(i, #parts, part), channel)
     end
 end
 
@@ -207,14 +208,17 @@ local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 local function onMessage(prefix, msg, channel, sender)
     if prefix ~= PREFIX or not GROUP_CHANNELS[channel] or not readable(msg) then return end
     local kind, part, total, list = strsplit("|", msg)
-    if kind ~= "Q" and kind ~= "P" then return end
+    -- "P" on a group channel is progress from a build before 2.0.0, which
+    -- used that letter; drop it once nobody runs one.
+    if kind == "P" then kind = "O" end
+    if kind ~= "Q" and kind ~= "O" then return end
     local base = senderBase(sender)
     if not base or base == UnitName("player") then return end
     part, total = tonumber(part), tonumber(total)
     if not part or not total then return end
     local e = shared[base] or {}
     shared[base] = e
-    if kind == "P" then return readProgress(e, part, total, list) end
+    if kind == "O" then return readProgress(e, part, total, list) end
     if part == 1 then e.pending = {} end
     e.pending = e.pending or {}
     for id in (list or ""):gmatch("%d+") do e.pending[tonumber(id)] = true end

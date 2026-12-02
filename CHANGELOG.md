@@ -39,6 +39,12 @@ Work toward 2.0.0, on the `dev/2.0.0` branch.
   `dev/quest-data-checks` were merged into `main` (a straight line, no
   conflicts), pushed, and deleted; 2.0.0 work is on `dev/2.0.0`.
 
+- **2026-12-02: quest progress has its own message letter.** Group
+  members' objective counts went out as `P`, the same letter as the map's
+  guild position message, told apart only by channel. Progress is now `O`
+  (`Quest/QuestParty.lua`); a `P` on a group channel is still read as
+  progress, so players on older builds keep showing their counts. New test
+  suite `Tools/tests/party.lua`; in-game check Q-48.
 - **2026-12-02: comments say what's true now.** Every code file, the
   `.xml` load files, the toc and the hand-kept data files: dates, quoted
   requests, build steps and fix stories are gone; what each part does,

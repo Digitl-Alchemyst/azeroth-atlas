@@ -73,15 +73,15 @@ Navigation > Movement trail: red-orange dots where you've walked. The spacing, m
 
 ## Addon messages between players
 
-The addon talks to other copies of itself through hidden addon messages, all with the prefix `AzerothAtlas1`. The first letter says what the message is, and the **channel** tells otherwise identical letters apart:
+The addon talks to other copies of itself through hidden addon messages, all with the prefix `AzerothAtlas1`. The first letter says what the message is, and each letter means one thing:
 
 | Kind | Channel | Sent by | Carries |
 | --- | --- | --- | --- |
 | `P` | GUILD, WHISPER (friends) | PlayerBlips | Your position |
-| `P` | PARTY, RAID, INSTANCE | QuestParty | Your objective progress |
+| `O` | PARTY, RAID, INSTANCE | QuestParty | Your objective progress |
 | `Q` | PARTY, RAID, INSTANCE | QuestParty | Your quest ids |
 | `K` | group | DungeonRun | A boss kill |
 | `R` | group | DungeonRooms | Your dungeon room |
 | (`FDRGroup` prefix) | group | Forever Dungeon Routes | Read for its users' rooms |
 
-`P` means two different things depending on the channel. Each receiver checks the channel first, so it works, but a future message type must pick a new letter.
+Builds before 2.0.0 sent objective progress as `P` too; QuestParty still reads a `P` on a group channel as progress (`Quest/QuestParty.lua` `onMessage`), and that fallback can go once nobody runs an older build. A new message type takes a letter of its own.
