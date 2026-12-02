@@ -24,6 +24,25 @@ handler("Interface/AddOns/AzerothAtlas/Map/DungeonPins.lua:12: attempt to index 
 handler("Interface/AddOns/OtherAddon/x.lua:1: oops")
 check("own Lua error kept", #list == 3 and list[3].kind == "lua", #list)
 check("both handed on to the previous handler", #PREV_CALLS == 2, #PREV_CALLS)
+-- 2026-12-02: a real stack starts with the handler itself (this addon's
+-- Core/ErrorLog.lua); that line alone must not make an error ours.
+local realStack = debugstack
+local HANDLER_LINE = "[Interface/AddOns/AzerothAtlas/Core/ErrorLog.lua]:104: in function <Interface/AddOns/AzerothAtlas/Core/ErrorLog.lua:101>\n"
+function debugstack()
+    return HANDLER_LINE .. "[C]: ?\n[Interface/AddOns/Quartz/modules/Range.lua]:124: in function '?'\n"
+end
+handler("Interface/AddOns/Quartz/modules/Range.lua:124: attempt to compare a secret string value")
+check("another addon's error with only our handler on the stack: not kept", #list == 3, #list)
+function debugstack()
+    return HANDLER_LINE .. "[Interface/AddOns/Blizzard_Minimap/Minimap.lua]:520: in function 'OnEvent'\n"
+        .. "[Interface/AddOns/AzerothAtlas/Map/MinimapDock.lua]:529: in function 'Layout'\n"
+end
+handler("Interface/AddOns/Blizzard_Minimap/Minimap.lua:520: attempt to call a nil value")
+check("Blizzard error with our code on the stack: kept", #list == 4 and list[4].kind == "lua", #list)
+check("the handler's own line is dropped from the kept stack",
+    list[4].stack and not list[4].stack:find("ErrorLog%.lua") and list[4].stack:find("MinimapDock%.lua") ~= nil,
+    list[4].stack)
+debugstack = realStack
 for i = 1, 150 do log:error("unique %d", i) end
 check("capped at 100", #list == 100, #list)
 EL:Clear()

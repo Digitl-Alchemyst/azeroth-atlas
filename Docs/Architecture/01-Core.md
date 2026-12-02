@@ -14,7 +14,7 @@ Core is the addon's shell: it starts everything, gives the other parts a way to 
 | `Core/Module.lua` | 103 | `Module:New(name, spec)`: an AceAddon module with saved defaults and a logger | a base class |
 | `Core/SavedVariables.lua` | 87 | Binds `AzerothAtlasDB` (AceDB) and merges each module's defaults into it | `localStorage` wrapper |
 | `Core/SlashCommands.lua` | 60 | Owns `/aatlas`; other files register subcommands | a CLI router |
-| `Core/ErrorLog.lua` | 147 | Keeps Lua errors and warnings in saved data; `/aatlas errors` | Sentry, offline |
+| `Core/ErrorLog.lua` | 153 | Keeps Lua errors and warnings in saved data; `/aatlas errors` | Sentry, offline |
 | `Compat/Expansion.lua` | 40 | "Is this WoW Forever?" and feature flags | feature detection |
 | `Locales/enUS.lua` | 16 | English strings (few; most text is inline) | i18n file |
 | `Util/ColorParse.lua`, `Util/UiHelpers.lua` | 175 | Small helpers from Carbonite (`Nx.Split`, colour strings, mouse-over, snap to screen) | utils |
@@ -136,7 +136,7 @@ Three layers keep one broken feature from taking down the rest:
 | `pcall` around each draw step in the map tick | `MinimapEngine:Update` | A failing layer (quest overlay, rare pins, dungeon pins, player blips, big map...) is logged **once per distinct error** and the rest of the map still draws |
 | `pcall` around each EventBus subscriber | `Core/EventBus.lua` | One listener's error doesn't stop the others |
 
-`ErrorLog` saves every warning and error, plus Lua errors raised in our own files (it hooks the game's error handler, then passes the error on to BugSack or the default popup). It keeps one entry per distinct message with a count, oldest dropped first. Read it with `/aatlas errors`, in Settings > Debug, or in the SavedVariables file.
+`ErrorLog` saves every warning and error, plus Lua errors raised in our own files (it hooks the game's error handler, then passes the error on to BugSack or the default popup). An error counts as ours when our folder is in its message or on its call stack. The handler's own line is dropped from the stack first: until 2026-12-02 it wasn't, so every addon's errors were kept (see the [review](eval.md#2-the-error-log-keeps-every-addons-errors)). It keeps one entry per distinct message with a count, at most 100, oldest dropped first. Read it with `/aatlas errors` (`/aatlas errors clear` empties it), in Settings > Debug, or in the SavedVariables file.
 
 ## Sharp edges
 

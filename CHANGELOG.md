@@ -7,6 +7,38 @@ grouped by area.
 
 ## Unreleased
 
+Work toward 2.0.0, on the `dev/2.0.0` branch.
+
+- **2026-12-02: three fixes from the architecture review
+  (`Docs/Architecture/eval.md`).**
+  - **Mail icon error.** Blizzard's mail icon calls its parent's
+    `Layout()` on every mail update; the icon bar it's docked in had none,
+    so every mail change raised "attempt to call a nil value" (2,148 times
+    in the error log since 2026-11-21). The bar now has a `Layout()` that
+    lays it out again on the next frame (`Map/MinimapDock.lua`).
+  - **The error log kept every addon's errors.** It keeps an error when
+    our folder is on the call stack, but the stack's first line is always
+    its own handler, so Quartz, Details, Titan and the rest looked like
+    ours (13 of 20 saved entries). That line is now dropped before the
+    check, and from the saved stack (`Core/ErrorLog.lua`). Entries already
+    saved stay until `/aatlas errors clear`.
+  - **A leaked global.** `Quest/DungeonRares.lua` wrote the shared global
+    `_` when the rare window opened; it's a local now.
+
+- **2026-12-02: two static checks in the test suite** (`Tools/tests/
+  static_checks.py`, run by `run.py`). **globals:** every file is compiled
+  under Lua 5.1 and its bytecode read; a write to a global that isn't ours
+  or a key binding fails, and so does a lower-case global read that isn't
+  Lua's, WoW's or ours (a missing `local` or a typo). **lookups:** every
+  `Modules.Quest/Map/Settings` name one part looks up must be registered by
+  some file. Also notes the room left under Lua's 200-locals limit
+  (`MinimapEngine.lua`: 32). Error-log tests now use a real-shaped stack.
+  1,403 checks pass.
+
+- **2026-12-02: branches cleaned up.** `release/1.1.1` and
+  `dev/quest-data-checks` were merged into `main` (a straight line, no
+  conflicts), pushed, and deleted; 2.0.0 work is on `dev/2.0.0`.
+
 - **2026-12-02: quest factions checked on Wowhead.** User: "for any faction
   only quest do a search against wow head and veryfiy". New
   `Tools/wowhead_quests.py` (from the user's Playwright starter) reads each

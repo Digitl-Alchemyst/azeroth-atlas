@@ -661,7 +661,7 @@ function Rares:ShowPopup(b, unit)
     end
     local f = self:CreatePopup()
     local Run = Q.DungeonRun
-    local e
+    local _, e
     if not b.world then _, e = self:Match(Run:Instance(), b.npc, b.name) end
     f.rare, f.entry, f.rareName, f.lastSeen = b, e, b.name, GetTime()
     -- 2026-11-28: the same macro RareScanner uses (its RareScanner.lua).

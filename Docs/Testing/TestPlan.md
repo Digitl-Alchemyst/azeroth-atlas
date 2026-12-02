@@ -39,9 +39,9 @@ The [coverage map](#8-coverage-map-every-old-item) at the end says which, item b
   | R | Recording and debug |
 
 - **Before you start:** make sure the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` is new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
-- **Lua errors:** turn them on with `/console scriptErrors 1`, or use BugSack. A red error counts as a fail for the step you were on. At the end of each session, run `/aatlas errors`.
+- **Lua errors:** turn them on with `/console scriptErrors 1`, or use BugSack. A red error counts as a fail for the step you were on. At the end of each session, run `/aatlas errors`. Before the first session, run `/aatlas errors clear` once: the log saved before 2026-12-02 holds other addons' errors too.
 - **Quest problems:** `/aatlas quest dump <questID>`, and paste the lines.
-- **Automated tests:** `python Tools/tests/run.py` runs 1,192 checks, and all pass. They cover logic and data. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
+- **Automated tests:** `python Tools/tests/run.py` runs 1,403 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
 
 ---
 
@@ -58,6 +58,8 @@ Play normally with the map, the tracker and the arrow on screen, and tick what y
 | C-03 | Press Alt+M, then Alt+L | Blizzard's world map and quest log work as before. Other addons' icons still show on Blizzard's map. | ☐ |
 | C-04 | `/reload` with the big map, Quest Journal, quest text panel and tracker open | All come back where they were, with no errors. | ☐ |
 | C-05 | `/aatlas errors` at the end of the session | Nothing new. | ☐ |
+| C-06 | With Lua errors on and the icon bar showing, get new mail, then take everything from your mailbox | No "Minimap.lua ... attempt to call a nil value" error. The mail icon shows in the icon bar while you have mail and goes when you don't. Fixed 2026-12-02: it fired on every mail change before. | ☐ |
+| C-07 | After `/aatlas errors clear`, play a session with your usual addons. Then `/aatlas errors` | Only errors from Azeroth Atlas are listed, or errors in Blizzard's code with Azeroth Atlas on the stack. No Quartz, Details, Titan or other addons' errors. Fixed 2026-12-02. | ☐ |
 
 ### Settings
 
@@ -482,6 +484,9 @@ The 1.1.0 plan was the last one written. Everything after it, and the test that 
 | Hyjal turn-ins; Grain of Memory; Abigail Sawyer's chain | 2026-12-02 | Q-33 |
 | A recorded faction beats QuestieDB; factions checked on Wowhead | 2026-12-02 | Q-35, Q-46 |
 | Your recordings and the collector's applied (givers, drop rates "~", Morrowgrain, Plaguelands, battleground quests) | 2026-12-02 | Q-09, Q-38, Q-42 to Q-44, Q-47 |
+| The icon bar answers the mail icon's `Layout()` call (no error on every mail change) | 2026-12-02 | C-06 |
+| The error log keeps only our errors | 2026-12-02 | C-07, C-05 |
+| The rare window no longer writes the global `_` | 2026-12-02 | D-54, C-02 |
 
 ---
 

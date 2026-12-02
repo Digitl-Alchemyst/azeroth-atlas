@@ -171,6 +171,21 @@ function MinimapDock:Create()
     if self.Win then return end
 
     local f = CreateFrame("Frame", "AzerothAtlasDock", UIParent)
+    -- 2026-12-02: Blizzard buttons we dock still call their parent's
+    -- Layout(): the mail icon does on every mail update
+    -- (MiniMapMailFrameMixin:OnEvent ends with self:GetParent():Layout()).
+    -- The bar had none, so every mail change raised "attempt to call a
+    -- nil value" (2,148 times in the error log). Answer it by laying
+    -- the bar out again on the next frame, outside Blizzard's handler.
+    local layoutQueued = false
+    f.Layout = function()
+        if layoutQueued or not (C_Timer and C_Timer.After) then return end
+        layoutQueued = true
+        C_Timer.After(0, function()
+            layoutQueued = false
+            MinimapDock:Layout()
+        end)
+    end
     f:SetSize(HANDLE_SIZE, HANDLE_SIZE)
     f:SetClampedToScreen(true)
     f:SetMovable(true)

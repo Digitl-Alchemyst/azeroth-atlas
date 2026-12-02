@@ -145,7 +145,7 @@ The report is where the `QuestDataSuggestions*.md` files came from: recordings t
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs. **1,192 checks pass** as of 2026-12-02.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,403 checks pass** as of 2026-12-02.
 
 ```mermaid
 flowchart LR
@@ -165,6 +165,10 @@ flowchart LR
 | `gather.lua`, `rare_pins.lua` | Gather and rare pins |
 | `debug.lua`, `errorlog.lua`, `settings.lua` | Debug mode, error log, settings pages |
 | `standalone.lua` | The Collector companion |
+| `static_checks.py`: globals | Every file compiled under Lua 5.1 and its bytecode read: no global writes except ours and key bindings, no lower-case global reads that aren't Lua's, WoW's or ours (a missing `local` or a typo). Also notes the room left under Lua's 200-locals limit |
+| `static_checks.py`: lookups | Every `Modules.Quest/Map/Settings` name one part looks up is registered by some file, so a rename can't quietly blank a feature |
+
+The static checks exist because Lua has no `ReferenceError`: a misspelled name is just `nil`, and the map tests answer unknown names with a stand-in, so no ordinary test can catch a typo.
 
 They check logic and data, not visuals: what a frame looks like, real game events and combat behaviour can only be checked in game. That's what the [test plan](../Testing/TestPlan.md) is for.
 
@@ -184,4 +188,4 @@ flowchart LR
 - **New files need a full client restart.** `/reload` doesn't pick up files added to the `.toc` or `.xml` lists.
 - **Release zips** leave out `.git`, `.claude`, `Docs` and the suggestion files. Check the zip listing every time.
 - **Changelog**: work after a release goes under "Unreleased"; a shipped version's section and zip stay as they were.
-- **Branches**: `main` is old (the rename). Releases were made on local `release/x.y.z` branches. Current work is on `dev/quest-data-checks`.
+- **Branches** (cleaned up 2026-12-02): `main` holds everything up to and including 1.1.1 and is on GitHub. Work toward 2.0.0 is on `dev/2.0.0`, also pushed. The old `release/1.1.1` and `dev/quest-data-checks` branches were merged into `main` and deleted. There are no tags.

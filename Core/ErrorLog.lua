@@ -93,6 +93,11 @@ end
 ---------------------------------------------------------------------------------------
 
 local OWN_PATH = "AddOns[\\/]AzerothAtlas[\\/]"
+-- 2026-12-02: the stack seen from the handler starts with the handler
+-- itself (this file), so every addon's error used to look like ours
+-- (13 of 20 saved entries were Quartz, Details, Titan and the like).
+-- These lines are dropped before the stack is checked.
+local OWN_FRAMES = "[^\n]*AzerothAtlas[\\/]Core[\\/]ErrorLog%.lua[^\n]*\n?"
 local inHandler = false
 
 local function install()
@@ -104,6 +109,7 @@ local function install()
             pcall(function()
                 local text = tostring(msg)
                 local stack = debugstack and debugstack(3) or nil
+                if stack then stack = (stack:gsub(OWN_FRAMES, "")) end
                 if text:find(OWN_PATH) or (stack and stack:find(OWN_PATH)) then
                     ErrorLog:Add("lua", nil, text, stack)
                 end

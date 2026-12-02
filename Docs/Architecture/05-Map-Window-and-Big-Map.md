@@ -15,7 +15,7 @@ The [map engine](03-Map-Engine.md) draws; the files here make the window around 
 | `Map/FilterMenu.lua` | 247 | Which icons show (`profile.MapFilters`) |
 | `Map/MouseActions.lua` | 139 | Your own click bindings (Ctrl, Alt, Shift and middle clicks, mouse buttons 4 and 5) |
 | `Map/CombatState.lua` | 108 | On combat: big map drops to small, Quest Journal closes; both come back after |
-| `Map/MinimapDock.lua` | 540 | The icon bar: other addons' minimap buttons and the mail icon, in a row or column |
+| `Map/MinimapDock.lua` | 555 | The icon bar: other addons' minimap buttons and the mail icon, in a row or column |
 | `Map/NativeMinimapHide.lua` | 51 | Hides or shows Blizzard's own minimap (General > Hide Blizzard minimap) |
 
 ## Opening the window
@@ -94,8 +94,11 @@ Menus open upward near the bottom of the screen and leftward near the right edge
 
 Other addons put buttons on Blizzard's minimap. With Blizzard's minimap hidden, `MinimapDock` collects them (by known names and by scanning the minimap's children) into a bar beside our window, in a row or a column. A mail icon appears there when you have mail. Settings: General > Icon bar: vertical column. It keeps retrying for buttons that appear late, so a button that comes and goes doesn't leave a gap.
 
+Docked buttons are moved into the bar's frame (`SetParent`), so the bar must answer what their old parent did. Blizzard's mail icon calls its parent's `Layout()` on every mail update, so the bar has a `Layout()` that lays it out again on the next frame. Before 2026-12-02 it had none, and every mail change raised an error (see the [review](eval.md#1-the-mail-icon-error)).
+
 ## Sharp edges
 
 - **The big map is not a separate window.** Size decides it. Anything big-map-only (clickable travel icons, other addons' pins, toolbar) checks `IsBig()` and must cope with the window changing size mid-drag.
 - **Browsing and moving.** Shrinking or closing the big map always goes back to My Map (your request, 2026-11-17, `BigMap:Update` / `OnMapHidden`). Moving to a new zone while browsing on the big map is still open: the view stays on what you were browsing. See the test plan's "Decisions waiting for you".
+- **Blizzard code still runs on docked buttons.** A button moved into the icon bar keeps its own scripts, and they may call methods on their parent. If a newly docked Blizzard button errors, look for a parent method it expects, as the mail icon expected `Layout()`.
 - **`MinimapWindow` started as "phase 2 scaffolding".** Its header still describes that; the real job is the table at the top of this page.

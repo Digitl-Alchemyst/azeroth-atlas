@@ -16,6 +16,10 @@ lupa) on stubbed game APIs (harness.lua), then runs:
   dungeon_journal the Dungeon Journal: dungeons, quest plan, Dungeon mode, run recorder
   settings.lua    the settings window: every page builds, the sidebar
   standalone.lua  the standalone collector addon (Companion/AzerothAtlas_Collector)
+  globals         (static_checks.py) no stray global writes, no unknown
+                  lower-case global reads (missing `local` or a typo)
+  lookups         (static_checks.py) every Modules.Quest/Map/Settings name
+                  one part looks up is registered by some file
 Exit status 1 if anything fails. No game client needed - and none of this
 replaces a look in game.
 """
@@ -183,7 +187,16 @@ def syntax():
     return n - bad, bad
 
 
+def static_suite(check):
+    p, f, lines = check()
+    for l in lines:
+        print("   ", l)
+    print("    %d passed, %d failed" % (p, f))
+    return p, f
+
+
 if __name__ == "__main__":
+    import static_checks
     total_pass = total_fail = 0
     for name, run in [
         ("syntax", syntax),
@@ -206,6 +219,8 @@ if __name__ == "__main__":
                                        permissive=True, setup=SETTINGS_SETUP)),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),
+        ("globals (static)", lambda: static_suite(static_checks.globals_check)),
+        ("lookups (static)", lambda: static_suite(static_checks.lookups_check)),
     ]:
         print(name)
         p, f = run()
