@@ -1,0 +1,12 @@
+{
+  "name": "azeroth-atlas",
+  "private": true,
+  "description": "Azeroth Atlas, a map, questing and dungeon addon for WoW Forever. These scripts are for development; the addon itself needs no Node.",
+  "scripts": {
+    "test": "python Tools/tests/run.py",
+    "deploy": "python Tools/deploy.py",
+    "deploy:dry": "python Tools/deploy.py --dry-run",
+    "release": "python Tools/release.py",
+    "release:dev": "python Tools/release.py --dev"
+  }
+}

@@ -39,6 +39,15 @@ Work toward 2.0.0, on the `dev/2.0.0` branch.
   `dev/quest-data-checks` were merged into `main` (a straight line, no
   conflicts), pushed, and deleted; 2.0.0 work is on `dev/2.0.0`.
 
+- **2026-12-02: deploy and release scripts; a README.** `npm run deploy`
+  mirrors what the game loads into the game's AddOns folder (changed files
+  only; says when a restart is needed). `npm run release` runs the tests
+  and builds `dist/AzerothAtlas-<version>.zip`: the addon with its Docs and
+  Screenshots, plus the export companion, and no `.git`, `.claude`, tools
+  or root notes. It checks every entry and never rebuilds a shipped zip.
+  `release:dev` makes test builds. One allow-list for both,
+  `Tools/addon_files.py`. `README.md` for the GitHub page.
+
 - **2026-12-02: quest factions checked on Wowhead.** User: "for any faction
   only quest do a search against wow head and veryfiy". New
   `Tools/wowhead_quests.py` (from the user's Playwright starter) reads each

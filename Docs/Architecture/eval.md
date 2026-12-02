@@ -34,7 +34,7 @@ flowchart LR
 | Map engine | Works and is efficient; one file is close to a hard Lua limit | [Split it](#1-split-minimapenginelua) |
 | Data pipeline | Right idea, but the data can't be rebuilt the same way twice | [Make it repeatable](#2-make-the-data-build-repeatable) |
 | Tests | Good on logic, and catch stray globals, typos and broken lookups; nothing visual | [Page 10](10-Data-and-Tools.md#tests) |
-| Backup and release | Everything is on GitHub; zips are still made by hand | [Smaller items](#3-smaller-items) |
+| Backup and release | Everything is on GitHub; deploy and release are scripted | [Page 10](10-Data-and-Tools.md#deploy-and-release) |
 
 ## What's working
 
@@ -78,7 +78,6 @@ Today the game assembles each quest at login from about 20 override tables, and 
 
 | Item | Why | More |
 | --- | --- | --- |
-| A release script for deploying and zipping | The zip exclusions can't be forgotten | [Page 10](10-Data-and-Tools.md#deploy-and-release) |
 | A declared way for quest code to hand pins to the map | Today the map looks quest parts up by name. The tests catch a broken name, but a declared hand-off would be clearer | [Hub](../ARCHITECTURE.md#how-the-parts-reach-each-other) |
 | Comments that say what's true now | `MinimapEngine.lua` is 37% comments, much of it history, and some headers are wrong | [Page 3](03-Map-Engine.md#sharp-edges) |
 | A new letter for the reused `P` addon message | `P` means a position on guild and whisper channels but objective progress on group channels | [Page 9](09-Map-Content.md#addon-messages-between-players) |

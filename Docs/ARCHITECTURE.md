@@ -307,8 +307,7 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | 7 | **Map ↔ Quest coupling has no contract.** The engine reaches into Quest pieces by name at call time. | Renaming a quest piece silently blanks a map layer (the `pcall` hides it). | When next touched, let Quest **register** its map providers with the engine (a small interface), as the dungeon and rare pins almost do. Meanwhile the tests' lookups check fails on any name that isn't registered. |
 | 8 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. Addon-message letter `P` means two things, told apart only by channel. The standalone Collector copies `QuestCollector`'s code. | Rendering order not promised; future protocol clash; drift between copies. | Test item M-L-09 checks the first. Pick new letters for new message types. Share collector code through one file both load. |
 | 9 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts. | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
-| 10 | **Manual deploy and release.** | Easy to ship a stale or Docs file. | One script: `build.py deploy` and `build.py zip` (exclusions built in, listing printed). |
-| 11 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
+| 10 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
 
 ### The one big decision
 
@@ -328,7 +327,7 @@ flowchart LR
 
 In web terms: today the page assembles its content client-side from many fragments on every load. The option is a **static site generator**: the build resolves everything, so the runtime is simpler, and "why is this quest like this?" has one answer you can test in Python.
 
-**Recommendation:** gradually, in this order. Risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides), with 10 alongside since it's cheap. Split `MinimapEngine.lua` (5) before it runs out of room. Use the test plan (4) to close the old docs. Leave 6 and 7 for whenever a file is next touched. The [architecture review](Architecture/eval.md) has the reasoning and the measurements.
+**Recommendation:** gradually, in this order. Risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides). Split `MinimapEngine.lua` (5) before it runs out of room. Use the test plan (4) to close the old docs. Leave 6 and 7 for whenever a file is next touched. The [architecture review](Architecture/eval.md) has the reasoning and the measurements.
 
 ---
 

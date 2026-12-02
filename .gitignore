@@ -3,3 +3,5 @@ Thumbs.db
 *.swp
 __pycache__/
 .claude/
+dist/
+node_modules/

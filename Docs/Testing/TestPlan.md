@@ -30,7 +30,7 @@ What's still to check in game, and nothing else: a test is removed from this fil
   | D | Dungeons |
   | R | Recording and debug |
 
-- **Before you start:** make sure the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` is new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
+- **Before you start:** run `npm run deploy` so the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` is new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
 - **Lua errors:** turn them on with `/console scriptErrors 1`, or use BugSack. A red error counts as a fail for the step you were on. At the end of each session, run `/aatlas errors`.
 - **Quest problems:** `/aatlas quest dump <questID>`, and paste the lines.
 - **Automated tests:** `python Tools/tests/run.py` runs 1,403 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.

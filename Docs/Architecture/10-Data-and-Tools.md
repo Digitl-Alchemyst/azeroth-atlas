@@ -176,16 +176,38 @@ They check logic and data, not visuals: what a frame looks like, real game event
 
 ```mermaid
 flowchart LR
-    E["Edit in R:\addons\AzerothAtlas"] --> T["python Tools/tests/run.py"]
-    T --> D["Copy changed files to<br/>G:\...\AddOns\AzerothAtlas"]
+    E["Edit in R:\addons\AzerothAtlas"] --> T["npm test"]
+    T --> D["npm run deploy<br/>(game folder mirrors the repo)"]
     D --> RL["/reload in game<br/>(a full restart for new files)"]
     RL --> E
     T --> G["git commit"]
-    G --> Z["Release zip<br/>(no .git, .claude, Docs,<br/>suggestion files)"]
+    G --> Z["npm run release<br/>dist/AzerothAtlas-version.zip"]
     Z --> CF["CurseForge"]
 ```
 
-- **New files need a full client restart.** `/reload` doesn't pick up files added to the `.toc` or `.xml` lists.
-- **Release zips** leave out `.git`, `.claude`, `Docs` and the suggestion files. Check the zip listing every time.
+The scripts live in `Tools/` and run from `package.json` in the addon root. They need Python 3 (and `lupa` for the tests); Node only runs them.
+
+| Command | Script | Does |
+| --- | --- | --- |
+| `npm test` | `Tools/tests/run.py` | All automated tests |
+| `npm run deploy` | `Tools/deploy.py` | Copies what the game loads into `G:\...\AddOns\AzerothAtlas`: only changed files, and removes files no longer in the repo. Updates `AzerothAtlas_Export` if it's installed. Says whether `/reload` is enough or new files need a restart |
+| `npm run deploy:dry` | `Tools/deploy.py --dry-run` | Lists what deploy would change |
+| `npm run release` | `Tools/release.py` | Runs the tests, then builds `dist/AzerothAtlas-<version>.zip` and checks every entry |
+| `npm run release:dev` | `Tools/release.py --dev` | A test build named after the commit (`-dev-<commit>`, plus `-dirty` with uncommitted changes) |
+
+Which files ship is decided in one place, `Tools/addon_files.py`, as allow-lists, so deploy and release can't disagree:
+
+| | Game folder (deploy) | Release zip |
+| --- | --- | --- |
+| `AzerothAtlas.toc`, `Bindings.xml` | yes | yes |
+| `Core`, `Compat`, `Locales`, `Util`, `UI`, `Map`, `Quest`, `Settings`, `Libs`, `Gfx`, `Snd` | yes | yes |
+| `Docs`, `Screenshots` | no | yes |
+| `Companion/AzerothAtlas_Export` | as its own addon folder, if installed | as its own top folder |
+| `.git`, `.claude`, `Tools`, root notes (`README.md`, `CHANGELOG.md`), `package.json`, `dist/` | no | no |
+
+- **Both check the load list first.** Every file the `.toc` and its `.xml` lists load must be in the set, or nothing is copied or zipped.
+- **A shipped zip is never rebuilt.** `release` stops if `AzerothAtlas-<version>.zip` exists in `dist/` or beside the repo (where zips up to 1.1.1 were kept). Bump `## Version` in `AzerothAtlas.toc` first. It warns if the companion's version or the changelog doesn't match.
+- **New files need a full client restart.** `/reload` doesn't pick up files added to the `.toc` or `.xml` lists; deploy lists them when it copies any.
+- **Another game folder:** set `AZEROTHATLAS_ADDONS`, or pass `--addons`.
 - **Changelog**: work after a release goes under "Unreleased"; a shipped version's section and zip stay as they were.
 - **Branches** (cleaned up 2026-12-02): `main` holds everything up to and including 1.1.1 and is on GitHub. Work toward 2.0.0 is on `dev/2.0.0`, also pushed. The old `release/1.1.1` and `dev/quest-data-checks` branches were merged into `main` and deleted. There are no tags.
