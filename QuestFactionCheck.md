@@ -13,14 +13,14 @@ python Tools/wowhead_quests.py Tools/wowhead/todo_ids.txt Tools/wowhead/quests.j
 python Tools/gen_wowhead_side.py
 ```
 
-`Tools/wowhead/todo_ids.txt` holds the ids still to do (section 1). Your starter script that was at the bottom of this file is now `Tools/wowhead_quests.py`.
+`Tools/wowhead/todo_ids.txt` holds the ids still to do. Your starter script that was at the bottom of this file is now `Tools/wowhead_quests.py`.
 
 ## The quests the sources agree on (started 2026-12-02, stopped by request)
 
-88 of the 1,019 Forever quests where QuestieDB and Carbonite agree were checked: 87 match Wowhead. The one that doesn't, Greater Friend of the Library (84394), is for both factions on Wowhead (QuestieDB: Alliance-only) and is fixed. The other 931 are in `Tools/wowhead/forever_todo_ids.txt`; to go on later:
+88 of the 1,019 Forever quests where QuestieDB and Carbonite agree were checked: 87 match Wowhead. The one that doesn't, Greater Friend of the Library (84394), is for both factions on Wowhead (QuestieDB: Alliance-only) and is fixed. The other 931 are in `Tools/wowhead/todo_ids.txt`, which lists only quests not yet checked (anything already in `Tools/wowhead/quests.json` is skipped anyway). To go on later:
 
 ```
-python Tools/wowhead_quests.py Tools/wowhead/forever_todo_ids.txt Tools/wowhead/quests.json --headed
+python Tools/wowhead_quests.py Tools/wowhead/todo_ids.txt Tools/wowhead/quests.json --headed
 python Tools/gen_wowhead_side.py
 ```
 
