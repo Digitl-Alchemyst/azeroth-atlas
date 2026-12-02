@@ -1,27 +1,43 @@
-# Azeroth Atlas: architecture overview
+# Azeroth Atlas: architecture guide
 
-2026-12-02. A map for a JavaScript developer: how a WoW addon runs, how this one is built, where its data comes from, and what to decide before it grows further. The diagrams are Mermaid. GitHub renders them; in VS Code, install the "Markdown Preview Mermaid Support" extension.
+2026-12-02. How the whole addon works: what each part does, how the parts move and connect, where data comes from, and what to decide before it grows further. Written for a JavaScript developer with no Lua background. The diagrams are Mermaid: GitHub renders them, and in VS Code the "Markdown Preview Mermaid Support" extension does.
+
+This page is the hub. Each part has its own page:
+
+| # | Page | Covers |
+| --- | --- | --- |
+| 1 | [Core](Architecture/01-Core.md) | Start-up, modules, EventBus, saved data, `/aatlas`, error log |
+| 2 | [UI kit and settings](Architecture/02-UI-and-Settings.md) | The two window classes, skins, map themes, icon choices, the settings window page by page |
+| 3 | [Map engine](Architecture/03-Map-Engine.md) | World coordinates, the 20-per-second tick, position, zoom and pan, browsing, cities, dungeons, caves, battlegrounds |
+| 4 | [Map layers and overlays](Architecture/04-Map-Layers.md) | Strata and frame levels, every layer from continent art to chrome, what shows at which zoom, live blips |
+| 5 | [Map window and big map](Architecture/05-Map-Window-and-Big-Map.md) | Opening the map, M and L keys, small vs big, toolbar, menus, mouse clicks, combat, icon bar |
+| 6 | [Navigation and routing](Architecture/06-Navigation-and-Routing.md) | Quest routing, the arrow and its priorities, travel by flight, boat and portal, goto, waypoints, TomTom |
+| 7 | [Quest system](Architecture/07-Quest-System.md) | The quest pieces, how a quest-log change spreads, eligibility, data precedence, pins, windows, group features |
+| 8 | [Dungeon Journal](Architecture/08-Dungeon-Journal.md) | Dungeon mode and its phases, the Fast order, the run recorder, wanted loot, rares, the journal tab, dungeon maps |
+| 9 | [Map content](Architecture/09-Map-Content.md) | Services and travel icons, gathering, rares on the map, player dots, other addons' pins, messages between players |
+| 10 | [Data, tools, tests, shipping](Architecture/10-Data-and-Tools.md) | Every data file and the script that makes it, the recording loop, companion addons, tests, deploy and release |
+| | [Test plan](Testing/TestPlan.md) | Everything not yet confirmed in game, in one list, and what's retired from the old test docs |
+
+Suggested reading order: this page, then 3 and 4 (the map), 7 (quests), 6 (navigation), 8 (dungeons). The rest are reference.
 
 ---
 
-## 1. The 60-second version
+## The 60-second version
 
-Azeroth Atlas is a **map window plus a questing companion** for WoW Forever. The companion is a quest tracker, quest pins and shaded areas on the map, a routing arrow, and a dungeon journal.
-
-It is two things glued together:
+Azeroth Atlas is a **map window plus a questing companion** for WoW Forever. The companion is a quest tracker, a quest journal, quest pins and shaded areas on the map, a routing arrow, and a dungeon journal with a run recorder.
 
 | Half | What it is | Size |
 | --- | --- | --- |
-| **Code** | ~45,000 lines of Lua: windows, the map renderer, quest logic | ~1.9 MB |
-| **Data** | ~74,000 lines of Lua *tables* (generated, not hand-written): every quest, NPC position, gather node, dungeon | ~8.3 MB |
+| **Code** | ~45,000 lines of Lua: windows, the map renderer, quest and dungeon logic | ~1.9 MB |
+| **Data** | ~74,000 lines of Lua *tables*, generated rather than hand-written: every quest, NPC position, gather node, dungeon, rare | ~8.3 MB |
 
-The data is built **offline** by ~30 Python scripts in `Tools/`. They read other addons' databases (Questie, Carbonite, ...), web data (wago.tools, Wowhead) and recordings made while playing. The scripts write the results as Lua files that ship with the addon.
+The data is built **offline** by ~30 Python scripts in `Tools/`, from other addons' databases, web data and recordings made while playing.
 
-> Mental model for a JS dev: the addon is a **client-side app with a huge static JSON bundle**. `Tools/` is its **build step**. The game is the **browser**.
+> Mental model for a JS dev: the addon is a **client-side app with a huge static JSON bundle**. `Tools/` is its **build step**. The game is the **browser**, with no network and no file access.
 
 ---
 
-## 2. Lua and WoW for a JavaScript developer
+## Lua and WoW for a JavaScript developer
 
 ### Lua in one table
 
@@ -38,6 +54,7 @@ The data is built **offline** by ~30 Python scripts in `Tools/`. They read other
 | `for (const [k, v] of Object.entries(t))` | `for k, v in pairs(t) do ... end` | `ipairs` for arrays in order. |
 | `try { } catch` | `pcall(fn)` | Returns `ok, err`. |
 | `return [a, b]` | `return a, b` | Functions return several values. |
+| `a && a.b` | `a and a.b` | Used everywhere here to reach parts that may not be loaded yet. |
 | Regex | "patterns" (`%d+`, `%a`) | Simpler than regex; no `\|` alternation. |
 | `// comment` | `-- comment` | |
 | ES modules / `import` | **none** | See below. |
@@ -49,48 +66,74 @@ The data is built **offline** by ~30 Python scripts in `Tools/`. They read other
 | `<script>` tags in order | The **`.toc` file** lists files; `.xml` files list more, in load order | `AzerothAtlas.toc` → `Core/Core.xml`, `Map/Map.xml`, `Quest/Quest.xml`, ... |
 | `import` / `require` | **No modules.** Every file runs top to bottom in one shared global scope. Files reach each other through one global table. | `_G.AzerothAtlas` (like `window.AzerothAtlas`) |
 | DOM elements | **Frames** (`CreateFrame("Frame")`), textures, font strings | Windows, pins, the arrow |
+| CSS `z-index` and stacking contexts | **Frame level** and **strata** | [Page 4](Architecture/04-Map-Layers.md) |
 | `addEventListener` | `frame:RegisterEvent("QUEST_LOG_UPDATE")` | Game events: quest log changed, zone changed, login |
 | Custom events / an event emitter | Our own **EventBus** (`Core/EventBus.lua`) | `QUEST_STATE_CHANGED`, `QUEST_CATALOG_READY`, ... |
-| `requestAnimationFrame` | `OnUpdate` scripts (every frame) | The arrow and map redraws |
+| `requestAnimationFrame` | `OnUpdate` scripts (every frame) | The map's tick, the arrow |
 | `setTimeout` | `C_Timer.After(sec, fn)` | |
-| `localStorage` | **SavedVariables**: one global table written to disk **only at logout or `/reload`** | `AzerothAtlasDB` (settings, recordings) |
-| `fetch` / network | **None.** No network, no file reading. Everything is bundled or recorded in game. | This is why data is generated offline. |
+| `localStorage` | **SavedVariables**: one global table written to disk **only at logout or `/reload`** | `AzerothAtlasDB` |
+| `fetch` / network | **None.** No network, no file reading. Everything is bundled or recorded in game. | Why data is generated offline |
+| `postMessage` to other tabs | **Addon messages**: hidden chat to other players' copies | Party quests, guild positions, boss kills ([page 9](Architecture/09-Map-Content.md#addon-messages-between-players)) |
 | npm packages | Libraries copied into `Libs/` (Ace3: addon, events, timers, saved data) | `Libs/libs.xml` |
-| Content Security Policy | **Taint**: our code may not touch Blizzard's protected UI during combat | Why some features avoid Blizzard frames |
+| Content Security Policy | **Taint**: our code may not touch Blizzard's protected UI during combat | Why some things wait for combat to end |
 
-**`/reload`** in game re-runs everything, like a page refresh. "Deploy" means copying the files into the game's `Interface/AddOns/AzerothAtlas` folder.
+**`/reload`** in game re-runs everything, like a page refresh. "Deploy" means copying the files into the game's `Interface/AddOns/AzerothAtlas` folder. New files need a full game restart.
 
 ---
 
-## 3. The big picture
+## The whole addon on one page
 
 ```mermaid
 flowchart TB
-    subgraph Build["Offline build (your PC, Python)"]
-        SRC["Other addons' databases<br/>Questie, Carbonite, FDJ, DGF,<br/>Leatrix, GatherMate2"]
-        WEB["Web data<br/>wago.tools, Wowhead"]
-        REC["Recordings from play<br/>(SavedVariables files)"]
-        TOOLS["Tools/*.py<br/>~30 generators"]
-        SRC --> TOOLS
-        WEB --> TOOLS
-        REC --> TOOLS
+    subgraph Offline["Offline (your PC, Python)"]
+        SRC["Other addons' databases, wago.tools,<br/>Wowhead, recordings, hand fixes"] --> TOOLS["Tools/*.py"]
     end
+    TOOLS -->|"writes"| DATA[("Generated Lua data<br/>Quest/Data, Map/Data")]
 
-    TOOLS -->|"writes"| DATA["Generated Lua data<br/>Quest/Data, Map/Data<br/>(committed to git)"]
-
-    subgraph Game["In game (Lua)"]
-        DATA --> CORE
-        CORE["Core: bootstrap, events,<br/>modules, saved settings"]
-        UI["UI kit: windows,<br/>buttons, skins"]
-        MAP["Map module: tile renderer,<br/>big map, pins, dungeon maps"]
-        QUEST["Quest module: catalog, rules,<br/>tracker, routing, arrow,<br/>dungeon journal"]
+    subgraph Game["In game"]
+        CORE["Core<br/>start-up, EventBus,<br/>modules, saved data"]
+        UIK["UI kit<br/>windows, skins, themes"]
         SET["Settings window"]
-        CORE --> UI --> MAP --> QUEST --> SET
-        QUEST -->|"draws through"| MAP
-        QUEST -->|"records play"| SV[("SavedVariables<br/>AzerothAtlasDB")]
+        subgraph MapSide["Map"]
+            ENG["Map engine<br/>world space, tick, art and tiles"]
+            WIN["Map window + big map<br/>keys, toolbar, menus"]
+            CONTENT["Map content<br/>services, gathering, rares,<br/>player dots, other addons' pins"]
+        end
+        subgraph QuestSide["Quests"]
+            QS["Quest system<br/>catalogue, rules, state,<br/>tracker, journal, pins"]
+            NAV["Navigation<br/>routing, arrow, travel, waypoints"]
+            DJ["Dungeon Journal<br/>focus, plan, runs, rares, loot"]
+        end
+        DATA --> ENG
+        DATA --> QS
+        DATA --> DJ
+        CORE --> UIK
+        UIK --> WIN
+        UIK --> QS
+        WIN --> ENG
+        ENG --> CONTENT
+        QS -->|"pins, areas"| ENG
+        DJ -->|"dungeon pins, rare stars"| ENG
+        QS --> NAV
+        DJ --> NAV
+        NAV -->|"trails, goto"| ENG
+        ENG -->|"world coordinates"| NAV
+        SET --> WIN
+        SET --> QS
+        SET --> DJ
     end
 
-    SV -->|"export, then<br/>import_collected.py"| REC
+    GAME["WoW client<br/>events, map and quest APIs"] --> CORE
+    GAME --> QS
+    GAME --> ENG
+    PEERS["Other players' copies<br/>(addon messages)"] <--> QS
+    PEERS <--> DJ
+    PEERS <--> CONTENT
+    OTHER["Other addons<br/>Questie, TomTom callers, Podium,<br/>GatherMate2, LFG Forever"] <--> NAV
+    OTHER --> CONTENT
+    OTHER --> DJ
+    QS -->|"recordings"| SV[("SavedVariables<br/>AzerothAtlasDB")]
+    SV -->|"import_collected.py"| SRC
 ```
 
 ### Folders
@@ -98,315 +141,174 @@ flowchart TB
 | Folder | Role | JS analogy |
 | --- | --- | --- |
 | `Libs/` | Ace3 libraries (third-party) | `node_modules` (vendored) |
-| `Core/` | Bootstrap, logger, EventBus, module base class, saved settings, `/aatlas` slash command | app shell / DI container |
-| `Compat/`, `Util/`, `Locales/` | Client-version shims, helpers, English strings | polyfills, utils, i18n |
-| `UI/` | Window, button, tab bar, theme and skin system | component library |
-| `Map/` | The map window: tile renderer (`MinimapEngine.lua`), big map, pins, dungeon maps, gather nodes, rares | a canvas or map library |
-| `Quest/` | The questing companion (section 5) | the "app" feature code |
+| `Core/` | Bootstrap, logger, EventBus, module base, saved settings, `/aatlas`, error log | app shell |
+| `Compat/`, `Util/`, `Locales/` | Client-version check, helpers, English strings | polyfills, utils, i18n |
+| `UI/` | Two window classes, buttons, tab bar, skins, icon choices, theme parts | component library |
+| `Map/` | The map: engine, window, big map, menus, layers, pins, travel, waypoints, player dots | a map library |
+| `Quest/` | Quests, navigation and the Dungeon Journal | the app's features |
 | `Settings/` | The options window | settings page |
-| `Companion/` | Two tiny separate addons: **Collector** (records quest data without the map, for testers) and **Export** (holds the export file) | satellite packages |
-| `Tools/` | Python generators, importers, the Wowhead reader, the **test suite** (`Tools/tests`) | build scripts + tests |
-| `Docs/` | Plans, comparisons, reports, this file. Not shipped. | docs |
+| `Companion/` | Two small separate addons: **Collector** (recording without the map) and **Export** (holds the export) | satellite packages |
+| `Tools/` | Python generators, importers, the Wowhead reader, the test suite | build scripts + tests |
+| `Docs/` | This guide, the test plan, themes, roadmap. Not shipped. | docs |
 | `Gfx/`, `Snd/` | Images and sounds | assets |
 
 ---
 
-## 4. Start-up: what happens at login
-
-Files load in `.toc`/`.xml` order. Then the game fires three events, and the addon turns them into its own events.
+## Start-up
 
 ```mermaid
 sequenceDiagram
     participant WoW as WoW client
     participant Boot as Core/Bootstrap
     participant Bus as EventBus
-    participant Mods as Modules (Map, Quest, ...)
+    participant Map as MinimapWindow module
+    participant Q as Quest module
     participant Cat as Quest Catalog
 
-    WoW->>WoW: run every file in load order (defines tables & functions, loads data)
+    WoW->>WoW: run every file in load order:<br/>Libs, Core, Compat, Locales, Util, UI, Map, Quest, Settings
     WoW->>Boot: ADDON_LOADED
     Boot->>Bus: AZEROTHATLAS_LOADED
     WoW->>Boot: PLAYER_LOGIN
-    Boot->>Bus: AZEROTHATLAS_INITIALIZE (saved settings bound)
-    WoW->>Boot: PLAYER_ENTERING_WORLD
+    Boot->>Bus: AZEROTHATLAS_INITIALIZE (saved data bound)
+    WoW->>Boot: PLAYER_ENTERING_WORLD (after every loading screen)
     Boot->>Bus: AZEROTHATLAS_ENABLE
-    Bus->>Mods: OnEnable()
-    Mods->>Mods: Quest Core:Start() starts ~26 pieces in a fixed order
-    Mods->>Cat: Catalog:Start()
-    loop one quest file every 0.15 s (keeps the game from freezing)
-        Cat->>Cat: unpack a QuestDB chunk into Catalog.Quests
+    Bus->>Map: OnEnable: settings, M/L keys, Blizzard minimap on/off
+    Bus->>Q: OnEnable: Core:Start() runs 26 pieces in order
+    Q->>Cat: Catalog:Start()
+    loop one quest file every 0.15 s
+        Cat->>Cat: unpack a chunk
     end
-    Cat->>Cat: ApplyManual, apply recordings, ApplyLearned
     Cat->>Bus: QUEST_CATALOG_READY
-    Bus->>Mods: tracker, pins, routing, journal draw
+    Bus->>Q: tracker, pins, routing, journals draw
+    Note over Map: The map engine starts drawing when you first open the map
 ```
 
-The quest pieces start in this order (`Quest/Quest.lua`, `STARTUP`). Each start is wrapped in `pcall`, so one crash doesn't stop the rest:
-
-`Catalog → Rules → State → Collector → Debug → Export → TrackerHider → Routing → SuperTrack → Pins → Overlay → Items → Dungeon* (7 pieces) → Tracker → List → DungeonJournal → Details → Notify → Tooltips → HUD`
+Details on [page 1](Architecture/01-Core.md#start-up) and [page 7](Architecture/07-Quest-System.md#start-up).
 
 ---
 
-## 5. The quest module
+## How things move: events and timers
 
-Every piece is a plain table hung on `AzerothAtlas.Modules.Quest` (written `Q` in the code): `Q.Catalog`, `Q.Rules`, and so on. Each piece is like a singleton service. Pieces talk either **directly** (`Q.Catalog:GetEndpoints(id)`) or through the **EventBus**.
+The addon is driven two ways. **Events** say "something changed" and are handled once. **Timers and per-frame loops** recompute things that change continuously, like your position.
 
-```mermaid
-flowchart LR
-    subgraph Data["Knowledge (static)"]
-        CAT["Catalog<br/>every quest: giver, turn-in,<br/>objective areas"]
-        RUL["Rules<br/>who may take it: level, faction,<br/>race, prerequisites"]
-        COL["Collector<br/>records play, applies<br/>shipped recordings"]
-    end
-    subgraph Live["Live state"]
-        API["Api<br/>wraps the game's quest-log API"]
-        ST["State<br/>cache of your quest log"]
-    end
-    subgraph Decide["Decisions"]
-        ROU["Routing<br/>where to go next"]
-        PINS["Pins<br/>which ! and ? to show"]
-    end
-    subgraph Show["On screen"]
-        TRK["Tracker<br/>quest list beside the screen"]
-        LST["List / Journal<br/>full windows"]
-        OVL["Overlay<br/>shaded areas, patrol lines"]
-        HUD["HUD arrow"]
-        ITM["Items<br/>quest item buttons"]
-        MAP["Map engine"]
-    end
+### The loops
 
-    API --> ST
-    CAT --> PINS
-    RUL --> PINS
-    COL --> CAT
-    ST --> ROU
-    CAT --> ROU
-    ROU --> HUD
-    ROU --> TRK
-    PINS --> MAP
-    OVL --> MAP
-    ST --> TRK
-    ST --> ITM
-    CAT --> OVL
-```
-
-### The events that tie it together
-
-| Event (EventBus) | Fired by | Listened to by | Means |
+| Loop | Rate | Runs while | Does |
 | --- | --- | --- | --- |
-| `QUEST_CATALOG_READY` | Catalog, Collector | 13 listeners | The quest database finished loading or changed |
-| `QUEST_STATE_CHANGED` | State | 13 listeners | Your quest log changed (picked up, progress, done) |
-| `QUEST_OPTION_CHANGED` | Settings, Pins | 11 listeners | A setting changed: redraw |
-| `QUEST_ROUTE_CHANGED` | Routing | 7 listeners | The arrow's target changed |
-| `DUNGEON_*`, `RARE_*` | Dungeon pieces | the journal, pins | Dungeon run or rares changed |
+| Map tick (`MinimapEngine:Update`) | 20 per second | The map window is open | Position, view, every layer and icon ([page 3](Architecture/03-Map-Engine.md#the-tick-what-happens-every-frame)) |
+| Arrow (`HUDArrow` `OnUpdate`) | Every frame; captions every 0.1 s | The arrow is shown | Bearing, distance, ETA |
+| Routing tick | 0.25 s; all tracked quests every 1 s | Always | Picks the destination ([page 6](Architecture/06-Navigation-and-Routing.md#quest-routing)) |
+| Catalogue loading | A chunk every 0.15 s | The first seconds after login | Unpacks quest data |
+| Rare nameplate sweep | 1 s | Inside a dungeon (and open world, if on) | "Nearby" rares |
+| Dungeon Run window | Its own timer | Inside a dungeon | Time and counters |
+| Position sharing | A few seconds | Sharing is on, not in an instance | Guild and friends dots |
+| Podium scan | A few seconds | Podium installed | Copies awards |
 
-### Key files
+### The EventBus events
 
-| File | Lines | What it does |
+| Event | Fired by | Heard by |
 | --- | --- | --- |
-| `Quest/QuestCatalog.lua` | 1,900 | Loads quest data, applies the hand-made fixes, answers "where is X" |
-| `Quest/QuestRules.lua` | ~480 | Pickup rules: prerequisites, level, race/faction, professions |
-| `Quest/QuestCollector.lua` | 1,400 | Records givers, objective spots and drop rates while you play; merges shipped recordings |
-| `Quest/QuestRouting.lua` | 830 | Picks the next destination for the arrow |
-| `Quest/QuestPins.lua`, `QuestOverlay.lua` | 900, 1,050 | What to draw on the map |
-| `Quest/QuestTracker.lua`, `QuestList.lua` | 900, 1,350 | The tracker and Quest Journal windows |
-| `Quest/DungeonJournal.lua` + 10 `Dungeon*.lua` | ~7,000 | The Dungeon Journal, run recorder, rares |
-| `Map/MinimapEngine.lua` | **8,300** | The map renderer: tiles, pan/zoom, icons, gather nodes |
+| `AZEROTHATLAS_LOADED` / `_INITIALIZE` / `_ENABLE` | Bootstrap | Saved data, skins, slash commands, error log, modules |
+| `QUEST_CATALOG_READY` | Catalog, Collector | Catalog, Routing, Pins, Overlay, Tracker, List, Tooltips, Debug, DungeonIndex, DungeonPlan, DungeonFocus, DungeonJournal |
+| `QUEST_STATE_CHANGED` | State, DungeonFocus | Routing, Pins, Overlay, Tracker, List, Details, Items, Notify, Tooltips, Party, Collector, DungeonFocus, DungeonJournal |
+| `QUEST_OPTION_CHANGED` | Quest Core, Settings, Pins | Routing, Pins, Overlay, Tracker, List, Details, HUD, SuperTrack, TrackerHider, Collector, Settings |
+| `QUEST_ROUTE_CHANGED` | Routing | Tracker, List, Details, Pins, Overlay, Items, SuperTrack |
+| `QUEST_PARTY_CHANGED` | Party | Tracker, List, Details |
+| `QUEST_DEBUG_CHANGED` | Debug | List, Settings |
+| `DUNGEON_FOCUS_CHANGED` | DungeonFocus | Tracker, DungeonJournal |
+| `DUNGEON_RUN_CHANGED` | DungeonRun, DungeonRares, DungeonPodium | Tracker, DungeonJournal |
+| `DUNGEON_WISHLIST_CHANGED` | DungeonWishlist | Tracker, DungeonJournal |
+| `RARE_SPOTS_CHANGED` | DungeonRares | RarePins (map) |
+| `RARES_CHANGED`, `DUNGEON_RARE_SPOTTED` | DungeonRares | nobody yet |
+| `MODULE_ENABLED` / `_DISABLED` | Module | nobody yet |
 
----
+The map side uses **no** EventBus events of its own: the tick re-reads what it needs, on throttles. That's simple and robust; the cost is work done 20 times a second while the map is open.
 
-## 6. The data: where it comes from
-
-This is the part that grows fastest. In game nothing is fetched: every fact is a Lua table built in advance.
+### How the parts reach each other
 
 ```mermaid
 flowchart LR
-    subgraph Sources
-        Q["QuestieDB 1.1.9<br/>(installed addon)"]
-        QC["Questie corrections<br/>+ blacklist"]
-        C["Carbonite.Quests<br/>(older Questie merge)"]
-        F["Forever Dungeon Journal,<br/>DungeonGuideForever"]
-        L["Leatrix Maps"]
-        G["GatherMate2 data"]
-        V["vmangos mobs"]
-        W["wago.tools (game tables)"]
-        WH["Wowhead (Playwright)"]
-        R["Recordings<br/>(yours, testers')"]
+    subgraph Quest["Quest/ (loads after Map/)"]
+        P["Pins, Overlay"]
+        R["Routing, HUD"]
+        D["DungeonFocus, DungeonRun, DungeonRares"]
     end
-    subgraph Tools["Tools/*.py"]
-        GQ["gen_quest_data.py<br/>+ gen_quest_import, gen_quest_rules"]
-        GC["gen_quest_chains.py"]
-        GR["gen_escort_routes.py"]
-        GD["gen_drop_rates.py"]
-        GW["gen_wowhead_side.py"]
-        IC["import_collected.py"]
-        IF["import_fdj_*.py, import_dgf_quests.py"]
-        IL["import_leatrix_dungeon_pins.py"]
-        MG["merge_gathermate_data.py"]
+    subgraph Map["Map/"]
+        E["MinimapEngine"]
+        T["Travel, Waypoints"]
     end
-    subgraph Out["Generated Lua (committed)"]
-        QDB["QuestDB1-6, Extras, Imported, Rules"]
-        CH["QuestDBChains"]
-        RO["QuestDBRoutes"]
-        DR["QuestDBDropRates"]
-        WS["QuestDBWowhead"]
-        COLL["QuestDBCollected"]
-        DJ["DungeonLootData, DungeonList, ..."]
-        LP["LeatrixDungeonPins"]
-        GA["Gather*.lua"]
-    end
-    C --> GQ
-    Q --> GQ
-    QC --> GQ
-    Q --> GC --> CH
-    Q --> GR --> RO
-    Q --> GD --> DR
-    GQ --> QDB
-    WH --> GW --> WS
-    R --> IC --> COLL
-    F --> IF --> DJ
-    L --> IL --> LP
-    G --> MG --> GA
-    V --> IF
-    W --> IF
+    E -.->|"at call time:<br/>Modules.Quest and Modules.Quest.Pins"| P
+    E -.->|"at call time"| R
+    E -.->|"at call time"| D
+    R -->|"world coordinates, corpse, goto"| E
+    R --> T
+    T --> R
 ```
 
-### The quest data files
-
-| File | Made by | From | Holds |
-| --- | --- | --- | --- |
-| `QuestDB1-6.lua` | `gen_quest_data.py` | Carbonite.Quests, gaps filled from QuestieDB | One row per quest: name, side, level, giver, turn-in, objective areas |
-| `QuestDBImported.lua` | `gen_quest_data.py` | QuestieDB | Quests Carbonite lacks, plus Questie's blacklist |
-| `QuestDBExtras.lua` | `gen_quest_data.py` | Carbonite | Alternate givers/turn-ins, NPC names, dungeon entrances |
-| `QuestDBRules.lua` | `gen_quest_rules.py` | QuestieDB | Pickup rules as strings: `"s=123;l=54;r=4294967373"` |
-| `QuestDBChains.lua` | `gen_quest_chains.py` | QuestieDB | Quest chains |
-| `QuestDBRoutes.lua` | `gen_escort_routes.py` | QuestieDB + traced paths | Escort and patrol paths |
-| `QuestDBDropRates.lua` | `gen_drop_rates.py` | QuestieDB (Wowhead's tables) | Item drop % |
-| `QuestDBWowhead.lua` | `gen_wowhead_side.py` | Wowhead pages | Faction per quest (checked 2026-12-02) |
-| `QuestDBCollected.lua` | `import_collected.py` | Recordings | What players saw: givers, spots, drops, faction |
-| **`QuestDBManual.lua`** | **hand-written** | You + me, from play and screenshots | Every fix no source gets right (section 7) |
-
-**Important:** the generators read the addons **installed in your game folder** (`G:\World of Warcraft\_forever_\Interface\AddOns`). Running a generator after Questie updates changes the output, so it's like `npm install` without a lockfile (see section 10).
+Map loads before Quest, so Map code reaches Quest pieces with late lookups (`AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Pins`) when it runs, never at load. Quest code calls the map engine directly. It works, but nothing states this contract (see the health check).
 
 ---
 
-## 7. The data: who wins when sources disagree
+## Saved data
 
-The same quest can be described by several layers. In order, later layers win:
+One table per account, `AzerothAtlasDB`, written at logout or `/reload`:
 
-```mermaid
-flowchart TB
-    A["1. Generated rows<br/>QuestDB1-6 (Carbonite, gaps from QuestieDB)"]
-    B["2. ManualRows<br/>whole rows no source has"]
-    C["3. WowheadSide<br/>faction from Wowhead"]
-    D["4. ManualSide<br/>faction set by hand"]
-    E["5. ManualStart / ManualEnd<br/>fill a missing giver or turn-in"]
-    F["6. ManualNpcPositions<br/>move an NPC everywhere"]
-    G["7. Start/End overrides<br/>replace a giver or turn-in"]
-    H["8. ManualObjectives / ByText<br/>replace objective areas"]
-    I["9. Recordings (QuestDBCollected + yours)<br/>ADD spots, fill gaps;<br/>never touch hand-set objectives"]
-    J["10. Learned<br/>positions your client saw, fill gaps only"]
-    K["At pickup time: Rules<br/>prerequisites, level, race mask"]
-    L["Faction tie-breakers<br/>a recording beats everything;<br/>then Wowhead; then QuestieDB's mask"]
-    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L
-```
-
-### The hand-made tables (`Quest/Data/QuestDBManual.lua`, ~2,500 lines)
-
-| Table | Kind | Example |
+| Scope | Holds | Examples |
 | --- | --- | --- |
-| `ManualRows` | add a quest | A New Need for Shadow Protection |
-| `ManualStart` / `ManualEnd` | fill a gap | Krol'dok Moulding starts inside the dungeon |
-| `ManualStartOverride` / `ManualEndOverride` | replace | Neeru Fireblade is in Orgrimmar, not Feralas |
-| `ManualStartAlts` | extra givers | Lord Tirion also gives Demon Dogs |
-| `ManualNpcPositions` | move an NPC | Felflick in Hyjal |
-| `ManualSide` | faction | Not My Circus is for both |
-| `ManualRules` | pickup rule | the Abigail Sawyer chain |
-| `ManualChains`, `StepQuests` | chain display | Grain of Memory → Notarized Claim |
-| `ManualObjectives`, `ManualObjectivesByText` | objective areas | Cuergo's Gold at one point; slime samples |
-| `ObjectiveNotes` | tracker notes (`hold`, `zone`, `bagItem`) | "crystals all over Un'Goro" |
-| `ManualQuestItems` | item buttons | the four Seeping Corruption vials |
-| `ManualRoutes`, `ManualPatrols` | paths | escorts |
-| `QuestDungeons`, `Dungeon*` | dungeon links | which room an objective is in |
-| `BlacklistKeep` | un-hide a quest | |
+| `profile` | Settings | `MinimapWindow.*`, `Quest.*` (quest and dungeon options), `MapFilters`, `MapLayers`, `Skin`, `Style`, window layouts, brightness sliders |
+| `char` | This character's state | Unwatched and folded quests, Dungeon mode, runs (100), wanted loot, learned rares, debug simulations |
+| `global` | The whole account | Error log, quest recordings, export, gathered nodes, GatherMate2 import, flight times, FDJ snapshot |
 
-Each entry carries a dated comment saying **why** (often quoting you). That's valuable, but it's also why the file keeps growing.
+The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 
 ---
 
-## 8. The recording loop
+## Rules that hold everywhere
 
-Players improve the data by playing.
-
-```mermaid
-sequenceDiagram
-    participant You as You (in game)
-    participant Col as QuestCollector.lua
-    participant SV as SavedVariables (disk)
-    participant Exp as Export companion addon
-    participant Py as import_collected.py
-    participant Repo as QuestDBCollected.lua
-
-    You->>Col: pick up, kill, loot, hand in
-    Col->>Col: record giver spot, objective cells,<br/>drop counts, your faction
-    Col->>SV: written at logout or /reload
-    You->>Exp: Settings > Debug > Export (optional)
-    Py->>SV: read AzerothAtlas.lua or _Export.lua<br/>(parsed, never executed)
-    Py->>Py: archive Tools/collected/src-id.json
-    Py->>Repo: merge every archive
-    Py->>Py: Docs/CollectedReport.md (what disagrees)
-    Repo-->>You: shipped to every player next release
-```
-
-The report is how the `QuestDataSuggestions*.md` files were made: recordings that disagree with the data become suggestions for you to review.
+| Rule | Why | Where |
+| --- | --- | --- |
+| **Wrap risky work in `pcall` and log once** | One broken layer or piece must not stop the rest | Quest start-up, map tick, EventBus |
+| **Never touch protected things in combat**; queue them for `PLAYER_REGEN_ENABLED` | Taint: "Azeroth Atlas has been blocked from an action" | M/L keys, item buttons, rare popup, live blips, SuperTrack, CombatState |
+| **Check secret values** (`issecretvalue`) before using unit data inside instances | The Forever client hides some values in dungeons | DungeonRun, DungeonRares |
+| **Never fetch at runtime** | No network in WoW | All data generated in `Tools/` |
+| **Throttle anything per-frame** | 20 ticks a second times hundreds of icons | Map tick, gather 0.1 s, quests 2 s |
+| **Menus open on right-click only** | Your decision | Every menu |
+| **Your recordings beat third-party data** | What players saw in game is the truth on Forever | Faction, givers, objective spots |
+| **WoW Forever only** | One client to support | `Compat/Expansion.lua` |
 
 ---
 
-## 9. Testing and shipping
-
-```mermaid
-flowchart LR
-    E["Edit in R:\addons\AzerothAtlas"] --> T["python Tools/tests/run.py<br/>runs the Lua in Python (lupa)<br/>with fake WoW APIs: 1,192 checks"]
-    T --> D["Copy changed files to<br/>G:\...\AddOns\AzerothAtlas"]
-    D --> RL["/reload in game"]
-    RL --> E
-    T --> G["git commit"]
-    G --> Z["Release zip<br/>(no .git, .claude, Docs,<br/>suggestion files)"]
-    Z --> CF["CurseForge"]
-```
-
-- **Tests** (`Tools/tests/`): `harness.lua` fakes the WoW API (`UnitRace`, `C_Map`, frames), and `run.py` loads the addon's files into a Lua VM inside Python. They check data and logic, not visuals.
-- **Branches:** `main` is old (the rename). Releases were made on local `release/x.y.z` branches, which aren't pushed. This work is on `dev/quest-data-checks`.
-
----
-
-## 10. Health check: before it gets out of hand
+## Health check
 
 ### Where the weight is
 
-| Area | Lines | Comment share | Concern |
-| --- | --- | --- | --- |
-| Quest code | 22,000 | 14% | Fine; well split into pieces |
-| Map code | 16,400 | **30%** | One 8,300-line file; comments carry a lot of history |
-| Quest data (generated) | 28,000 (6.9 MB) | | Loaded into memory at every login |
-| Map data (generated) | 46,000 (1.4 MB) | | Gather nodes are most of it |
-| Hand data (`QuestDBManual.lua`) | 2,500 | high | Grows with every in-game fix |
-| Python tools | 6,400 | 3% | ~30 scripts, little shared structure |
-| Tests | 4,500 | | Good coverage of quest logic |
+| Area | Files | Lines | Comment share | Concern |
+| --- | --- | --- | --- | --- |
+| Quest code (incl. dungeons) | 33 | 22,200 | 14% | Fine; well split into pieces |
+| Map code | 21 | 16,400 | **30%** | One 8,300-line file; comments carry history |
+| UI + Settings + Core | 19 | 6,300 | | `UI/Window.lua` is vendored Carbonite |
+| Quest data (generated) | 19 | 28,000 (6.9 MB) | | Loaded into memory at login |
+| Map data (generated) | 29 | 46,000 (1.4 MB) | | Mostly gather nodes |
+| Hand data (`QuestDBManual.lua`) | 1 | 2,500 | high | Grows with every in-game fix |
+| Python tools | 29 | 6,400 | 3% | Little shared structure |
+| Tests | 15 | 4,500 | | Good on logic; no visuals |
 
 ### Risks, most important first
 
 | # | Risk | Why it matters | Suggested direction |
 | --- | --- | --- | --- |
-| 1 | **Builds aren't reproducible.** Generators read whatever addon versions are installed on G:. | A Questie update silently changes faction, givers and rules on the next regeneration (QuestieDB 1.1.9 did, in Hyjal). | Snapshot each source with its version (a "lockfile"): copy inputs into `Tools/sources/<name>-<version>/` and regenerate only from there. |
-| 2 | **Fixes are spread across 4 layers and 3 files.** The order in section 7 lives in code (`QuestCatalog.ApplyManual`, `QuestCollector.applyObjectives`, `QuestRules.Check`). | Hard to answer "why is this quest shown here?", and each new kind of fix adds another table and another rule. | Bake overrides at **build time**: the generator applies Manual, Wowhead and recordings, and the game reads one final row per quest. Keep runtime layering only for the player's own live recordings. |
-| 3 | **`QuestDBManual.lua` is code-shaped data.** 2,500 lines of Lua tables with prose comments, CRLF line endings. | Easy to break syntax, hard to diff or validate, can't be checked automatically. | Move hand fixes to a data format (one JSON or YAML file per area or zone) with a schema; the generator validates and writes Lua. The comment becomes a `why` field. |
-| 4 | **Very large files.** `MinimapEngine.lua` 8,300 lines, `DungeonJournal.lua` 2,500, `QuestCatalog.lua` 1,900. | Slow to change safely, and Lua has a limit of 200 locals per function scope. | Split along seams already there (tiles / icons / gather / input) when next touched; don't do a big-bang refactor. |
-| 5 | **History lives in comments.** Dated user quotes and "REMOVED ... round 9" essays. | Readers wade through past debates; the comment drifts from the code. | Comments say *what and why now*; history goes in `CHANGELOG.md` and git. Trim when a file is next edited. |
-| 6 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, GatherMate2 data, Wowhead-derived facts. | Must be settled before a public release (a memory note already tracks Leatrix and FDJ). | One `THIRD_PARTY.md`: source, licence, permission status, which files. |
-| 7 | **Manual deploy and release.** Copying files to G: by hand; zips built by hand with an exclusion list. | Easy to ship a stale file or a Docs file. | One script: `build.py deploy` (copy to G:) and `build.py zip` (versioned, exclusions built in, listing printed). |
-| 8 | **Git hygiene.** `main` is behind; release branches are local only. | Nothing is backed up off this PC; history is hard to follow. | Merge releases into `main`, tag them (`v1.1.1`), push. Day-to-day work on short `dev/*` branches. |
-| 9 | **Web scraping.** The Wowhead reader works but needs CAPTCHAs and could break. | Not something the addon can depend on. | Keep it an optional offline check; its output is just another source snapshot (risk 1). |
+| 1 | **Builds aren't reproducible.** Generators read whatever addon versions are installed on G:, and two generators (`AreaLabels`, `MinimapTiles`) aren't in this repo at all. | A Questie update silently changes faction, givers and rules on the next regeneration (QuestieDB 1.1.9 did, in Hyjal). | Snapshot each source with its version: `Tools/sources/<name>-<version>/`, regenerate only from there. Bring the two missing scripts in. |
+| 2 | **Data fixes are spread across 4 layers and 3 files** ([page 7](Architecture/07-Quest-System.md#who-wins-when-the-data-disagrees)). | "Why is this quest shown here?" is hard to answer, and each new kind of fix adds a table and a rule. | Bake overrides at **build time**; keep runtime layering only for your own live recordings. |
+| 3 | **`QuestDBManual.lua` is code-shaped data.** 2,500 lines of Lua with prose comments, CRLF. | Easy to break, hard to validate. | Hand fixes in JSON or YAML with a schema; the generator validates and writes Lua; the comment becomes a `why` field. |
+| 4 | **In-game behaviour has no automated check**, and 11 test docs drifted from the code. | Features stay "untested" for weeks; old docs test things that no longer exist. | One living [test plan](Testing/TestPlan.md); retire old docs once mapped. |
+| 5 | **Very large files.** `MinimapEngine.lua` 8,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,100, `QuestCatalog.lua` 1,900. | Slow to change safely; Lua allows at most 200 locals per function. | Split along existing seams when next touched. No big-bang refactor. |
+| 6 | **History lives in comments; some headers are wrong.** `MinimapEngine` still describes "Mode: Live", `QuestRouting` says there's no travel planner, `MinimapWindow` calls itself scaffolding. `ROADMAP.md` points at deleted docs. | Readers trust the comment, and the comment is old. | Comments say what and why *now*; history goes to `CHANGELOG.md` and git. Fix a header when its file is next touched. |
+| 7 | **Map ↔ Quest coupling has no contract.** The engine reaches into Quest pieces by name at call time. | Renaming a quest piece silently blanks a map layer (the `pcall` hides it). | When next touched, let Quest **register** its map providers with the engine (a small interface), as the dungeon and rare pins almost do. |
+| 8 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. Addon-message letter `P` means two things, told apart only by channel. The standalone Collector copies `QuestCollector`'s code. | Rendering order not promised; future protocol clash; drift between copies. | Test item M-L-09 checks the first. Pick new letters for new message types. Share collector code through one file both load. |
+| 9 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts. | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
+| 10 | **Manual deploy and release.** | Easy to ship a stale or Docs file. | One script: `build.py deploy` and `build.py zip` (exclusions built in, listing printed). |
+| 11 | **Git hygiene.** `main` is behind; release branches are local only. | No off-PC backup; hard to follow history. | Merge releases into `main`, tag them, push. |
+| 12 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
 
 ### The one big decision
 
@@ -424,21 +326,32 @@ flowchart LR
     end
 ```
 
-In web terms: today the page assembles its content client-side from many fragments on every load. The option is a **static site generator**: the build step resolves everything, so the runtime is simpler and faster, and "why is this quest like this?" has one answer you can test in Python.
+In web terms: today the page assembles its content client-side from many fragments on every load. The option is a **static site generator**: the build resolves everything, so the runtime is simpler, and "why is this quest like this?" has one answer you can test in Python.
 
-**Recommendation:** do it gradually, in order: risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides), with 7 and 8 alongside, since they're cheap. Leave 4 and 5 for whenever a file is next touched.
+**Recommendation:** gradually, in this order. Risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides), with 10 and 11 alongside since they're cheap. Use the test plan (4) to close the old docs. Leave 5 to 7 for whenever a file is next touched.
 
 ---
 
-## 11. Glossary
+## Glossary
 
 | Term | Meaning |
 | --- | --- |
-| **uiMap / map id** | The game's id for a zone map (1449 = Un'Goro Crater, 2482 = Mount Hyjal) |
-| **Start / End string** | `"npcId\|mapId\|32\|x\|y"`: a giver or turn-in and where it stands (x, y in % of the map) |
-| **Race mask** | A number whose bits are races; Alliance and Horde races have different bits (Forever adds 2^32 and 2^33) |
-| **Chunk** | One `QuestDBn.lua` file, unpacked a bit at a time after login so the game doesn't freeze |
-| **SavedVariables** | The table the game saves to disk at logout (`WTF/Account/<name>/SavedVariables/AzerothAtlas.lua`) |
-| **Taint** | Blizzard's lock on its own UI during combat; addon code that touches it can get blocked |
-| **Carbonite / Questie / FDJ / DGF / Leatrix / GatherMate2** | Other addons whose data or code this one ports or reads |
-| **Forever** | WoW Forever, the classic-era server this targets; its new zones (Hyjal, Riverglades, Shen'dralas, Zephras Isle) are where most data fixes happen |
+| **uiMap / map id** | The game's id for a map (1449 = Un'Goro Crater, 2482 = Mount Hyjal) |
+| **World units** | The map engine's coordinates: one plane per continent, 1 unit = 4.575 yards |
+| **Scale** | Map zoom: pixels per world unit. "Zoomed out" means scale 4 or less |
+| **Browsing** | The map showing somewhere you aren't (another zone, continent, dungeon or cave) |
+| **Floor / level** | One map of a multi-level dungeon |
+| **Strata / frame level** | WoW's stacking tiers and the z-index within a tier |
+| **Tick** | One run of the map engine's `Update`, up to 20 a second |
+| **Start / End string** | `"npcId\|mapId\|32\|x\|y"`: a giver or turn-in and where it stands |
+| **Race mask** | A number whose bits are races (Forever adds 2^32 and 2^33) |
+| **Chunk** | One `QuestDBn.lua` file, unpacked a bit at a time after login |
+| **SavedVariables** | The table the game saves at logout (`WTF/Account/<name>/SavedVariables/AzerothAtlas.lua`) |
+| **Taint** | Blizzard's lock on its protected UI during combat |
+| **Secure button** | A button allowed to do protected things (target, use an item) when clicked; can't be changed in combat |
+| **Secret value** | A value the Forever client hides from addons inside instances |
+| **Vignette** | The minimap's skull or star for a rare or treasure |
+| **Dungeon mode / Gather / Ready / Run** | The tracker following one dungeon, and its phases ([page 8](Architecture/08-Dungeon-Journal.md)) |
+| **Live blips / radar** | Blizzard's minimap shown inside our map while a gathering-tracking buff is on |
+| **Carbonite / Questie / FDJ / DGF / FDR / Leatrix / GatherMate2 / Podium** | Other addons whose code or data this one ports, reads or works with. FDJ = Forever Dungeon Journal, DGF = Dungeon Questie (DungeonGuideForever), FDR = Forever Dungeon Routes |
+| **Forever** | WoW Forever, the classic-era server this targets; new zones (Hyjal, Riverglades, Shen'dralas, Zephras Isle) are where most data fixes happen |
