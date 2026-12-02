@@ -94,7 +94,7 @@ Menus open upward near the bottom of the screen and leftward near the right edge
 
 Other addons put buttons on Blizzard's minimap. With Blizzard's minimap hidden, `MinimapDock` collects them (by known names and by scanning the minimap's children) into a bar beside our window, in a row or a column. A mail icon appears there when you have mail. Settings: General > Icon bar: vertical column. It keeps retrying for buttons that appear late, so a button that comes and goes doesn't leave a gap.
 
-Docked buttons are moved into the bar's frame (`SetParent`), so the bar must answer what their old parent did. Blizzard's mail icon calls its parent's `Layout()` on every mail update, so the bar has a `Layout()` that lays it out again on the next frame. Before 2026-12-02 it had none, and every mail change raised an error (see the [review](eval.md#1-the-mail-icon-error)).
+Docked buttons are moved into the bar's frame (`SetParent`), so the bar must answer what their old parent did. Blizzard's mail icon calls its parent's `Layout()` on every mail update, so the bar has a `Layout()` that lays it out again on the next frame.
 
 ## Sharp edges
 

@@ -136,7 +136,7 @@ Three layers keep one broken feature from taking down the rest:
 | `pcall` around each draw step in the map tick | `MinimapEngine:Update` | A failing layer (quest overlay, rare pins, dungeon pins, player blips, big map...) is logged **once per distinct error** and the rest of the map still draws |
 | `pcall` around each EventBus subscriber | `Core/EventBus.lua` | One listener's error doesn't stop the others |
 
-`ErrorLog` saves every warning and error, plus Lua errors raised in our own files (it hooks the game's error handler, then passes the error on to BugSack or the default popup). An error counts as ours when our folder is in its message or on its call stack. The handler's own line is dropped from the stack first: until 2026-12-02 it wasn't, so every addon's errors were kept (see the [review](eval.md#2-the-error-log-keeps-every-addons-errors)). It keeps one entry per distinct message with a count, at most 100, oldest dropped first. Read it with `/aatlas errors` (`/aatlas errors clear` empties it), in Settings > Debug, or in the SavedVariables file.
+`ErrorLog` saves every warning and error, plus Lua errors raised in our own files (it hooks the game's error handler, then passes the error on to BugSack or the default popup). An error counts as ours when our folder is in its message or on its call stack. The handler's own lines are dropped from the stack first, since they're in our folder too and would make every error look like ours. It keeps one entry per distinct message with a count, at most 100, oldest dropped first. Read it with `/aatlas errors` (`/aatlas errors clear` empties it), in Settings > Debug, or in the SavedVariables file.
 
 ## Sharp edges
 

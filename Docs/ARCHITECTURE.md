@@ -16,7 +16,7 @@ This page is the hub. Each part has its own page:
 | 8 | [Dungeon Journal](Architecture/08-Dungeon-Journal.md) | Dungeon mode and its phases, the Fast order, the run recorder, wanted loot, rares, the journal tab, dungeon maps |
 | 9 | [Map content](Architecture/09-Map-Content.md) | Services and travel icons, gathering, rares on the map, player dots, other addons' pins, messages between players |
 | 10 | [Data, tools, tests, shipping](Architecture/10-Data-and-Tools.md) | Every data file and the script that makes it, the recording loop, companion addons, tests, deploy and release |
-| | [Architecture review](Architecture/eval.md) | What's working, what to improve and in what order, bugs found, with the measurements behind each claim |
+| | [Architecture review](Architecture/eval.md) | What's working, what to improve next and in what order, with the measurements behind it |
 | | [Test plan](Testing/TestPlan.md) | Everything not yet confirmed in game, in one list, and what's retired from the old test docs |
 
 Suggested reading order: this page, then 3 and 4 (the map), 7 (quests), 6 (navigation), 8 (dungeons). The rest are reference.
@@ -308,8 +308,7 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | 8 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. Addon-message letter `P` means two things, told apart only by channel. The standalone Collector copies `QuestCollector`'s code. | Rendering order not promised; future protocol clash; drift between copies. | Test item M-L-09 checks the first. Pick new letters for new message types. Share collector code through one file both load. |
 | 9 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts. | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
 | 10 | **Manual deploy and release.** | Easy to ship a stale or Docs file. | One script: `build.py deploy` and `build.py zip` (exclusions built in, listing printed). |
-| 11 | ~~**Git hygiene.**~~ **Done 2026-12-02.** All branch work was merged into `main` and pushed; 2.0.0 work is on `dev/2.0.0`, also pushed. | | Keep pushing; merge `dev/2.0.0` into `main` when 2.0.0 ships. |
-| 12 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
+| 11 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
 
 ### The one big decision
 
@@ -329,7 +328,7 @@ flowchart LR
 
 In web terms: today the page assembles its content client-side from many fragments on every load. The option is a **static site generator**: the build resolves everything, so the runtime is simpler, and "why is this quest like this?" has one answer you can test in Python.
 
-**Recommendation:** gradually, in this order. Risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides), with 10 alongside since it's cheap. Split `MinimapEngine.lua` (5) before it runs out of room. Use the test plan (4) to close the old docs. Leave 6 and 7 for whenever a file is next touched. The [architecture review](Architecture/eval.md) has the reasoning and the measurements; its steps 1 to 3 (branches, three bugs, static checks) were done on 2026-12-02.
+**Recommendation:** gradually, in this order. Risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides), with 10 alongside since it's cheap. Split `MinimapEngine.lua` (5) before it runs out of room. Use the test plan (4) to close the old docs. Leave 6 and 7 for whenever a file is next touched. The [architecture review](Architecture/eval.md) has the reasoning and the measurements.
 
 ---
 
