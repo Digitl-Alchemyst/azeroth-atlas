@@ -17,6 +17,13 @@ local function triProgress(questID)
     return m and m.progress
 end
 
+-- The shared group channel (Util/Group.lua).
+check("group channel: party", AzerothAtlas.GroupChannel() == "PARTY", AzerothAtlas.GroupChannel())
+local realRaid = IsInRaid
+IsInRaid = function() return true end
+check("group channel: a raid wins over a party", AzerothAtlas.GroupChannel() == "RAID")
+IsInRaid = realRaid
+
 -- What we send.
 AzerothAtlas.Modules.Quest.State = { Quests = {
     { questID = 100, objectives = { { numRequired = 10, numFulfilled = 4 } } },

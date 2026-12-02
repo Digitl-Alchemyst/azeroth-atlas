@@ -34,12 +34,7 @@ local function readable(v)
     return v ~= nil and not (issecretvalue and issecretvalue(v))
 end
 
-local function groupChannel()
-    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid() then return "RAID" end
-    if IsInGroup() then return "PARTY" end
-    return nil
-end
+local groupChannel = AzerothAtlas.GroupChannel   -- Util/Group.lua
 
 -- The group's units other than the player.
 local function groupUnits()
@@ -203,7 +198,7 @@ local function readProgress(e, part, total, list)
     end
 end
 
-local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+local GROUP_CHANNELS = AzerothAtlas.GROUP_CHANNELS
 
 local function onMessage(prefix, msg, channel, sender)
     if prefix ~= PREFIX or not GROUP_CHANNELS[channel] or not readable(msg) then return end

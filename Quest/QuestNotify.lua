@@ -149,12 +149,7 @@ end
 local SEND_GAP = 1.5
 local queue, sending = {}, false
 
-local function groupChannel()
-    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid() then return "RAID" end
-    if IsInGroup() then return "PARTY" end
-    return nil
-end
+local groupChannel = AzerothAtlas.GroupChannel   -- Util/Group.lua
 
 local function sendNext()
     local msg = table.remove(queue, 1)

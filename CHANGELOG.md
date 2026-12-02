@@ -39,6 +39,12 @@ Work toward 2.0.0, on the `dev/2.0.0` branch.
   `dev/quest-data-checks` were merged into `main` (a straight line, no
   conflicts), pushed, and deleted; 2.0.0 work is on `dev/2.0.0`.
 
+- **2026-12-02: addon messages tidied.** A boss kill heard from another
+  Azeroth Atlas user is now only taken from party, raid or instance chat
+  (it was taken from any channel, guild and whispers included). The
+  guild/friend position receiver runs in a `pcall` like the others. The
+  six copies of "which group channel?" are one helper, `Util/Group.lua`
+  (a new file: restart the game, not just `/reload`). Tests for both.
 - **2026-12-02: quest progress has its own message letter.** Group
   members' objective counts went out as `P`, the same letter as the map's
   guild position message, told apart only by channel. Progress is now `O`

@@ -147,12 +147,7 @@ end
 
 local alerted = {}      -- rollID or "loot:<item>" -> time
 
-local function chatChannel()
-    if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid and IsInRaid() then return "RAID" end
-    if IsInGroup and IsInGroup() then return "PARTY" end
-    return nil
-end
+local chatChannel = AzerothAtlas.GroupChannel    -- Util/Group.lua
 
 -- "Rolling Need on [item]" to the group (some clients refuse addon chat in
 -- places: then nothing).

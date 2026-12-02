@@ -39,13 +39,13 @@ QUEST_FILES = [
     "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestCollector.lua", "Quest/QuestDebug.lua", "Quest/QuestExport.lua", "Quest/QuestPins.lua",
     "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua", "Quest/QuestItems.lua",
 ]
-DUNGEON_FILES = QUEST_FILES + [
+DUNGEON_FILES = ["Util/Group.lua"] + QUEST_FILES + [
     "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonQuestsDGF.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",
     "Quest/DungeonIndex.lua", "Quest/DungeonPlan.lua", "Quest/DungeonFocus.lua", "Quest/DungeonRun.lua", "Quest/DungeonPodium.lua", "Quest/DungeonWishlist.lua", "Quest/DungeonRares.lua", "Quest/DungeonRoute.lua",
 ]
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
-    "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
+    "Util/Group.lua", "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
     "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveExits.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
@@ -239,7 +239,7 @@ if __name__ == "__main__":
                                        permissive=True, setup=SETTINGS_SETUP)),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),
-        ("party.lua", lambda: suite("party.lua", ["Quest/QuestParty.lua"], setup=PARTY_SETUP)),
+        ("party.lua", lambda: suite("party.lua", ["Util/Group.lua", "Quest/QuestParty.lua"], setup=PARTY_SETUP)),
         ("globals (static)", lambda: static_suite(static_checks.globals_check)),
         ("lookups (static)", lambda: static_suite(static_checks.lookups_check)),
     ]:

@@ -27,7 +27,7 @@ These come from the game, not from us:
 | `R` | Your dungeon room | Group | `Map/DungeonRooms.lua` | `Map/DungeonRooms.lua` | Always on in a group |
 | `K` | A boss kill | Group | `Quest/DungeonRun.lua` | `Quest/DungeonRun.lua` | Settings > Dungeons > Dungeon mode > The group (`DungeonShareKills`, on by default) |
 
-"Group" means the first that applies of `INSTANCE_CHAT` (an instance group), `RAID`, `PARTY`. Each file has its own small `groupChannel()` for this.
+"Group" means the first that applies of `INSTANCE_CHAT` (an instance group), `RAID`, `PARTY`. Every sender asks `AzerothAtlas.GroupChannel()` (`Util/Group.lua`), and every group receiver checks against `AzerothAtlas.GROUP_CHANNELS` from the same file, so they can't disagree.
 
 Fields are joined with `|`. Text fields that could hold a `|` (names) have it removed before sending.
 
@@ -112,14 +112,14 @@ The order varies a little by file; the set doesn't:
 5. **It isn't from you** (GUID or name).
 6. **The numbers parse** (`tonumber`), and the place it names exists in our data.
 
-The quest, room and kill receivers run inside `pcall`, so a malformed message can't throw an error into the game. PlayerBlips' doesn't (see Sharp edges).
+Every receiver runs inside `pcall`, so a malformed message can't throw an error into the game.
 
 ## Adding a message
 
 1. **Pick an unused letter.** Taken: `P`, `Q`, `O`, `R`, `K`. Don't reuse one, even on a different channel: that's how `P` ended up meaning two things.
 2. **Keep it under 255 bytes**, or cut it into parts the way `Q` and `O` do.
 3. **Throttle it.** A minimum gap between sends, and don't resend what hasn't changed.
-4. **Check the channel first** on receipt, then the letter, then the rest (the list above).
+4. **Check the channel first** on receipt (`AzerothAtlas.GROUP_CHANNELS` for group messages), then the letter, then the rest (the list above), all inside a `pcall`. Send with `AzerothAtlas.GroupChannel()`.
 5. **Plan for older builds.** Old copies ignore a letter they don't know, which is fine. Changing what an existing letter carries is not: give the new shape a new letter, and keep reading the old one for a while.
 6. **Add it** to the table on this page and to a test (`Tools/tests/party.lua` shows how to fake a party and read what's sent).
 
@@ -136,9 +136,6 @@ Some features post ordinary chat lines that everyone in the group sees, with or 
 
 ## Sharp edges
 
-- **The boss-kill receiver doesn't check the channel.** `Run:OnAddonMessage` in `Quest/DungeonRun.lua` takes a `K` from any channel, so a guild or whisper message naming your instance and a boss would mark it killed. Nobody sends one today, but it breaks the "channel first" rule; add the group-channel check when that file is next touched.
 - **The `P` fallback in `QuestParty`.** Temporary, for builds before 2.0.0 (see [`O`](#o-your-objective-counts)).
 - **No version in the messages.** A receiver can't tell which build sent something. So far a new letter has been enough; if a message ever needs to change shape in place, add a version field to the new letter rather than guessing.
 - **Your position goes to the whole guild by default.** It stops inside instances, and both switches are in Settings > Map > Layers & icons.
-- **PlayerBlips' receiver isn't in a `pcall`.** It only splits the text and runs `tonumber`, so it's hard to make it throw, but a wrap would match the others.
-- **Six copies of the group-channel choice** (`groupChannel()` in QuestParty, DungeonRooms, DungeonRun, QuestNotify, QuestMenu; `chatChannel()` in DungeonWishlist). They agree today; one shared helper would keep them agreeing.

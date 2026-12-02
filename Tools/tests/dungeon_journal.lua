@@ -242,6 +242,21 @@ check("need", d.c == "need", d.c)
 check("winning roll", d.n == 87, d.n)
 check("everyone's rolls, best first", d.rolls and #d.rolls == 2 and d.rolls[1].name == "Bob")
 
+-- A boss kill another Azeroth Atlas user in the group heard ("K"): taken
+-- from the group channels only (Docs/Architecture/11-Addon-Messages.md).
+do
+    local MUT = "Mutanus the Devourer"
+    Run:OnAddonMessage("AzerothAtlas1", "K|43|0|" .. MUT, "GUILD", "Bob-Realm")
+    Run:OnAddonMessage("AzerothAtlas1", "K|43|0|" .. MUT, "WHISPER", "Bob-Realm")
+    check("group kill: not from guild or whisper", run.bosses[MUT] == nil)
+    Run:OnAddonMessage("AzerothAtlas1", "K|43|0|" .. MUT, "PARTY", "Bob-Realm")
+    check("group kill: taken from the party", run.bosses[MUT] ~= nil)
+    run.bosses[MUT] = nil   -- put back for the tests below
+    for i = #run.kills, 1, -1 do
+        if run.kills[i].b == MUT then table.remove(run.kills, i) end
+    end
+end
+
 -- Leave and come back: the same run. A reset: a new one.
 INST = nil
 Run:CheckZone()

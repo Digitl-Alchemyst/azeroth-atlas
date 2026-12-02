@@ -3,4 +3,6 @@
          and UI/Window.lua depend on. Must load before UI.xml. -->
     <Script file="ColorParse.lua" />
     <Script file="UiHelpers.lua" />
+    <!-- The group chat channel, for Map and Quest senders. -->
+    <Script file="Group.lua" />
 </Ui>

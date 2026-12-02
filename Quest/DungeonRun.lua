@@ -941,12 +941,7 @@ end
 -- down. "K|inst|npc|boss name".
 ---------------------------------------------------------------------------------------
 
-local function groupChannel()
-    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid and IsInRaid() then return "RAID" end
-    if IsInGroup and IsInGroup() then return "PARTY" end
-    return nil
-end
+local groupChannel = AzerothAtlas.GroupChannel   -- Util/Group.lua
 
 function Run:SendKill(run, b)
     if Q.Core:Opt("DungeonShareKills") == false then return end
@@ -956,7 +951,8 @@ function Run:SendKill(run, b)
 end
 
 function Run:OnAddonMessage(prefix, msg, channel, sender)
-    if prefix ~= PREFIX or not plain(msg) or not inside or not current then return end
+    if prefix ~= PREFIX or not AzerothAtlas.GROUP_CHANNELS[channel] then return end
+    if not plain(msg) or not inside or not current then return end
     local kind, inst, npc, name = strsplit("|", msg)
     if kind ~= "K" or tonumber(inst) ~= current.inst then return end
     local s = plain(sender)

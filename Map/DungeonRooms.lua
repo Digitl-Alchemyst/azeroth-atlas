@@ -266,12 +266,7 @@ end
 
 local members = {}   -- [key] = { name, class, instance, room, t, sender }
 
-local function groupChannel()
-    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid() then return "RAID" end
-    if IsInGroup() then return "PARTY" end
-    return nil
-end
+local groupChannel = AzerothAtlas.GroupChannel   -- Util/Group.lua
 
 local function unitFullName(unit)
     local first, last = UnitName(unit)
@@ -337,7 +332,7 @@ if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
     C_ChatInfo.RegisterAddonMessagePrefix(FDR_PREFIX)
 end
 
-local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+local GROUP_CHANNELS = AzerothAtlas.GROUP_CHANNELS
 
 local function onAddonMessage(prefix, msg, channel, sender)
     if not GROUP_CHANNELS[channel] or not readable(msg) or not readable(sender) then return end

@@ -301,6 +301,32 @@ local function checkUnit(unit)
     end
 end
 
+-- A position message ("P"; Docs/Architecture/11-Addon-Messages.md). Run in
+-- a pcall: a malformed message from anyone must not raise an error.
+local function onPositionMessage(prefix, msg, channel, sender)
+    if prefix ~= COMM_PREFIX or not msg then return end
+    -- Guild broadcasts, and whispers from friends only.
+    if channel ~= "GUILD" and not (channel == "WHISPER" and isFriend(sender)) then return end
+    local kind, map, x, y, class, level, guid, fullName = strsplit("|", msg)
+    if kind ~= "P" then return end
+    -- Your own broadcast comes back to you on the guild channel.
+    -- Senders on the first build of this feature sent no GUID; they
+    -- can't be told apart from you reliably, so they're ignored.
+    if not readable(guid) or isMyGUID(guid) then return end
+    map, x, y = tonumber(map), tonumber(x), tonumber(y)
+    if not map or not x or not y then return end
+    local now = GetTime()
+    local old = guild[guid]
+    guild[guid] = {
+        name = readable(fullName) and fullName or displayName(sender) or "?",
+        map = map, x = x, y = y, class = readable(class) and class or nil,
+        level = tonumber(level), sender = sender, t = now,
+        -- Heard on the guild channel lately: a guildmate (green),
+        -- whatever else they are.
+        guildT = (channel == "GUILD" and now) or (old and old.guildT),
+    }
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("PLAYER_TARGET_CHANGED")
@@ -324,28 +350,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "NAME_PLATE_UNIT_ADDED" then
         checkUnit((...))
     elseif event == "CHAT_MSG_ADDON" then
-        local prefix, msg, channel, sender = ...
-        if prefix ~= COMM_PREFIX or not msg then return end
-        -- Guild broadcasts, and whispers from friends only.
-        if channel ~= "GUILD" and not (channel == "WHISPER" and isFriend(sender)) then return end
-        local kind, map, x, y, class, level, guid, fullName = strsplit("|", msg)
-        if kind ~= "P" then return end
-        -- Your own broadcast comes back to you on the guild channel.
-        -- Senders on the first build of this feature sent no GUID; they
-        -- can't be told apart from you reliably, so they're ignored.
-        if not readable(guid) or isMyGUID(guid) then return end
-        map, x, y = tonumber(map), tonumber(x), tonumber(y)
-        if not map or not x or not y then return end
-        local now = GetTime()
-        local old = guild[guid]
-        guild[guid] = {
-            name = readable(fullName) and fullName or displayName(sender) or "?",
-            map = map, x = x, y = y, class = readable(class) and class or nil,
-            level = tonumber(level), sender = sender, t = now,
-            -- Heard on the guild channel lately: a guildmate (green),
-            -- whatever else they are.
-            guildT = (channel == "GUILD" and now) or (old and old.guildT),
-        }
+        pcall(onPositionMessage, ...)
     end
 end)
 

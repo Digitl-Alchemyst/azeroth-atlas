@@ -533,12 +533,7 @@ function Menu.SplitChat(text)
     return out
 end
 
-local function groupChannel()
-    if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
-    if IsInRaid and IsInRaid() then return "RAID" end
-    if IsInGroup and IsInGroup() then return "PARTY" end
-    return nil
-end
+local groupChannel = AzerothAtlas.GroupChannel   -- Util/Group.lua
 
 -- To your group's chat (line by line); out of a group, into the chat box to
 -- send where you like.

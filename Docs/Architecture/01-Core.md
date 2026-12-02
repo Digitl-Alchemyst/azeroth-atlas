@@ -18,6 +18,7 @@ Core is the addon's shell: it starts everything, gives the other parts a way to 
 | `Compat/Expansion.lua` | 40 | "Is this WoW Forever?" and feature flags | feature detection |
 | `Locales/enUS.lua` | 16 | English strings (few; most text is inline) | i18n file |
 | `Util/ColorParse.lua`, `Util/UiHelpers.lua` | 175 | Small helpers from Carbonite (`Nx.Split`, colour strings, mouse-over, snap to screen) | utils |
+| `Util/Group.lua` | 20 | `GroupChannel()`: the chat channel that reaches your group; `GROUP_CHANNELS`: the ones group messages arrive on ([page 11](11-Addon-Messages.md)) | utils |
 
 ## Start-up
 
