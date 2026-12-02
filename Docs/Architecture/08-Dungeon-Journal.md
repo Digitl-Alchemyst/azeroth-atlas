@@ -192,7 +192,7 @@ Right-click menus (mobs, bosses, items, runs) share text with the group, put it 
 ## The map side
 
 - **`DungeonPins`** draws on a dungeon's map: bosses with their portrait in a round mask and a dragon frame (gold when a quest needs them), downed bosses greyed and ticked, level exits (click to change floor), the entrance, quest givers and spots inside (numbered where order matters, like Sunken Temple's statues). Pins come from the bundled FDJ snapshot (`DungeonJournalData.lua`), Leatrix's pins for classic dungeons, and your sightings (`NoteDungeonSighting`).
-- **`DungeonRooms`** knows room shapes (`DungeonRoomData.lua`, from recordings) so the map can switch floors by room and say which room you're in. It shares your room with group members (message `R|...`; it also reads Forever Dungeon Routes' `FDRGroup` messages).
+- **`DungeonRooms`** knows room shapes (`DungeonRoomData.lua`, from recordings) so the map can switch floors by room and say which room you're in. It shares your room with group members (message `R|...`; it also reads Forever Dungeon Routes' `FDRGroup` messages; [page 11](11-Addon-Messages.md)).
 - The dungeon list for browsing (big map > Dungeons) and the map of a dungeon you're not in both come from the engine's instance canvas ([page 3](03-Map-Engine.md#where-am-i)).
 
 ## Saved data

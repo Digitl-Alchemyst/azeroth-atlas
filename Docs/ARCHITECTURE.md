@@ -16,6 +16,7 @@ This page is the hub. Each part has its own page:
 | 8 | [Dungeon Journal](Architecture/08-Dungeon-Journal.md) | Dungeon mode and its phases, the Fast order, the run recorder, wanted loot, rares, the journal tab, dungeon maps |
 | 9 | [Map content](Architecture/09-Map-Content.md) | Services and travel icons, gathering, rares on the map, player dots, other addons' pins, messages between players |
 | 10 | [Data, tools, tests, shipping](Architecture/10-Data-and-Tools.md) | Every data file and the script that makes it, the recording loop, companion addons, tests, deploy and release |
+| 11 | [Addon messages](Architecture/11-Addon-Messages.md) | The hidden messages copies of the addon send each other: every letter, its fields, channels, timing and checks; adding one |
 | | [Architecture review](Architecture/eval.md) | What's working, what to improve next and in what order, with the measurements behind it |
 | | [Test plan](Testing/TestPlan.md) | Everything not yet confirmed in game, in one list, and what's retired from the old test docs |
 
@@ -74,7 +75,7 @@ The data is built **offline** by ~30 Python scripts in `Tools/`, from other addo
 | `setTimeout` | `C_Timer.After(sec, fn)` | |
 | `localStorage` | **SavedVariables**: one global table written to disk **only at logout or `/reload`** | `AzerothAtlasDB` |
 | `fetch` / network | **None.** No network, no file reading. Everything is bundled or recorded in game. | Why data is generated offline |
-| `postMessage` to other tabs | **Addon messages**: hidden chat to other players' copies | Party quests, guild positions, boss kills ([page 9](Architecture/09-Map-Content.md#addon-messages-between-players)) |
+| `postMessage` to other tabs | **Addon messages**: hidden chat to other players' copies | Party quests, guild positions, boss kills ([page 9](Architecture/11-Addon-Messages.md)) |
 | npm packages | Libraries copied into `Libs/` (Ace3: addon, events, timers, saved data) | `Libs/libs.xml` |
 | Content Security Policy | **Taint**: our code may not touch Blizzard's protected UI during combat | Why some things wait for combat to end |
 

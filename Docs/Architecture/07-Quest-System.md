@@ -207,7 +207,7 @@ Menus open on right-click only, never left-click.
 
 ## Group features
 
-`Party` sends your quest ids and objective progress to group members who run Azeroth Atlas (addon messages, prefix `AzerothAtlas1`, kinds `Q` and `O`, on party, raid or instance channels only). It powers the Party view, "you too" markers, tooltips showing members' progress and the quest text panel's "who has it". Members without the addon show only the quests the game says you share.
+`Party` sends your quest ids and objective progress to group members who run Azeroth Atlas (addon messages, prefix `AzerothAtlas1`, kinds `Q` and `O`, on party, raid or instance channels only; [page 11](11-Addon-Messages.md)). It powers the Party view, "you too" markers, tooltips showing members' progress and the quest text panel's "who has it". Members without the addon show only the quests the game says you share.
 
 `Notify` can tell your group about objective progress ("Kobold Vermin slain: 5/10", off by default, every N kills, spaced 1.5 s apart) and plays a sound when a quest completes (8 sounds, random, or none).
 
