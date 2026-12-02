@@ -104,6 +104,57 @@ local function itemOpenable(itemId)
     return false
 end
 
+-- 2026-12-02 (Seeping Corruption: four vials, each filled at its own
+-- tide pool). ManualQuestItems' `near` = "mapId|x|y": where the item is
+-- used, as world coordinates (cached), or nil when it can't be placed.
+local nearCache = {}
+local function nearWorld(near)
+    local hit = nearCache[near]
+    if hit == nil then
+        local mapId, x, y = near:match("^(%d+)|([%d.]+)|([%d.]+)$")
+        local Map = AzerothAtlas.Map
+        mapId = tonumber(mapId)
+        local wx, wy
+        if mapId and Map and Map.GetWorldPos then
+            wx, wy = Map:GetWorldPos(mapId, tonumber(x), tonumber(y))
+        end
+        hit = wx and wy and { wx, wy, Q.Catalog and Q.Catalog:GetContinent(mapId) } or false
+        nearCache[near] = hit
+    end
+    return hit or nil
+end
+
+-- Squared world distance from the player to a `near` spot, or nil when
+-- either can't be placed or they're on different continents.
+local function nearDist(near)
+    local spot = nearWorld(near)
+    local Routing = Q.Routing
+    if not spot or not Routing then return nil end
+    local px, py, cont = Routing:GetPlayerPos()
+    if not px or (spot[3] and cont ~= spot[3]) then return nil end
+    return (spot[1] - px) ^ 2 + (spot[2] - py) ^ 2
+end
+
+-- ManualQuestItems' pick for a quest: the first entry in the bags, except
+-- that entries with `near` go by distance - the closest one wins.
+-- Second return: true when the pick depends on where the player is.
+local function pickManual(list)
+    local first, best, bestDist, placed
+    for _, e in ipairs(list) do
+        local id = type(e) == "table" and e.item or e
+        local near = type(e) == "table" and e.near
+        if itemCount(id) > 0 and (type(e) == "table" and (e.open or near) or itemUsable(id) or itemOpenable(id)) then
+            first = first or id
+            if near then
+                placed = true
+                local d = nearDist(near)
+                if d and (not bestDist or d < bestDist) then best, bestDist = id, d end
+            end
+        end
+    end
+    return best or first, placed
+end
+
 -- The item to use for a quest in the log, or nil.
 function Items:GetItem(q)
     local key = (Q.State.Serial or 0) .. ":" .. self.Serial
@@ -124,13 +175,12 @@ function Items:GetItem(q)
     local manual = AzerothAtlas.QuestData and AzerothAtlas.QuestData.ManualQuestItems
     manual = manual and manual[q.questID]
     if manual and not q.ready then
-        for _, e in ipairs(manual) do
-            local id = type(e) == "table" and e.item or e
-            if itemCount(id) > 0 and (type(e) == "table" and e.open or itemUsable(id) or itemOpenable(id)) then
-                found = id
-                break
-            end
-        end
+        local placed
+        found, placed = pickManual(manual)
+        found = found or false
+        -- Items:CheckNear re-asks these as the player moves.
+        self._near = self._near or {}
+        self._near[q.questID] = placed or nil
     end
     if not found and _G.GetQuestLogSpecialItemInfo and q.logIndex and q.logIndex > 0 then
         -- link, icon, charges, showItemWhenComplete
@@ -394,6 +444,29 @@ end
 -- Range dots, a few times a second while any button is up. Only
 -- textures change here, which is allowed in combat.
 local RANGE_EVERY = 0.2
+local NEAR_EVERY = 1
+
+-- True when a quest whose item goes by where the player is
+-- (ManualQuestItems' `near`) now wants a different one than its button
+-- holds - the player has walked over to another tide pool.
+function Items:CheckNear()
+    if locked() or not self._near or not next(self._near) then return false end
+    local manual = AzerothAtlas.QuestData and AzerothAtlas.QuestData.ManualQuestItems or {}
+    local changed = false
+    for questID in pairs(self._near) do
+        local q = Q.State:GetQuest(questID)
+        if not q or q.ready or not manual[questID] then
+            self._near[questID] = nil
+        else
+            local cached = self._cache and self._cache[questID]
+            if cached ~= nil and (pickManual(manual[questID]) or false) ~= cached then
+                changed = true
+            end
+        end
+    end
+    return changed
+end
+
 function Items:UpdateRange()
     for _, btn in ipairs(self.Buttons) do
         if btn:IsShown() and btn.itemId and btn.rangeDot then
@@ -438,12 +511,28 @@ function Items:Start()
         end
     end
 
-    local sinceRange = 0
+    -- Looting fires BAG_UPDATE in bursts.
+    local function queue()
+        if not self.Queued then
+            self.Queued = true
+            Q.Core:After(0.5, refresh)
+        end
+    end
+
+    local sinceRange, sinceNear = 0, 0
     frame:SetScript("OnUpdate", function(_, elapsed)
         sinceRange = sinceRange + elapsed
         if sinceRange >= RANGE_EVERY then
             sinceRange = 0
             self:UpdateRange()
+        end
+        sinceNear = sinceNear + elapsed
+        if sinceNear >= NEAR_EVERY then
+            sinceNear = 0
+            if self:CheckNear() then
+                self.Serial = self.Serial + 1
+                queue()
+            end
         end
     end)
 
@@ -459,11 +548,7 @@ function Items:Start()
         elseif not self.Pending then
             return      -- combat ended with nothing waiting
         end
-        -- Looting fires BAG_UPDATE in bursts.
-        if not self.Queued then
-            self.Queued = true
-            Q.Core:After(0.5, refresh)
-        end
+        queue()
     end)
 
     local function aimSoon() self:AimNearest() end

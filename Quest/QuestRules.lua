@@ -101,6 +101,85 @@ local function raceBit()
     return bit or nil
 end
 
+-- 2026-12-02: true when the quest recordings (QuestCollector.lua) show a
+-- player of this faction ("Horde" / "Alliance") with the quest, or with any
+-- quest it leads to - proof the faction can take it, whatever QuestieDB's
+-- race limit or Carbonite's faction field says (user: "dont mark it
+-- alliance only if my horde brother did the quest"). A later quest proves
+-- its prerequisites too: Violence Into Verdure, done by a Horde player,
+-- needs Seeds for a New Season, which no recording has. Cached until the
+-- recordings gain a faction (Collector.SideSerial).
+local dependents            -- prerequisite quest id -> { quests that need it }
+local recordedCache, recordedSerial = {}, nil
+function Rules:RecordedForFaction(questID, faction)
+    local Collector = Q.Collector
+    if not (Collector and Collector.FactionDid) then return false end
+    local side = faction == "Horde" and "H" or faction == "Alliance" and "A" or nil
+    if not side then return false end
+    if recordedSerial ~= Collector.SideSerial then
+        recordedCache, recordedSerial = {}, Collector.SideSerial
+    end
+    local key = side .. questID
+    local hit = recordedCache[key]
+    if hit ~= nil then return hit end
+    if not dependents then
+        dependents = {}
+        for id, packed in pairs(RuleData) do
+            if type(packed) == "string" then
+                for key2, value in packed:gmatch("(%a)=([^;]+)") do
+                    if key2 == "s" or key2 == "g" then
+                        for pre in value:gmatch("%d+") do
+                            pre = tonumber(pre)
+                            local list = dependents[pre]
+                            if not list then list = {}; dependents[pre] = list end
+                            list[#list + 1] = id
+                        end
+                    end
+                end
+            end
+        end
+    end
+    hit = false
+    local queue, seen, head = { questID }, { [questID] = true }, 1
+    while queue[head] and head <= 200 do
+        local id = queue[head]
+        head = head + 1
+        if Collector:FactionDid(id, side) then hit = true; break end
+        for _, next_ in ipairs(dependents[id] or {}) do
+            if not seen[next_] then seen[next_] = true; queue[#queue + 1] = next_ end
+        end
+    end
+    recordedCache[key] = hit
+    return hit
+end
+
+local function recordedForFaction(questID)
+    return Rules:RecordedForFaction(questID, UnitFactionGroup and UnitFactionGroup("player"))
+end
+
+-- 2026-12-02 (user: "for any faction only quest do a search against wow head
+-- and veryfiy"): Wowhead Forever's side for the quest (QuestDBWowhead.lua,
+-- Tools/gen_wowhead_side.py) lets this faction past a race mask that shuts
+-- out ALL of its races - QuestieDB 1.1.9 does that to quests Wowhead shows
+-- for both (Blackthorne Blackout). A mask that keeps some of the faction's
+-- races is a real race limit and stays.
+local FACTION_RACES = {
+    Alliance = { 1, 4, 8, 64, 1024, 2 ^ 32 },     -- Human, Dwarf, Night Elf, Gnome, Draenei, race 95
+    Horde = { 2, 16, 32, 128, 512, 2 ^ 33 },      -- Orc, Undead, Tauren, Troll, Blood Elf, race 96
+}
+local FACTION_SIDE = { Alliance = 1, Horde = 2 }
+local function wowheadAllows(questID, mask)
+    local side = (QuestData.WowheadSide or {})[questID]
+    if side == nil then return false end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local races = FACTION_RACES[faction or ""]
+    if not races then return false end
+    for _, b in ipairs(races) do
+        if floor(mask / b) % 2 == 1 then return false end
+    end
+    return side == 0 or side == FACTION_SIDE[faction]
+end
+
 -- { [skillLineId] = rank } for every skill the character has, or nil
 -- when this client can't list skills by id.
 local function skills()
@@ -224,7 +303,9 @@ function Rules:Check(questID, level)
 
     if r.r then
         local bit = raceBit()
-        if bit and floor(r.r / bit) % 2 == 0 then return false, "wrong race" end
+        if bit and floor(r.r / bit) % 2 == 0 and not recordedForFaction(questID) and not wowheadAllows(questID, r.r) then
+            return false, "wrong race"
+        end
     end
     if r.k then
         local have = skills()

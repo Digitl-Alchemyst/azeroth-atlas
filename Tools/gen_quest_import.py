@@ -62,6 +62,12 @@ def _eval_blacklist(expr):
     py = re.sub(r"Expansions\.Current", "1", py)
     py = re.sub(r"Expansions\.(\w+)", lambda m: str(EXPANSIONS.get(m.group(1), "X")), py)
     py = py.replace("HIDE_ON_MAP", "True").replace("~=", "!=")
+    # 2026-12-02: on this server Questie sets IsForever (Modules/
+    # VersionCheck.lua: WOW_PROJECT_ID == WOW_PROJECT_CAMELOT); every other
+    # Is... flag is false. Reading IsForever as false hid River Ends (7790)
+    # and Rapid Escape (8152) and showed five quests Forever retired.
+    py = re.sub(r"not\s+Questie\.IsForever\b", "False", py)
+    py = re.sub(r"Questie\.IsForever\b", "True", py)
     py = re.sub(r"not\s+Questie\.Is\w+", "True", py)
     py = re.sub(r"Questie\.Is\w+", "False", py)
     py = re.sub(r"\btrue\b", "True", py)

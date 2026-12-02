@@ -147,6 +147,20 @@ function Collector:Sources()
     return list
 end
 
+-- 2026-12-02 (user: "dont mark it alliance only if my horde brother did
+-- the quest"): whether the recordings show a player of this faction ("A" or
+-- "H") with the quest. QuestRules.lua lets that beat a race limit that
+-- shuts the faction out - QuestieDB 1.1.9 made Hyjal quests a Horde player
+-- had done Alliance-only.
+function Collector:FactionDid(questID, side)
+    if not side then return false end
+    for _, store in ipairs(self:Sources()) do
+        local e = store.quests[questID]
+        if type(e) == "table" and type(e.side) == "table" and e.side[side] then return true end
+    end
+    return false
+end
+
 local function recording()
     return Q.Core:Opt("CollectData") ~= false
 end
@@ -270,6 +284,7 @@ function Collector:RecordEndpoint(questID, useEnd)
     local side = faction()
     if side then
         e.side = e.side or {}
+        if not e.side[side] then Collector.SideSerial = (Collector.SideSerial or 0) + 1 end
         e.side[side] = true
     end
     if missing(questID) and GetTitleText then
@@ -520,6 +535,7 @@ function Collector:RecordTick(questID, index, o, delta)
     local side = faction()
     if side then
         e.side = e.side or {}
+        if not e.side[side] then Collector.SideSerial = (Collector.SideSerial or 0) + 1 end
         e.side[side] = true
     end
     if missing(questID) and not e.name then
@@ -837,14 +853,30 @@ end
 -- differs between the data and the log (2026-11-25: Powering the
 -- Pylons' recorded sieve spot landed on a pylon), and the hand-placed
 -- spots are checked ones - they win, nothing recorded is added by index.
-local function placedByText(questID, text)
-    local entries = (QuestData.ManualObjectivesByText or {})[questID]
+local function matchesText(entries, text, flag)
     if type(entries) ~= "table" or type(text) ~= "string" then return false end
     local lower = text:lower():gsub("^%d+%s*/%s*%d+%s+", "")
     for _, e in ipairs(entries) do
-        if type(e.match) == "string" and lower:sub(1, #e.match) == e.match then return true end
+        if type(e.match) == "string" and lower:sub(1, #e.match) == e.match and (not flag or e[flag]) then
+            return true
+        end
     end
     return false
+end
+
+local function placedByText(questID, text)
+    return matchesText((QuestData.ManualObjectivesByText or {})[questID], text)
+end
+
+-- 2026-12-02 (QuestDataSuggestions.md item A): hand data wins. Nothing
+-- recorded is added to an objective QuestDBManual's ManualObjectives sets
+-- (emptied or not: Gahz'ridian and Tanaris Field Sampling were emptied on
+-- purpose, and the recordings would have shaded Tanaris again), nor to one
+-- whose ObjectiveNotes entry says it's zone-wide (`zone`).
+local function setByHand(questID, index, text)
+    local manual = (QuestData.ManualObjectives or {})[questID]
+    if type(manual) == "table" and manual[index] ~= nil then return true end
+    return matchesText((QuestData.ObjectiveNotes or {})[questID], text, "zone")
 end
 
 local function applyObjectives(questID, row, c)
@@ -863,7 +895,7 @@ local function applyObjectives(questID, row, c)
         end
         local orig = origs[index] or nil
         local o = c and c.obj[index]
-        if o and placedByText(questID, o.text) then o = nil end
+        if o and (placedByText(questID, o.text) or setByHand(questID, index, o.text)) then o = nil end
         local list = copyList(orig)
         local added = 0
         if o then
@@ -1168,7 +1200,8 @@ function Collector:DropRateFor(questID, text)
         local s, en = text:find(e.name, 1, true)
         if s then
             local rate = e.rate
-            return (rate >= 10 or rate == 0) and ("~%d"):format(floor(rate + .5)) or ("~%.1f"):format(rate), s, en
+            return (rate >= 10 or rate == 0) and ("~%d"):format(floor(rate + .5)) or ("~%.1f"):format(rate), s, en,
+                rate, e.loots
         end
     end
     return nil

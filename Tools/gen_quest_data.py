@@ -26,6 +26,8 @@ import re
 import sys
 from pathlib import Path
 
+GAME_ADDONS = Path(r"G:\World of Warcraft\_forever_\Interface\AddOns")
+
 QUEST_FILES = [
     ("Quests1-10.lua", "QuestDB1.lua"),
     ("Quests11-20.lua", "QuestDB2.lua"),
@@ -183,6 +185,61 @@ def plain(src):
     return src[1:-1]
 
 
+def fill_endpoint(questie, qid, fields, key, names, alts):
+    """2026-12-02 (user: Grain of Memory, Abigail Sawyer in Undercity -
+    "upon picking up the quest my map shows a ? on her and routing points
+    me back to her"). Carbonite's row has a giver but no turn-in; QuestieDB
+    has it (the Old Wardrobe in Mount Hyjal). The import only adds quests
+    Carbonite lacks, so a gap in a row Carbonite HAS was never filled, and
+    routing fell back to the giver. A Start / End the row lacks (or holds
+    at 0, 0) is now taken from QuestieDB's givers / turn-ins, the first
+    spawn as the row's, the rest as alternates. True when filled."""
+    from gen_quest_import import _givers, Q_STARTED_BY, Q_FINISHED_BY
+    from gen_quest_rules import lua_str
+    if key in fields:
+        part = plain(fields[key]).split("|")
+        try:
+            if float(part[3]) != 0 or float(part[4]) != 0:
+                return False
+        except (IndexError, ValueError):
+            pass
+    found = _givers(questie, questie.value("Quest", qid, Q_STARTED_BY if key == "Start" else Q_FINISHED_BY), names)
+    if not found:
+        return False
+    fields[key] = lua_str(found[0])
+    if len(found) > 1:
+        alts.append((qid, lua_str(";".join(found))))
+    return True
+
+
+# 2026-12-02 (QuestDataSuggestions.md item 2; user: "this and other battle
+# ground quest can be picked up from multiple locations"). The battleground
+# quest givers stand in every capital and by each battleground's entrance.
+# Carbonite lists their spawns as alternates for the classic quests but not
+# for Forever's Darkspear Islands ones, so the map sent you to the
+# Crossroads only (Conflict at Darkspear Islands, picked up and handed in
+# at Orgrimmar 80.6, 30.4).
+EVERYWHERE_GIVERS = {15350, 15351}     # Horde Warbringer, Alliance Brigadier General
+
+
+def everywhere_alts(questie, qid, fields, key, names, alts):
+    """Every QuestieDB spawn of the row's giver / turn-in as alternates,
+    when that NPC is one of EVERYWHERE_GIVERS."""
+    from gen_quest_import import _givers, Q_STARTED_BY, Q_FINISHED_BY
+    from gen_quest_rules import lua_str
+    if key not in fields:
+        return False
+    head = plain(fields[key]).split("|")[0]
+    if not head.isdigit() or int(head) not in EVERYWHERE_GIVERS:
+        return False
+    found = _givers(questie, questie.value("Quest", qid, Q_STARTED_BY if key == "Start" else Q_FINISHED_BY), names)
+    found = [f for f in found if f.split("|")[0] == head]
+    if len(found) < 2:
+        return False
+    alts.append((qid, lua_str(";".join(found))))
+    return True
+
+
 def emit_quest_file(out, source_name, rows):
     lines = [HEADER.format(
         source="Carbonite.Quests/Data/camelot/" + source_name,
@@ -333,14 +390,22 @@ def check_map_flags(addons, instances):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--addons", default=str(Path(__file__).resolve().parents[2]))
+    ap.add_argument("--addons", default=str(Path(__file__).resolve().parents[2]),
+                    help="the folder holding AzerothAtlas (written to)")
+    # 2026-12-02: the sources are read from the game's installed addons,
+    # not the copies beside AzerothAtlas - those were from 2026-11-16 and
+    # missed the new Mount Hyjal turn-ins (Grain of Memory sent players
+    # back to its giver).
+    ap.add_argument("--sources", default=str(GAME_ADDONS),
+                    help="the folder holding Carbonite, Carbonite.Quests, Questie and QuestieDB")
     ap.add_argument("--report", action="store_true",
                     help="list how each dungeon objective row was settled")
     args = ap.parse_args()
 
     addons = Path(args.addons)
-    cam = addons / "Carbonite.Quests" / "Data" / "camelot"
-    shared = addons / "Carbonite.Quests" / "Data" / "Shared"
+    sources = Path(args.sources)
+    cam = sources / "Carbonite.Quests" / "Data" / "camelot"
+    shared = sources / "Carbonite.Quests" / "Data" / "Shared"
     out_dir = addons / "AzerothAtlas" / "Quest" / "Data"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -351,14 +416,22 @@ def main():
     no_endpoint = []    # (quest id, "Start"/"End", map id): no usable pickup / turn-in position
     headers = {}        # quest id -> (side, minimum level)
     from questie_db import QuestieDB
-    questie = QuestieDB(addons / "QuestieDB")
+    questie = QuestieDB(sources / "QuestieDB")
     item_givers = []    # (quest id, item id, NPC name): Start dropped, see drop_item_giver
+    filled = []         # (quest id, "Start"/"End"): taken from QuestieDB, see fill_endpoint
+    fill_names, fill_start_alts, fill_end_alts = {}, [], []
+    everywhere_start, everywhere_end = [], []      # see everywhere_alts
     for src_name, out_name in QUEST_FILES:
         rows = parse_quest_file(cam / src_name)
         for qid, fields, objs in rows:
             dropped = drop_item_giver(questie, qid, fields)
             if dropped:
                 item_givers.append((qid,) + dropped)
+            for key, alts in (("Start", fill_start_alts), ("End", fill_end_alts)):
+                if fill_endpoint(questie, qid, fields, key, fill_names, alts):
+                    filled.append((qid, key))
+            for key, alts in (("Start", everywhere_start), ("End", everywhere_end)):
+                everywhere_alts(questie, qid, fields, key, fill_names, alts)
             if qid in quest_ids:
                 raise SystemExit("duplicate quest id %d in %s" % (qid, src_name))
             quest_ids.add(qid)
@@ -393,6 +466,14 @@ def main():
     # Alternate giver/ender spawns (multi-city quests).
     start_alts = [(i, v) for i, v in read_kv(cam / "QuestStartAlts.lua") if i in quest_ids]
     end_alts = [(i, v) for i, v in read_kv(cam / "QuestEndAlts.lua") if i in quest_ids]
+    # Carbonite's alternates win; the battleground givers' fill the rest.
+    for have, extra, into in ((start_alts, everywhere_start, fill_start_alts),
+                              (end_alts, everywhere_end, fill_end_alts)):
+        known = {i for i, _ in have} | {i for i, _ in into}
+        into += [(i, v) for i, v in extra if i not in known]
+    print("battleground giver alternates added: %d / %d" % (
+        sum(1 for i, _ in everywhere_start if i not in {j for j, _ in start_alts}),
+        sum(1 for i, _ in everywhere_end if i not in {j for j, _ in end_alts})))
     for _, rhs in start_alts + end_alts:
         for entry in plain(rhs).split(";"):
             first = entry.split("|")[0]
@@ -418,7 +499,7 @@ def main():
     classes = [(i, v) for i, v in read_kv(cam / "QuestRequiredClasses.lua") if i in quest_ids]
 
     instances = []
-    zones_path = addons / "Carbonite" / "Data" / "camelot" / "Zones.lua"
+    zones_path = sources / "Carbonite" / "Data" / "camelot" / "Zones.lua"
     for line in zones_path.read_text(encoding="utf-8").splitlines():
         m = ZONE_RE.match(line)
         if m:
@@ -500,14 +581,16 @@ def main():
 
     # Quests QuestieDB has and Carbonite doesn't, and Questie's blacklist.
     from gen_quest_import import read_blacklist, read_holidays, import_rows, write_import
-    corrections = addons / "Questie" / "Database" / "Corrections"
+    corrections = sources / "Questie" / "Database" / "Corrections"
     holidays = read_holidays(corrections / "Holidays" / "quests")
     blacklist, unread = read_blacklist(corrections / "QuestieQuestBlacklist.lua")
     blacklist -= holidays
     imported, new_names, new_start_alts, new_end_alts, new_headers, import_counts = import_rows(
         questie, quest_ids, blacklist, holidays)
     known_names = {i for i, _ in names}
-    new_names = {i: n for i, n in new_names.items() if i not in known_names}
+    new_names = {i: n for i, n in {**fill_names, **new_names}.items() if i not in known_names}
+    new_start_alts = fill_start_alts + new_start_alts
+    new_end_alts = fill_end_alts + new_end_alts
     write_import(
         questie, out_dir / "QuestDBImported.lua",
         HEADER.format(source="QuestieDB (QuestieDB_Forever.toc) and Questie's QuestieQuestBlacklist.lua",
@@ -523,6 +606,8 @@ def main():
         headers, {**{i: plain(rhs) for i, rhs in names}, **new_names})
 
     print("quests %d, objective rows %d" % (len(quest_ids), total_objs))
+    print("pickups / turn-ins filled in from QuestieDB: %d / %d" % (
+        sum(1 for _, k in filled if k == "Start"), sum(1 for _, k in filled if k == "End")))
     print("imported from QuestieDB: %s; blacklist %d (%d conditions not understood, %d holiday quests left out)" % (
         ", ".join("%s %d" % kv for kv in import_counts.items()), len(blacklist), unread, len(holidays)))
     print("rules %d, item-started quests %d, patrol paths %d, quests with items %d" % counts)

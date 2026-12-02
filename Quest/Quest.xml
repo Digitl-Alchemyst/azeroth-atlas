@@ -33,6 +33,9 @@
     <!-- Hand-maintained, not generated: dungeon and giver/turn-in
          positions for this server's newest quests (The Drowned City),
          which the generated data above has no location for. -->
+    <!-- 2026-12-02: quest factions read from Wowhead Forever
+         (Tools\wowhead_quests.py, Tools\gen_wowhead_side.py). -->
+    <Script file="Data\QuestDBWowhead.lua" />
     <Script file="Data\QuestDBManual.lua" />
     <!-- 2026-11-22: quest data recorded by players while questing, merged by
          Tools\import_collected.py. Applied by QuestCollector.lua. -->

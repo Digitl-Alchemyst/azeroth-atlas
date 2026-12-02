@@ -401,6 +401,8 @@ QuestData.ManualSide = {
 -- get wrong. A step is a quest id, or a list of ids for quests at the
 -- same point of the chain (alternatives, or ones that share a part number).
 QuestData.ManualChains = {
+    -- 2026-12-02: Abigail Sawyer's chain, see ManualRules.
+    { steps = { 97000, 97001, 97006, 97007 } },
     -- 2026-11-19: Krol'dok Stronghold (Horde), Eye of Mugg (Alliance) and
     -- Curious Trinkets were here; Tools/gen_quest_chains.py now builds
     -- them (and every other chain) from QuestieDB's links, checked against
@@ -529,6 +531,14 @@ QuestData.ManualStartAlts = {
     -- the map never showed (user, 2026-11-20).
     [2781] = "142122|1446|32|66.82|22.29",
     [2875] = "142122|1446|32|66.82|22.29",
+    -- 2026-12-02 (QuestDataSuggestions2.md item 2): Demon Dogs, Blood Tinged
+    -- Skies and Carrion Grubbage are also given by Lord Tirion Fordring
+    -- (12126) in Western Plaguelands - QuestieDB lists him beside Tirion at
+    -- his hut (1855), and the standalone collector (Horde) picked all three
+    -- up from him at 53.96, 24.62. Turned in at the hut, as the rows have it.
+    [5542] = "12126|1422|32|53.95|24.45",
+    [5543] = "12126|1422|32|53.95|24.45",
+    [5544] = "12126|1422|32|53.95|24.45",
 }
 
 -- 2026-12-01: NPC id -> "mapId|x|y": where a giver / turn-in NPC really
@@ -542,12 +552,25 @@ QuestData.ManualNpcPositions = {
     -- Moonglade (56.22, 30.64) on all 20 of her quests; QuestieDB has her
     -- in Mount Hyjal at 73.34, 81.88, matching the user.
     [256222] = "2482|73.34|81.88",
+    -- Felflick (263757), Mount Hyjal (QuestDataSuggestions2.md item 3).
+    -- QuestieDB has 48.58, 73.54; the standalone collector met him at
+    -- 49.33, 77.15 every one of 13 times, over 9 quests - about 80 yards
+    -- south.
+    [263757] = "2482|49.33|77.15",
 }
 
 -- Quest id -> "giverId|mapId|32|x|y", REPLACING the row's Start (where
 -- ManualStart only fills a missing one) - for pickups the data places
 -- wrongly (checked in game).
 QuestData.ManualStartOverride = {
+    -- 2026-12-02, River Ends (7790) / Rapid Escape (8152), Eastern
+    -- Plaguelands (shown again since the blacklist reads IsForever right).
+    -- QuestieDB gives the Fallen Skyborne and the Argent Wayfinder the same
+    -- spot in Western Plaguelands (70.1, 44.1), which the import picked;
+    -- their Eastern Plaguelands spawns match where the standalone collector
+    -- met them (8.0, 55.4 and 4.06, 33.15).
+    [7790] = "270191|1423|32|8.0|55.47",
+    [8152] = "Argent Wayfinder|1423|32|4.04|32.99",
     -- Venom Bottles (2933, Horde): the bottles stand on a table at 31, 57
     -- in the Hinterlands; use one to start the quest (user, 2026-11-20).
     -- QuestieDB's object sits at 23.54, 58.80, classic's spot. The chain
@@ -567,9 +590,21 @@ QuestData.ManualStartOverride = {
     -- Confirmed in game (user, same day): "you pick up oasis from tooga
     -- once you reach the pond he gives it to you and it turns in right there".
     [97540] = "5955|1446|32|41.0|54.0",
+    -- 2026-12-02, Return to Witch Doctor Uzer'i (3122; QuestDataSuggestions.md
+    -- item 1): from Neeru Fireblade in the Cleft of Shadow, Orgrimmar
+    -- (QuestieDB npc 3216, 49.47, 50.59; recorded at 49.4, 50.4). Carbonite
+    -- had her under another id at Azj'Tordin's spot in Feralas.
+    [3122] = "3216|1454|32|49.47|50.59",
 }
 
 QuestData.ManualEndOverride = {
+    [3121] = "3216|1454|32|49.47|50.59",     -- A Strange Request: to Neeru, see ManualStartOverride[3122]
+    [7790] = "Argent Wayfinder|1423|32|4.04|32.99",     -- River Ends, see ManualStartOverride
+    -- 2026-12-02, Argent Dawn Commission (5405, Horde; QuestDataSuggestions2.md
+    -- item 1). The row's turn-in was the Alliance officer at Chillwind Camp.
+    -- QuestieDB: Argent Officer Garush (10839) at the Bulwark, Tirisfal
+    -- 83.19, 68.45; the standalone collector handed it in at 83.14, 68.54.
+    [5405] = "10839|1420|32|83.19|68.45",
     -- Cuergo's Gold: the chest opens at the landmark too (QuestieDB's
     -- chest spot 53.09, 95.89; the row had another of its six, 54, 93).
     [2882] = "142194|1446|32|53.09|95.89",
@@ -579,6 +614,18 @@ QuestData.ManualEndOverride = {
 -- Quest id -> a pickup rule in QuestDBRules' Rules format ("s=a,b;n=c";
 -- see the key list there), REPLACING the generated one.
 QuestData.ManualRules = {
+    -- 2026-12-02, Abigail Sawyer's chain (Undercity War Quarter / Mount
+    -- Hyjal). User, on Grain of Memory: "abigail sawyer now offers a quest
+    -- on my map i cant pick up ... notarized claim". QuestieDB gives none of
+    -- these a prerequisite, so all showed from level 54. The quest texts
+    -- make the order: Grain of Memory (97000, search Hyjal's Alliance camps)
+    -- -> Sawyer's Legacy (97001, from the Old Wardrobe where 97000 ends:
+    -- "take the Sawyer Family Ledger to Abigail") -> Notarized Claim (97006,
+    -- "take the ledger to Royal Overseer Bauhaus") -> Wood Remains (97007,
+    -- "return the notarized ledger to Abigail").
+    [97001] = "s=97000",
+    [97006] = "s=97001",
+    [97007] = "s=97006",
     -- Oasis (97540): only on Tooga's escort (ManualStartOverride).
     [97540] = "p=1560",
     -- 2026-12-01, Challenge of the Desert Wolf (the Odd Totem, Tanaris
@@ -731,6 +778,47 @@ QuestData.ObjectiveNotes = {
           note = "scorpids all over Tanaris",
           tip = "Kill scorpids anywhere in Tanaris for Untested Scorpid Samples, then test them with the Field Testing Kit - only some come out Acceptable" },
     },
+    -- 2026-12-02 (QuestDataSuggestions.md items 3 to 5, with the user's
+    -- notes). Places emptied in ManualObjectives, except the Ichor's.
+    -- Crystals of Power: zone-wide, like the Tanaris quests.
+    [4284] = {
+        { match = "red power crystal", hold = true, zone = true, note = "crystals all over Un'Goro",
+          tip = "Power crystals grow all over Un'Goro Crater - pick up the red ones as you pass" },
+        { match = "yellow power crystal", hold = true, zone = true, note = "crystals all over Un'Goro",
+          tip = "Power crystals grow all over Un'Goro Crater - pick up the yellow ones as you pass" },
+        { match = "green power crystal", hold = true, zone = true, note = "crystals all over Un'Goro",
+          tip = "Power crystals grow all over Un'Goro Crater - pick up the green ones as you pass" },
+        { match = "blue power crystal", hold = true, zone = true, note = "crystals all over Un'Goro",
+          tip = "Power crystals grow all over Un'Goro Crater - pick up the blue ones as you pass" },
+    },
+    -- Morrowgrain (user: "this is created using the pouch consuming 2 soil
+    -- and 1 seed giving a casing you open and it some times contains the
+    -- morrowgrain"). The tag counts the Un'Goro Soil in the bags.
+    [3785] = { { match = "morrowgrain", hold = true, bagItem = 11018, bagLabel = "soil", note = "grow it with the Evergreen Pouch",
+                 tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain" } },
+    [3786] = { { match = "morrowgrain", hold = true, bagItem = 11018, bagLabel = "soil", note = "grow it with the Evergreen Pouch",
+                 tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain" } },
+    [3791] = { { match = "morrowgrain", hold = true, bagItem = 11018, bagLabel = "soil", note = "grow it with the Evergreen Pouch",
+                 tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain" } },
+    [3792] = { { match = "morrowgrain", hold = true, bagItem = 11018, bagLabel = "soil", note = "grow it with the Evergreen Pouch",
+                 tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain" } },
+    [3803] = { { match = "morrowgrain", hold = true, bagItem = 11018, bagLabel = "soil", note = "grow it with the Evergreen Pouch",
+                 tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain" } },
+    [3804] = { { match = "morrowgrain", hold = true, bagItem = 11018, bagLabel = "soil", note = "grow it with the Evergreen Pouch",
+                 tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain" } },
+    [3845] = {
+        { match = "large compass", hold = true, note = "in A Small Pack", tip = "Open A Small Pack (the quest gives it) - all three items are inside" },
+        { match = "curled map parchment", hold = true, note = "in A Small Pack", tip = "Open A Small Pack (the quest gives it) - all three items are inside" },
+        { match = "lion-headed key", hold = true, note = "in A Small Pack", tip = "Open A Small Pack (the quest gives it) - all three items are inside" },
+    },
+    [4244] = { { match = "mithril casing", hold = true, note = "engineers make it, or the Auction House",
+                 tip = "An engineering part: make it, or buy it at the Auction House" } },
+    -- The Ichor of Undeath (8256): QuestieDB lists 53 undead that drop it,
+    -- in the Plaguelands, Duskwood, Deadwind Pass, Stranglethorn, Azshara
+    -- and Winterspring; the user bought it in Orgrimmar. The row's Azshara
+    -- point (37.4, 49.6, near the giver) is kept.
+    [8256] = { { match = "ichor of undeath", note = "undead drop it, or the Auction House",
+                 tip = "Drops from undead (the Plaguelands, Duskwood, Deadwind Pass, Stranglethorn, Azshara, Winterspring), or buy it at the Auction House" } },
     -- Chemist Fuely's slime quests: see ManualObjectivesByText.
     [4293] = { { match = "corrupted felwood sample", note = "Felwood oozes, then test in Undercity",
                  tip = "Kill oozes in Felwood for Felwood Slime Samples (about 20). Then use them on the Testing Equipment next to Chemist Fuely in Undercity and open the boxes - about 1 in 3 holds a Corrupted Felwood Sample" } },
@@ -979,7 +1067,10 @@ QuestData.ObjectiveNotes = {
 -- tracker's item button shows the first one in the bags, so it moves on
 -- by itself as the bags change (Quest/QuestItems.lua). An entry is an
 -- item id, or { item = id, open = true when it's opened rather than
--- used (no "Use:" line), tip = a line for the button's tooltip }.
+-- used (no "Use:" line), tip = a line for the button's tooltip,
+-- near = "mapId|x|y" where it's used }. Entries with `near` go by distance
+-- instead of order: of those in the bags, the one used closest to the
+-- player wins (when the player can be placed on the same continent).
 QuestData.ManualQuestItems = {
     -- 2026-12-01: the follow-you escorts' wake-up / call-back items.
     [4491] = { { item = 11804, tip = "Use it on Ringo when he faints" } },
@@ -1002,6 +1093,39 @@ QuestData.ManualQuestItems = {
     [2501] = {
         { item = 7866, tip = "Use it on a Scorched Guardian (the dragons) to fill a Vessel of Dragon's Blood" },
         { item = 7870, open = true, tip = "Open it for 3 Empty Thaumaturgy Vessels" },
+    },
+    -- Seeping Corruption (3568, Chemist Cuely, Undercity), user 2026-12-02:
+    -- "the tracker does not show the item to use, there are 4 vials each
+    -- one needs to be used at a certain spot". The Box of Empty Vials
+    -- (10695) opens into Empty Vial Labeled #1-#4 (10687-10690); each is
+    -- filled at its own tide pool off the Ruins of Eldarath. QuestieDB had
+    -- only the box and the FILLED vials (which can't be used), so once the
+    -- box was opened there was no button. `near` (mapId|x|y: QuestieDB's
+    -- First..Fourth Tide Pool objects, 152598 / 152604 / 152605 / 152606):
+    -- the button holds the vial whose pool is closest, and changes as you
+    -- move along the coast (Items:CheckNear).
+    -- 2026-12-02 (QuestDataSuggestions.md items 4 and 5): Morrowgrain grows
+    -- in the Evergreen Herb Casing (11024) that the Evergreen Pouch (11020)
+    -- makes; It's a Secret to Everybody's items are in A Small Pack (11107).
+    [3785] = { { item = 11024, open = true, tip = "Open it - it sometimes holds Morrowgrain" },
+               { item = 11020, tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing" } },
+    [3786] = { { item = 11024, open = true, tip = "Open it - it sometimes holds Morrowgrain" },
+               { item = 11020, tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing" } },
+    [3791] = { { item = 11024, open = true, tip = "Open it - it sometimes holds Morrowgrain" },
+               { item = 11020, tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing" } },
+    [3792] = { { item = 11024, open = true, tip = "Open it - it sometimes holds Morrowgrain" },
+               { item = 11020, tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing" } },
+    [3803] = { { item = 11024, open = true, tip = "Open it - it sometimes holds Morrowgrain" },
+               { item = 11020, tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing" } },
+    [3804] = { { item = 11024, open = true, tip = "Open it - it sometimes holds Morrowgrain" },
+               { item = 11020, tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing" } },
+    [3845] = { { item = 11107, open = true, tip = "Open it - the Large Compass, Curled Map Parchment and Lion-headed Key are inside" } },
+    [3568] = {
+        { item = 10687, near = "1447|47.98|61.03", tip = "Fill it at the First Tide Pool (48.0, 61.0)" },
+        { item = 10688, near = "1447|47.84|51.39", tip = "Fill it at the Second Tide Pool (47.8, 51.4)" },
+        { item = 10689, near = "1447|48.65|48.50", tip = "Fill it at the Third Tide Pool (48.7, 48.5)" },
+        { item = 10690, near = "1447|47.39|46.20", tip = "Fill it at the Fourth Tide Pool (47.4, 46.2)" },
+        { item = 10695, open = true, tip = "Open it for the four labeled vials" },
     },
 }
 
@@ -1637,6 +1761,27 @@ QuestData.ManualObjectives = {
     -- strips are dropped.
     [3161] = { [1] = {} },
     [654] = { [1] = {}, [2] = {}, [3] = {} },
+    -- 2026-12-02 (QuestDataSuggestions.md, with the user's notes): no
+    -- places, notes instead (ObjectiveNotes). Emptied here, they also get
+    -- no recorded spots (QuestCollector.lua, setByHand).
+    -- Crystals of Power (4284): user, "all crystals are picked up from
+    -- various locations across the map no need to shade all over". The row
+    -- had red and yellow at one point each and green shaded widely.
+    [4284] = { [1] = {}, [2] = {}, [3] = {}, [4] = {} },
+    -- Morrowgrain: grown from the Evergreen Pouch, anywhere. The rows
+    -- shaded north Un'Goro (Horde) and Darnassus (Alliance), where people
+    -- happened to open the casings.
+    [3785] = { [1] = {} },
+    [3786] = { [1] = {} },
+    [3791] = { [1] = {} },
+    -- It's a Secret to Everybody (3845): the three items are in A Small
+    -- Pack (QuestieDB item 11107), which the quest gives. The row shaded
+    -- all of Un'Goro.
+    [3845] = { [1] = {}, [2] = {}, [3] = {} },
+    -- Chasing A-Me 01 (4244): the Mithril Casing is an engineering part
+    -- (recorded: Gadgetzan's Auction House, Thunder Bluff). The row shaded
+    -- two spots in Orgrimmar.
+    [4244] = { [1] = {} },
     -- 2026-11-24, Maraudon audit (user's screenshot: Vyletongue Corruption
     -- 2.0k yd away while the other Maraudon quests showed the entrance at
     -- 752): Carbonite's rows for the Horde Vyletongue Corruption (7029) and

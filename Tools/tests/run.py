@@ -30,10 +30,10 @@ QUEST_FILES = [
     "Quest/Data/QuestDB4.lua", "Quest/Data/QuestDB5.lua", "Quest/Data/QuestDB6.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
     "Quest/Data/QuestDBRoutes.lua", "Quest/Data/QuestDBChains.lua", "Quest/Data/QuestDBDropRates.lua",
-    "Quest/Data/QuestDBManual.lua", "Quest/Data/QuestDBCollected.lua",
+    "Quest/Data/QuestDBWowhead.lua", "Quest/Data/QuestDBManual.lua", "Quest/Data/QuestDBCollected.lua",
     "Map/Data/DungeonRoomData.lua",
     "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestCollector.lua", "Quest/QuestDebug.lua", "Quest/QuestExport.lua", "Quest/QuestPins.lua",
-    "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua",
+    "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua", "Quest/QuestItems.lua",
 ]
 DUNGEON_FILES = QUEST_FILES + [
     "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonQuestsDGF.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",

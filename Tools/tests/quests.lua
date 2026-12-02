@@ -63,8 +63,9 @@ BAGS = {}
 C_Item = nil
 -- 2026-12-01: Ketharas stands in Mount Hyjal, not Moonglade (ManualNpcPositions).
 do
-    local saved = PLAYER.level
-    PLAYER.level = 58; reset()
+    -- 2026-12-02: QuestieDB 1.1.9 makes most of her quests Alliance-only.
+    local saved, savedFaction, savedRace = PLAYER.level, PLAYER.faction, PLAYER.race
+    PLAYER.level, PLAYER.faction, PLAYER.race = 58, "Alliance", 1; Q.Rules._raceBit = nil; reset()
     local function ketharasOn(mapId)
         P._giverKey = nil
         for _, g in ipairs(P:GetGivers(mapId)) do
@@ -80,8 +81,13 @@ do
     check("Ketharas: her ! in Mount Hyjal at 73.3, 81.9", g and math.abs(g.x - wx) < 1e-6 and math.abs(g.y - wy) < 1e-6)
     check("Ketharas: her turn-ins moved too", C.Quests[91952].End == "256222|2482|32|73.34|81.88", C.Quests[91952].End)
     check("Dendrite Starblaze stays in Moonglade", C.Quests[92612].End:match("^11802|1450|") ~= nil)
-    PLAYER.level = saved; reset()
+    PLAYER.level, PLAYER.faction, PLAYER.race = saved, savedFaction, savedRace; Q.Rules._raceBit = nil; reset()
 end
+-- 2026-12-02, Grain of Memory (97000): Abigail Sawyer in Undercity sends
+-- you to the Old Wardrobe in Mount Hyjal. Carbonite's row had no turn-in,
+-- so routing went back to her; gen_quest_data fills it from QuestieDB.
+check("Grain of Memory: turned in at the Old Wardrobe, Mount Hyjal",
+    tostring(C.Quests[97000].End):match("^Old Wardrobe|2482|32|33%.3|41") ~= nil, C.Quests[97000].End)
 -- 2026-12-01: Elven Legends (Horde) is found inside Dire Maul, not on
 -- open ground in Feralas; the Dire Maul quests' "!" from level 54.
 do
@@ -699,6 +705,188 @@ do
     IsInInstance = function() return false, "none" end
     check("outside: PvP quests follow the setting", C.ShowPvP() == false)
     IsInInstance = realInst
+end
+
+-- 2026-12-02, Seeping Corruption (3568): four Empty Vials, each filled at
+-- its own tide pool. The button holds the box until it's opened, then the
+-- vial whose pool is nearest, and follows the player along the coast.
+do
+    local Items, Routing = Q.Items, Q.Routing
+    local Map = AzerothAtlas.Map
+    local realPos, realWP = Routing.GetPlayerPos, Map.GetWorldPos
+    Map.GetWorldPos = function(self, z, x, y)
+        if z == 1447 then return 90000 + x * 5, y * 5 end
+        return realWP(self, z, x, y)
+    end
+    local px, py
+    Routing.GetPlayerPos = function() if px then return 90000 + px * 5, py * 5, nil, 1447 end end
+    C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+    local saved = LOG[1]
+    LOG[1] = { questID = 3568, title = "Seeping Corruption", objectives = {} }
+    local q = LOG[1]
+    local function pick() Items.Serial = Items.Serial + 1; return Items:GetItem(q) end
+    BAGS = { [10695] = 1 }
+    px, py = 48, 61
+    check("Seeping Corruption: the box first", pick() == 10695, pick())
+    BAGS = { [10687] = 1, [10688] = 1, [10689] = 1, [10690] = 1 }
+    check("Seeping Corruption: at the First Tide Pool, vial #1", pick() == 10687, pick())
+    px, py = 47.4, 46.3
+    check("Seeping Corruption: walking on is noticed", Items:CheckNear() == true)
+    check("Seeping Corruption: at the Fourth Tide Pool, vial #4", pick() == 10690, pick())
+    check("Seeping Corruption: settled", Items:CheckNear() == false)
+    BAGS[10690] = nil
+    check("Seeping Corruption: #4 filled, the Third is nearest", pick() == 10689, pick())
+    px, py = nil, nil
+    check("Seeping Corruption: player unplaced, list order", pick() == 10687, pick())
+    BAGS = { [10691] = 1, [10692] = 1, [10693] = 1, [10694] = 1 }
+    check("Seeping Corruption: all filled, no button", pick() == nil, pick())
+    LOG[1] = saved
+    BAGS = {}; C_Item = nil
+    Routing.GetPlayerPos, Map.GetWorldPos = realPos, realWP
+end
+
+-- 2026-12-02, Abigail Sawyer's chain: Notarized Claim showed on the map
+-- while the player was still on Grain of Memory (no prerequisites anywhere).
+do
+    local R = Q.Rules
+    check("Sawyer: Sawyer's Legacy needs Grain of Memory", R:Check(97001, 58) == false)
+    check("Sawyer: Notarized Claim needs Sawyer's Legacy", select(2, R:Check(97006, 58)) == "needs quest 97001",
+        select(2, R:Check(97006, 58)))
+    DONE[97000], DONE[97001] = true, true
+    check("Sawyer: Notarized Claim once the ledger is handed in", R:Check(97006, 58) == true)
+    check("Sawyer: Wood Remains still waits for Notarized Claim", R:Check(97007, 58) == false)
+    DONE[97000], DONE[97001] = nil, nil
+    check("Sawyer: shown as a chain", select(2, C:GetChainPart(97006)) == 4, C:GetChainPart(97006))
+end
+-- 2026-12-02 (user: "dont mark it alliance only if my horde brother did the
+-- quest"): QuestieDB 1.1.9 made Blackthorne Blackout (93422) Alliance-
+-- only; a Horde recording of it beats that.
+do
+    local R = Q.Rules
+    local saved = PLAYER.level
+    local QD = AzerothAtlas.QuestData
+    local wowhead = QD.WowheadSide; QD.WowheadSide = {}    -- the recordings alone (Wowhead: see below)
+    PLAYER.level = 58; R._raceBit = nil   -- the orc, not an earlier test's race
+    check("faction: Blackthorne Blackout Alliance-only to a Horde orc", select(2, R:Check(93422, 58)) == "wrong race",
+        select(2, R:Check(93422, 58)))
+    local shipped = AzerothAtlas.QuestData.Collected.quests
+    shipped[93422] = { side = { H = true } }
+    Q.Collector.SideSerial = (Q.Collector.SideSerial or 0) + 1     -- as a new recording does
+    check("faction: recorded by a Horde player -> offered to Horde", R:Check(93422, 58) == true)
+    shipped[93422] = { side = { A = true } }
+    Q.Collector.SideSerial = Q.Collector.SideSerial + 1
+    check("faction: an Alliance recording doesn't help Horde", select(2, R:Check(93422, 58)) == "wrong race")
+    shipped[93422] = nil
+    QD.WowheadSide = wowhead
+    PLAYER.level = saved
+end
+
+-- 2026-12-02, QuestDataSuggestions2.md applied with the standalone
+-- collector's (Horde) recordings imported.
+do
+    local R = Q.Rules
+    local saved = PLAYER.level
+    local QD = AzerothAtlas.QuestData
+    local wowhead = QD.WowheadSide; QD.WowheadSide = {}
+    PLAYER.level = 58; R._raceBit = nil
+    -- D: recorded by a Horde player; and its prerequisite, which no
+    -- recording has (Violence Into Verdure needs Seeds for a New Season).
+    check("Horde recordings: Violence Into Verdure offered to Horde", select(2, R:Check(93747, 58)) ~= "wrong race",
+        select(2, R:Check(93747, 58)))
+    check("Horde recordings: Seeds for a New Season too (a prerequisite)", R:Check(95568, 58) == true,
+        select(2, R:Check(95568, 58)))
+    check("Horde recordings: an unrecorded Alliance-only quest stays so (Itching for a Fixing)", select(2, R:Check(91564, 58)) == "wrong race",
+        select(2, R:Check(91564, 58)))
+    local horde = { faction = "Horde", class = "WARRIOR", level = 58, showLowLevel = true }
+    check("Horde recordings: Carbonite-flagged Alliance quest stays so (Rocket Gnomes)", not C:IsEligible(92094, horde))
+    check("Horde recordings: Outcast Necromancers past Carbonite's Alliance flag", C:IsEligible(92846, horde))
+    QD.WowheadSide = wowhead
+    PLAYER.level = saved
+    -- E: the blacklist reads Questie.IsForever as true.
+    check("River Ends shown on Forever", C.Quests[7790] ~= nil and not C:IsBlacklisted(7790))
+    check("old Khan Hratha (1380) hidden on Forever", C:IsBlacklisted(1380))
+    check("River Ends: from the Fallen Skyborne, Eastern Plaguelands", C.Quests[7790].Start == "270191|1423|32|8.0|55.47", C.Quests[7790].Start)
+    check("River Ends: to the Argent Wayfinder", C.Quests[7790].End == "Argent Wayfinder|1423|32|4.04|32.99", C.Quests[7790].End)
+    -- 1-3: Garush, Lord Tirion, Felflick.
+    check("Argent Dawn Commission (Horde): Garush, Tirisfal", C.Quests[5405].End == "10839|1420|32|83.19|68.45", C.Quests[5405].End)
+    check("Demon Dogs: Lord Tirion as a second giver", tostring(AzerothAtlas.QuestData.StartAlts[5542]):find("12126|1422", 1, true) ~= nil)
+end
+
+-- 2026-12-02 (user: "for any faction only quest do a search against wow head
+-- and veryfiy"): Wowhead Forever's side (QuestDBWowhead.lua).
+do
+    local R = Q.Rules
+    local QD = AzerothAtlas.QuestData
+    local saved = PLAYER.level
+    PLAYER.level = 60; R._raceBit = nil     -- an orc
+    check("Wowhead: Blackthorne Blackout is for both, past QuestieDB's Alliance mask", QD.WowheadSide[93422] == 0
+        and select(2, R:Check(93422, 60)) ~= "wrong race", select(2, R:Check(93422, 60)))
+    check("Wowhead: Taking to New Heights too", select(2, R:Check(92171, 60)) ~= "wrong race", select(2, R:Check(92171, 60)))
+    check("Wowhead: Itching for a Fixing stays Alliance", QD.WowheadSide[91564] == 1 and select(2, R:Check(91564, 60)) == "wrong race")
+    -- A race limit inside the faction isn't Wowhead's to lift: Troll / Undead
+    -- only (1881) stays closed to an orc even with a "both" entry.
+    QD.WowheadSide[1881] = 0
+    check("Wowhead: a race limit within the faction stays", select(2, R:Check(1881, 60)) == "wrong race", select(2, R:Check(1881, 60)))
+    QD.WowheadSide[1881] = nil
+    local horde = { faction = "Horde", class = "WARRIOR", level = 60, showLowLevel = true }
+    local alliance = { faction = "Alliance", class = "WARRIOR", level = 60, showLowLevel = true }
+    check("Wowhead: Shen'dralas's Proof of Concept is Horde-only (Carbonite: both)", C:IsEligible(92873, horde) and not C:IsEligible(92873, alliance))
+    check("Wowhead: Gerenzo's Orders is for both (Carbonite: Horde)", C:IsEligible(1090, alliance) and C:IsEligible(1090, horde))
+    check("Wowhead: hand-set ManualSide still wins (Not My Circus)", C:IsEligible(95982, horde))
+    PLAYER.level = saved
+end
+
+-- 2026-12-02: QuestDataSuggestions.md (the user's own recordings) applied,
+-- with the user's notes.
+do
+    local QD = AzerothAtlas.QuestData
+    local K = Q.Collector
+    -- A: hand data wins over recordings. (Stemming the Demon Tide: 3
+    -- recorded spots outside the data's areas.)
+    local with = #C.Quests[95793].Objectives[1]
+    QD.ManualObjectives[95793] = { [1] = {} }; K:Apply(95793)
+    local without = #C.Quests[95793].Objectives[1]
+    QD.ManualObjectives[95793] = nil; K:Apply(95793)
+    check("A: ManualObjectives keeps recorded spots off", without < with and without > 0, with .. " -> " .. without)
+    check("A: back once the hand entry goes", #C.Quests[95793].Objectives[1] == with)
+    local text = K:Combined(95793).obj[1].text
+    QD.ObjectiveNotes[95793] = { { match = text:lower():sub(1, 8), zone = true, note = "x" } }; K:Apply(95793)
+    check("A: a zone-wide note keeps recorded spots off", #C.Quests[95793].Objectives[1] == without, text)
+    QD.ObjectiveNotes[95793] = nil; K:Apply(95793)
+    check("A: Gahz'ridian stays unshaded with the user's 24 recorded spots", #(C.Quests[3161].Objectives[1] or {}) == 0)
+    check("A: Tanaris Field Sampling stays unshaded", #(C.Quests[654].Objectives[2] or {}) == 0)
+    -- 1: Neeru Fireblade, Orgrimmar.
+    check("A Strange Request: to Neeru in Orgrimmar", C.Quests[3121].End == "3216|1454|32|49.47|50.59", C.Quests[3121].End)
+    check("Return to Witch Doctor Uzer'i: from Neeru", C.Quests[3122].Start == "3216|1454|32|49.47|50.59", C.Quests[3122].Start)
+    -- 2: the battleground givers everywhere they stand.
+    local ends = C:GetEndpoints(98891, true) or {}
+    local inOrg = false
+    for _, e in ipairs(ends) do if e:find("^15350|1454|") then inOrg = true end end
+    check("Conflict at Darkspear Islands: handed in at any Warbringer", #ends == 8 and inOrg, #ends)
+    check("Darkspear Islands Clash: picked up at any Brigadier General", #(C:GetEndpoints(98897) or {}) >= 6)
+    -- 3: Crystals of Power, zone-wide.
+    check("Crystals of Power: no places", #(C.Quests[4284].Objectives[1] or {}) == 0 and #(C.Quests[4284].Objectives[3] or {}) == 0)
+    check("Crystals of Power: zone-wide", C:IsZoneWide(4284, { { text = "Red Power Crystal: 0/7" }, { text = "Blue Power Crystal: 2/7" } }))
+    -- 4, 5: notes, no places, and the pouch / pack on the tracker.
+    local n = C:ObjectiveNote(3786, "Morrowgrain: 0/10")
+    check("Morrowgrain: pouch note, held", n and n.hold and n.bagItem == 11018, n and n.note)
+    check("Morrowgrain: no places", #(C.Quests[3786].Objectives[1] or {}) == 0 and #(C.Quests[3785].Objectives[1] or {}) == 0)
+    check("Morrowgrain: the casing and pouch on the tracker", QD.ManualQuestItems[3786][1].item == 11024 and QD.ManualQuestItems[3786][2].item == 11020)
+    check("It's a Secret to Everybody: no places, open the pack", #(C.Quests[3845].Objectives[2] or {}) == 0 and QD.ManualQuestItems[3845][1].item == 11107)
+    check("Chasing A-Me 01: no places, a note", #(C.Quests[4244].Objectives[1] or {}) == 0 and C:ObjectiveNote(4244, "Mithril Casing: 0/1") ~= nil)
+    check("The Ichor of Undeath: Azshara point kept, with a note", #C.Quests[8256].Objectives[1] >= 1 and C:ObjectiveNote(8256, "Ichor of Undeath: 0/1") ~= nil)
+    -- 7: a recorded rate from 20+ corpses that's 1.5x off wins.
+    local real = K.DropRateFor
+    K.DropRateFor = function() return "~78", 1, 25, 78, 32 end
+    local line = C:WithDropRate(7028, "Theradric Crystal Carving: 0/15")
+    K.DropRateFor = function() return "~8", 1, 25, 8, 32 end
+    local close = C:WithDropRate(7028, "Theradric Crystal Carving: 0/15")
+    K.DropRateFor = function() return "~78", 1, 25, 78, 12 end
+    local few = C:WithDropRate(7028, "Theradric Crystal Carving: 0/15")
+    K.DropRateFor = real
+    check("7: recorded 78% from 32 corpses beats Wowhead's 6.2%", line:find("(~78%)", 1, true) ~= nil, line)
+    check("7: Wowhead's kept when the recording is close", close:find("(6.2%)", 1, true) ~= nil, close)
+    check("7: Wowhead's kept under 20 corpses", few:find("(6.2%)", 1, true) ~= nil, few)
 end
 
 print(("%d passed, %d failed"):format(pass, fail))

@@ -253,6 +253,14 @@ function Catalog:ApplyManual()
             self.Count = self.Count + 1
         end
     end
+    -- 2026-12-02: Wowhead Forever's faction for the quest
+    -- (QuestDBWowhead.lua), then the hand-set ones below, which win.
+    for questID, side in pairs(QuestData.WowheadSide or EMPTY) do
+        local row = self.Quests[questID]
+        if row and type(row.Quest) == "string" and not (QuestData.ManualSide or EMPTY)[questID] then
+            row.Quest = row.Quest:gsub("^([^|]*)|[^|]*", "%1|" .. (side == 0 and "" or side), 1)
+        end
+    end
     -- 2026-11-19: a row's faction, when its source has it wrong (Not My
     -- Circus). The side is the header's second field.
     for questID, side in pairs(QuestData.ManualSide or EMPTY) do
@@ -1312,7 +1320,12 @@ function Catalog:IsEligible(questID, opts)
 
     local faction = opts.faction
     if (h.side == 1 and faction == "Horde") or (h.side == 2 and faction == "Alliance") then
-        return false
+        -- 2026-12-02: unless the quest recordings show this faction doing it
+        -- (or a quest it leads to) - Carbonite's faction field is wrong for
+        -- some Forever quests (Outcast Necromancers, Tattered Journal).
+        if not (Q.Rules and Q.Rules.RecordedForFaction and Q.Rules:RecordedForFaction(questID, faction)) then
+            return false
+        end
     end
 
     local mask = RequiredClasses[questID]
@@ -1508,6 +1521,7 @@ local dropCache = {}
 -- stuff and unique ones dont show the drop rate %"): a sure drop says
 -- nothing worth reading, so no rate is shown for it (shipped or recorded).
 local SURE_DROP = 99.5
+local TRUSTED_LOOTS, TRUSTED_RATIO = 20, 1.5
 local function sureDrop(rate)
     local n = tonumber((tostring(rate):gsub("^~", "")))
     return n ~= nil and n >= SURE_DROP
@@ -1527,8 +1541,21 @@ function Catalog:WithDropRate(questID, text)
     for _, e in ipairs(list or EMPTY) do
         local s, en = text:find(e[1], 1, true)
         if s then
-            if sureDrop(e[2]) then return text end
-            return text:sub(1, en) .. " " .. DROP_COLOR .. "(" .. e[2] .. "%)|r" .. text:sub(en + 1)
+            local rate = e[2]
+            -- 2026-12-02 (QuestDataSuggestions.md item 7, option b): Forever
+            -- often drops quest items far more than Wowhead says (Theradric
+            -- Crystal Carving 78% in 32 corpses, Wowhead 6%). A recorded rate
+            -- from TRUSTED_LOOTS corpses or more that's 1.5x off wins, "~".
+            if Q.Collector and Q.Collector.DropRateFor then
+                local seen, _, _, raw, loots = Q.Collector:DropRateFor(questID, text)
+                local shipped = tonumber(rate)
+                if seen and loots and loots >= TRUSTED_LOOTS and shipped and shipped > 0 and raw > 0
+                   and (raw / shipped >= TRUSTED_RATIO or shipped / raw >= TRUSTED_RATIO) then
+                    rate = seen
+                end
+            end
+            if sureDrop(rate) then return text end
+            return text:sub(1, en) .. " " .. DROP_COLOR .. "(" .. rate .. "%)|r" .. text:sub(en + 1)
         end
     end
     -- 2026-11-22: no shipped rate - the one recorded while questing

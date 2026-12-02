@@ -7,6 +7,139 @@ grouped by area.
 
 ## Unreleased
 
+- **2026-12-02: quest factions checked on Wowhead.** User: "for any faction
+  only quest do a search against wow head and veryfiy". New
+  `Tools/wowhead_quests.py` (from the user's Playwright starter) reads each
+  quest's Quick Facts from Wowhead Forever; `Tools/gen_wowhead_side.py`
+  writes `Quest/Data/QuestDBWowhead.lua`. Wowhead's side now sets a quest's
+  faction, and lifts a QuestieDB race limit that shuts out a whole faction
+  (a limit to some of a faction's races stays). Recordings and `ManualSide`
+  still win. All 163 quests the sources disagreed on were checked (162 on
+  Wowhead Forever; list in `QuestFactionCheck.md`). QuestieDB 1.1.9 matched
+  Wowhead on 136 of 162, Carbonite on 20 of 161. Fixed: 12 of the 16 Hyjal
+  quests QuestieDB 1.1.9 made Alliance-only are for both factions
+  (Blackthorne Blackout, The Staff of the Mountain, Taking to New Heights,
+  The Capricious Corvid, ...); Gerenzo's Orders and the
+  Super Reaper 6000 chain too; Shen'dralas is Horde-only; Gift Giving, A
+  Thief's Reward and Silvia's Sword, hidden from everyone, are Horde.
+  Of the 1,019 Forever quests the sources agree on, 88 were checked (87
+  match; Greater Friend of the Library is for both factions, not
+  Alliance-only); the rest are listed to check later.
+
+- **2026-12-02: your own recordings applied (`QuestDataSuggestions.md`,
+  with the user's notes).**
+  - **Hand data wins:** recordings no longer add spots to an objective
+    `ManualObjectives` sets (even emptied) or one with a zone-wide note.
+    Without this, the import would have shaded Tanaris again for
+    Gahz'ridian and Tanaris Field Sampling.
+  - **Notes instead of shading:** Crystals of Power is zone-wide like the
+    Tanaris quests (user: "all crystals are picked up from various
+    locations across the map no need to shade all over"). Morrowgrain is
+    grown from the Evergreen Pouch (2 Un'Goro Soil and a seed packet make a
+    casing that sometimes holds it): the tracker counts your soil and shows
+    the casing / pouch button, and Un'Goro and Darnassus aren't shaded any
+    more. It's a Secret to Everybody shows A Small Pack to open; Chasing
+    A-Me 01's Mithril Casing is "engineers make it, or the Auction House";
+    The Ichor of Undeath keeps its Azshara point with a note that undead
+    drop it everywhere.
+  - **Givers:** Neeru Fireblade is in Orgrimmar's Cleft of Shadow (A
+    Strange Request, Return to Witch Doctor Uzer'i), not in Feralas. The
+    Forever battleground quests (Conflict at Darkspear Islands, Darkspear
+    Islands Clash) are picked up and handed in at any Horde Warbringer /
+    Alliance Brigadier General, like the classic ones (user: "this and
+    other battle ground quest can be picked up from multiple locations").
+  - **Drop rates:** a rate recorded from 20 or more corpses that's 1.5x
+    off Wowhead's is shown instead, marked "~" (Theradric Crystal Carving
+    ~78%, Wowhead 6%).
+  - **Imported:** your account's 179 recorded quests. Sunken Temple's
+    Fetish of Hakkar keeps its outdoor Swamp of Sorrows spots (user: they
+    drop inside and outside).
+- **2026-12-02: the standalone collector's Horde recordings applied
+  (`QuestDataSuggestions2.md`).**
+  - **Imported:** 208 quests, mostly Mount Hyjal, Winterspring and the
+    Plaguelands. 25 Hyjal objectives no source placed now come from the
+    recordings (Thorn Seeds, Bear Berries, Moonveil Moss, the bonfires and
+    workstations, ...), plus extra spots for classic quests and recorded
+    drop rates for Forever items.
+  - **Factions:** the recordings rule now also overrides Carbonite's faction
+    field (Outcast Necromancers, Tattered Journal), and a recorded quest
+    proves its prerequisites (Seeds for a New Season, The Bounty of Nature,
+    Hope for Hatchlings). User: "for any faction only quest do a search
+    against wow head". Wowhead couldn't be read automatically (403, and its
+    Side line is filled in by JavaScript), so every quest whose faction the
+    sources disagree on is listed in `QuestFactionCheck.md` for a check by
+    hand.
+  - **Blacklist:** `gen_quest_import.py` read `Questie.IsForever` as false.
+    River Ends (7790) and Rapid Escape (8152) are shown again, pinned to the
+    Eastern Plaguelands spots the collector met their giver and Wayfinder
+    at; 1374, 1375, 1380, 1381 and 3504, which Forever retired, are hidden.
+  - **Givers:** Argent Dawn Commission (Horde) is handed in to Argent
+    Officer Garush at the Bulwark; Lord Tirion Fordring in Western
+    Plaguelands also gives Demon Dogs, Blood Tinged Skies and Carrion
+    Grubbage; Felflick moved to Hyjal 49.33, 77.15 (13 sightings).
+
+- **2026-12-02: Abigail Sawyer's chain in order.** User, on Grain of
+  Memory: "abigail sawyer now offers a quest on my map i cant pick up ...
+  notarized claim". QuestieDB gives none of the four quests a prerequisite,
+  so all showed from level 54. `ManualRules` now chains them from the quest
+  texts: Grain of Memory (97000) -> Sawyer's Legacy (97001, from the Old
+  Wardrobe) -> Notarized Claim (97006) -> Wood Remains (97007); a
+  `ManualChains` entry shows "part 2 of 4" and so on.
+
+- **2026-12-02: a recorded faction beats QuestieDB's race limit.** User:
+  "dont mark it alliance only if my horde brother did the quest".
+  QuestieDB 1.1.9 made 16 Mount Hyjal quests Alliance-only; the standalone
+  collector's Horde recordings include five of them (Ancient Allies,
+  Violence Into Verdure, Rites of Respect, Woods Workshop, Stemming the
+  Demon Tide). `Rules:Check` now ignores a race limit that shuts out the
+  character's faction when the quest recordings (shipped or the player's
+  own) show that faction with the quest (`Collector:FactionDid`). Takes
+  effect for those five once the collector's data is imported. Review of
+  that data: `QuestDataSuggestions2.md`.
+
+- **2026-12-02: Mount Hyjal turn-ins; quest data rebuilt from the updated
+  addons.** User: "i picked up gain of memory from abigail sawyer in under
+  city upon picking up the quest my map shows a ? on her and routing points
+  me back to her ... make sure all hyjal go to quest actually send us to
+  hyjal and the proper point".
+  - **Grain of Memory (97000)** now turns in at the Old Wardrobe, Mount
+    Hyjal 33.3, 41.0. Carbonite's row had a giver and no turn-in, so the
+    quest showed "?" on Abigail Sawyer and routing went back to her.
+  - **Root cause:** `gen_quest_data.py` only took quests Carbonite *lacks*
+    from QuestieDB, so a missing giver or turn-in on a quest Carbonite
+    *has* was never filled. It now fills any Start / End a row lacks (or
+    holds at 0, 0) from QuestieDB's givers / turn-ins: 159 turn-ins and 104
+    pickups across the game.
+  - **Stale sources:** the quest generator, chains and escort routes read
+    the 2026-11-16 copies of Carbonite.Quests / QuestieDB / Questie beside
+    the addon (QuestieDB 1.1.2). They now read the game's installed addons,
+    like the other generators (QuestieDB 1.1.9, Carbonite.Quests 00026,
+    Forever Dungeon Journal 3.0.0). The trainer import reads the installed
+    Carbonite too.
+  - **Hyjal audit:** all 174 quests QuestieDB ties to Mount Hyjal now have
+    their pickup and turn-in on the map QuestieDB gives (with Ketharas's
+    move from 12-01).
+  - **Rebuilt from the updated addons:** quest rows, rules, chains, escort
+    routes, drop rates, Dungeon Questie's lists, Forever Dungeon Journal's
+    loot and quest lists, and Leatrix's dungeon boss pins (several bosses
+    moved in its update). GatherMate2_Data, trainers and FDJ portraits came
+    out unchanged.
+  - **Note:** QuestieDB 1.1.9 makes most of Ketharas's quests
+    Alliance-only (Ancient Allies, Seeds for a New Season, ...), so Horde
+    characters no longer see them offered.
+
+- **2026-12-02: Seeping Corruption's vials get a tracker button.** User:
+  "the quest from undercity in azhara the tracker does not show the item to
+  use, there are 4 vials each one needs to be used at a certain spot".
+  QuestieDB lists only the Box of Empty Vials and the *filled* vials, which
+  can't be used, so once the box was opened there was no button. The
+  quest's `ManualQuestItems` entry now lists Empty Vial Labeled #1-#4, each
+  with the tide pool it's filled at (QuestieDB's First-Fourth Tide Pool
+  objects). New `near` field: the button holds the vial whose pool is
+  closest to you and switches as you walk along the coast (checked once a
+  second, outside combat); the "nearest quest's item" key follows it. The
+  box shows first, until it's opened. Offline tests cover it.
+
 - **2026-12-01: Ketharas is in Mount Hyjal.** User: "in moonglade i see an
   ! for 2 quest from ketharas, however she is not in moonglade she is in
   hyjal at 73.2 81.8". Carbonite's quest data put her on Dendrite

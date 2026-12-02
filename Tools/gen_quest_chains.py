@@ -32,6 +32,8 @@ from questie_db import QuestieDB
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDONS = ROOT.parent
+# 2026-12-02: QuestieDB as installed in the game (kept up to date there).
+GAME_ADDONS = Path(r"G:\World of Warcraft\_forever_\Interface\AddOns")
 OUT = ROOT / "Quest" / "Data" / "QuestDBChains.lua"
 
 PRE_SINGLE, PRE_GROUP, NEXT = 13, 12, 22
@@ -214,7 +216,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", type=int, metavar="MAP_ID")
     args = ap.parse_args()
-    q = QuestieDB(ADDONS / "QuestieDB")
+    q = QuestieDB(GAME_ADDONS / "QuestieDB")
     rows = our_rows()
     any_of, all_of = build(rows, q)
     ally, kids_a = numbers(rows, any_of, all_of, 1)

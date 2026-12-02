@@ -1,0 +1,4683 @@
+{
+ "1090": {
+  "end": "npc:4276",
+  "facts": [
+   "Level: 22",
+   "Requires level 17",
+   "Type: Elite",
+   "Side: Both",
+   "Start: Piznik",
+   "End: Piznik",
+   "Not sharable",
+   "Difficulty: 17 &nbsp;18 &nbsp;20 &nbsp;25 &nbsp;29",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "22",
+  "minlevel": "17",
+  "side": "Both",
+  "start": "npc:4276",
+  "title": "Gerenzo's Orders - Quest - WoW Forever"
+ },
+ "1092": {
+  "end": "npc:4201",
+  "facts": [
+   "Level: 22",
+   "Requires level 17",
+   "Side: Both",
+   "Start: Piznik",
+   "End: Ziz Fizziks",
+   "Not sharable",
+   "Difficulty: 17 &nbsp;18 &nbsp;20 &nbsp;25 &nbsp;29",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "22",
+  "minlevel": "17",
+  "side": "Both",
+  "start": "npc:4276",
+  "title": "Gerenzo's Orders - Quest - WoW Forever"
+ },
+ "1093": {
+  "end": "npc:4201",
+  "facts": [
+   "Level: 21",
+   "Requires level 16",
+   "Side: Both",
+   "Start: Ziz Fizziks",
+   "End: Ziz Fizziks",
+   "Sharable",
+   "Difficulty: 16 &nbsp;17 &nbsp;19 &nbsp;24 &nbsp;28",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "21",
+  "minlevel": "16",
+  "side": "Both",
+  "start": "npc:4201",
+  "title": "Super Reaper 6000 - Quest - WoW Forever"
+ },
+ "1094": {
+  "end": "npc:3442",
+  "facts": [
+   "Level: 21",
+   "Requires level 16",
+   "Side: Both",
+   "Start: Ziz Fizziks",
+   "End: Sputtervalve",
+   "Not sharable",
+   "Difficulty: 16 &nbsp;17 &nbsp;19 &nbsp;24 &nbsp;28",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "21",
+  "minlevel": "16",
+  "side": "Both",
+  "start": "npc:4201",
+  "title": "Further Instructions - Quest - WoW Forever"
+ },
+ "1096": {
+  "end": "npc:4201",
+  "facts": [
+   "Level: 27",
+   "Requires level 16",
+   "Side: Both",
+   "Start: Ziz Fizziks",
+   "End: Ziz Fizziks",
+   "Sharable",
+   "Difficulty: 16 &nbsp;23 &nbsp;25 &nbsp;30 &nbsp;35",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "27",
+  "minlevel": "16",
+  "side": "Both",
+  "start": "npc:4201",
+  "title": "Gerenzo Wrenchwhistle - Quest - WoW Forever"
+ },
+ "176": {
+  "end": "npc:240",
+  "facts": [
+   "Level: 11",
+   "Requires level 5",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Wanted PosterStart: Wanted Poster",
+   "End: Marshal Dughan",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "11",
+  "minlevel": "5",
+  "side": "Alliance",
+  "start": "object:68",
+  "title": "WANTED: \"Hogger\" - Quest - WoW Forever"
+ },
+ "490": {
+  "end": "npc:2155",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Alliance",
+   "Start: Sentinel Shayla Nightbreeze",
+   "End: Sentinel Shayla Nightbreeze",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "side": "Alliance",
+  "start": "npc:2155",
+  "title": "Bounty: Gnarlpine Furbolg - Quest - WoW Forever"
+ },
+ "5401": {
+  "end": "npc:10840",
+  "facts": [
+   "Level: 55",
+   "Requires level 50",
+   "Side: Alliance",
+   "Start: Argent Officer Pureheart",
+   "End: Argent Officer Pureheart",
+   "Sharable",
+   "Difficulty: 50 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "55",
+  "minlevel": "50",
+  "side": "Alliance",
+  "start": "npc:10840",
+  "title": "Argent Dawn Commission - Quest - WoW Forever"
+ },
+ "5405": {
+  "end": "npc:10839",
+  "facts": [
+   "Level: 55",
+   "Requires level 50",
+   "Side: Horde",
+   "Start: Argent Officer Garush",
+   "End: Argent Officer Garush",
+   "Sharable",
+   "Difficulty: 50 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "55",
+  "minlevel": "50",
+  "side": "Horde",
+  "start": "npc:10839",
+  "title": "Argent Dawn Commission - Quest - WoW Forever"
+ },
+ "5406": {
+  "end": "npc:10839",
+  "facts": [
+   "Level: 55",
+   "Requires level 50",
+   "Side: Horde",
+   "Start: Argent Officer Garush",
+   "End: Argent Officer Garush",
+   "Repeatable",
+   "Sharable",
+   "Difficulty: 50 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "55",
+  "minlevel": "50",
+  "side": "Horde",
+  "start": "npc:10839",
+  "title": "Corruptor's Scourgestones - Quest - WoW Forever"
+ },
+ "5407": {
+  "end": "npc:10839",
+  "facts": [
+   "Level: 55",
+   "Requires level 50",
+   "Side: Horde",
+   "Start: Argent Officer Garush",
+   "End: Argent Officer Garush",
+   "Repeatable",
+   "Sharable",
+   "Difficulty: 50 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "55",
+  "minlevel": "50",
+  "side": "Horde",
+  "start": "npc:10839",
+  "title": "Invader's Scourgestones - Quest - WoW Forever"
+ },
+ "5408": {
+  "end": "npc:10839",
+  "facts": [
+   "Level: 55",
+   "Requires level 50",
+   "Side: Horde",
+   "Start: Argent Officer Garush",
+   "End: Argent Officer Garush",
+   "Repeatable",
+   "Sharable",
+   "Difficulty: 50 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "55",
+  "minlevel": "50",
+  "side": "Horde",
+  "start": "npc:10839",
+  "title": "Minion's Scourgestones - Quest - WoW Forever"
+ },
+ "610": {
+  "end": "npc:2542",
+  "facts": [
+   "Level: 39",
+   "Requires level 32",
+   "Side: Alliance",
+   "Start: Catelyn the Blade",
+   "End: Catelyn the Blade",
+   "Sharable",
+   "Difficulty: 32 &nbsp;35 &nbsp;37 &nbsp;42 &nbsp;48",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "39",
+  "minlevel": "32",
+  "side": "Alliance",
+  "start": "npc:2542",
+  "title": "\"Pretty Boy\" Duncan - Quest - WoW Forever"
+ },
+ "6606": {
+  "facts": [
+   "Level: 60",
+   "Requires level 55",
+   "Side: Horde",
+   "Sharable",
+   "Difficulty: 55 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "60",
+  "minlevel": "55",
+  "side": "Horde",
+  "title": "A Little Luck - Quest - WoW Forever"
+ },
+ "7402": {
+  "missing": true,
+  "title": "Forever Quests - WoW Forever"
+ },
+ "79192": {
+  "end": "object:424005",
+  "facts": [
+   "Level: 24",
+   "Requires level 14",
+   "Side: Both",
+   "Start: Burned-Out RemainsStart: Burned-Out RemainsStart: Nailed PlankStart: Nailed Plank",
+   "End: Pocket Litter",
+   "Not sharable",
+   "Difficulty: 14 &nbsp;20 &nbsp;22 &nbsp;27 &nbsp;32",
+   "Added in patch 1.60.1"
+  ],
+  "level": "24",
+  "minlevel": "14",
+  "side": "Both",
+  "title": "Stepping Stones - Quest - WoW Forever"
+ },
+ "79363": {
+  "facts": [
+   "Level: 27",
+   "Requires level 18",
+   "Side: Both",
+   "Races: [race=2], [race=6], [race=8]",
+   "Class: [class=7]",
+   "Start: Bath'rah the Windwatcher",
+   "End: Sirra Von'IndiEnd: Bath'rah the Windwatcher",
+   "Not sharable",
+   "Difficulty: 18 &nbsp;23 &nbsp;25 &nbsp;30 &nbsp;35",
+   "Added in patch 1.60.1"
+  ],
+  "level": "27",
+  "minlevel": "18",
+  "races": "[race=2], [race=6], [race=8]",
+  "side": "Both",
+  "start": "npc:6176",
+  "title": "Silvia's Sword - Quest - WoW Forever"
+ },
+ "79678": {
+  "end": "npc:217300",
+  "facts": [
+   "Level: 40",
+   "Requires level 26",
+   "Side: Both",
+   "Start: Skonk",
+   "End: Skonk",
+   "Not sharable",
+   "Difficulty: 26 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "26",
+  "side": "Both",
+  "start": "npc:217300",
+  "title": "Taste Testing - Quest - WoW Forever"
+ },
+ "8233": {
+  "end": "npc:6768",
+  "facts": [
+   "Level: 52",
+   "Requires level 50",
+   "Side: Both",
+   "Class: [class=4]",
+   "Start: Osborne the Night ManStart: OrmokStart: SyurnaStart: Miles DexterStart: Hulfdan Blackbeard",
+   "End: Lord Jorach Ravenholdt",
+   "Not sharable",
+   "Difficulty: 50 &nbsp;55 &nbsp;63",
+   "Added in patch 1.13.3 \"Classic\""
+  ],
+  "level": "52",
+  "minlevel": "50",
+  "side": "Both",
+  "title": "A Simple Request - Quest - WoW Forever"
+ },
+ "84147": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Races: [race=4], [race=95]",
+   "Classes: [class=1], [class=11]",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "races": "[race=4], [race=95]",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84148": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84149": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84150": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Class: [class=2]",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84151": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84152": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84153": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84154": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84155": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Class: [class=11]",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84156": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84157": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84158": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84159": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84160": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Class: [class=7]",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84161": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84162": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "An Earnest Proposition - Quest - WoW Forever"
+ },
+ "84163": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84164": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84165": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84166": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84167": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84168": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84169": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84170": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84171": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84172": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84173": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84174": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84175": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84176": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84177": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84178": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Just Compensation - Quest - WoW Forever"
+ },
+ "84179": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84180": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84181": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84182": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84183": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84184": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84186": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Anthion Harmon",
+   "End: Deliana",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84187": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84188": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84189": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84190": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84191": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84192": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84193": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84194": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Anthion Harmon",
+   "End: Mokvar",
+   "Not sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:16016",
+  "title": "Anthion's Parting Words - Quest - WoW Forever"
+ },
+ "84195": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84196": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84197": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84198": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84200": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84202": {
+  "end": "npc:230319",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Alliance",
+   "Start: Deliana",
+   "End: Deliana",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Alliance",
+  "start": "npc:230319",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84203": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84204": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84205": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84207": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84208": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84210": {
+  "end": "npc:230317",
+  "facts": [
+   "Level: 60",
+   "Requires level 58",
+   "Type: Dungeon",
+   "Side: Horde",
+   "Start: Mokvar",
+   "End: Mokvar",
+   "Sharable",
+   "Difficulty: 58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "58",
+  "side": "Horde",
+  "start": "npc:230317",
+  "title": "Saving the Best for Last - Quest - WoW Forever"
+ },
+ "84330": {
+  "end": "npc:229018",
+  "facts": [
+   "Level: 59",
+   "Requires level 54",
+   "Type: Dungeon",
+   "Side: Both",
+   "Class: [class=2]",
+   "Start: Orthas",
+   "End: Rotting Dwarf Corpse",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;55 &nbsp;57 &nbsp;62 &nbsp;71",
+   "Added in patch 1.60.1"
+  ],
+  "level": "59",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:228619",
+  "title": "A Wee Bit O' Necromancy - Quest - WoW Forever"
+ },
+ "84394": {
+  "facts": [
+   "Level: 58",
+   "Requires level 50",
+   "Side: Both",
+   "Start: Jennea Cannon",
+   "End: Jennea CannonEnd: Oran Snakewrithe",
+   "Not sharable",
+   "Difficulty: 50 &nbsp;54 &nbsp;56 &nbsp;61 &nbsp;69",
+   "Added in patch 1.60.1"
+  ],
+  "level": "58",
+  "minlevel": "50",
+  "side": "Both",
+  "start": "npc:5497",
+  "title": "Greater Friend of the Library - Quest - WoW Forever"
+ },
+ "85712": {
+  "end": "npc:11177",
+  "facts": [
+   "Level: 40",
+   "Requires level 40",
+   "Side: Horde",
+   "Profession: Blacksmithing",
+   "Start: Okothos Ironrager",
+   "End: Okothos Ironrager",
+   "Sharable",
+   "Difficulty: 40 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "40",
+  "side": "Horde",
+  "start": "npc:11177",
+  "title": "The Art of the Armorsmith - Quest - WoW Forever"
+ },
+ "85713": {
+  "end": "npc:5164",
+  "facts": [
+   "Level: 40",
+   "Requires level 40",
+   "Side: Alliance",
+   "Profession: Blacksmithing",
+   "Start: Grumnus Steelshaper",
+   "End: Grumnus Steelshaper",
+   "Sharable",
+   "Difficulty: 40 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "40",
+  "side": "Alliance",
+  "start": "npc:5164",
+  "title": "The Art of the Armorsmith - Quest - WoW Forever"
+ },
+ "86574": {
+  "end": "npc:16458",
+  "facts": [
+   "Level: 24",
+   "Requires level 20",
+   "Side: Alliance",
+   "Start: Night Elf Courier",
+   "End: Innkeeper Faralia",
+   "Not sharable",
+   "Difficulty: 20 &nbsp;22 &nbsp;27 &nbsp;32",
+   "Added in patch 1.60.1"
+  ],
+  "level": "24",
+  "minlevel": "20",
+  "side": "Alliance",
+  "start": "npc:268925",
+  "title": "Stonetalon Supply Run - Quest - WoW Forever"
+ },
+ "86576": {
+  "end": "npc:11861",
+  "facts": [
+   "Level: 26",
+   "Requires level 18",
+   "Side: Horde",
+   "Start: Maggran Earthbinder",
+   "End: Mor'rogal",
+   "Sharable",
+   "Difficulty: 18 &nbsp;22 &nbsp;24 &nbsp;29 &nbsp;34",
+   "Added in patch 1.60.1"
+  ],
+  "level": "26",
+  "minlevel": "18",
+  "side": "Horde",
+  "start": "npc:11860",
+  "title": "Bloodfury Trinkets - Quest - WoW Forever"
+ },
+ "86585": {
+  "end": "npc:1092",
+  "facts": [
+   "Level: 17",
+   "Requires level 10",
+   "Side: Alliance",
+   "Start: Mountaineer Ylva",
+   "End: Captain Rugelfuss",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;15 &nbsp;20 &nbsp;24",
+   "Added in patch 1.60.1"
+  ],
+  "level": "17",
+  "minlevel": "10",
+  "side": "Alliance",
+  "start": "npc:269153",
+  "title": "Banner of the Fallen - Quest - WoW Forever"
+ },
+ "86611": {
+  "end": "npc:9465",
+  "facts": [
+   "Level: 55",
+   "Requires level 48",
+   "Side: Alliance",
+   "Start: Statue of Malorne",
+   "End: Golhine the Hooded",
+   "Not sharable",
+   "Difficulty: 48 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.60.1"
+  ],
+  "level": "55",
+  "minlevel": "48",
+  "side": "Alliance",
+  "start": "object:661778",
+  "title": "Stag Lord's Bauble - Quest - WoW Forever"
+ },
+ "86612": {
+  "end": "npc:9996",
+  "facts": [
+   "Level: 55",
+   "Requires level 48",
+   "Side: Horde",
+   "Start: Statue of Malorne",
+   "End: Winna Hazzard",
+   "Not sharable",
+   "Difficulty: 48 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.60.1"
+  ],
+  "level": "55",
+  "minlevel": "48",
+  "side": "Horde",
+  "start": "object:661778",
+  "title": "Stag Lord's Bauble - Quest - WoW Forever"
+ },
+ "86613": {
+  "end": "npc:1344",
+  "facts": [
+   "Level: 18",
+   "Requires level 13",
+   "Side: Alliance",
+   "End: Prospector Ironband",
+   "Not sharable",
+   "Difficulty: 13 &nbsp;14 &nbsp;16 &nbsp;21 &nbsp;25",
+   "Added in patch 1.60.1"
+  ],
+  "level": "18",
+  "minlevel": "13",
+  "side": "Alliance",
+  "title": "Excavation Tools - Quest - WoW Forever"
+ },
+ "86614": {
+  "end": "npc:1684",
+  "facts": [
+   "Level: 20",
+   "Requires level 13",
+   "Side: Alliance",
+   "Start: Discarded Fishing Toolbox",
+   "End: Khara Deepwater",
+   "Not sharable",
+   "Difficulty: 13 &nbsp;16 &nbsp;18 &nbsp;23 &nbsp;27",
+   "Added in patch 1.60.1"
+  ],
+  "level": "20",
+  "minlevel": "13",
+  "side": "Alliance",
+  "start": "object:665289",
+  "title": "Silver of the Waves - Quest - WoW Forever"
+ },
+ "86615": {
+  "end": "npc:270054",
+  "facts": [
+   "Level: 51",
+   "Requires level 40",
+   "Side: Alliance",
+   "Start: Tove Redstone",
+   "End: Tove Redstone",
+   "Sharable",
+   "Difficulty: 40 &nbsp;47 &nbsp;49 &nbsp;54 &nbsp;62",
+   "Added in patch 1.60.1"
+  ],
+  "level": "51",
+  "minlevel": "40",
+  "side": "Alliance",
+  "start": "npc:270054",
+  "title": "Treaty Obligations - Quest - WoW Forever"
+ },
+ "86616": {
+  "end": "npc:270263",
+  "facts": [
+   "Level: 48",
+   "Requires level 45",
+   "Side: Alliance",
+   "Start: Farseer Maret Firetend",
+   "End: Farseer Maret Firetend",
+   "Sharable",
+   "Difficulty: 45 &nbsp;46 &nbsp;51 &nbsp;58",
+   "Added in patch 1.60.1"
+  ],
+  "level": "48",
+  "minlevel": "45",
+  "side": "Alliance",
+  "start": "npc:270263",
+  "title": "Repurposed Totems - Quest - WoW Forever"
+ },
+ "86620": {
+  "end": "npc:5636",
+  "facts": [
+   "Level: 51",
+   "Requires level 40",
+   "Side: Alliance",
+   "Start: Gryphon Master Talonaxe",
+   "End: Gryphon Master Talonaxe",
+   "Sharable",
+   "Difficulty: 40 &nbsp;47 &nbsp;49 &nbsp;54 &nbsp;62",
+   "Added in patch 1.60.1"
+  ],
+  "level": "51",
+  "minlevel": "40",
+  "side": "Alliance",
+  "start": "npc:5636",
+  "title": "Fledgling Rescue - Quest - WoW Forever"
+ },
+ "86667": {
+  "end": "npc:258043",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Alliance",
+   "Start: Grenhild Darktalon",
+   "End: Norric Lochthane",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "side": "Alliance",
+  "start": "npc:49808",
+  "title": "Snowbound - Quest - WoW Forever"
+ },
+ "86757": {
+  "end": "npc:3955",
+  "facts": [
+   "Level: 30",
+   "Requires level 25",
+   "Side: Alliance",
+   "Start: Shandrina",
+   "End: Shandrina",
+   "Sharable",
+   "Difficulty: 25 &nbsp;26 &nbsp;28 &nbsp;33 &nbsp;38",
+   "Added in patch 1.60.1"
+  ],
+  "level": "30",
+  "minlevel": "25",
+  "side": "Alliance",
+  "start": "npc:3955",
+  "title": "Slowing the Orc Advance - Quest - WoW Forever"
+ },
+ "86758": {
+  "end": "npc:1154",
+  "facts": [
+   "Level: 16",
+   "Requires level 12",
+   "Side: Alliance",
+   "Start: Marek Ironheart",
+   "End: Marek Ironheart",
+   "Sharable",
+   "Difficulty: 12 &nbsp;14 &nbsp;19 &nbsp;23",
+   "Added in patch 1.60.1"
+  ],
+  "level": "16",
+  "minlevel": "12",
+  "side": "Alliance",
+  "start": "npc:1154",
+  "title": "Twisting the Knife - Quest - WoW Forever"
+ },
+ "86776": {
+  "end": "npc:167",
+  "facts": [
+   "Level: 30",
+   "Requires level 15",
+   "Side: Alliance",
+   "Start: Morhan Coppertongue",
+   "End: Morhan Coppertongue",
+   "Not sharable",
+   "Difficulty: 15 &nbsp;26 &nbsp;28 &nbsp;33 &nbsp;38",
+   "Added in patch 1.60.1"
+  ],
+  "level": "30",
+  "minlevel": "15",
+  "side": "Alliance",
+  "start": "npc:167",
+  "title": "Ingredients for the Forge - Quest - WoW Forever"
+ },
+ "86784": {
+  "end": "npc:265812",
+  "facts": [
+   "Level: 7",
+   "Requires level 4",
+   "Side: Horde",
+   "Start: Deathguard Bartholomew",
+   "End: Eleanor Shackleton",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;5 &nbsp;10 &nbsp;13",
+   "Added in patch 1.60.1"
+  ],
+  "level": "7",
+  "minlevel": "4",
+  "side": "Horde",
+  "start": "npc:1742",
+  "title": "Sticks and Bones - Quest - WoW Forever"
+ },
+ "87288": {
+  "end": "npc:3608",
+  "facts": [
+   "Level: 7",
+   "Requires level 4",
+   "Side: Alliance",
+   "Races: [race=3], [race=4], [race=95]",
+   "Start: Aldia",
+   "End: Aldia",
+   "Sharable",
+   "Difficulty: 4 &nbsp;5 &nbsp;10 &nbsp;13",
+   "Added in patch 1.60.1"
+  ],
+  "level": "7",
+  "minlevel": "4",
+  "races": "[race=3], [race=4], [race=95]",
+  "side": "Alliance",
+  "start": "npc:3608",
+  "title": "Soft Saber Pelts - Quest - WoW Forever"
+ },
+ "87295": {
+  "end": "npc:3546",
+  "facts": [
+   "Level: 52",
+   "Requires level 46",
+   "Side: Alliance",
+   "Start: Bernie Heisten",
+   "End: Bernie Heisten",
+   "Sharable",
+   "Difficulty: 46 &nbsp;48 &nbsp;50 &nbsp;55 &nbsp;63",
+   "Added in patch 1.60.1"
+  ],
+  "level": "52",
+  "minlevel": "46",
+  "side": "Alliance",
+  "start": "npc:3546",
+  "title": "Deflective Surface - Quest - WoW Forever"
+ },
+ "87318": {
+  "end": "npc:271322",
+  "facts": [
+   "Level: 33",
+   "Requires level 28",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Corma Villard",
+   "End: Essene Villard",
+   "Sharable",
+   "Difficulty: 28 &nbsp;29 &nbsp;31 &nbsp;36 &nbsp;42",
+   "Added in patch 1.60.1"
+  ],
+  "level": "33",
+  "minlevel": "28",
+  "side": "Alliance",
+  "start": "npc:5683",
+  "title": "Hearts of the Lost - Quest - WoW Forever"
+ },
+ "87451": {
+  "end": "npc:7623",
+  "facts": [
+   "Level: 55",
+   "Requires level 45",
+   "Side: Horde",
+   "End: Dispatch Commander Ruag",
+   "Not sharable",
+   "Difficulty: 45 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.60.1"
+  ],
+  "level": "55",
+  "minlevel": "45",
+  "side": "Horde",
+  "title": "Memories of Rockard - Quest - WoW Forever"
+ },
+ "87491": {
+  "end": "npc:1072",
+  "facts": [
+   "Level: 30",
+   "Requires level 25",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Captive Fire Elemental",
+   "End: Roggo Harlbarrow",
+   "Not sharable",
+   "Difficulty: 25 &nbsp;26 &nbsp;28 &nbsp;33 &nbsp;38",
+   "Added in patch 1.60.1"
+  ],
+  "level": "30",
+  "minlevel": "25",
+  "side": "Alliance",
+  "start": "npc:271481",
+  "title": "Spark of Freedom - Quest - WoW Forever"
+ },
+ "87760": {
+  "end": "npc:10219",
+  "facts": [
+   "Level: 20",
+   "Requires level 15",
+   "Side: Alliance",
+   "Start: Gwennyth Bly'Leggonde",
+   "End: Gwennyth Bly'Leggonde",
+   "Sharable",
+   "Difficulty: 15 &nbsp;16 &nbsp;18 &nbsp;23 &nbsp;27",
+   "Added in patch 1.60.1"
+  ],
+  "level": "20",
+  "minlevel": "15",
+  "side": "Alliance",
+  "start": "npc:10219",
+  "title": "Holy Diver - Quest - WoW Forever"
+ },
+ "88756": {
+  "end": "npc:1073",
+  "facts": [
+   "Level: 31",
+   "Requires level 25",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Ashlan Stonesmirk",
+   "End: Ashlan Stonesmirk",
+   "Sharable",
+   "Difficulty: 25 &nbsp;27 &nbsp;29 &nbsp;34 &nbsp;39",
+   "Added in patch 1.60.1"
+  ],
+  "level": "31",
+  "minlevel": "25",
+  "side": "Alliance",
+  "start": "npc:1073",
+  "title": "Bring Back a Bang - Quest - WoW Forever"
+ },
+ "88757": {
+  "end": "npc:271322",
+  "facts": [
+   "Level: 33",
+   "Requires level 28",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Essene Villard",
+   "End: Essene Villard",
+   "Sharable",
+   "Difficulty: 28 &nbsp;29 &nbsp;31 &nbsp;36 &nbsp;42",
+   "Added in patch 1.60.1"
+  ],
+  "level": "33",
+  "minlevel": "28",
+  "side": "Alliance",
+  "start": "npc:271322",
+  "title": "Accessories of the Lost - Quest - WoW Forever"
+ },
+ "88758": {
+  "end": "npc:5683",
+  "facts": [
+   "Level: 33",
+   "Requires level 28",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Essene Villard",
+   "End: Corma Villard",
+   "Not sharable",
+   "Difficulty: 28 &nbsp;29 &nbsp;31 &nbsp;36 &nbsp;42",
+   "Added in patch 1.60.1"
+  ],
+  "level": "33",
+  "minlevel": "28",
+  "side": "Alliance",
+  "start": "npc:271322",
+  "title": "Sentiments of the Lost - Quest - WoW Forever"
+ },
+ "88807": {
+  "end": "npc:239822",
+  "facts": [
+   "Level: 48",
+   "Requires level 45",
+   "Side: Alliance",
+   "Start: Commander Truesong",
+   "End: Commander Truesong",
+   "Sharable",
+   "Difficulty: 45 &nbsp;46 &nbsp;51 &nbsp;58",
+   "Added in patch 1.60.1"
+  ],
+  "level": "48",
+  "minlevel": "45",
+  "side": "Alliance",
+  "start": "npc:239822",
+  "title": "Slay the Spitelash - Quest - WoW Forever"
+ },
+ "88809": {
+  "end": "npc:239822",
+  "facts": [
+   "Level: 52",
+   "Requires level 45",
+   "Side: Alliance",
+   "Start: Commander Truesong",
+   "End: Commander Truesong",
+   "Sharable",
+   "Difficulty: 45 &nbsp;48 &nbsp;50 &nbsp;55 &nbsp;63",
+   "Added in patch 1.60.1"
+  ],
+  "level": "52",
+  "minlevel": "45",
+  "side": "Alliance",
+  "start": "npc:239822",
+  "title": "Preserving Eldarath - Quest - WoW Forever"
+ },
+ "88812": {
+  "end": "npc:239822",
+  "facts": [
+   "Level: 55",
+   "Requires level 47",
+   "Side: Alliance",
+   "Start: Commander Truesong",
+   "End: Commander Truesong",
+   "Not sharable",
+   "Difficulty: 47 &nbsp;51 &nbsp;53 &nbsp;58 &nbsp;66",
+   "Added in patch 1.60.1"
+  ],
+  "level": "55",
+  "minlevel": "47",
+  "side": "Alliance",
+  "start": "npc:239822",
+  "title": "Reclaiming Ravencrest - Quest - WoW Forever"
+ },
+ "8981": {
+  "end": "npc:16075",
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Side: Horde",
+   "Start: Kwee Q. Peddlefeet",
+   "End: Kwee Q. Peddlefeet",
+   "Sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.13.3 \"Classic\""
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Horde",
+  "start": "npc:16075",
+  "title": "Gift Giving - Quest - WoW Forever"
+ },
+ "90487": {
+  "end": "npc:248366",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Fraxinus",
+   "Sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Ancient Allies - Quest - WoW Forever"
+ },
+ "90647": {
+  "end": "npc:40833",
+  "facts": [
+   "Level: 57",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Tiala Whitemane",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;55 &nbsp;60 &nbsp;68",
+   "Added in patch 1.60.1"
+  ],
+  "level": "57",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "The Staff of the Mountain - Quest - WoW Forever"
+ },
+ "91564": {
+  "end": "npc:249968",
+  "facts": [
+   "Level: 57",
+   "Requires level 54",
+   "Side: Alliance",
+   "Start: Hnaz Blunderflame",
+   "End: Hnaz Blunderflame",
+   "Sharable",
+   "Difficulty: 54 &nbsp;55 &nbsp;60 &nbsp;68",
+   "Added in patch 1.60.1"
+  ],
+  "level": "57",
+  "minlevel": "54",
+  "side": "Alliance",
+  "start": "npc:249968",
+  "title": "Itching for a Fixing - Quest - WoW Forever"
+ },
+ "9165": {
+  "facts": [
+   "Level: 60",
+   "Requires level 55",
+   "Side: None",
+   "Not sharable",
+   "Difficulty: 55 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.13.2 \"Classic\""
+  ],
+  "level": "60",
+  "minlevel": "55",
+  "side": "None",
+  "title": "Writ of Safe Passage - Quest - WoW Forever"
+ },
+ "91882": {
+  "end": "npc:244517",
+  "facts": [
+   "Level: 55",
+   "Requires level 55",
+   "Side: Alliance",
+   "Start: Ambassador Ardalan",
+   "End: Sefira Everbright",
+   "Sharable",
+   "Difficulty: 55 &nbsp;58 &nbsp;66",
+   "Added in patch 1.60.1"
+  ],
+  "level": "55",
+  "minlevel": "55",
+  "side": "Alliance",
+  "start": "npc:7826",
+  "title": "The Grand Alliance - Quest - WoW Forever"
+ },
+ "92094": {
+  "end": "npc:249549",
+  "facts": [
+   "Level: 57",
+   "Requires level 52",
+   "Side: Alliance",
+   "End: Fenwick Togglespring",
+   "Sharable",
+   "Difficulty: 52 &nbsp;53 &nbsp;55 &nbsp;60 &nbsp;68",
+   "Added in patch 1.60.1"
+  ],
+  "level": "57",
+  "minlevel": "52",
+  "side": "Alliance",
+  "title": "Rocket Gnomes - Quest - WoW Forever"
+ },
+ "92171": {
+  "end": "npc:254131",
+  "facts": [
+   "Level: 58",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Skylord Omnuron",
+   "Sharable",
+   "Difficulty: 54 &nbsp;56 &nbsp;61 &nbsp;69",
+   "Added in patch 1.60.1"
+  ],
+  "level": "58",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Taking to New Heights - Quest - WoW Forever"
+ },
+ "92433": {
+  "end": "npc:249968",
+  "facts": [
+   "Level: 57",
+   "Requires level 54",
+   "Side: Alliance",
+   "Start: Hnaz Blunderflame",
+   "End: Hnaz Blunderflame",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;55 &nbsp;60 &nbsp;68",
+   "Added in patch 1.60.1"
+  ],
+  "level": "57",
+  "minlevel": "54",
+  "side": "Alliance",
+  "start": "npc:249968",
+  "title": "Now We're Cooking - Quest - WoW Forever"
+ },
+ "92460": {
+  "end": "npc:251361",
+  "facts": [
+   "Level: 1",
+   "Requires level 1",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Ailee Farheart",
+   "End: Rorian the Dayseeker",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;4 &nbsp;6",
+   "Added in patch 1.60.1"
+  ],
+  "level": "1",
+  "minlevel": "1",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251362",
+  "title": "Coming of Age - Quest - WoW Forever"
+ },
+ "92461": {
+  "end": "npc:251361",
+  "facts": [
+   "Level: 1",
+   "Requires level 1",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Rorian the Dayseeker",
+   "End: Rorian the Dayseeker",
+   "Sharable",
+   "Difficulty: 1 &nbsp;4 &nbsp;6",
+   "Added in patch 1.60.1"
+  ],
+  "level": "1",
+  "minlevel": "1",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251361",
+  "title": "Harmony in Balance - Quest - WoW Forever"
+ },
+ "92462": {
+  "end": "npc:251368",
+  "facts": [
+   "Level: 2",
+   "Requires level 1",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elatrell Featherlight",
+   "End: Elatrell Featherlight",
+   "Sharable",
+   "Difficulty: 1 &nbsp;5 &nbsp;7",
+   "Added in patch 1.60.1"
+  ],
+  "level": "2",
+  "minlevel": "1",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251368",
+  "title": "Infestation Investigation - Quest - WoW Forever"
+ },
+ "92483": {
+  "end": "npc:251389",
+  "facts": [
+   "Level: 2",
+   "Requires level 2",
+   "Side: Both",
+   "Races: [race=5], [race=95]",
+   "Class: [class=4]",
+   "Start: Rorian the Dayseeker",
+   "End: Akeri Duskblade",
+   "Not sharable",
+   "Difficulty: 2 &nbsp;5 &nbsp;7",
+   "Added in patch 1.60.1"
+  ],
+  "level": "2",
+  "minlevel": "2",
+  "races": "[race=5], [race=95]",
+  "side": "Both",
+  "start": "npc:251361",
+  "title": "At Home in the Shadows - Quest - WoW Forever"
+ },
+ "92485": {
+  "end": "npc:251373",
+  "facts": [
+   "Level: 2",
+   "Requires level 2",
+   "Side: Both",
+   "Race: [race=95]",
+   "Class: [class=11]",
+   "Start: Rorian the Dayseeker",
+   "End: Xyton Silverwind",
+   "Not sharable",
+   "Difficulty: 2 &nbsp;5 &nbsp;7",
+   "Added in patch 1.60.1"
+  ],
+  "level": "2",
+  "minlevel": "2",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251361",
+  "title": "A Student of Nature - Quest - WoW Forever"
+ },
+ "92528": {
+  "end": "npc:251523",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Missionary Jasaan",
+   "End: Constable Aonda",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257065",
+  "title": "Among the Faithful - Quest - WoW Forever"
+ },
+ "92529": {
+  "end": "npc:257065",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Sania Silverstream",
+   "End: Missionary Jasaan",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251904",
+  "title": "Falaath Village - Quest - WoW Forever"
+ },
+ "92550": {
+  "end": "npc:251523",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Constable Aonda",
+   "End: Constable Aonda",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251523",
+  "title": "Havoc in the Highlands - Quest - WoW Forever"
+ },
+ "92551": {
+  "end": "npc:252172",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Danarii Bellowveil",
+   "End: Danarii Bellowveil",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252172",
+  "title": "Stolen Supplies - Quest - WoW Forever"
+ },
+ "92612": {
+  "end": "npc:11802",
+  "facts": [
+   "Level: 58",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Dendrite Starblaze",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;56 &nbsp;61 &nbsp;69",
+   "Added in patch 1.60.1"
+  ],
+  "level": "58",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Aid from Moonglade - Quest - WoW Forever"
+ },
+ "92640": {
+  "end": "npc:252383",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Talaanis Shadowsong",
+   "End: Valennia Stormfist",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252476",
+  "title": "Desperate Times - Quest - WoW Forever"
+ },
+ "92642": {
+  "end": "npc:252378",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Yorana Windyreed",
+   "End: Yorana Windyreed",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252378",
+  "title": "Disrupting Logistics - Quest - WoW Forever"
+ },
+ "92643": {
+  "end": "npc:253372",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Talaanis Shadowsong",
+   "End: Dead Cultist",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252476",
+  "title": "The Turncoat - Quest - WoW Forever"
+ },
+ "92644": {
+  "end": "npc:252476",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Dead Cultist",
+   "End: Talaanis Shadowsong",
+   "Not sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:253372",
+  "title": "Unfortunate News - Quest - WoW Forever"
+ },
+ "92645": {
+  "end": "npc:252378",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Yorana Windyreed",
+   "End: Yorana Windyreed",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252378",
+  "title": "Breaking the Breaker - Quest - WoW Forever"
+ },
+ "92679": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Alvarion Windfield",
+   "End: Aamelia Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252448",
+  "title": "Blood Tithe - Quest - WoW Forever"
+ },
+ "92682": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Aamelia Windfield",
+   "End: Aamelia Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252800",
+  "title": "Make Yourself Useful - Quest - WoW Forever"
+ },
+ "92683": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Aamelia Windfield",
+   "End: Aamelia Windfield",
+   "Not sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252800",
+  "title": "Flutterfly Dust - Quest - WoW Forever"
+ },
+ "92684": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Aamelia Windfield",
+   "End: Aamelia Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252800",
+  "title": "Ornery Ornery Galestriders - Quest - WoW Forever"
+ },
+ "92685": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Aamelia Windfield",
+   "End: Aamelia Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252800",
+  "title": "The Hills Have Eyes - Quest - WoW Forever"
+ },
+ "92693": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Aamelia Windfield",
+   "End: Aamelia Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252800",
+  "title": "Standing Our Ground - Quest - WoW Forever"
+ },
+ "92698": {
+  "end": "npc:252800",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Malfunctioning Cyclone Construct",
+   "End: Aamelia Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:250929",
+  "title": "What Is My Purpose? - Quest - WoW Forever"
+ },
+ "92703": {
+  "end": "npc:252448",
+  "facts": [
+   "Level: 9",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Aamelia Windfield",
+   "End: Alvarion Windfield",
+   "Sharable",
+   "Difficulty: 5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252800",
+  "title": "Deliver the News - Quest - WoW Forever"
+ },
+ "92706": {
+  "end": "npc:3391",
+  "facts": [
+   "Level: 20",
+   "Requires level 15",
+   "Type: Elite",
+   "Side: Both",
+   "Start: WANTED",
+   "End: Gazlowe",
+   "Sharable",
+   "Difficulty: 15 &nbsp;16 &nbsp;18 &nbsp;23 &nbsp;27",
+   "Added in patch 1.60.1"
+  ],
+  "level": "20",
+  "minlevel": "15",
+  "side": "Both",
+  "start": "object:3972",
+  "title": "WANTED: Bruuz - Quest - WoW Forever"
+ },
+ "92812": {
+  "end": "npc:253140",
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Side: Both",
+   "Start: Molkar",
+   "End: Molkar",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "start": "npc:253140",
+  "title": "Economic Warfare - Quest - WoW Forever"
+ },
+ "92842": {
+  "end": "npc:266803",
+  "facts": [
+   "Level: 55",
+   "Requires level 55",
+   "Side: Alliance",
+   "Start: Argent Officer Pureheart",
+   "End: Quintus Wainworth",
+   "Sharable",
+   "Difficulty: 55 &nbsp;58 &nbsp;66",
+   "Added in patch 1.60.1"
+  ],
+  "level": "55",
+  "minlevel": "55",
+  "side": "Alliance",
+  "start": "npc:10840",
+  "title": "A Cousin Abroad - Quest - WoW Forever"
+ },
+ "92844": {
+  "end": "npc:253136",
+  "facts": [
+   "Level: 42",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Orgrul",
+   "Sharable",
+   "Difficulty: 35 &nbsp;38 &nbsp;40 &nbsp;45 &nbsp;52",
+   "Added in patch 1.60.1"
+  ],
+  "level": "42",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Mountain of Bones - Quest - WoW Forever"
+ },
+ "92846": {
+  "end": "npc:253136",
+  "facts": [
+   "Level: 40",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Orgrul",
+   "Sharable",
+   "Difficulty: 35 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Outcast Necromancers - Quest - WoW Forever"
+ },
+ "92847": {
+  "end": "npc:253136",
+  "facts": [
+   "Level: 42",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Orgrul",
+   "Sharable",
+   "Difficulty: 35 &nbsp;38 &nbsp;40 &nbsp;45 &nbsp;52",
+   "Added in patch 1.60.1"
+  ],
+  "level": "42",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Corrupting Tears - Quest - WoW Forever"
+ },
+ "92867": {
+  "end": "npc:219",
+  "facts": [
+   "Level: 39",
+   "Requires level 32",
+   "Type: Elite",
+   "Side: Alliance",
+   "Start: Groundskeeper Lomar",
+   "End: Groundskeeper Lomar",
+   "Sharable",
+   "Difficulty: 32 &nbsp;35 &nbsp;37 &nbsp;42 &nbsp;48",
+   "Added in patch 1.60.1"
+  ],
+  "level": "39",
+  "minlevel": "32",
+  "side": "Alliance",
+  "start": "npc:219",
+  "title": "Ground to Keep - Quest - WoW Forever"
+ },
+ "92872": {
+  "end": "npc:2782",
+  "facts": [
+   "Level: 38",
+   "Requires level 32",
+   "Side: Alliance",
+   "Start: Caretaker Alaric",
+   "End: Caretaker Alaric",
+   "Not sharable",
+   "Difficulty: 32 &nbsp;34 &nbsp;36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "32",
+  "side": "Alliance",
+  "start": "npc:2782",
+  "title": "Dutiful Steps - Quest - WoW Forever"
+ },
+ "92873": {
+  "end": "npc:253136",
+  "facts": [
+   "Level: 41",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Orgrul",
+   "Not sharable",
+   "Difficulty: 35 &nbsp;37 &nbsp;39 &nbsp;44 &nbsp;51",
+   "Added in patch 1.60.1"
+  ],
+  "level": "41",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Proof of Concept - Quest - WoW Forever"
+ },
+ "92880": {
+  "end": "npc:252383",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Yorana Windyreed",
+   "End: Valennia Stormfist",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252378",
+  "title": "Return to Valanaar - Quest - WoW Forever"
+ },
+ "92881": {
+  "end": "npc:252476",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Valennia Stormfist",
+   "End: Talaanis Shadowsong",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252383",
+  "title": "The High Elder's Request - Quest - WoW Forever"
+ },
+ "92893": {
+  "end": "npc:253136",
+  "facts": [
+   "Level: 42",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Orgrul",
+   "Sharable",
+   "Difficulty: 35 &nbsp;38 &nbsp;40 &nbsp;45 &nbsp;52",
+   "Added in patch 1.60.1"
+  ],
+  "level": "42",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "No Mercy for the Weak - Quest - WoW Forever"
+ },
+ "92894": {
+  "end": "npc:253136",
+  "facts": [
+   "Level: 40",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Orgrul",
+   "Not sharable",
+   "Difficulty: 35 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Bone Raising - Quest - WoW Forever"
+ },
+ "92947": {
+  "end": "npc:253576",
+  "facts": [
+   "Level: 12",
+   "Requires level 7",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Valennia Stormfist",
+   "End: Hyusaa Quickbreeze",
+   "Sharable",
+   "Difficulty: 7 &nbsp;8 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "7",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:253844",
+  "title": "Making Our Move - Quest - WoW Forever"
+ },
+ "93035": {
+  "end": "npc:253177",
+  "facts": [
+   "Level: 38",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Nerlokh",
+   "End: Nerlokh",
+   "Sharable",
+   "Difficulty: 35 &nbsp;36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253177",
+  "title": "Ravaging Ravagers - Quest - WoW Forever"
+ },
+ "93036": {
+  "end": "npc:251904",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Constable Aonda",
+   "End: Sania Silverstream",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251523",
+  "title": "Infiltrating the Cult - Quest - WoW Forever"
+ },
+ "93037": {
+  "end": "npc:253177",
+  "facts": [
+   "Level: 40",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Nerlokh",
+   "End: Nerlokh",
+   "Sharable",
+   "Difficulty: 35 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253177",
+  "title": "Outing Outcasts - Quest - WoW Forever"
+ },
+ "93044": {
+  "end": "npc:5397",
+  "facts": [
+   "Level: 38",
+   "Requires level 35",
+   "Side: Alliance",
+   "Start: Uthek the Wise",
+   "End: Uthek the Wise",
+   "Sharable",
+   "Difficulty: 35 &nbsp;36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "35",
+  "side": "Alliance",
+  "start": "npc:5397",
+  "title": "A Cleansing Cry - Quest - WoW Forever"
+ },
+ "93062": {
+  "end": "npc:253177",
+  "facts": [
+   "Level: 42",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Nerlokh",
+   "End: Nerlokh",
+   "Not sharable",
+   "Difficulty: 35 &nbsp;38 &nbsp;40 &nbsp;45 &nbsp;52",
+   "Added in patch 1.60.1"
+  ],
+  "level": "42",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253177",
+  "title": "Bone Burying - Quest - WoW Forever"
+ },
+ "93065": {
+  "end": "npc:253844",
+  "facts": [
+   "Level: 12",
+   "Requires level 7",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Valennia Stormfist",
+   "End: Valennia Stormfist",
+   "Sharable",
+   "Difficulty: 7 &nbsp;8 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "7",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252383",
+  "title": "Prepare for Battle - Quest - WoW Forever"
+ },
+ "93066": {
+  "end": "npc:253851",
+  "facts": [
+   "Level: 43",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Hagiak",
+   "Sharable",
+   "Difficulty: 35 &nbsp;39 &nbsp;41 &nbsp;46 &nbsp;53",
+   "Added in patch 1.60.1"
+  ],
+  "level": "43",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Bristleback Retreat - Quest - WoW Forever"
+ },
+ "93125": {
+  "end": "npc:253177",
+  "facts": [
+   "Level: 43",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Rokren",
+   "End: Nerlokh",
+   "Not sharable",
+   "Difficulty: 35 &nbsp;39 &nbsp;41 &nbsp;46 &nbsp;53",
+   "Added in patch 1.60.1"
+  ],
+  "level": "43",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:254040",
+  "title": "Going Home - Quest - WoW Forever"
+ },
+ "93128": {
+  "end": "npc:5397",
+  "facts": [
+   "Level: 42",
+   "Requires level 35",
+   "Side: None",
+   "Start: Nerlokh",
+   "End: Uthek the Wise",
+   "Sharable",
+   "Difficulty: 35 &nbsp;38 &nbsp;40 &nbsp;45 &nbsp;52",
+   "Added in patch 1.60.1"
+  ],
+  "level": "42",
+  "minlevel": "35",
+  "side": "None",
+  "start": "npc:253177",
+  "title": "Khan Jehn - Quest - WoW Forever"
+ },
+ "93159": {
+  "end": "npc:251684",
+  "facts": [
+   "Level: 13",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Strange Hermit",
+   "End: Strange Hermit",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;11 &nbsp;16 &nbsp;19",
+   "Added in patch 1.60.1"
+  ],
+  "level": "13",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251684",
+  "title": "The Strange Hermit - Quest - WoW Forever"
+ },
+ "93160": {
+  "end": "npc:251684",
+  "facts": [
+   "Level: 13",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Strange Hermit",
+   "End: Strange Hermit",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;11 &nbsp;16 &nbsp;19",
+   "Added in patch 1.60.1"
+  ],
+  "level": "13",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251684",
+  "title": "The Forest's Bounty - Quest - WoW Forever"
+ },
+ "93165": {
+  "end": "npc:254151",
+  "facts": [
+   "Level: 13",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Vayn Moongaze",
+   "End: Vayn Moongaze",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;11 &nbsp;16 &nbsp;19",
+   "Added in patch 1.60.1"
+  ],
+  "level": "13",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:254151",
+  "title": "Mercy Falls on Deaf Ears - Quest - WoW Forever"
+ },
+ "93172": {
+  "end": "npc:251684",
+  "facts": [
+   "Level: 13",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Strange Hermit",
+   "End: Strange Hermit",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;11 &nbsp;16 &nbsp;19",
+   "Added in patch 1.60.1"
+  ],
+  "level": "13",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251684",
+  "title": "Free the Hollows - Quest - WoW Forever"
+ },
+ "93196": {
+  "end": "npc:254357",
+  "facts": [
+   "Level: 42",
+   "Requires level 35",
+   "Side: Horde",
+   "Start: Orgrul",
+   "End: Khan Jehn",
+   "Not sharable",
+   "Difficulty: 35 &nbsp;38 &nbsp;40 &nbsp;45 &nbsp;52",
+   "Added in patch 1.60.1"
+  ],
+  "level": "42",
+  "minlevel": "35",
+  "side": "Horde",
+  "start": "npc:253136",
+  "title": "Khan Jehn - Quest - WoW Forever"
+ },
+ "93317": {
+  "end": "npc:257006",
+  "facts": [
+   "Level: 9",
+   "Requires level 4",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Nyalah Brightfire",
+   "End: Nyalah Brightfire",
+   "Sharable",
+   "Difficulty: 4 &nbsp;5 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "4",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257006",
+  "title": "Crab Season - Quest - WoW Forever"
+ },
+ "93320": {
+  "end": "npc:252378",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Valennia Stormfist",
+   "End: Yorana Windyreed",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252383",
+  "title": "Tower Defense - Quest - WoW Forever"
+ },
+ "93422": {
+  "end": "npc:255151",
+  "facts": [
+   "Level: 60",
+   "Requires level 54",
+   "Type: Elite",
+   "Side: Both",
+   "Start: Rhylin Stonethorn",
+   "End: Rhylin Stonethorn",
+   "Sharable",
+   "Difficulty: 54 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:255151",
+  "title": "Blackthorne Blackout - Quest - WoW Forever"
+ },
+ "93465": {
+  "end": "npc:11863",
+  "facts": [
+   "Level: 40",
+   "Requires level 30",
+   "Side: Both",
+   "Start: Azore Aldamort",
+   "End: Azore Aldamort",
+   "Sharable",
+   "Difficulty: 30 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "30",
+  "side": "Both",
+  "start": "npc:11863",
+  "title": "Notes on Draenethyst - Quest - WoW Forever"
+ },
+ "93644": {
+  "end": "npc:253471",
+  "facts": [
+   "Level: 45",
+   "Requires level 35",
+   "Side: Both",
+   "End: Mordent Evenshade",
+   "Not sharable",
+   "Difficulty: 35 &nbsp;41 &nbsp;43 &nbsp;48 &nbsp;55",
+   "Added in patch 1.60.1"
+  ],
+  "level": "45",
+  "minlevel": "35",
+  "side": "Both",
+  "title": "Tattered Journal - Quest - WoW Forever"
+ },
+ "9365": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Side: Horde",
+   "Sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.13.4 \"Classic\""
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Horde",
+  "title": "A Thief's Reward - Quest - WoW Forever"
+ },
+ "93747": {
+  "end": "npc:256222",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Ketharas",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Violence Into Verdure - Quest - WoW Forever"
+ },
+ "93759": {
+  "end": "npc:256222",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Ketharas",
+   "Sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "The Bounty of Nature - Quest - WoW Forever"
+ },
+ "93926": {
+  "end": "npc:252155",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Constable Aonda",
+   "End: Peacekeeper Vaaniel",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251523",
+  "title": "The Western Watch - Quest - WoW Forever"
+ },
+ "93927": {
+  "end": "npc:251523",
+  "facts": [
+   "Level: 8",
+   "Requires level 5",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Peacekeeper Vaaniel",
+   "End: Constable Aonda",
+   "Sharable",
+   "Difficulty: 5 &nbsp;6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "5",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252155",
+  "title": "A Last Request - Quest - WoW Forever"
+ },
+ "93948": {
+  "end": "npc:252476",
+  "facts": [
+   "Level: 9",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Constable Aonda",
+   "End: Talaanis Shadowsong",
+   "Not sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;12 &nbsp;15",
+   "Added in patch 1.60.1"
+  ],
+  "level": "9",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:251523",
+  "title": "Deliver the Signet - Quest - WoW Forever"
+ },
+ "93949": {
+  "end": "npc:252383",
+  "facts": [
+   "Level: 8",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Valennia Stormfist",
+   "End: Valennia Stormfist",
+   "Sharable",
+   "Difficulty: 6 &nbsp;11 &nbsp;14",
+   "Added in patch 1.60.1"
+  ],
+  "level": "8",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252383",
+  "title": "Bugged - Quest - WoW Forever"
+ },
+ "93958": {
+  "end": "npc:253590",
+  "facts": [
+   "Level: 12",
+   "Requires level 7",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Hyusaa Quickbreeze",
+   "End: Valennia Stormfist",
+   "Sharable",
+   "Difficulty: 7 &nbsp;8 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "7",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:253576",
+  "title": "The Inner Sanctum - Quest - WoW Forever"
+ },
+ "94006": {
+  "end": "npc:255853",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Both",
+   "Race: [race=95]",
+   "Class: [class=11]",
+   "Start: Lotheluum Starbreeze",
+   "End: Urs'endris",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252359",
+  "title": "The Great Ursera Spirit - Quest - WoW Forever"
+ },
+ "94212": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Muggol Breezebeard",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Elixir of Wisdom - Quest - WoW Forever"
+ },
+ "94213": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Ash'alari",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Lesser Mana Potion - Quest - WoW Forever"
+ },
+ "94216": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Ziz Fizziks",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Elixir of Lesser Agility - Quest - WoW Forever"
+ },
+ "94229": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Alan Sneeks",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Ornate Spyglass - Quest - WoW Forever"
+ },
+ "94233": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Gorgrash",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Practice Lock - Quest - WoW Forever"
+ },
+ "94251": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Bath'rah the Windwatcher",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Phoenix Pants - Quest - WoW Forever"
+ },
+ "94298": {
+  "facts": [
+   "Level: 60",
+   "Requires level 1",
+   "Type: Daily",
+   "Side: Both",
+   "End: Spek",
+   "Not sharable",
+   "Difficulty: 1 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "1",
+  "side": "Both",
+  "title": "Craftsman's Writ: Swift Boots - Quest - WoW Forever"
+ },
+ "94484": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Lotheluum Starbreeze",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252359",
+  "title": "Unnerving Silence - Quest - WoW Forever"
+ },
+ "94485": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 12",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elegael Thornpaw",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "Tears of the Lady - Quest - WoW Forever"
+ },
+ "94486": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elegael Thornpaw",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "Feathers for Binding - Quest - WoW Forever"
+ },
+ "94487": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elegael Thornpaw",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "Unwanted and Unworthy - Quest - WoW Forever"
+ },
+ "94488": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elegael Thornpaw",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "The Ties That Bind - Quest - WoW Forever"
+ },
+ "94489": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 12",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elegael Thornpaw",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "The Wounds of Betrayal - Quest - WoW Forever"
+ },
+ "94490": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 12",
+   "Requires level 9",
+   "Side: Both",
+   "End: Elegael Thornpaw",
+   "Not sharable",
+   "Difficulty: 9 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "9",
+  "side": "Both",
+  "title": "Ripped Missive - Quest - WoW Forever"
+ },
+ "94491": {
+  "end": "npc:252359",
+  "facts": [
+   "Level: 12",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Elegael Thornpaw",
+   "End: Lotheluum Starbreeze",
+   "Not sharable",
+   "Difficulty: 8 &nbsp;10 &nbsp;15 &nbsp;18",
+   "Added in patch 1.60.1"
+  ],
+  "level": "12",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "The Fate of the Den - Quest - WoW Forever"
+ },
+ "94493": {
+  "end": "npc:257944",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Start: Elegael Thornpaw",
+   "End: Elegael Thornpaw",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "side": "Both",
+  "start": "npc:257944",
+  "title": "A Sacrifice in Vain - Quest - WoW Forever"
+ },
+ "94568": {
+  "end": "npc:252476",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Talaanis Shadowsong",
+   "End: Talaanis Shadowsong",
+   "Not sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:252476",
+  "title": "The Cult's True Plans - Quest - WoW Forever"
+ },
+ "94613": {
+  "end": "npc:258317",
+  "facts": [
+   "Level: 38",
+   "Requires level 36",
+   "Side: Alliance",
+   "Start: Demar Brant",
+   "End: Benjy Wheeler",
+   "Not sharable",
+   "Difficulty: 36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "36",
+  "side": "Alliance",
+  "start": "npc:257558",
+  "title": "My Kingdom for a Horse - Quest - WoW Forever"
+ },
+ "94638": {
+  "end": "npc:255853",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Both",
+   "Race: [race=95]",
+   "Class: [class=11]",
+   "Start: Urs'endris",
+   "End: Urs'endris",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:255853",
+  "title": "Strength and Mercy - Quest - WoW Forever"
+ },
+ "94877": {
+  "end": "npc:257558",
+  "facts": [
+   "Level: 40",
+   "Requires level 36",
+   "Side: Alliance",
+   "Start: Demar Brant",
+   "End: Demar Brant",
+   "Sharable",
+   "Difficulty: 36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "36",
+  "side": "Alliance",
+  "start": "npc:257558",
+  "title": "Saving Sunnyglade - Quest - WoW Forever"
+ },
+ "94879": {
+  "end": "npc:257591",
+  "facts": [
+   "Level: 40",
+   "Requires level 36",
+   "Side: Alliance",
+   "Start: Ashe Amberhall",
+   "End: Ashe Amberhall",
+   "Sharable",
+   "Difficulty: 36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "36",
+  "side": "Alliance",
+  "start": "npc:257591",
+  "title": "Scraps of Knowledge - Quest - WoW Forever"
+ },
+ "94881": {
+  "end": "npc:257591",
+  "facts": [
+   "Level: 38",
+   "Requires level 36",
+   "Side: Alliance",
+   "Start: Ashe Amberhall",
+   "End: Ashe Amberhall",
+   "Sharable",
+   "Difficulty: 36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "36",
+  "side": "Alliance",
+  "start": "npc:257591",
+  "title": "Curious Trinkets - Quest - WoW Forever"
+ },
+ "94896": {
+  "end": "npc:259012",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Ealaane Nimbuswalker",
+   "End: Ealaane Nimbuswalker",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:259012",
+  "title": "Aid For The Refugees - Quest - WoW Forever"
+ },
+ "94897": {
+  "end": "npc:259012",
+  "facts": [
+   "Level: 11",
+   "Requires level 8",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Ealaane Nimbuswalker",
+   "End: Ealaane Nimbuswalker",
+   "Sharable",
+   "Difficulty: 8 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "8",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:259012",
+  "title": "The Fate of a Loved One - Quest - WoW Forever"
+ },
+ "94911": {
+  "end": "npc:3033",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Horde",
+   "Start: Muln Earthfury",
+   "End: Turak Runetotem",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "side": "Horde",
+  "start": "npc:259118",
+  "title": "Child of Nature - Quest - WoW Forever"
+ },
+ "94913": {
+  "end": "npc:11802",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Horde",
+   "Start: Turak Runetotem",
+   "End: Dendrite Starblaze",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "side": "Horde",
+  "start": "npc:3033",
+  "title": "Moonglade - Quest - WoW Forever"
+ },
+ "94961": {
+  "end": "npc:259158",
+  "facts": [
+   "Level: 40",
+   "Requires level 36",
+   "Side: Both",
+   "Start: Fuzzle",
+   "End: Fuzzle",
+   "Sharable",
+   "Difficulty: 36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "36",
+  "side": "Both",
+  "start": "npc:259158",
+  "title": "Biting the Hand - Quest - WoW Forever"
+ },
+ "94963": {
+  "end": "object:625582",
+  "facts": [
+   "Level: 40",
+   "Requires level 36",
+   "Side: Both",
+   "Start: Fuzzle",
+   "End: Fuzzle's Treasure",
+   "Not sharable",
+   "Difficulty: 36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "36",
+  "side": "Both",
+  "start": "npc:259158",
+  "title": "Biting the Hand - Quest - WoW Forever"
+ },
+ "95330": {
+  "end": "npc:256438",
+  "facts": [
+   "Level: 37",
+   "Requires level 36",
+   "Side: Alliance",
+   "Start: Cassandra Wheeler",
+   "End: Halligan Turner",
+   "Not sharable",
+   "Difficulty: 36 &nbsp;40 &nbsp;46",
+   "Added in patch 1.60.1"
+  ],
+  "level": "37",
+  "minlevel": "36",
+  "side": "Alliance",
+  "start": "npc:259863",
+  "title": "Love Thy Neighbor - Quest - WoW Forever"
+ },
+ "95350": {
+  "end": "npc:4949",
+  "facts": [
+   "Level: 13",
+   "Requires level 7",
+   "Side: Horde",
+   "Start: Alaana Stormwalker",
+   "End: Thrall",
+   "Sharable",
+   "Difficulty: 7 &nbsp;9 &nbsp;11 &nbsp;16 &nbsp;19",
+   "Added in patch 1.60.1"
+  ],
+  "level": "13",
+  "minlevel": "7",
+  "side": "Horde",
+  "start": "npc:259119",
+  "title": "Welcome to Azeroth - Quest - WoW Forever"
+ },
+ "95384": {
+  "end": "npc:260873",
+  "facts": [
+   "Level: 40",
+   "Requires level 32",
+   "Side: Both",
+   "End: Dudd Fizzlescroll",
+   "Not sharable",
+   "Difficulty: 32 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "32",
+  "side": "Both",
+  "title": "Partial Mystical Notes - Quest - WoW Forever"
+ },
+ "95534": {
+  "facts": [
+   "Level: 36",
+   "Requires level 25",
+   "Side: Both",
+   "End: Kundric ZandenEnd: Shara Blazen",
+   "Not sharable",
+   "Difficulty: 25 &nbsp;32 &nbsp;34 &nbsp;39 &nbsp;45",
+   "Added in patch 1.60.1"
+  ],
+  "level": "36",
+  "minlevel": "25",
+  "side": "Both",
+  "title": "Strahnbrad Mystery - Quest - WoW Forever"
+ },
+ "95568": {
+  "end": "npc:256222",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Ketharas",
+   "Sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Seeds for a New Season - Quest - WoW Forever"
+ },
+ "95569": {
+  "end": "npc:256222",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Ketharas",
+   "Sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Hope for Hatchlings - Quest - WoW Forever"
+ },
+ "95611": {
+  "end": "npc:256222",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Ketharas",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Rites of Respect - Quest - WoW Forever"
+ },
+ "95769": {
+  "end": "npc:265788",
+  "facts": [
+   "Level: 57",
+   "Requires level 54",
+   "Side: Horde",
+   "Start: Kal'tinzan",
+   "End: Kal'tinzan",
+   "Sharable",
+   "Difficulty: 54 &nbsp;55 &nbsp;60 &nbsp;68",
+   "Added in patch 1.60.1"
+  ],
+  "level": "57",
+  "minlevel": "54",
+  "side": "Horde",
+  "start": "npc:265788",
+  "title": "Threading a Solution - Quest - WoW Forever"
+ },
+ "95789": {
+  "end": "npc:773",
+  "facts": [
+   "Level: 40",
+   "Requires level 34",
+   "Type: Dungeon",
+   "Side: Both",
+   "Start: Krazek",
+   "End: Krazek",
+   "Sharable",
+   "Difficulty: 34 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "34",
+  "side": "Both",
+  "start": "npc:773",
+  "title": "Shady Saltseers - Quest - WoW Forever"
+ },
+ "95791": {
+  "end": "npc:773",
+  "facts": [
+   "Level: 40",
+   "Requires level 34",
+   "Type: Dungeon",
+   "Side: Both",
+   "Start: Krazek",
+   "End: Krazek",
+   "Sharable",
+   "Difficulty: 34 &nbsp;36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "34",
+  "side": "Both",
+  "start": "npc:773",
+  "title": "The Saltseer Captain - Quest - WoW Forever"
+ },
+ "95793": {
+  "end": "npc:249052",
+  "facts": [
+   "Level: 59",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Witherbeard",
+   "End: Witherbeard",
+   "Sharable",
+   "Difficulty: 54 &nbsp;55 &nbsp;57 &nbsp;62 &nbsp;71",
+   "Added in patch 1.60.1"
+  ],
+  "level": "59",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:249052",
+  "title": "Stemming the Demon Tide - Quest - WoW Forever"
+ },
+ "95982": {
+  "end": "npc:260540",
+  "facts": [
+   "Level: 38",
+   "Requires level 36",
+   "Side: Both",
+   "Start: Jasper Geartoggle",
+   "End: Jasper Geartoggle",
+   "Sharable",
+   "Difficulty: 36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "36",
+  "side": "Both",
+  "start": "npc:260540",
+  "title": "Not My Circus - Quest - WoW Forever"
+ },
+ "96084": {
+  "end": "npc:262031",
+  "facts": [
+   "Level: 40",
+   "Requires level 36",
+   "Side: Alliance",
+   "Start: Sister Rowland",
+   "End: Sister Rowland",
+   "Not sharable",
+   "Difficulty: 36 &nbsp;38 &nbsp;43 &nbsp;49",
+   "Added in patch 1.60.1"
+  ],
+  "level": "40",
+  "minlevel": "36",
+  "side": "Alliance",
+  "start": "npc:262031",
+  "title": "Something's in the Water - Quest - WoW Forever"
+ },
+ "96136": {
+  "end": "npc:5905",
+  "facts": [
+   "Level: 35",
+   "Requires level 30",
+   "Side: Horde",
+   "Race: [race=96]",
+   "Class: [class=7]",
+   "Start: Alaana Stormwalker",
+   "End: Prate Cloudseer",
+   "Sharable",
+   "Difficulty: 30 &nbsp;31 &nbsp;33 &nbsp;38 &nbsp;44",
+   "Added in patch 1.60.1"
+  ],
+  "level": "35",
+  "minlevel": "30",
+  "races": "[race=96]",
+  "side": "Horde",
+  "start": "npc:259119",
+  "title": "Call of Air - Quest - WoW Forever"
+ },
+ "96796": {
+  "end": "npc:249235",
+  "facts": [
+   "Level: 56",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Kaylaena Springwhisper",
+   "Not sharable",
+   "Difficulty: 54 &nbsp;59 &nbsp;67",
+   "Added in patch 1.60.1"
+  ],
+  "level": "56",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "Woods Workshop - Quest - WoW Forever"
+ },
+ "96930": {
+  "end": "npc:257753",
+  "facts": [
+   "Level: 58",
+   "Requires level 54",
+   "Side: Both",
+   "Start: Ketharas",
+   "End: Curious Crow",
+   "Sharable",
+   "Difficulty: 54 &nbsp;56 &nbsp;61 &nbsp;69",
+   "Added in patch 1.60.1"
+  ],
+  "level": "58",
+  "minlevel": "54",
+  "side": "Both",
+  "start": "npc:256222",
+  "title": "The Capricious Corvid - Quest - WoW Forever"
+ },
+ "97047": {
+  "end": "npc:218230",
+  "facts": [
+   "Level: 38",
+   "Requires level 30",
+   "Side: Both",
+   "Start: Wendel Mathers",
+   "End: Wendel Mathers",
+   "Sharable",
+   "Difficulty: 30 &nbsp;34 &nbsp;36 &nbsp;41 &nbsp;47",
+   "Added in patch 1.60.1"
+  ],
+  "level": "38",
+  "minlevel": "30",
+  "side": "Both",
+  "start": "npc:218230",
+  "title": "The Cook in the Cage - Quest - WoW Forever"
+ },
+ "97176": {
+  "end": "npc:246378",
+  "facts": [
+   "Level: 60",
+   "Requires level 60",
+   "Side: Horde",
+   "Class: [class=2]",
+   "Start: Danitha Morr",
+   "End: Danitha Morr",
+   "Not sharable",
+   "Difficulty: 60 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "60",
+  "side": "Horde",
+  "start": "npc:246378",
+  "title": "Exorcising Terrordale - Quest - WoW Forever"
+ },
+ "97178": {
+  "end": "npc:3539",
+  "facts": [
+   "Level: 60",
+   "Requires level 60",
+   "Side: Horde",
+   "Races: [race=2], [race=5], [race=6]",
+   "Class: [class=2]",
+   "Start: Danitha Morr",
+   "End: Ott",
+   "Not sharable",
+   "Difficulty: 60 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "60",
+  "races": "[race=2], [race=5], [race=6]",
+  "side": "Horde",
+  "start": "npc:246378",
+  "title": "Ott of Tarren Mill - Quest - WoW Forever"
+ },
+ "97243": {
+  "end": "npc:268592",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Horde",
+   "Start: Sessaria SkystrideStart: Aarnor Galestrike",
+   "End: Olariaan Swiftburn",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "side": "Horde",
+  "start": "npc:252382",
+  "title": "Call of Fire - Quest - WoW Forever"
+ },
+ "97328": {
+  "end": "npc:4631",
+  "facts": [
+   "Level: 35",
+   "Requires level 30",
+   "Side: Both",
+   "Start: Thoroughly Scavenged Supplies",
+   "End: Wharfmaster Lozgil",
+   "Sharable",
+   "Difficulty: 30 &nbsp;31 &nbsp;33 &nbsp;38 &nbsp;44",
+   "Added in patch 1.60.1"
+  ],
+  "level": "35",
+  "minlevel": "30",
+  "side": "Both",
+  "start": "object:661516",
+  "title": "Anything of Value - Quest - WoW Forever"
+ },
+ "97329": {
+  "end": "npc:268992",
+  "facts": [
+   "Level: 35",
+   "Requires level 30",
+   "Side: Both",
+   "Start: Zimmix Sputterspark",
+   "End: Zimmix Sputterspark",
+   "Sharable",
+   "Difficulty: 30 &nbsp;31 &nbsp;33 &nbsp;38 &nbsp;44",
+   "Added in patch 1.60.1"
+  ],
+  "level": "35",
+  "minlevel": "30",
+  "side": "Both",
+  "start": "npc:268992",
+  "title": "Where's the Key? - Quest - WoW Forever"
+ },
+ "97331": {
+  "end": "npc:4631",
+  "facts": [
+   "Level: 35",
+   "Requires level 30",
+   "Side: Both",
+   "Start: Zimmix Sputterspark",
+   "End: Wharfmaster Lozgil",
+   "Not sharable",
+   "Difficulty: 30 &nbsp;31 &nbsp;33 &nbsp;38 &nbsp;44",
+   "Added in patch 1.60.1"
+  ],
+  "level": "35",
+  "minlevel": "30",
+  "side": "Both",
+  "start": "npc:268992",
+  "title": "Zimmix's Great Escape - Quest - WoW Forever"
+ },
+ "97883": {
+  "end": "npc:14394",
+  "facts": [
+   "Level: 60",
+   "Requires level 60",
+   "Side: Alliance",
+   "Start: Master Mathias Shaw",
+   "End: Major Mattingly",
+   "Not sharable",
+   "Difficulty: 60 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "60",
+  "side": "Alliance",
+  "start": "npc:332",
+  "title": "End of the Dark Horde - Quest - WoW Forever"
+ },
+ "97940": {
+  "end": "npc:3606",
+  "facts": [
+   "Level: 6",
+   "Requires level 4",
+   "Side: Alliance",
+   "Races: [race=4], [race=7]",
+   "Start: Lyreena Duskblade",
+   "End: Alanna Raveneye",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;9 &nbsp;12",
+   "Added in patch 1.60.1"
+  ],
+  "level": "6",
+  "minlevel": "4",
+  "races": "[race=4], [race=7]",
+  "side": "Alliance",
+  "start": "npc:265811",
+  "title": "Camping 101: Enchanting - Quest - WoW Forever"
+ },
+ "97948": {
+  "end": "npc:6297",
+  "facts": [
+   "Level: 6",
+   "Requires level 4",
+   "Side: Alliance",
+   "Races: [race=4], [race=95]",
+   "Start: Lyreena Duskblade",
+   "End: Kurdram Stonehammer",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;9 &nbsp;12",
+   "Added in patch 1.60.1"
+  ],
+  "level": "6",
+  "minlevel": "4",
+  "races": "[race=4], [race=95]",
+  "side": "Alliance",
+  "start": "npc:265811",
+  "title": "Camping 101: Mining - Quest - WoW Forever"
+ },
+ "97963": {
+  "end": "npc:257019",
+  "facts": [
+   "Level: 6",
+   "Requires level 4",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Raan Wildwind",
+   "End: Nyassa Swiftdraught",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;9 &nbsp;12",
+   "Added in patch 1.60.1"
+  ],
+  "level": "6",
+  "minlevel": "4",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:263664",
+  "title": "Camping 101: Alchemy - Quest - WoW Forever"
+ },
+ "97965": {
+  "end": "npc:257018",
+  "facts": [
+   "Level: 6",
+   "Requires level 4",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Raan Wildwind",
+   "End: Naleeia Tattermend",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;9 &nbsp;12",
+   "Added in patch 1.60.1"
+  ],
+  "level": "6",
+  "minlevel": "4",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:263664",
+  "title": "Camping 101: First Aid - Quest - WoW Forever"
+ },
+ "97967": {
+  "end": "npc:251992",
+  "facts": [
+   "Level: 6",
+   "Requires level 4",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Raan Wildwind",
+   "End: Fenn Fairweather",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;9 &nbsp;12",
+   "Added in patch 1.60.1"
+  ],
+  "level": "6",
+  "minlevel": "4",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:263664",
+  "title": "Camping 101: Fishing - Quest - WoW Forever"
+ },
+ "97968": {
+  "end": "npc:254345",
+  "facts": [
+   "Level: 6",
+   "Requires level 4",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Raan Wildwind",
+   "End: Syriel NightrainEnd: Halassa Fernbreeze",
+   "Not sharable",
+   "Difficulty: 4 &nbsp;9 &nbsp;12",
+   "Added in patch 1.60.1"
+  ],
+  "level": "6",
+  "minlevel": "4",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:263664",
+  "title": "Camping 101: Herbalism - Quest - WoW Forever"
+ },
+ "98024": {
+  "end": "npc:3429",
+  "facts": [
+   "Level: 13",
+   "Requires level 7",
+   "Side: Horde",
+   "Start: Thrall",
+   "End: Thork",
+   "Sharable",
+   "Difficulty: 7 &nbsp;9 &nbsp;11 &nbsp;16 &nbsp;19",
+   "Added in patch 1.60.1"
+  ],
+  "level": "13",
+  "minlevel": "7",
+  "side": "Horde",
+  "start": "npc:4949",
+  "title": "Journey to the Crossroads - Quest - WoW Forever"
+ },
+ "98471": {
+  "facts": [
+   "Level: 35",
+   "Requires level 30",
+   "Side: Alliance",
+   "Race: [race=95]",
+   "Not sharable",
+   "Difficulty: 30 &nbsp;31 &nbsp;33 &nbsp;38 &nbsp;44",
+   "Added in patch 1.60.1"
+  ],
+  "level": "35",
+  "minlevel": "30",
+  "races": "[race=95]",
+  "side": "Alliance",
+  "title": "Message from the Supreme Magister - Quest - WoW Forever"
+ },
+ "98512": {
+  "end": "npc:273017",
+  "facts": [
+   "Level: 11",
+   "Requires level 6",
+   "Side: Both",
+   "Race: [race=95]",
+   "Start: Fendaal Windstone",
+   "End: Fendaal Windstone",
+   "Sharable",
+   "Difficulty: 6 &nbsp;7 &nbsp;9 &nbsp;14 &nbsp;17",
+   "Added in patch 1.60.1"
+  ],
+  "level": "11",
+  "minlevel": "6",
+  "races": "[race=95]",
+  "side": "Both",
+  "start": "npc:273017",
+  "title": "Al'Aketh Assassins - Quest - WoW Forever"
+ },
+ "98517": {
+  "end": "npc:252382",
+  "facts": [
+   "Level: 10",
+   "Requires level 10",
+   "Side: Horde",
+   "Race: [race=96]",
+   "Class: [class=7]",
+   "Start: Narm SkychaserStart: SwartStart: Kardris Dreamseeker",
+   "End: Sessaria SkystrideEnd: Aarnor Galestrike",
+   "Not sharable",
+   "Difficulty: 10 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "10",
+  "races": "[race=96]",
+  "side": "Horde",
+  "start": "npc:3066",
+  "title": "Call of Fire - Quest - WoW Forever"
+ },
+ "98898": {
+  "end": "npc:15351",
+  "facts": [
+   "Level: 49",
+   "Requires level 40",
+   "Type: PvP",
+   "Side: Alliance",
+   "Start: Alliance Brigadier General",
+   "End: Alliance Brigadier General",
+   "Sharable",
+   "Difficulty: 40 &nbsp;45 &nbsp;47 &nbsp;52 &nbsp;59",
+   "Added in patch 1.60.1"
+  ],
+  "level": "49",
+  "minlevel": "40",
+  "side": "Alliance",
+  "start": "npc:15351",
+  "title": "Darkspear Islands Clash - Quest - WoW Forever"
+ },
+ "98910": {
+  "end": "npc:263570",
+  "facts": [
+   "Level: 39",
+   "Requires level 30",
+   "Side: Horde",
+   "Start: Creeg Bothunk",
+   "End: Creeg Bothunk",
+   "Not sharable",
+   "Difficulty: 30 &nbsp;35 &nbsp;37 &nbsp;42 &nbsp;48",
+   "Added in patch 1.60.1"
+  ],
+  "level": "39",
+  "minlevel": "30",
+  "side": "Horde",
+  "start": "npc:263570",
+  "title": "Darkspear's Basic Care Package - Quest - WoW Forever"
+ },
+ "98913": {
+  "end": "npc:263569",
+  "facts": [
+   "Level: 39",
+   "Requires level 30",
+   "Side: None",
+   "Start: Bryanna Embreeze",
+   "End: Bryanna Embreeze",
+   "Not sharable",
+   "Difficulty: 30 &nbsp;35 &nbsp;37 &nbsp;42 &nbsp;48",
+   "Added in patch 1.60.1"
+  ],
+  "level": "39",
+  "minlevel": "30",
+  "side": "None",
+  "start": "npc:263569",
+  "title": "Theramore Basic Care Package - Quest - WoW Forever"
+ },
+ "99050": {
+  "end": "npc:6094",
+  "facts": [
+   "Level: 10",
+   "Requires level 4",
+   "Side: Alliance",
+   "Races: [race=3], [race=4], [race=95]",
+   "Start: Byancie",
+   "End: Byancie",
+   "Sharable",
+   "Difficulty: 4 &nbsp;6 &nbsp;8 &nbsp;13 &nbsp;16",
+   "Added in patch 1.60.1"
+  ],
+  "level": "10",
+  "minlevel": "4",
+  "races": "[race=3], [race=4], [race=95]",
+  "side": "Alliance",
+  "start": "npc:6094",
+  "title": "The Great Tree Provides - Quest - WoW Forever"
+ },
+ "99204": {
+  "end": "npc:3362",
+  "facts": [
+   "Level: 60",
+   "Requires level 60",
+   "Side: Horde",
+   "Race: [race=2]",
+   "Start: Kildar",
+   "End: Ogunaro Wolfrunner",
+   "Not sharable",
+   "Difficulty: 60 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "60",
+  "races": "[race=2]",
+  "side": "Horde",
+  "start": "npc:4752",
+  "title": "Swift as the Wind - Quest - WoW Forever"
+ },
+ "99435": {
+  "end": "npc:1748",
+  "facts": [
+   "Level: 60",
+   "Requires level 50",
+   "Type: Raid",
+   "Side: Alliance",
+   "Start: Squire Rowe",
+   "End: Highlord Bolvar Fordragon",
+   "Not sharable",
+   "Difficulty: 50 &nbsp;56 &nbsp;58 &nbsp;63 &nbsp;72",
+   "Added in patch 1.60.1"
+  ],
+  "level": "60",
+  "minlevel": "50",
+  "side": "Alliance",
+  "start": "npc:17804",
+  "title": "The Great Masquerade - Quest - WoW Forever"
+ }
+}
