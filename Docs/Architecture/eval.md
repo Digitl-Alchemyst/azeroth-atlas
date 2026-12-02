@@ -9,7 +9,7 @@ Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02, build 1.1.1 pl
 | Step | Status | What was done |
 | --- | --- | --- |
 | [1. Clean up the branches](#1-clean-up-the-branches) | **Done** 2026-12-02 | `release/1.1.1` and `dev/quest-data-checks` merged into `main`, pushed, and deleted. 2.0.0 work is on `dev/2.0.0`, also pushed |
-| [2. Fix the three bugs](#2-fix-the-three-bugs) | **Done** 2026-12-02 | All three fixed on `dev/2.0.0`, with new error-log tests. Still to see in game: [C-06 and C-07](../Testing/TestPlan.md#start-up-and-errors) |
+| [2. Fix the three bugs](#2-fix-the-three-bugs) | **Done** 2026-12-02 | All three fixed on `dev/2.0.0`, with new error-log tests. C-06 (mail) and C-07 (error log) passed in game |
 | [3. Add two checks to the test suite](#3-add-two-checks-to-the-test-suite) | **Done** 2026-12-02 | `Tools/tests/static_checks.py`, run by `run.py`. 1,403 checks pass |
 | [4. Split `MinimapEngine.lua`](#4-split-minimapenginelua) | To do | The test run now prints the room left (32) |
 | [5. Make the data build repeatable](#5-make-the-data-build-repeatable) | To do | |
@@ -60,8 +60,8 @@ Three, each a one-line fix, all fixed on 2026-12-02:
 
 | # | Bug | Where | Seen | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Blizzard's mail icon errors on every mail update | `Map/MinimapDock.lua` | 2,148 times, 2026-11-21 to 2026-12-02 | Fixed; check in game: [C-06](../Testing/TestPlan.md#start-up-and-errors) |
-| 2 | The error log keeps every addon's errors | `Core/ErrorLog.lua` | 13 of its 20 entries | Fixed and tested; check in game: [C-07](../Testing/TestPlan.md#start-up-and-errors) |
+| 1 | Blizzard's mail icon errors on every mail update | `Map/MinimapDock.lua` | 2,148 times, 2026-11-21 to 2026-12-02 | Fixed; C-06 passed in game 2026-12-02 |
+| 2 | The error log keeps every addon's errors | `Core/ErrorLog.lua` | 13 of its 20 entries | Fixed and tested; C-07 passed in game 2026-12-02 |
 | 3 | A leaked global, `_` | `Quest/DungeonRares.lua:665` | Not in the log | Fixed; the globals check now guards it |
 
 ### 1. The mail icon error
@@ -194,7 +194,7 @@ Today the game assembles each quest at login from about 20 override tables, and 
 - [x] Fix bugs 1 to 3, with tests for the error-log filter (2026-12-02)
 - [x] Add the two checks to `Tools/tests/run.py` (2026-12-02)
 - [x] Add these findings to the hub's [health check](../ARCHITECTURE.md#health-check) (2026-12-02)
-- [ ] In game: run `/aatlas errors clear` once, then [C-06 and C-07](../Testing/TestPlan.md#start-up-and-errors)
+- [x] In game: `/aatlas errors clear`, then C-06 and C-07 passed (2026-12-02)
 - [ ] Split `MinimapEngine.lua` before it runs out of room
 - [ ] Start the data-build work by pinning the sources
 

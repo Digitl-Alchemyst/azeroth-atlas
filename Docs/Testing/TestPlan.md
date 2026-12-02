@@ -58,8 +58,8 @@ Play normally with the map, the tracker and the arrow on screen, and tick what y
 | C-03 | Press Alt+M, then Alt+L | Blizzard's world map and quest log work as before. Other addons' icons still show on Blizzard's map. | ☐ |
 | C-04 | `/reload` with the big map, Quest Journal, quest text panel and tracker open | All come back where they were, with no errors. | ☐ |
 | C-05 | `/aatlas errors` at the end of the session | Nothing new. | ☐ |
-| C-06 | With Lua errors on and the icon bar showing, get new mail, then take everything from your mailbox | No "Minimap.lua ... attempt to call a nil value" error. The mail icon shows in the icon bar while you have mail and goes when you don't. Fixed 2026-12-02: it fired on every mail change before. | ☐ |
-| C-07 | After `/aatlas errors clear`, play a session with your usual addons. Then `/aatlas errors` | Only errors from Azeroth Atlas are listed, or errors in Blizzard's code with Azeroth Atlas on the stack. No Quartz, Details, Titan or other addons' errors. Fixed 2026-12-02. | ☐ |
+| C-06 | With Lua errors on and the icon bar showing, get new mail, then take everything from your mailbox | No "Minimap.lua ... attempt to call a nil value" error. The mail icon shows in the icon bar while you have mail and goes when you don't. Fixed 2026-12-02: it fired on every mail change before. | ✔ 2026-12-02 |
+| C-07 | After `/aatlas errors clear`, play a session with your usual addons. Then `/aatlas errors` | Only errors from Azeroth Atlas are listed, or errors in Blizzard's code with Azeroth Atlas on the stack. No Quartz, Details, Titan or other addons' errors. Fixed 2026-12-02. | ✔ 2026-12-02 |
 
 ### Settings
 
