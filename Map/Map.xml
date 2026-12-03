@@ -34,6 +34,9 @@
     <Script file="Data\GatherOther.lua" />
     <Script file="Data\GatherNodeInfo.lua" />
     <Script file="Data\ZoneLevels.lua" />
+    <!-- What the map takes from the quest module (Quest/ loads after
+         Map/): declared here, asked for at run time. -->
+    <Script file="QuestLink.lua" />
     <!-- MinimapWindow.lua defines the module NativeMinimapHide.lua reads
          its settings from. -->
     <Script file="MinimapWindow.lua" />

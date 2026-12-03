@@ -32,8 +32,7 @@ local function mapWin()
 end
 
 local function questList()
-    local Q = AzerothAtlas.Modules.Quest
-    return Q and Q.List
+    return AzerothAtlas.Modules.Map.QuestLink:Get("List")
 end
 
 local function mapIsBig()

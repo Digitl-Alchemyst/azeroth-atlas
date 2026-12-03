@@ -20,6 +20,10 @@ lupa) on stubbed game APIs (harness.lua), then runs:
                   lower-case global reads (missing `local` or a typo)
   lookups         (static_checks.py) every Modules.Quest/Map/Settings name
                   one part looks up is registered by some file
+  quest link      (static_checks.py) the map takes quest parts only through
+                  Map/QuestLink.lua, and both sides keep to what it declares
+  quest_db        (quest_db.py) the quest database build: fixes, recordings,
+                  the Dungeon Journal's lists, --why
 Exit status 1 if anything fails. No game client needed - and none of this
 replaces a look in game.
 """
@@ -45,7 +49,7 @@ DUNGEON_FILES = ["Util/Group.lua"] + QUEST_FILES + [
 ]
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
-    "Util/Group.lua", "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
+    "Util/Group.lua", "Map/QuestLink.lua", "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
     "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveExits.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBSteps.lua",
@@ -256,7 +260,8 @@ if __name__ == "__main__":
         ("gather.lua", lambda: suite("gather.lua", ["Map/Data/GatherNodeInfo.lua", "Map/Data/GatherTreasure.lua",
                                                     "Map/Data/GatherOther.lua", "Map/GatherRecorder.lua"],
                                      setup="ROOT_DIR = %r" % ROOT.as_posix())),
-        ("settings.lua", lambda: suite("settings.lua", ["Tools/tests/ui_mock.lua", "Map/FilterMenu.lua", "Map/MapContextMenu.lua",
+        ("settings.lua", lambda: suite("settings.lua", ["Tools/tests/ui_mock.lua", "Map/QuestLink.lua", "Map/FilterMenu.lua",
+                                                        "Map/MapContextMenu.lua",
                                                         "Settings/SettingsWindow.lua"],
                                        permissive=True, setup=SETTINGS_SETUP)),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
@@ -264,11 +269,12 @@ if __name__ == "__main__":
         ("party.lua", lambda: suite("party.lua", ["Util/Group.lua", "Quest/QuestParty.lua"], setup=PARTY_SETUP)),
         ("questie.lua", lambda: suite("questie.lua", ["Util/Group.lua", "Quest/QuestParty.lua", "Quest/QuestieComms.lua"],
                                       setup=QUESTIE_SETUP)),
-        ("waypoints.lua", lambda: suite("waypoints.lua", ["Map/Waypoints.lua"],
+        ("waypoints.lua", lambda: suite("waypoints.lua", ["Map/QuestLink.lua", "Map/Waypoints.lua"],
                                         setup=QUESTIE_SETUP + WAYPOINT_SETUP)),
         ("quest_db (build)", lambda: static_suite(quest_db.check)),
         ("globals (static)", lambda: static_suite(static_checks.globals_check)),
         ("lookups (static)", lambda: static_suite(static_checks.lookups_check)),
+        ("quest link (static)", lambda: static_suite(static_checks.quest_link_check)),
     ]:
         print(name)
         p, f = run()

@@ -220,18 +220,18 @@ end
 -- The docked quest list closes with the big map. Shrinking the map back
 -- to small (M again) counts as closing it, not only hiding it.
 function BigMap:CloseDockedList()
-    local List = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.List
+    local List = AzerothAtlas.Modules.Map.QuestLink:Get("List")
     if List and List.IsDocked and List:IsDocked() then
         List:Dock(nil)
         if List.Win then List.Win:Hide() end
     end
     -- A quest lit up from the list goes back to normal with it.
-    local Pins = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Pins
+    local Pins = AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if Pins and Pins.SetFocus then Pins:SetFocus(nil) end
 end
 
 function BigMap:ToggleQuests()
-    local List = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.List
+    local List = AzerothAtlas.Modules.Map.QuestLink:Get("List")
     if not List or not List.Dock then return end
     if List:IsDocked() and List.Win and List.Win:IsShown() then
         List:Dock(nil)

@@ -300,8 +300,7 @@ function Travel:NextLeg(dest)
     if not dest or not dest.x or not dest.cont or dest.kind == "corpse" or not routeOn() then return nil end
     -- On a flight: where it lands (Travel:FlightTarget), if known.
     if UnitOnTaxi and UnitOnTaxi("player") then return self:FlightTarget() end
-    local Q = AzerothAtlas.Modules.Quest
-    local Routing = Q and Q.Routing
+    local Routing = AzerothAtlas.Modules.Map.QuestLink:Get("Routing")
     if not Routing then return nil end
     local px, py, pcont = Routing:GetPlayerPos()
     if not px or not pcont then return nil end
@@ -395,8 +394,8 @@ function Travel:OnTakeTaxi(slotIndex)
     end
 
     -- Where it lands: the player's continent first, then the rest.
-    local Q = AzerothAtlas.Modules.Quest
-    local _, _, pcont = Q and Q.Routing and Q.Routing:GetPlayerPos()
+    local Routing = AzerothAtlas.Modules.Map.QuestLink:Get("Routing")
+    local _, _, pcont = Routing and Routing:GetPlayerPos()
     local found
     local function look(cont)
         for _, n in ipairs(taxiNodes(cont)) do

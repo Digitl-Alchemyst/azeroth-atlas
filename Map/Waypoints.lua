@@ -106,8 +106,8 @@ function W:SetActive(uid)
 end
 
 local function playerPos()
-    local Q = AzerothAtlas.Modules.Quest
-    if Q and Q.Routing then return Q.Routing:GetPlayerPos() end
+    local Routing = AzerothAtlas.Modules.Map.QuestLink:Get("Routing")
+    if Routing then return Routing:GetPlayerPos() end
 end
 
 function W:GetClosest()

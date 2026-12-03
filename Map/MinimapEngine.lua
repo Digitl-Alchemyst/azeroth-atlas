@@ -2421,10 +2421,10 @@ function MinimapEngine:GetAutoScaleTarget()
     if self.CorpseWX and self.CorpseCont == self.Cont then
         return self.CorpseWX, self.CorpseWY
     end
-    local Quest = AzerothAtlas.Modules.Quest
-    local t = Quest and Quest.Routing and Quest.Routing.Target
+    local Routing, Core = AzerothAtlas.Modules.Map.QuestLink:Get("Routing"), AzerothAtlas.Modules.Map.QuestLink:Get("Core")
+    local t = Routing and Routing.Target
     if t and t.x and t.cont == self.Cont and not t.inside
-        and not (Quest.Core and Quest.Core:Opt("RouteTrail") == false) then
+        and not (Core and Core:Opt("RouteTrail") == false) then
         return t.x, t.y
     end
     return nil
@@ -3958,7 +3958,7 @@ end
 
 local function QuestFrameOnEnter(frm)
     local pt = frm.questPt
-    local QuestPins = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Pins
+    local QuestPins = AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if pt and pt.label and QuestPins then
         QuestPins:ShowTooltip(frm, pt)
     end
@@ -3970,7 +3970,7 @@ end
 
 local function QuestFrameOnMouseUp(frm, button)
     local pt = frm.questPt
-    local QuestPins = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Pins
+    local QuestPins = AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if button == "LeftButton" and pt and QuestPins then
         QuestPins:OnClick(pt)
     elseif button == "RightButton" and pt and QuestPins and QuestPins.OnRightClick then
@@ -3988,7 +3988,7 @@ function MinimapEngine:RefreshQuestIcons()
     local mapId = self.MapId
     if not mapId then return end
 
-    local QuestPins = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Pins
+    local QuestPins = AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if QuestPins and QuestPins.Collect then
         local ok, err = pcall(QuestPins.Collect, QuestPins, self, pts)
         if not ok and self.QuestPinError ~= err then
@@ -4131,7 +4131,7 @@ function MinimapEngine:ApplyStyleChange(key)
     elseif key == "HUDArrow" then
         -- Not a map icon at all - the Quest module's floating arrow -
         -- but StyleOptions:SetChoice has this one notification hook.
-        local HUD = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.HUD
+        local HUD = AzerothAtlas.Modules.Map.QuestLink:Get("HUD")
         if HUD then HUD:ApplyStyle() end
     elseif key == "DungeonEntrance" or key == "ZoneTransition"
         or key == "FlightMaster" or key == "SpiritHealer" then
@@ -5086,7 +5086,7 @@ end
 function MinimapEngine:GetBrowseDungeons()
     local seen, list = {}, {}
     local Instances = AzerothAtlas.QuestData and AzerothAtlas.QuestData.Instances or {}
-    local Catalog = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Catalog
+    local Catalog = AzerothAtlas.Modules.Map.QuestLink:Get("Catalog")
     local rooms = AzerothAtlas.DungeonRoomData or {}
     local fdjNames = AzerothAtlas.DungeonJournal and AzerothAtlas.DungeonJournal.INSTANCE_ID_TO_DUNGEON or {}
     local function nameOf(id)
@@ -5555,8 +5555,8 @@ end
 -- and trail lead to its entrance (Catalog:GetInstanceEntrance). Forgotten
 -- once you're alive.
 local function deathStore()
-    local Quest = AzerothAtlas.Modules.Quest
-    local ok, t = pcall(function() return Quest.Core:Char("DeathInstance") end)
+    local Core = AzerothAtlas.Modules.Map.QuestLink:Get("Core")
+    local ok, t = pcall(function() return Core:Char("DeathInstance") end)
     return ok and t or nil
 end
 
@@ -5594,8 +5594,7 @@ function MinimapEngine:GetDeathEntrance()
         local id = tonumber((select(8, GetInstanceInfo())))
         if id == t.id then return nil end   -- back inside: the run is over
     end
-    local Quest = AzerothAtlas.Modules.Quest
-    local Catalog = Quest and Quest.Catalog
+    local Catalog = AzerothAtlas.Modules.Map.QuestLink:Get("Catalog")
     if not Catalog or not Catalog.GetInstanceEntrance then return nil end
     local key = Catalog.InstanceKey and Catalog:InstanceKey(t.id) or t.id
     -- The nearest way back in (Uldaman has a back entrance).
@@ -5615,8 +5614,7 @@ end
 function MinimapEngine:GetNearestEntrance()
     -- No continent yet on a fresh load-in as a ghost: try a later tick.
     if IsInInstance() or not self.PlyrX or not self.Cont then return nil end
-    local Quest = AzerothAtlas.Modules.Quest
-    local Catalog = Quest and Quest.Catalog
+    local Catalog = AzerothAtlas.Modules.Map.QuestLink:Get("Catalog")
     local all = AzerothAtlas.QuestData and AzerothAtlas.QuestData.Instances
     if not Catalog or not Catalog.GetInstanceEntrance or not all then return nil end
     self.EntranceCache = self.EntranceCache or {}
@@ -5740,13 +5738,13 @@ end
 
 -- Called every tick from Update(), with UpdateGoto/UpdateCorpseTrack.
 function MinimapEngine:UpdateQuestRoute()
-    local Quest = AzerothAtlas.Modules.Quest
-    local t = Quest and Quest.Routing and Quest.Routing.Target
+    local Routing, Core = AzerothAtlas.Modules.Map.QuestLink:Get("Routing"), AzerothAtlas.Modules.Map.QuestLink:Get("Core")
+    local t = Routing and Routing.Target
     -- Travel routing: the trail leads to the flight master or boat first
     -- (Map/Travel.lua).
     t = (t and TravelLeg(t)) or t
     if not t or not self.Cont or t.cont ~= self.Cont or t.inside
-        or (Quest.Core and Quest.Core:Opt("RouteTrail") == false) then
+        or (Core and Core:Opt("RouteTrail") == false) then
         self:HideQuestRouteFrames()
         return
     end
@@ -6149,7 +6147,7 @@ function MinimapEngine:Update(elapsed)
     -- Shaded quest areas and patrol lines, under the pins. What to draw
     -- and how is Quest/QuestOverlay.lua's business; it reads this
     -- engine's pan/zoom and skips the work when neither has changed.
-    local QuestOverlay = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Overlay
+    local QuestOverlay = AzerothAtlas.Modules.Map.QuestLink:Get("Overlay")
     if QuestOverlay and QuestOverlay.Draw then
         local ok, err = pcall(QuestOverlay.Draw, QuestOverlay, self)
         if not ok and self.QuestOverlayError ~= err then
@@ -6284,8 +6282,8 @@ AzerothAtlas.Core.SlashCommands:Register("where", function()
     local f1 = E.DungeonFloors and E.DungeonFloors[1]
     if E.DescribeRoom then say("  room: %s", E:DescribeRoom()) end
     do
-        local Quest = AzerothAtlas.Modules.Quest
-        local ok, t = pcall(function() return Quest.Core:Char("DeathInstance") end)
+        local Core = AzerothAtlas.Modules.Map.QuestLink:Get("Core")
+        local ok, t = pcall(function() return Core:Char("DeathInstance") end)
         local bm = C_Map.GetBestMapForUnit("player")
         local cp = bm and C_DeathInfo.GetCorpseMapPosition(bm)
         local ex, _, elabel = E:GetDeathEntrance()

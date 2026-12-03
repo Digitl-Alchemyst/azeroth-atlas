@@ -175,9 +175,8 @@ function MinimapEngine:GetQuestRoomPins(level, place, zw)
     local instanceID = self.DungeonInstance
     local QD = AzerothAtlas.QuestData or {}
     local defs = instanceID and QD.DungeonObjectiveRooms and QD.DungeonObjectiveRooms[instanceID]
-    local Quest = AzerothAtlas.Modules.Quest
-    local State, Pins = Quest and Quest.State, Quest and Quest.Pins
-    local Catalog = Quest and Quest.Catalog
+    local State, Pins = AzerothAtlas.Modules.Map.QuestLink:Get("State"), AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
+    local Catalog = AzerothAtlas.Modules.Map.QuestLink:Get("Catalog")
     if not defs or not State or not State.Quests then return pts end
     for _, q in ipairs(State.Quests) do
         for oi, o in ipairs(q.objectives or {}) do

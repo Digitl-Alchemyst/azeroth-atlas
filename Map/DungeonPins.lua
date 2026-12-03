@@ -183,8 +183,7 @@ local NEVER_DIM = { you = true, member = true, room = true }
 -- the quest's own row is hovered): the quest lights every pin for it, an
 -- objective only its own. Pins carry objKeys beside questIDs.
 local function focusQuest()
-    local Quest = AzerothAtlas.Modules.Quest
-    local Pins = Quest and Quest.Pins
+    local Pins = AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if not Pins then return nil end
     return Pins.FocusQuest, Pins.FocusObjective
 end
@@ -340,9 +339,8 @@ end
 -- (QuestCollector:SourceNpcs, by npc id: the game hides mob names inside
 -- dungeons).
 local function questNeeds(bosses, instanceID)
-    local Quest = AzerothAtlas.Modules.Quest
-    local State = Quest and Quest.State
-    local Collector = Quest and Quest.Collector
+    local State = AzerothAtlas.Modules.Map.QuestLink:Get("State")
+    local Collector = AzerothAtlas.Modules.Map.QuestLink:Get("Collector")
     local QD = AzerothAtlas.QuestData or {}
     local drops = QD.DungeonQuestBosses or {}
     local hints = instanceID and QD.DungeonObjectiveHints and QD.DungeonObjectiveHints[instanceID] or {}
@@ -441,8 +439,7 @@ end
 -- Whether a quest could be picked up now (not done, not in the log, its
 -- prerequisites met).
 local function canPickUp(questID)
-    local Quest = AzerothAtlas.Modules.Quest
-    local Api, Rules = Quest and Quest.Api, Quest and Quest.Rules
+    local Api, Rules = AzerothAtlas.Modules.Map.QuestLink:Get("Api"), AzerothAtlas.Modules.Map.QuestLink:Get("Rules")
     if Api and Api.IsFlaggedCompleted and Api:IsFlaggedCompleted(questID) then return false end
     if Rules and Rules.Check then
         local ok = Rules:Check(questID)
@@ -455,8 +452,7 @@ end
 -- could take now (not done, not in the log, faction and prerequisites
 -- met), or nil. The pin then turns gold.
 local function startsFor(questIDs, item)
-    local Quest = AzerothAtlas.Modules.Quest
-    local Catalog, State = Quest and Quest.Catalog, Quest and Quest.State
+    local Catalog, State = AzerothAtlas.Modules.Map.QuestLink:Get("Catalog"), AzerothAtlas.Modules.Map.QuestLink:Get("State")
     local _, class = UnitClass("player")
     local opts = { faction = UnitFactionGroup("player"), class = class, level = UnitLevel("player") or 1,
         showLowLevel = true, showEvents = true, showPvP = true, showTurnins = true }
@@ -588,8 +584,7 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
         for _, g in ipairs(extra) do list[#list + 1] = g end
     end
     if type(list) ~= "table" then return end
-    local Quest = AzerothAtlas.Modules.Quest
-    local State = Quest and Quest.State
+    local State = AzerothAtlas.Modules.Map.QuestLink:Get("State")
     local StyleOptions = AzerothAtlas.UI.StyleOptions
     -- A quest that ends somewhere other than its giver (Extinguishing the Idol
     -- ends at Belnistrasz's brazier) is handed in only there.
@@ -670,7 +665,7 @@ local function questSpots(pts, fdjName, floor, place, engine, level, zw)
                 }
             end
             if objQuest then
-                local Pins = Quest and Quest.Pins
+                local Pins = AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
                 local cr, cg, cb = 1, 0.82, 0
                 if Pins and Pins.QuestColor then cr, cg, cb = Pins:QuestColor(objQuest) end
                 local u, v, r, roomName
@@ -817,8 +812,7 @@ end
 local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
     local QD = AzerothAtlas.QuestData or {}
     local defs = engine.DungeonInstance and QD.DungeonObjectiveAreas and QD.DungeonObjectiveAreas[engine.DungeonInstance]
-    local Quest = AzerothAtlas.Modules.Quest
-    local State, Pins = Quest and Quest.State, Quest and Quest.Pins
+    local State, Pins = AzerothAtlas.Modules.Map.QuestLink:Get("State"), AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if type(defs) ~= "table" or not State or not State.Quests then return end
     local onLevel = {}
     for i = 1, 4 do
@@ -892,11 +886,11 @@ end
 local function questMarks(pts, engine, place, maps)
     local QD = AzerothAtlas.QuestData or {}
     local defs = engine.DungeonInstance and QD.DungeonQuestMarks and QD.DungeonQuestMarks[engine.DungeonInstance]
-    local Quest = AzerothAtlas.Modules.Quest
-    local State, Pins = Quest and Quest.State, Quest and Quest.Pins
+    local State, Pins = AzerothAtlas.Modules.Map.QuestLink:Get("State"), AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if type(defs) ~= "table" or not State or not State.GetQuest then return end
     -- A setting (Dungeon maps).
-    if Quest.Core and Quest.Core.Opt and Quest.Core:Opt("DungeonQuestMarks") == false then return end
+    local Core = AzerothAtlas.Modules.Map.QuestLink:Get("Core")
+    if Core and Core.Opt and Core:Opt("DungeonQuestMarks") == false then return end
     local onLevel = {}
     for i = 1, 4 do
         if maps[i] then onLevel[maps[i]] = true end
@@ -1027,7 +1021,7 @@ local function collect(engine)
         }
         pts[#pts + 1] = bossPt
         -- Killed this run (Quest/DungeonRun.lua): grey, faded, ticked.
-        local Run = AzerothAtlas.Modules.Quest.DungeonRun
+        local Run = AzerothAtlas.Modules.Map.QuestLink:Get("DungeonRun")
         local downAt = Run and Run.BossDownByNames and Run:BossDownByNames(engine.DungeonInstance, b.names, b.name)
         if downAt then
             bossPt.down, bossPt.desat, bossPt.alpha = downAt, true, DOWN_ALPHA
@@ -1209,7 +1203,7 @@ local function PinOnEnter(frm)
     end
     -- Its loot, or, killed this run, what dropped and who won it.
     if pt.kind == "boss" then
-        local DJ = AzerothAtlas.Modules.Quest.DungeonJournal
+        local DJ = AzerothAtlas.Modules.Map.QuestLink:Get("DungeonJournal")
         if DJ and DJ.AddBossTooltip then
             pcall(DJ.AddBossTooltip, DJ, GameTooltip, { inst = pt.inst, fdj = pt.fdjName, names = pt.names, name = pt.title })
         end

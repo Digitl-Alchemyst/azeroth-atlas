@@ -25,8 +25,8 @@ AzerothAtlas.Modules.Map.MapContextMenu = MapContextMenu
 -- One row per slider: profile key, engine field (read by the drawing
 -- code), label, range, step, default, and an optional extra on change.
 local function questOverlayChanged()
-    local Q = AzerothAtlas.Modules.Quest
-    if Q and Q.Overlay then Q.Overlay.Drawn = nil end
+    local Overlay = AzerothAtlas.Modules.Map.QuestLink:Get("Overlay")
+    if Overlay then Overlay.Drawn = nil end
 end
 
 MapContextMenu.SLIDERS = {

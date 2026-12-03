@@ -456,7 +456,7 @@ function MinimapWindow:ToggleMapSize()
 end
 
 function MinimapWindow:ToggleQuestList()
-    local List = AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.List
+    local List = AzerothAtlas.Modules.Map.QuestLink:Get("List")
     if List then List:Toggle() end
 end
 

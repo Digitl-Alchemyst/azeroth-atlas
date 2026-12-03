@@ -14,6 +14,10 @@ checks catch them without running anything:
             name one part uses to find another must be registered by some
             file (`X = ...` or `function ...X`), so a rename can't quietly
             blank a feature.
+  quest link  map code takes quest parts only through Map/QuestLink.lua
+            (QuestLink:Get), uses nothing on them that QuestLink.PARTS
+            doesn't list, and the quest file registering each part still
+            defines everything listed.
 
 Also prints how much room the biggest files have left under Lua 5.1's
 200-locals limit (informational).
@@ -206,3 +210,89 @@ def lookups_check():
         else:
             failed += 1
     return passed, failed, lines
+
+
+# ------------------------------------------------------------------ quest link
+QUEST_LINK = ROOT / "Map" / "QuestLink.lua"
+GET = r'(?:AzerothAtlas\.Modules\.Map\.)?QuestLink:Get\("(\w+)"\)'
+
+
+def _quest_link_parts():
+    src = _strip_comments(QUEST_LINK.read_text(encoding="utf-8"))
+    block = src.split("QuestLink.PARTS = {", 1)[1].split("\n}", 1)[0]
+    return {name: set(re.findall(r'"(\w+)"', body)) for name, body in re.findall(r"(\w+)\s*=\s*\{([^}]*)\}", block)}
+
+
+def _map_uses(text, where):
+    """[(part, member, place)] for one Map file: members used on a part got
+    from QuestLink:Get, directly or through a helper that hands one back."""
+    out = []
+    rows = text.split("\n")
+    helpers = dict(re.findall(r"local function (\w+)\(\)\s*\n\s*return " + GET + r"\s*\n\s*end", text))
+    for name, part in helpers.items():
+        for m in re.finditer(r"\b%s\(\)[:.](\w+)" % name, text):
+            out.append((part, m.group(1), where))
+    pick = GET + (r"|\b(%s)\(\)" % "|".join(helpers) if helpers else "")
+    for i, row in enumerate(rows):
+        m = re.match(r"\s*local\s+([\w\s,]+?)\s*=\s*(.+)$", row)
+        if not m:
+            continue
+        bound = [g[0] or helpers[g[1]] for g in re.findall(pick, m.group(2))] if helpers else re.findall(GET, m.group(2))
+        if not bound:
+            continue
+        # The rest of the function the line is in.
+        scope = []
+        for r2 in rows[i + 1:]:
+            if re.match(r"(?:end\b|(?:local )?function\b)", r2):
+                break
+            scope.append(r2)
+        scope = "\n".join(scope)
+        for name, part in zip((n.strip() for n in m.group(1).split(",")), bound):
+            for u in re.finditer(r"(?<![\w.])%s[:.](\w+)" % re.escape(name), scope):
+                out.append((part, u.group(1), "%s:%d" % (where, i + 1)))
+    return out
+
+
+def quest_link_check():
+    """Map code reaches the quest module only through Map/QuestLink.lua, and
+    both sides keep to what it declares: the map uses nothing on a part that
+    isn't listed, and the quest module still defines everything listed."""
+    parts = _quest_link_parts()
+    lines, counts = [], [0, 0]
+
+    def ok(cond, what, where=None):
+        counts[0 if _say(lines, cond, what, where) else 1] += 1
+
+    uses = []
+    for p in sorted((ROOT / "Map").glob("*.lua")):
+        if p == QUEST_LINK:
+            continue
+        text = _strip_comments(p.read_text(encoding="utf-8", errors="replace"))
+        ok("Modules.Quest" not in text, "%s reaches the quest module only through QuestLink" % rel(p))
+        for m in re.finditer(GET, text):
+            ok(m.group(1) in parts, "QuestLink declares part %s" % m.group(1),
+               "%s:%d" % (rel(p), text.count("\n", 0, m.start()) + 1))
+        uses += _map_uses(text, rel(p))
+    for part, member, where in sorted(set(uses)):
+        ok(member in parts.get(part, ()), "QuestLink declares %s.%s, which the map uses" % (part, member), where)
+
+    # Everything declared is defined by the file that registers the part
+    # (function X:m, X.m = ..., self.m = ...).
+    files = {}
+    for p in sorted((ROOT / "Quest").glob("*.lua")):
+        text = _strip_comments(p.read_text(encoding="utf-8", errors="replace"))
+        for part, local in re.findall(r"^(?:Q|AzerothAtlas\.Modules\.Quest)\.(\w+)\s*=\s*(\w+)\s*$", text, re.M):
+            files[part] = (p, local, text)
+    for part, members in sorted(parts.items()):
+        ok(part in files, "the quest module registers %s, which QuestLink declares" % part)
+        if part not in files:
+            continue
+        p, local, text = files[part]
+        defined = set(re.findall(r"function\s+%s[.:](\w+)" % local, text))
+        # Assignments, several at once too: X.a, self.b = ...
+        target = r"(?<![\w.])(?:%s|self)\.\w+" % local
+        for lhs in re.findall(r"(%s(?:\s*,\s*%s)*)\s*=(?!=)" % (target, target), text):
+            defined |= set(re.findall(r"\.(\w+)", lhs))
+        for member in sorted(members):
+            ok(member in defined, "%s (%s) defines %s, which QuestLink declares" % (part, rel(p), member))
+    return counts[0], counts[1], lines

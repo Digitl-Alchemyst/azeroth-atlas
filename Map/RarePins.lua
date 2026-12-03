@@ -26,8 +26,7 @@ local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local GLOW = "Interface\\Cooldown\\star4"
 
 local function rares()
-    local Q = AzerothAtlas.Modules.Quest
-    return Q and Q.DungeonRares
+    return AzerothAtlas.Modules.Map.QuestLink:Get("DungeonRares")
 end
 
 local function filterOn()
@@ -91,11 +90,11 @@ local function onClick(frm, button)
     local b = pt and recordOf(pt)
     if not b then return end
     if button == "RightButton" then
-        local Q = AzerothAtlas.Modules.Quest
-        local DJ = Q and Q.DungeonJournal
-        if not (DJ and Q.Menu) then return end
+        local DJ, Menu = AzerothAtlas.Modules.Map.QuestLink:Get("DungeonJournal"), AzerothAtlas.Modules.Map.QuestLink:Get("Menu")
+        if not (DJ and Menu) then return end
         local text = DJ:MobInfoText(b, nil, true)
-        local where = Q.DungeonIndex and Q.DungeonIndex.PlaceName(pt.zone, pt.zx, pt.zy)
+        local Index = AzerothAtlas.Modules.Map.QuestLink:Get("DungeonIndex")
+        local where = Index and Index.PlaceName(pt.zone, pt.zx, pt.zy)
         if where and not text:find("last seen", 1, true) then
             text = text .. (" - spawns at %s %.1f, %.1f"):format(where, pt.zx, pt.zy)
         end
@@ -105,7 +104,7 @@ local function onClick(frm, button)
             loot[#loot + 1] = it[4] .. (it.chance and (" " .. it.chance .. "%") or "")
         end
         if #loot > 0 then text = text .. "; drops: " .. table.concat(loot, ", ") end
-        Q.Menu:MobMenu({ title = b.name, text = text, extra = {
+        Menu:MobMenu({ title = b.name, text = text, extra = {
             { "Waypoint here", function() waypoint(pt, b) end } } })
         return
     end
