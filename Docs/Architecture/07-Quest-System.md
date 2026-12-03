@@ -12,15 +12,15 @@ Every piece is a table on `AzerothAtlas.Modules.Quest`, written `Q` in the code 
 | --- | --- | --- | --- |
 | Module | `Core` | `Quest.lua` | Options (`Opt`, `SetOpt`), per-character tables (`Char`), start-up, `/aatlas quest` and `/aatlas dungeon` |
 | Knowledge | `Catalog` | `QuestCatalog.lua` | Every quest: name, level, giver, turn-in, objective areas, chains, dungeon links; applies the hand fixes; "is it available to me?" |
-| | `Rules` | `QuestRules.lua` | Pickup rules: prerequisites, exclusions, level, race and faction, class, profession, reputation, start items |
-| | `Collector` | `QuestCollector.lua` | Merges your own recordings (made by the Collector addon) into the catalogue, where the database has nothing; everyone's are built into the database. The build runs it too |
+| | `Rules` | `QuestRules.lua` | Pickup rules: prerequisites, exclusions, level, race and faction, class, profession, reputation, an item you must own (bags or bank: State Secrets' Document Box), start items |
+| | `Collector` | `QuestCollector.lua` | Folds your own recordings (made by the Collector addon) into the catalogue at once, by the same rules the build uses for everyone's, which are built into the database. The build runs it too |
 | Live state | `Api` | `QuestApi.lua` | One wrapper over the game's quest-log calls (old and new APIs) |
 | | `State` | `QuestState.lua` | A cache of your quest log: which quests, objectives, progress, watched or not |
 | | `Party` | `QuestParty.lua` | Your group's quests and progress, shared between Azeroth Atlas users |
 | | `QuestieComms` | `QuestieComms.lua` | Questie users' progress read from Questie's own messages; ours sent to them if you turn it on ([page 11](11-Addon-Messages.md#questie)) |
 | Decisions | `Routing` | `QuestRouting.lua` | Where to go next ([page 6](06-Navigation-and-Routing.md)) |
 | | `Pins` | `QuestPins.lua` | Which givers (!), objectives and turn-ins (?) to show, with colours and tooltips |
-| | `Overlay` | `QuestOverlay.lua` | Shaded objective areas, patrol and escort lines, numbered steps |
+| | `Overlay` | `QuestOverlay.lua` | Shaded objective areas, where a quest-starting item drops (on a built cave's own floor plan when the spot is in one), patrol and escort lines, numbered steps |
 | On screen | `Tracker` | `QuestTracker.lua` | The Quest Tracker window |
 | | `List` | `QuestList.lua` | The Quest Journal window: My quests, Party, Debug views, search; hosts the Dungeon Journal tab |
 | | `Details` | `QuestDetails.lua` | The quest text panel beside the Journal (parchment or dark), with rewards |
@@ -56,7 +56,7 @@ sequenceDiagram
     participant All as Tracker, Pins, Routing, Journal, ...
 
     Cat->>Cat: unpack QuestDB1..6 (one chunk per 0.15 s):<br/>the built database, already final
-    Cat->>Col: ApplyAll: your own recordings,<br/>only where the database has nothing
+    Cat->>Col: ApplyAll: your own recordings,<br/>folded in on top by the build's rules
     Cat->>Cat: ApplyLearned: positions this client saw
     Cat->>Cat: BuildGiverIndex: which quests each NPC gives
     Cat->>Bus: QUEST_CATALOG_READY
@@ -136,7 +136,7 @@ flowchart TB
         E["5. The Dungeon Journal's lists<br/>FDJ, done or picked up inside, Dungeon Questie,<br/>then journal_add / journal_drop"]
     end
     subgraph Game["In game"]
-        F["6. Your own recordings<br/>only where the database has nothing"]
+        F["6. Your own recordings<br/>folded in by the same rules: new spots,<br/>givers, dungeons and rooms; drop rates where none"]
         G["7. Learned<br/>positions your client saw, fill gaps only"]
         H["At pickup time: Rules<br/>prerequisites, level, race mask;<br/>a faction recorded doing it is let through"]
     end
@@ -155,7 +155,9 @@ flowchart TB
 | `side` | faction | Not My Circus is for both |
 | `rule` | pickup rule | the Abigail Sawyer chain |
 | `[[chain]]`, `map_steps` | chain display | Grain of Memory → Notarized Claim |
-| `objectives`, `objective_steps` | objective areas | Cuergo's Gold at one point; slime samples; Fetish of Hakkar and Atal'ai Haze kept off the Sunken Temple map |
+| `objectives`, `objective_steps` | objective areas | Cuergo's Gold at one point; slime samples; Fetish of Hakkar and Atal'ai Haze kept off the Sunken Temple map; Corrupted Sabers' moonwell, with a tracker goto button (`gotoButton`) |
+| `no_shading` | pins without shaded areas (exact spots) | Dousing the Flames of Protection's braziers |
+| `cave` | the parts done inside a cave, replacing `gen_cave_insides.py`'s ([page 12](12-Cave-Maps.md#which-quests-happen-inside)) | (none yet) |
 | `objective_notes` | tracker notes (`hold`, `zone`, `bagItem`) | "crystals all over Un'Goro" |
 | `quest_items` | item buttons | the four Seeping Corruption vials |
 | `route`, `patrol` (npc) | paths | escorts |
@@ -184,6 +186,7 @@ flowchart LR
 
 - **Colours**: each tracked quest gets a colour slot, shared by its pins, areas and tracker row.
 - **Repeatable** quests show a blue "?" (2026-11-30).
+- **Inside a cave** (2026-12-03): a giver, turn-in, objective spot or item drop inside a cave (`QuestData.CaveParts`) sits at the cave's doorway, unshaded, saying "Inside <cave>", until the cave's map is open or you're in it. Then it shows where it really is ([page 12](12-Cave-Maps.md#the-fold-in-play)).
 - **Hiding pins**: right-click a pin to hide that quest's pins (`Pins:SetHidden`); "unhide all" in the menu.
 - **Filters**: Quest Givers, Quest Objectives and Quest Turn-ins in the filter menu (`profile.MapFilters`).
 
@@ -191,7 +194,7 @@ flowchart LR
 
 | Window | What's in it | Notes |
 | --- | --- | --- |
-| **Quest Tracker** (`HIGH` strata) | Tracked quests grouped by zone, objectives with counts and drop rates, timers, item buttons, notes that fold; in Dungeon mode the dungeon's rows first ([page 8](08-Dungeon-Journal.md)) | Title bar, right to left: close, roll up (−/+), the skull (Dungeon mode on or off; right-click: Dungeon Journal), Journal, Auto, and Fast in Dungeon mode. Rolled-up state saved |
+| **Quest Tracker** (`HIGH` strata) | Tracked quests grouped by zone, objectives with counts and drop rates, timers, item buttons, a goto button on a step with a place to go (hand fix `gotoButton`), notes that fold; in Dungeon mode the dungeon's rows first ([page 8](08-Dungeon-Journal.md)) | Title bar, right to left: close, roll up (−/+), the skull (Dungeon mode on or off; right-click: Dungeon Journal), Journal, Auto, and Fast in Dungeon mode. Rolled-up state saved |
 | **Quest Journal** (`FULLSCREEN_DIALOG`) | Tabs: **Quest Journal** and **Dungeon Journal**. Quest Journal views: My quests (by zone, search box), Party (each member's quests), Debug (regions and zones to simulate) | Docks beside the big map (Quests button) |
 | **Quest text panel** | Title, level, zone, chain part, ID, progress, objectives, description, rewards, who in your group has it | Parchment or dark mode, text size; for quests not in your log it previews from the catalogue |
 
@@ -221,7 +224,7 @@ Menus open on right-click only, never left-click.
 
 ## Recording, debug and export
 
-- **Recording** is the Azeroth Atlas Collector addon's (`Companion/AzerothAtlas_Collector`), installed with this one, as QuestieTrace is with Questie. It records, while you play: where givers and turn-ins stand, where objective progress happens (grid cells), what drops what and how often, and your faction, into its own file, `SavedVariables\AzerothAtlas_Collector.lua`. `Collector` here lends it the map you're on (caves included), hears each new recording, and merges it into the catalogue at once (`QUEST_CATALOG_READY`), filling only what the database has nothing for. Without the Collector enabled nothing new is recorded, and `/aatlas collect` and Settings > Debug say so. What this addon recorded itself before 2026-12-02 (in `global.QuestCollect`) is still read. The offline side is on [page 10](10-Data-and-Tools.md#the-recording-loop).
+- **Recording** is the Azeroth Atlas Collector addon's (`Companion/AzerothAtlas_Collector`), installed with this one, as QuestieTrace is with Questie. It records, while you play: where givers and turn-ins stand, where objective progress happens (grid cells), what drops what and how often, and your faction, into its own file, `SavedVariables\AzerothAtlas_Collector.lua`. `Collector` here lends it the map you're on (caves included), hears each new recording, and folds it into the catalogue at once (`QUEST_CATALOG_READY`): a spot, giver, dungeon or dungeon room the database doesn't have yet is added beside its own, never over a hand fix. Only drop rates wait: yours show ("~25%") where the database has no rate, and `import_collected.py` bakes them in. Without the Collector enabled nothing new is recorded, and `/aatlas collect` and Settings > Debug say so. What this addon recorded itself before 2026-12-02 (in `global.QuestCollect`) is still read. The offline side is on [page 10](10-Data-and-Tools.md#the-recording-loop).
 - **Debug mode** (Settings > Debug) picks a region and zone and simulates having its quests, so pins, areas and the tracker can be checked without playing them. Simulated quests are flagged (`q.simulated`).
 - **Export** writes recordings into the `AzerothAtlas_Export` companion addon's saved file (load-on-demand), so the export is a small file without your settings.
 

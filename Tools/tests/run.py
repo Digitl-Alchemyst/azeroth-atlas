@@ -50,7 +50,7 @@ DUNGEON_FILES = ["Util/Group.lua"] + QUEST_FILES + [
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
     "Util/Group.lua", "Map/QuestLink.lua", "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
-    "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveExits.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
+    "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveMapsBuilt.lua", "Map/Data/CaveExits.lua", "Map/Data/CaveDoors.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBSteps.lua",
     "Quest/Data/QuestDBDungeons.lua", "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestPins.lua",
@@ -251,9 +251,9 @@ if __name__ == "__main__":
                                               + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua", "Quest/QuestTracker.lua", "Quest/DungeonRunWindow.lua"], build=True)),
         ("dungeon_maps.lua", lambda: suite("dungeon_maps.lua", MAP_FILES, permissive=True)),
         ("battlegrounds.lua", lambda: suite("battlegrounds.lua", MAP_FILES, permissive=True)),
-        ("caves.lua", lambda: suite("caves.lua", MAP_FILES, permissive=True)),
+        ("caves.lua", lambda: suite("caves.lua", MAP_FILES + ["Quest/QuestOverlay.lua"], permissive=True)),
         ("rare_pins.lua", lambda: suite("rare_pins.lua", MAP_FILES + ["Map/FilterMenu.lua", "Map/Data/RareSpawns.lua",
-                                                                      "Map/RarePins.lua"], permissive=True)),
+                                                                      "Map/RarePins.lua", "Map/AddonPins.lua"], permissive=True)),
         ("dungeon_pins.lua", lambda: suite("dungeon_pins.lua", QUEST_ROWS + MAP_FILES, permissive=True, build=True)),
         ("standalone.lua", lambda: suite("standalone.lua", ["Companion/AzerothAtlas_Collector/Collector.lua"],
                                          setup=STANDALONE_SETUP)),

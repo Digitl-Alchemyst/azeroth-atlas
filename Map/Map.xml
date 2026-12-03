@@ -59,7 +59,9 @@
     <Script file="DungeonRooms.lua" />
     <Script file="Data\LeatrixDungeonPins.lua" />
     <Script file="Data\CaveMaps.lua" />
+    <Script file="Data\CaveMapsBuilt.lua" />
     <Script file="Data\CaveExits.lua" />
+    <Script file="Data\CaveDoors.lua" />
     <!-- Our snapshot of Forever Dungeon Journal (DungeonJournalSnapshot.lua). -->
     <Script file="Data\DungeonJournalData.lua" />
     <Script file="Data\BakedPortraits.lua" />

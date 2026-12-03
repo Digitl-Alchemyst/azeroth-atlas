@@ -1,5 +1,7 @@
 # Azeroth Atlas — Carbonite Features Test Plan
 
+> **Replaced by [TestPlan.md](TestPlan.md)** (2026-12-02), which holds every step of this file that's still open. Test from there. This file stays until you decide to delete or archive the old docs (decision 4); its quest steps predate the quest database build (2026-12-02).
+
 Nov 18, 2026 · @Digital Alchemyst
 
 ## Before you start
@@ -262,7 +264,7 @@ You need a friend on your friends list, not in your group, who also runs Azeroth
 | 2.15.3 | Hover the NPC who takes in one of your quests | **Hand in here:** in green when it's done, or "Hands in here (not done yet)". |  |
 | 2.15.4 | Hover a mob the game already shows quest lines for | No quest appears twice. |  |
 | 2.15.5 | Untick **Quest progress on mob and item tooltips** | No added lines. |  |
-| 2.15.6 | Known limit: hover a mob that only **drops** a quest item | No line. Our data has no drop tables (Carbonite has the same limit). |  |
+| 2.15.6 | Known limit: hover a mob that only **drops** a quest item | No line, unless the drop was placed by hand (then "drops <item>", TestPlan Q-23). Drop rates show on the tracker instead (TestPlan Q-09). |  |
 
 # Risks and regression checks
 

@@ -15,6 +15,9 @@
 --   l / L  level at least / at most          r  race mask
 --   k  profession skill                      m / M  reputation floor / cap
 --   c  a spell known (negative: not known)
+--   i  an item the character owns, in the bags or the bank (ours, not
+--      QuestieDB's: State Secrets is offered only for the Document Box,
+--      which can be sold instead; hand fixes field `rule`)
 --
 -- Before this, the only chain knowledge was Carbonite's QuestPrev (the
 -- reverse of each row's "next quest" link), which knows one predecessor
@@ -198,6 +201,32 @@ local function standing(factionID)
     return nil
 end
 
+-- How many of an item the character owns: bags and bank. The bank's count
+-- is also kept from the last time the bank was open (Rules:Start), in case
+-- this client only counts the bank while it's open.
+local function bankSeen()
+    local Core = Q.Core
+    return (Core and Core.Char and Core:Char("BankItems")) or Rules._bankSeen
+end
+Rules._bankSeen = {}
+
+local function itemCount(itemID, includeBank)
+    local fn = (_G.C_Item and _G.C_Item.GetItemCount) or _G.GetItemCount
+    if type(fn) ~= "function" then return nil end
+    local ok, n = pcall(fn, itemID, includeBank)
+    return ok and tonumber(n) or 0
+end
+
+local function owns(itemID)
+    local n = itemCount(itemID, true)
+    if n == nil then return true end      -- can't tell: don't hide it
+    return n > 0 or (bankSeen()[itemID] or 0) > 0
+end
+
+function Rules:Owns(itemID)
+    return owns(itemID)
+end
+
 local function knowsSpell(spellID)
     local book = _G.C_SpellBook
     local fn = (book and book.IsSpellKnown) or _G.IsPlayerSpell or _G.IsSpellKnown
@@ -272,6 +301,7 @@ function Rules:Check(questID, level)
     if r.p and not active(r.p) then return false, "part of quest " .. r.p end
     if r.n and (done(r.n) or active(r.n)) then return false, "follow-up " .. r.n .. " already taken" end
     if r.b and (done(r.b) or active(r.b)) then return false, "leads to quest " .. r.b .. ", already taken" end
+    if r.i and not owns(r.i) then return false, "needs item " .. r.i end
 
     level = level or UnitLevel("player") or 1
     if r.l and level < r.l then return false, "needs level " .. r.l end
@@ -432,6 +462,46 @@ end
 
 ---------------------------------------------------------------------------------------
 
+-- The items `i` rules name, and whether each was owned at the last look.
+local ownedItems
+local function ruleItems()
+    if not ownedItems then
+        ownedItems = {}
+        for _, packed in pairs(RuleData) do
+            if type(packed) == "string" then
+                for key, value in packed:gmatch("(%a)=([^;]+)") do
+                    if key == "i" and tonumber(value) then ownedItems[tonumber(value)] = false end
+                end
+            end
+        end
+    end
+    return ownedItems
+end
+
+-- After the bags or bank change: note the bank's count while it's open,
+-- and bump Serial when one of those items came or went.
+function Rules:CheckOwned()
+    local changed = false
+    for id, had in pairs(ruleItems()) do
+        if self._bankOpen then
+            local all, bags = itemCount(id, true), itemCount(id, false)
+            if all and bags then
+                local inBank = all - bags
+                bankSeen()[id] = inBank > 0 and inBank or nil
+            end
+        end
+        local now = owns(id)
+        if now ~= had then
+            ownedItems[id] = now
+            changed = true
+        end
+    end
+    if changed then self.Serial = self.Serial + 1 end
+    return changed
+end
+
+local ITEM_EVENTS = { BAG_UPDATE = true, PLAYERBANKSLOTS_CHANGED = true, BANKFRAME_OPENED = true, BANKFRAME_CLOSED = true }
+
 function Rules:Start()
     if self.Frame then return end
     local frame = CreateFrame("Frame")
@@ -439,9 +509,32 @@ function Rules:Start()
     for _, event in ipairs({ "SKILL_LINES_CHANGED", "UPDATE_FACTION", "LEARNED_SPELL_IN_TAB" }) do
         Q.Core:SafeRegisterEvent(frame, event)
     end
+    -- Only when some rule asks for an item (State Secrets' Document Box).
+    if next(ruleItems()) then
+        for event in pairs(ITEM_EVENTS) do Q.Core:SafeRegisterEvent(frame, event) end
+        self:CheckOwned()
+    end
     -- Reputation ticks on every kill; one bump a few seconds later is
     -- plenty for something that only decides which pickup pins show.
-    frame:SetScript("OnEvent", function()
+    frame:SetScript("OnEvent", function(_, event)
+        if ITEM_EVENTS[event] then
+            if event == "BANKFRAME_OPENED" then self._bankOpen = true end
+            if event == "BANKFRAME_CLOSED" then
+                -- One last look while the bank is still counted.
+                self:CheckOwned()
+                self._bankOpen = false
+                return
+            end
+            -- Bags change in bursts: one look a second later.
+            if not self._itemPending then
+                self._itemPending = true
+                Q.Core:After(1, function()
+                    self._itemPending = false
+                    self:CheckOwned()
+                end)
+            end
+            return
+        end
         self._skills = nil
         if self._pending then return end
         self._pending = true

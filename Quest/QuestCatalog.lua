@@ -53,6 +53,7 @@ local EndpointDungeons = QuestData.EndpointDungeons or {}
 -- Quests whose work is done inside a dungeon no imported table can say.
 local QuestDungeons = QuestData.QuestDungeons or {}
 local ProvidedItems = QuestData.ProvidedItems or {}   -- items the player brings
+local CaveParts = QuestData.CaveParts or {}           -- parts done inside a cave (see Caves)
 local ManualObjectiveNotes = QuestData.ObjectiveNotes or {}
 local EMPTY = {}
 
@@ -939,14 +940,15 @@ function Catalog:GetNumObjectives(questID)
     return n
 end
 
--- The point of an objective nearest the player: x, y, mapId, inside.
+-- The point of an objective nearest the player: x, y, mapId, inside, and
+-- the place's slot in geo (0-based).
 -- A rectangle contributes its nearest edge point, or the player's own
 -- position with inside=true when the player is standing in it.
 -- Locations on the player's continent always win over ones elsewhere;
 -- a distance across continents means nothing.
 function Catalog:ClosestPoint(geo, px, py, cont)
-    local bestD, bestX, bestY, bestZone = huge, nil, nil, nil
-    local farX, farY, farZone
+    local bestD, bestX, bestY, bestZone, bestI = huge, nil, nil, nil, nil
+    local farX, farY, farZone, farI
     for i = 0, geo.n - 1 do
         local b = i * GEO_STRIDE
         local zone = geo[b + 1]
@@ -954,7 +956,7 @@ function Catalog:ClosestPoint(geo, px, py, cont)
             if not farX then
                 farX = (geo[b + 3] + geo[b + 5]) * .5
                 farY = (geo[b + 4] + geo[b + 6]) * .5
-                farZone = zone
+                farZone, farI = zone, i
             end
         else
             local x, y = geo[b + 3], geo[b + 4]
@@ -963,19 +965,19 @@ function Catalog:ClosestPoint(geo, px, py, cont)
                 local insideX = px >= x and px <= wx2
                 local insideY = py >= y and py <= wy2
                 if insideX and insideY then
-                    return px, py, zone, true
+                    return px, py, zone, true, i
                 end
                 if insideX then x = px elseif px > wx2 then x = wx2 end
                 if insideY then y = py elseif py > wy2 then y = wy2 end
             end
             local d = (x - px) ^ 2 + (y - py) ^ 2
             if d < bestD then
-                bestD, bestX, bestY, bestZone = d, x, y, zone
+                bestD, bestX, bestY, bestZone, bestI = d, x, y, zone, i
             end
         end
     end
-    if bestX then return bestX, bestY, bestZone, false end
-    return farX, farY, farZone, false
+    if bestX then return bestX, bestY, bestZone, false, bestI end
+    return farX, farY, farZone, false, farI
 end
 
 -- Locations within this many world units of each other (about 180
@@ -991,10 +993,15 @@ local MAX_CLUSTERS = 6
 -- per rectangle, or one in the empty middle of them all. Each pin sits
 -- on the member location nearest its cluster's centre, so it is always
 -- on a real spawn. Cached on the geo table.
-function Catalog:GetObjectiveClusters(questID, objIndex)
+-- open: as FoldGeo's - a cave the objective is done in, while closed, is
+-- one pin at each of its doorways (cluster.cave = its name), never merged
+-- with places outside it.
+function Catalog:GetObjectiveClusters(questID, objIndex, open)
     local geo = self:GetObjectiveGeo(questID, objIndex)
     if not geo then return nil end
+    if open then geo = self:FoldGeo(geo, questID, objIndex, open) end
     if geo.clusters then return geo.clusters end
+    local doors = geo.caves or EMPTY
 
     local n = geo.n
     local cx, cy, parent = {}, {}, {}
@@ -1015,30 +1022,33 @@ function Catalog:GetObjectiveClusters(questID, objIndex)
 
     -- Bucket by a grid of CLUSTER_LINK cells: anything within link
     -- range of a point is in its cell or one of the eight around it.
+    -- A cave's doorway (FoldGeo) joins nothing: it stays its own pin.
     local cells = {}
     for i = 1, n do
-        local gx, gy = floor(cx[i] / CLUSTER_LINK), floor(cy[i] / CLUSTER_LINK)
-        for ox = -1, 1 do
-            for oy = -1, 1 do
-                local cell = cells[(gx + ox) * 100000 + (gy + oy)]
-                if cell then
-                    for k = 1, #cell do
-                        local j = cell[k]
-                        if (cx[i] - cx[j]) ^ 2 + (cy[i] - cy[j]) ^ 2 <= CLUSTER_LINK_SQ then
-                            local ri, rj = find(i), find(j)
-                            if ri ~= rj then parent[ri] = rj end
+        if not doors[i - 1] then
+            local gx, gy = floor(cx[i] / CLUSTER_LINK), floor(cy[i] / CLUSTER_LINK)
+            for ox = -1, 1 do
+                for oy = -1, 1 do
+                    local cell = cells[(gx + ox) * 100000 + (gy + oy)]
+                    if cell then
+                        for k = 1, #cell do
+                            local j = cell[k]
+                            if (cx[i] - cx[j]) ^ 2 + (cy[i] - cy[j]) ^ 2 <= CLUSTER_LINK_SQ then
+                                local ri, rj = find(i), find(j)
+                                if ri ~= rj then parent[ri] = rj end
+                            end
                         end
                     end
                 end
             end
+            local key = gx * 100000 + gy
+            local own = cells[key]
+            if not own then
+                own = {}
+                cells[key] = own
+            end
+            own[#own + 1] = i
         end
-        local key = gx * 100000 + gy
-        local own = cells[key]
-        if not own then
-            own = {}
-            cells[key] = own
-        end
-        own[#own + 1] = i
     end
 
     local groups, order = {}, {}
@@ -1065,7 +1075,10 @@ function Catalog:GetObjectiveClusters(questID, objIndex)
         clusters[#clusters + 1] = {
             x = cx[best], y = cy[best],
             zone = geo[(best - 1) * GEO_STRIDE + 1],
-            count = g.count,
+            -- A doorway counts the places folded into it, so it isn't the
+            -- pin cut off past MAX_CLUSTERS.
+            count = doors[best - 1] and (geo.caveCount[best - 1] or 1) or g.count,
+            cave = doors[best - 1],
         }
     end
     table.sort(clusters, function(a, b)
@@ -1077,6 +1090,212 @@ function Catalog:GetObjectiveClusters(questID, objIndex)
 
     geo.clusters = clusters
     return clusters
+end
+
+---------------------------------------------------------------------------------------
+-- Caves
+---------------------------------------------------------------------------------------
+
+-- The parts of a quest done inside a cave (QuestData.CaveParts, from
+-- Tools/one_off_imports/gen_cave_insides.py; hand fix `cave`): its giver
+-- ("s"), its turn-in ("e") or objective n, each a cave's id (one of its
+-- maps in AzerothAtlas.CaveMaps) or a list of them. The user, 2026-12-03,
+-- in Shadow Hold: "fold the routing into the cave entrance until the map
+-- opens either by entering or by clicking it open then show the quest
+-- otherwise the quest should just sit at a point on the entrance". So
+-- while a cave is closed, such a part's places on the cave's footprint are
+-- one point at each of the cave's doorways. On the map a cave is open
+-- while its map is drawn (the player inside, or opened from its pin):
+-- Catalog.OnMap. For routing, while the player is inside: Catalog.InCave.
+
+-- A cave by any of its maps' ids: { name, floors = { CaveMaps entry, ... } }.
+-- A cave's maps share its name (Fargodeep Mine and its Lower Mines).
+local caveGroups
+local function caveGroup(id)
+    if not caveGroups then
+        caveGroups = { byId = {}, byName = {} }
+        for _, c in ipairs(AzerothAtlas.CaveMaps or EMPTY) do
+            local g = caveGroups.byName[c.name]
+            if not g then
+                g = { name = c.name, floors = {} }
+                caveGroups.byName[c.name] = g
+            end
+            g.floors[#g.floors + 1] = c
+            caveGroups.byId[c.id] = g
+        end
+    end
+    return caveGroups.byId[id]
+end
+
+-- The caves part `key` of a quest is done in: { cave, ... }, or nil.
+function Catalog:CavesOf(questID, key)
+    local parts = CaveParts[questID]
+    local v = parts and parts[key]
+    if not v or not (Map and Map.OnCaveFootprint) then return nil end
+    local out
+    for _, id in ipairs(type(v) == "table" and v or { v }) do
+        local g = caveGroup(id)
+        if g then
+            out = out or {}
+            local dup = false
+            for _, o in ipairs(out) do
+                if o == g then dup = true end
+            end
+            if not dup then out[#out + 1] = g end
+        end
+    end
+    return out
+end
+
+-- Open-state tests for FoldGeo and FoldPoint. The user, 2026-12-03:
+-- "until the map opens either by entering or by clicking it open". On the
+-- map: its map drawn, or you inside (cave art switched off draws none).
+-- Routing: you inside.
+function Catalog.InCave(name) return Map.PlayerInCave ~= nil and Map:PlayerInCave(name) end
+function Catalog.OnMap(name)
+    return (Map.CaveMapOpen ~= nil and Map:CaveMapOpen(name)) or Catalog.InCave(name)
+end
+
+-- The cave of `caves` whose footprint holds world point x, y, or nil.
+local function caveUnder(caves, x, y)
+    for _, g in ipairs(caves) do
+        for _, c in ipairs(g.floors) do
+            if Map:OnCaveFootprint(c, x, y) then return g end
+        end
+    end
+    return nil
+end
+
+-- A cave's doorways, { {x, y, zone}, ... } in world coordinates: every
+-- way in its maps know (MinimapEngine:CaveExitsFor - a hand-checked one
+-- first), else the middle of its first map.
+local function caveDoors(g)
+    local out = {}
+    for _, c in ipairs(g.floors) do
+        for _, e in ipairs(Map:CaveExitsFor(c)) do
+            local x, y = Map:GetWorldPos(c.zone, e[1], e[2])
+            local dup = not x
+            for _, d in ipairs(out) do
+                if x and (d[1] - x) ^ 2 + (d[2] - y) ^ 2 < 1 then dup = true end
+            end
+            if not dup then out[#out + 1] = { x, y, c.zone } end
+        end
+    end
+    if #out == 0 then
+        local c = g.floors[1]
+        local x, y = Map:GetWorldPos(c.zone, (c.l + c.r) / 2, (c.t + c.b) / 2)
+        if x then out[1] = { x, y, c.zone } end
+    end
+    return out
+end
+
+-- Objective objIndex's geo as seen while the caves it's done in that
+-- open(name) says are closed stay closed: its places on such a cave's
+-- footprint are gone, and the cave's doorways are points in their stead
+-- (geo.caves[slot] = the cave's name, geo.caveCount[slot] = how many
+-- places it stands for). geo itself when nothing folds. Cached on geo.
+function Catalog:FoldGeo(geo, questID, objIndex, open)
+    if not geo or geo.n == 0 then return geo end
+    local caves = self:CavesOf(questID, objIndex)
+    if not caves then return geo end
+    local closed, key = {}, ""
+    for _, g in ipairs(caves) do
+        if not open(g.name) then
+            closed[#closed + 1] = g
+            key = key .. g.name .. ";"
+        end
+    end
+    if #closed == 0 then return geo end
+    geo.folds = geo.folds or {}
+    if geo.folds[key] then return geo.folds[key] end
+
+    local f = { n = 0, name = geo.name, dungeons = geo.dungeons, byText = geo.byText, caves = {}, caveCount = {} }
+    local found, order, label = {}, {}, {}
+    local n = 0
+    for i = 0, geo.n - 1 do
+        local b = i * GEO_STRIDE
+        local g = caveUnder(closed, (geo[b + 3] + geo[b + 5]) * .5, (geo[b + 4] + geo[b + 6]) * .5)
+        if g then
+            if not found[g] then
+                found[g] = 0
+                order[#order + 1] = g
+                label[g] = geo.labels and geo.labels[i]
+            end
+            found[g] = found[g] + 1
+        else
+            local o = n * GEO_STRIDE
+            for k = 1, GEO_STRIDE do f[o + k] = geo[b + k] end
+            if geo.labels and geo.labels[i] then
+                f.labels = f.labels or {}
+                f.labels[n] = geo.labels[i]
+            end
+            n = n + 1
+        end
+    end
+    if #order == 0 then
+        geo.folds[key] = geo
+        return geo
+    end
+    for _, g in ipairs(order) do
+        for _, d in ipairs(caveDoors(g)) do
+            local o = n * GEO_STRIDE
+            f[o + 1], f[o + 2], f[o + 3], f[o + 4], f[o + 5], f[o + 6] = d[3], 1, d[1], d[2], d[1], d[2]
+            f.caves[n], f.caveCount[n] = g.name, found[g]
+            if label[g] then
+                f.labels = f.labels or {}
+                f.labels[n] = label[g]
+            end
+            n = n + 1
+        end
+    end
+    f.n = n
+    geo.folds[key] = f
+    return f
+end
+
+-- A giver's (key "s") or turn-in's ("e") world point x, y as seen while
+-- open(name) says its cave is closed: the doorway nearest px, py (the
+-- first without them), the cave's name and the doorway's zone. x, y
+-- themselves when it's not in a closed cave.
+function Catalog:FoldPoint(questID, key, x, y, open, px, py)
+    local caves = x and self:CavesOf(questID, key)
+    local g = caves and caveUnder(caves, x, y)
+    if not g or open(g.name) then return x, y, nil end
+    local best, bestD
+    for _, d in ipairs(caveDoors(g)) do
+        local dd = px and ((d[1] - px) ^ 2 + (d[2] - py) ^ 2) or 0
+        if not bestD or dd < bestD then best, bestD = d, dd end
+    end
+    if not best then return x, y, nil end
+    return best[1], best[2], g.name, best[3]
+end
+
+-- An item's drop area ({ mapId =, n =, x, y, ... } in zone percent) for a
+-- quest it starts, as seen while open(name) says the cave it drops in is
+-- closed: the spots outside the cave (a new list, or `area` when none
+-- fold), and the cave's doorways and name when some did.
+function Catalog:FoldDropArea(questID, area, open)
+    local caves = self:CavesOf(questID, "s")
+    if not caves or area.n == 0 then return area end
+    local closed = {}
+    for _, g in ipairs(caves) do
+        if not open(g.name) then closed[#closed + 1] = g end
+    end
+    if #closed == 0 then return area end
+    local out, hit = { mapId = area.mapId, n = 0 }, nil
+    for i = 0, area.n - 1 do
+        local x, y = area[i * 2 + 1], area[i * 2 + 2]
+        local wx, wy = Map:GetWorldPos(area.mapId, x, y)
+        local g = wx and caveUnder(closed, wx, wy)
+        if g then
+            hit = hit or g
+        else
+            out[out.n * 2 + 1], out[out.n * 2 + 2] = x, y
+            out.n = out.n + 1
+        end
+    end
+    if not hit then return area end
+    return out, caveDoors(hit), hit.name
 end
 
 ---------------------------------------------------------------------------------------
@@ -1305,6 +1524,25 @@ function Catalog:ObjectiveNote(questID, text)
         end
     end
     return base
+end
+
+-- A step with `gotoButton` (hand fix objective_steps), while it applies
+-- (the same entry the map takes: the first that matches the objective's
+-- text and whose item condition holds): { map, x, y (0-100), title } of
+-- its first place, for the tracker's goto button. Else nil. Corrupted
+-- Sabers: the moonwell while Winna's Kitten Carrier is in the bags.
+function Catalog:ObjectiveGoto(questID, text)
+    if not questID or type(text) ~= "string" or text == "" then return nil end
+    local lower = text:lower():gsub("^%d+%s*/%s*%d+%s+", "")
+    for _, e in ipairs(ManualObjectivesByText[questID] or EMPTY) do
+        if lower:sub(1, #e.match) == e.match and itemConditionMet(e) then
+            if not e.gotoButton then return nil end
+            local name, m, x, y = tostring(e[1] or ""):match("^([^|]*)|(%d+)|%d+|([%d.]+)|([%d.]+)")
+            if not m then return nil end
+            return { map = tonumber(m), x = tonumber(x), y = tonumber(y), title = name ~= "" and name or nil }
+        end
+    end
+    return nil
 end
 
 -- Turned in inside a dungeon? The instance ids its turn-in is in

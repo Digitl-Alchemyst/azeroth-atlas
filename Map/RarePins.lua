@@ -153,7 +153,7 @@ function MinimapEngine:UpdateRareIcons()
     local R = rares()
     local size = SIZE * (self.RareIconScale or 1)
     local opacity = self.RareOpacity or 1
-    local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 6) + 1
+    local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 7) + 1
     local all = true
     local winfo = self.MapWorldInfo and self.MapWorldInfo[self.MapId]
     if winfo and winfo.Scale and self.ScaleDraw then

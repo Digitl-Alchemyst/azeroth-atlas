@@ -17,6 +17,7 @@ This page is the hub. Each part has its own page:
 | 9 | [Map content](Architecture/09-Map-Content.md) | Services and travel icons, gathering, rares on the map, player dots, other addons' pins, messages between players |
 | 10 | [Data, tools, tests, shipping](Architecture/10-Data-and-Tools.md) | Every data file and the script that makes it, the recording loop, companion addons, tests, deploy and release |
 | 11 | [Addon messages](Architecture/11-Addon-Messages.md) | The hidden messages copies of the addon send each other: every letter, its fields, channels, timing and checks; adding one |
+| 12 | [Cave maps](Architecture/12-Cave-Maps.md) | Blizzard's cave maps and the ones we build from the game's files, doorways, which quests happen inside and how they sit at the doorway until the cave opens; adding a cave |
 | | [Architecture review](Architecture/eval.md) | What's working, what to improve next and in what order, with the measurements behind it |
 | | [Test plan](Testing/TestPlan.md) | Everything not yet confirmed in game, in one list, and what's retired from the old test docs |
 
@@ -33,7 +34,7 @@ Azeroth Atlas is a **map window plus a questing companion** for WoW Forever. The
 | **Code** | ~43,000 lines of Lua: windows, the map renderer, quest and dungeon logic | ~1.8 MB |
 | **Data** | ~82,000 lines of Lua *tables*, generated rather than hand-written: every quest, NPC position, gather node, dungeon, rare | ~8.2 MB |
 
-The data is **our own database**, shipped as Lua tables. It was seeded once, offline, from other addons' databases (saved versioned copies) and web data (snapshots), by the one-off import tools in `Tools/one_off_imports/`. The quest half is then **built**: `Tools/quest_db/build.py` applies our hand fixes and what players recorded to the seed and writes the finished `Quest/Data`. The game never reads a source; a tool is re-run only to take in a source's update.
+The data is **our own database**, shipped as Lua tables. It was seeded once, offline, from other addons' databases (saved versioned copies) and web data (snapshots), by the one-off import tools in `Tools/one_off_imports/`. The quest half is then **built**: `Tools/quest_db/build.py` applies our hand fixes and what players recorded to the seed and writes the finished `Quest/Data`, the one quest database the Quest Journal, tracker, pins, routing and Dungeon Journal all read. Boss, loot and mob data come from their import tools as they are (a few boss facts are filled out by hand from Wowhead inside the tool). The game never reads a source; a tool is re-run only to take in a source's update.
 
 > Mental model for a JS dev: the addon is a **client-side app with a huge static JSON bundle**. `Tools/one_off_imports/` holds its **seed scripts**, run by hand; `Tools/quest_db/build.py` is a **static site generator** for the quest data. The game is the **browser**, with no network and no file access.
 
@@ -297,7 +298,7 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | UI + Settings + Core | 19 | 6,200 | | `UI/Window.lua` is vendored Carbonite |
 | Quest data (built) | 17 | 36,000 (6.8 MB) | | Loaded into memory at login |
 | Map data (generated) | 30 | 46,000 (1.4 MB) | | Mostly gather nodes |
-| Hand fixes (`Tools/quest_db/fixes`, TOML) | 37 | 3,800 | every fix has a `why` | Checked by the build; not shipped |
+| Hand fixes (`Tools/quest_db/fixes`, TOML) | 39 | 3,900 | every fix has a `why` | Checked by the build; not shipped |
 | Python tools | 43 | 9,800 | 3% | The quest database build (`Tools/quest_db/`) is shared by the build, the tests and the recording loop. The 25 that read outside sources are in `Tools/one_off_imports/` |
 | Tests | 22 | 5,900 | | Good on logic; static checks catch stray globals, typos, broken lookups and the map's quest hand-off; no visuals |
 
@@ -307,9 +308,8 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | --- | --- | --- | --- |
 | 1 | **Very large files.** `MinimapEngine.lua` 6,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,000, `QuestCatalog.lua` 1,800. | Slow to change safely. Lua 5.1 allows at most 200 locals per function, a file's top level included: `MinimapEngine.lua` has 169 and gained about 30 in two weeks, so it fills in two to three weeks of map work. The tests would catch it, but it would block a release. | Split `MinimapEngine.lua` soon, along its existing seams; split the others when next touched. No big-bang refactor. The test run prints the room left. |
 | 2 | **In-game behaviour has no automated check**, and 11 test docs drifted from the code. | Features stay "untested" for weeks; old docs test things that no longer exist. | One living [test plan](Testing/TestPlan.md); retire old docs once mapped. The offline tests check the code itself for stray globals, typos and broken lookups, and the quest data's build ([page 10](Architecture/10-Data-and-Tools.md#tests)). |
-| 3 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts, Questie's message format (GPL-3.0; our reader and writer are written from the format, not copied). | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
-| 4 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. | Rendering order not promised. | Test item M-L-09 checks it. |
-| 5 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
+| 3 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, Blizzard's own minimap art shipped as cave maps (`Gfx/Caves`: Shadow Hold, Shrine of the Deceiver), FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts, Questie's message format (GPL-3.0; our reader and writer are written from the format, not copied). | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
+| 4 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
 
 ### How the quest data is built
 
@@ -319,7 +319,7 @@ flowchart LR
     F["Hand fixes<br/>(TOML, each with its reason)"] --> B
     R["Everyone's recordings"] --> B
     B --> D["Quest/Data<br/>one finished database"]
-    D --> G["The game reads it as it is<br/>(+ your own live recordings,<br/>only where it has nothing)"]
+    D --> G["The game reads it as it is<br/>(+ your own live recordings,<br/>folded in at once)"]
 ```
 
 Decided and done on 2026-12-02: the quest data is assembled at build time, not at every login. In web terms it's a **static site generator**: the build resolves everything, the runtime is simpler, and "why is this quest like this?" has one answer you can test in Python (`build.py --why <questID>`). Quest Journal, tracker, pins and Dungeon Journal all read the same built tables. [Page 10](Architecture/10-Data-and-Tools.md#the-quest-database-build) has the details.

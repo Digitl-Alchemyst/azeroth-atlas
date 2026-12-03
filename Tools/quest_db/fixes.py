@@ -56,6 +56,9 @@ KINDS = {
     "provided_items": ("quest", "ManualProvidedItems", "items the player brings: \"itemId:vendor:name,...\""),
     "route": ("quest", "ManualRoutes", "an escort or walk route { kind, objective, points, ... }, or false to drop the generated one"),
     "map_steps": ("quest", "StepQuests", "true, or \"letters\": the map numbers its steps and joins them"),
+    "no_shading": ("quest", "UnshadedQuests", "true: its objectives get their pins but no shaded areas (the spots are exact)"),
+    "cave": ("quest", "CaveParts", "the parts done inside a cave { s = giver, e = turn-in, [\"n\"] = objective n "
+             "= a cave id or a list }, or false for none (replaces gen_cave_insides.py's)"),
     "pickup_needs": ("quest", "PickupNeeds", "an item the giver wants first: { item, name, bring, where, spots }"),
     "turnin_note": ("quest", "TurnInNotes", "a note on where it's handed in"),
     # Quests and dungeons.
@@ -83,7 +86,7 @@ TABLE_KIND = {t: k for k, (_, t, _) in KINDS.items()}
 # numbered part: an objective's locations).
 FIELDS = {
     "objective_steps": {"match", "only", "first", "after", "withItem", "withoutItem", "itemPerNeeded",
-                        "label", "drops", "list"},
+                        "label", "drops", "gotoButton", "list"},
     "objective_steps.drops": {"name", "item", "npcs"},
     "objective_notes": {"match", "note", "tip", "hold", "zone", "map", "bagItem", "bagLabel", "list"},
     "quest_items": {"item", "tip", "near", "open"},
@@ -377,6 +380,21 @@ def check(fixes, known):
         elif f.kind == "map_steps":
             if v not in (True, "letters"):
                 err(f, "true or \"letters\"")
+        elif f.kind == "no_shading":
+            if v is not True:
+                err(f, "true")
+        elif f.kind == "cave":
+            caves = known.get("caves", set())
+            if v is not False:
+                if not isinstance(v, dict):
+                    err(f, "a table of parts, or false")
+                else:
+                    for part, ids in v.items():
+                        if part not in ("s", "e") and not re.fullmatch(r"\d+", str(part)):
+                            err(f, "part %r: s, e or an objective number" % (part,))
+                        for i in (ids if isinstance(ids, list) else [ids]):
+                            if i not in caves:
+                                err(f, "no cave %r (an id in Map/Data/CaveMaps*.lua)" % (i,))
         elif f.kind == "pickup_needs":
             fields(f, v, "pickup_needs")
             if not POINTS.match(str(v.get("spots", ""))):

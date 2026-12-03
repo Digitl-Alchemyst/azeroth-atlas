@@ -5,6 +5,26 @@ local function check(name, ok, detail)
     if ok then pass = pass + 1 else fail = fail + 1 end
     print((ok and "PASS " or "FAIL ") .. name .. (detail and ("  [" .. tostring(detail) .. "]") or ""))
 end
+
+-- 2026-12-03: the real TomTom's pins on the big map (Map/AddonPins.lua):
+-- its automatic quest waypoint hidden by default, the rest shown; all off;
+-- only in the player's zone.
+do
+    AzerothAtlas.db = AzerothAtlas.db or { profile = {} }
+    local p = AzerothAtlas.db.profile
+    local quest = { uid = { 1451, 0.51, 0.38, title = "Turn in: Taking Back Silithus", from = "TomTom/poi" } }
+    local mine = { uid = { 1451, 0.6, 0.4, title = "Mine", from = "TomTom/AWTCZ" } }
+    check("TomTom: its quest waypoint hidden by default", E:TomTomPinShown(quest, 1451, 1448) == false)
+    check("TomTom: a waypoint you set shows", E:TomTomPinShown(mine, 1451, 1448) == true)
+    p.TomTomHideQuestPin = false
+    check("TomTom: quest waypoint shown when allowed", E:TomTomPinShown(quest, 1451, 1448) == true)
+    p.TomTomPinsHereOnly = true
+    check("TomTom: only in your zone hides another zone's", E:TomTomPinShown(mine, 1451, 1448) == false)
+    check("TomTom: ... and keeps your zone's", E:TomTomPinShown(mine, 1451, 1451) == true)
+    p.TomTomPins = false
+    check("TomTom: all off", E:TomTomPinShown(mine, 1451, 1451) == false)
+    p.TomTomPins, p.TomTomHideQuestPin, p.TomTomPinsHereOnly = nil, nil, nil
+end
 E.MapId, E.Cont = 1429, 2
 E.MapZones = { [2] = { 1429, 1436 } }
 E.GetWorldPos = function(self, map, x, y) return map * 1000 + x, y end

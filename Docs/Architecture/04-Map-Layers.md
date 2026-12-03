@@ -34,14 +34,15 @@ flowchart BT
     L1["+1 Base<br/>continent backdrop"]
     L2["+2 Art Map<br/>zones' revealed art"]
     L3["+3 Terrain<br/>minimap ground tiles"]
-    L4["+4 City / Dungeon map<br/>and the quest areas (QuestOverlay)"]
-    L5["+5 gather icon backdrop"]
-    L6["+6 Service layer<br/>services, travel, gather nodes, quest pins,<br/>trails and goto/corpse markers, dungeon pins"]
-    L7["+7 player dots, rare stars<br/>+8 other addons' pins"]
+    L4["+4 City / Dungeon / cave map"]
+    L5["+5 quest areas (QuestOverlay)"]
+    L6["+6 gather icon backdrop,<br/>other addons' pins"]
+    L7["+7 Service layer<br/>services, travel, gather nodes, quest pins,<br/>trails and goto/corpse markers, dungeon pins"]
+    L8["+8 player dots, rare stars"]
     O1["overlay tier +1: live-blip radar"]
     O30["overlay tier +30: player marker"]
     O50["overlay tier +50: chrome (zoom, Center, Follow, gear, speed)"]
-    L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> O1 --> O30 --> O50
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8 --> O1 --> O30 --> O50
 ```
 
 | Level | Layer | Shows | Visible when | Switch | Brightness slider |
@@ -49,12 +50,12 @@ flowchart BT
 | +1 | **Base** | One flat backdrop of the continent | Zoomed out (`ScaleDraw` at or below 4) and the view reaches past your zone | Layers & icons: Base | Zone art |
 | +2 | **Art Map** | Each zone's "revealed" art, stitched across the continent; your zone at full brightness, others at 80% | Zoomed out (scale at or below 4) | Layers & icons: Art Map | Zone art; Unexplored areas |
 | +3 | **Terrain** | Close-up ground tiles, a grid of 2 to 40 tiles that grows with the window and zoom | Always | Layers & icons: Terrain | Terrain (manual only, never fades by itself) |
-| +4 | **City / Dungeon map** | A main city's or dungeon floor's own art | Inside a city, dungeon, raid or battleground (and when browsing one) | Layers & icons: City, Dungeon | City maps; Dungeon maps |
-| +4 | **Quest areas** | Shaded objective areas, patrol and escort lines, numbered steps | A tracked or hovered quest has areas here | Settings (quest areas), filters | Quest areas |
-| +5 | gather backdrop | Dark rounded square behind each gather icon | With its icon | Gathering filters | Backdrop, one per gathering group |
-| +6 | **Service** | Mailbox, inn, bank, auction house, flight master, spirit healer, trainers, dungeon entrances, caves, zone exits, boats, zeppelins, portals, trams, guard flags; gather nodes; quest givers, objectives and turn-ins; goto, waypoint, corpse and route trails and markers; dungeon bosses and level exits | Per filter | Filter menu | Map icons, Map icon size, Quest icons, Dungeon boss size, Dungeon icon size; each gathering group's icons and icon size ([page 9](09-Map-Content.md#gathering)) |
-| +7 | Players, rares | Party, raid, guild, friend and enemy dots; rare spawn stars | Per filter | Layers & icons: Players; filter: Rare Spawns | Rare icons, Rare icon size |
-| +8 | Other addons' pins | Questie, HandyNotes, GatherMate2 pins | Big map only | Filter: Other addons' pins | |
+| +4 | **City / Dungeon / cave map** | A main city's, dungeon floor's or cave's own art | Inside a city, dungeon, raid or battleground (and when browsing one) | Layers & icons: City, Dungeon | City maps; Dungeon maps |
+| +5 | **Quest areas** | Shaded objective areas, patrol and escort lines, numbered steps. A level of their own since 2026-12-03, so a city, dungeon or cave map never hides them | A tracked or hovered quest has areas here | Settings (quest areas), filters | Quest areas |
+| +6 | gather backdrop | Dark rounded square behind each gather icon | With its icon | Gathering filters | Backdrop, one per gathering group |
+| +6 | Other addons' pins | Questie, HandyNotes, GatherMate2, TomTom pins: under our own icons, so where one marks the same spot as ours (TomTom's quest waypoint on our turn-in), ours shows and takes the hover. Above our icons until 2026-12-03 | Big map only | Filter: Other addons' pins | |
+| +7 | **Service** | Mailbox, inn, bank, auction house, flight master, spirit healer, trainers, dungeon entrances, caves, zone exits, boats, zeppelins, portals, trams, guard flags; gather nodes; quest givers, objectives and turn-ins; goto, waypoint, corpse and route trails and markers; dungeon bosses and level exits | Per filter | Filter menu | Map icons, Map icon size, Quest icons, Dungeon boss size, Dungeon icon size; each gathering group's icons and icon size ([page 9](09-Map-Content.md#gathering)) |
+| +8 | Players, rares | Party, raid, guild, friend and enemy dots; rare spawn stars | Per filter | Layers & icons: Players; filter: Rare Spawns | Rare icons, Rare icon size |
 | overlay +1 | **Radar** | Blizzard's own minimap, moved under our window, to show the gathering blips the game draws itself; a green sweep on top | While Find Herbs, Minerals or Fish is active | Automatic | |
 | overlay +30 | Player marker | You | Always (hidden in dungeons that don't report your position) | | |
 | overlay +50 | Chrome | Zoom buttons, Center, Follow, settings gear, speed readout | Always | | |
@@ -118,6 +119,5 @@ This touches a protected frame, so it waits until combat ends (`MMApplyPending`)
 
 ## Sharp edges
 
-- **Quest areas and city/dungeon art share level +4.** The Service layer moved to 6 when the City layer was added, so quest areas tie with city and dungeon art and their order isn't promised (the overlay's comment says so). Test item M-L-09 checks it; the fix would be +5 or a level of its own.
 - **Old docs disagree.** Phase 11 to 14 tests use old names and old level numbers. The [test plan](../Testing/TestPlan.md) retires them.
 - **Blizzard's minimap in our window.** It's the one piece that touches a protected frame. If a "blocked action" popup ever appears again, check this first.

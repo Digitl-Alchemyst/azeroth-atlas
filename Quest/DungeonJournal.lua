@@ -255,7 +255,8 @@ function DJ:PortraitFile(e, b)
 end
 
 -- The game's own Encounter Journal text for a boss, where the client has one
--- (read once, the way Forever Dungeon Journal does), else nil.
+-- (read once, the way Forever Dungeon Journal does), then its `note` (filled
+-- out from Wowhead: Quest/Data/DungeonLootData.lua), else nil.
 local ejText
 function DJ:BossDescription(b)
     if ejText == nil then
@@ -286,6 +287,7 @@ function DJ:BossDescription(b)
     end
     local t = ejText[b.name:lower()]
     for _, a in ipairs(b.aliases or EMPTY) do t = t or ejText[a:lower()] end
+    if type(b.note) == "string" then t = t and (t .. "\n" .. b.note) or b.note end
     return t
 end
 
@@ -768,6 +770,13 @@ function DJ:WhyText(why)
     if fac then return "Needs more reputation with " .. factionName(fac) .. "." end
     fac = why:match("^too much reputation with (%d+)")
     if fac then return "Your reputation with " .. factionName(fac) .. " is past it." end
+    local item = why:match("^needs item (%d+)")
+    if item then
+        item = tonumber(item)
+        local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item))
+            or (GetItemInfo and (GetItemInfo(item)))
+        return "Needs " .. (name and ("the " .. name) or "an item you don't have") .. " in your bags or bank."
+    end
     if why == "needs a spell" then return "Needs a spell or form you don't have." end
     if why == "ruled out by a spell" then return "Something you know rules it out." end
     if why == "not eligible" then return "Not for your class, race or faction." end

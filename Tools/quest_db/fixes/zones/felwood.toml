@@ -1,0 +1,59 @@
+# Felwood: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Edit here, then run python Tools/quest_db/build.py.
+
+[quest.5165]
+title = "Dousing the Flames of Protection"
+
+[quest.5165.no_shading]
+why = '''
+The four braziers in Shadow Hold (Pain, Malice, Suffering, Hatred) are
+single exact spots: the user stood on each pin and the tracker read 0
+yards (2026-12-03, with the new cave map: "the 2 braizers i have left are
+spot on ... dont move them"; "just use the single point pin no shading
+these are spot on"). Their spots also match AzerothCore's objects
+there to 0.01 percent. The pins stay; the round patches go.
+'''
+value = true
+
+[quest.4506]
+title = "Corrupted Sabers"
+
+[quest.4506.objective_steps]
+why = '''
+Corrupted Sabers (4506, Horde, Winna Hazzard, Bloodvenom Post): the log's
+only objective is "Return the corrupted cat to Winna Hazzard", which the row
+places on Winna, so the map sent the player straight back to her (the
+user, 2026-12-03). First the kitten is released at the corrupted moonwell
+in the Ruins of Constellas (Wowhead's quest text: "release the kitten
+inside next to the moon well in the Ruins of Constellas"; comments: "31,66",
+"outside at 32,66", the path in from about 37, 68; a Forever comment: "NOT
+the corrupted Moonwell in Jaedenar"). 32.6, 66.6: the user's reading of
+the map, and where the user's Well of Corruption flasket filled (recorded
+cell 32-32.5, 66.5-67), the same moonwell; the user confirmed the spot in
+game (2026-12-03). Winna's Kitten Carrier (12565) is "Consumed when used"
+(Wowhead), so while it's in the bags the moonwell is the step; once it's
+used, the row's line (Winna) is. `gotoButton`: the user asked for a button
+on the tracker that sets the goto on the moonwell before the cat is
+corrupted (2026-12-03).
+'''
+
+[[quest.4506.objective_steps.value]]
+list = ["Corrupted moonwell, Ruins of Constellas|1448|32|32.6|66.6"]
+withItem = 12565
+label = "Corrupted moonwell, Ruins of Constellas (32.6, 66.6) - open the Kitten Carrier"
+only = true
+gotoButton = true
+match = "return the corrupted cat"
+
+[quest.4506.objective_notes]
+why = '''
+How it goes (Wowhead comments, Classic and Forever): the kitten turns into
+a green corrupted saber and follows you; it doesn't fight or draw aggro,
+so you can mount and ride out. At Winna you must click the cat to talk to
+it before she takes the quest, and it despawns if you take too long.
+'''
+
+[[quest.4506.objective_notes.value]]
+note = "click the cat at Winna first"
+tip = "Open Winna's Kitten Carrier beside the corrupted moonwell in the Ruins of Constellas (32.6, 66.6; the path in starts around 37, 68). The kitten turns into a green saber and follows you; it doesn't fight or draw aggro, so you can mount up and ride out. At Winna, click the cat to talk to it first, then hand the quest in. Be quick: it despawns after a while."
+match = "return the corrupted cat"

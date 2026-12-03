@@ -277,7 +277,8 @@ end
 -- A quest's pickup (useEnd false) or turn-in (useEnd true) point: the
 -- nearest of its listed positions on the player's continent, otherwise
 -- the first usable one. Second return is the list of instances it
--- happens inside, when it happens inside a dungeon.
+-- happens inside, when it happens inside a dungeon. One inside a cave the
+-- player isn't in is its doorway (Catalog:FoldPoint).
 local function EndpointTarget(questID, useEnd, px, py, cont)
     local inside = Catalog:GetEndpointDungeons(questID, useEnd)
     local list = Catalog:GetEndpoints(questID, useEnd)
@@ -290,6 +291,9 @@ local function EndpointTarget(questID, useEnd, px, py, cont)
         local zoneCont = Catalog:GetContinent(zone)
         if zoneCont and (x > 0 or y > 0) then
             local wx, wy = Map:GetWorldPos(zone, x, y)
+            local cave, doorZone
+            wx, wy, cave, doorZone = Catalog:FoldPoint(questID, useEnd and "e" or "s", wx, wy, Catalog.InCave, px, py)
+            if cave then zone, name = doorZone, name .. " (in " .. cave .. ")" end
             if wx then
                 if not fx then fx, fy, fZone, fCont, fName = wx, wy, zone, zoneCont, name end
                 if zoneCont == cont then
@@ -311,15 +315,21 @@ local function EndpointTarget(questID, useEnd, px, py, cont)
 end
 
 -- Second return: the instances the objective is found inside, if any.
+-- Its places inside a cave the player isn't in are the cave's doorways
+-- (Catalog:FoldGeo; the user, 2026-12-03: "fold the routing into the
+-- cave entrance until the map opens").
 local function ObjectiveTarget(questID, objIndex, px, py, cont)
     local geo = Catalog:GetObjectiveGeo(questID, objIndex)
     if not geo then return nil end
     if geo.n == 0 then return nil, geo.dungeons end
-    local x, y, zone, inside = Catalog:ClosestPoint(geo, px, py, cont)
+    geo = Catalog:FoldGeo(geo, questID, objIndex, Catalog.InCave)
+    local x, y, zone, inside, slot = Catalog:ClosestPoint(geo, px, py, cont)
     if not x then return nil, geo.dungeons end
+    local cave = geo.caves and slot and geo.caves[slot]
     return {
         mId = zone, cont = Catalog:GetContinent(zone), x = x, y = y,
-        name = geo.name, inside = inside or nil, source = "db",
+        name = cave and ((geo.name or "?") .. " (in " .. cave .. ")") or geo.name,
+        inside = inside or nil, source = "db", cave = cave,
     }, geo.dungeons
 end
 

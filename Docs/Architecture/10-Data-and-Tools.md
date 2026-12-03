@@ -27,7 +27,7 @@ flowchart LR
     end
     subgraph QDBB["Tools/quest_db"]
         S1["seed/: QuestDB1-6, Imported, Extras,<br/>Rules, Chains, Routes, DropRates"]
-        S2["seed/: Wowhead (factions),<br/>DungeonQuestsDGF"]
+        S2["seed/: Wowhead (factions),<br/>DungeonQuestsDGF, Caves"]
         FX["fixes/*.toml<br/>each with its reason"]
         RC["recordings/<br/>QuestDBCollected.lua"]
         B["build.py"]
@@ -85,6 +85,7 @@ flowchart LR
 | `seed/QuestDBDropRates.lua` | 53 KB | `gen_drop_rates.py` | How often an objective item drops: Wowhead's, then cmangos', refined by players' recordings (rates nothing else has, and Forever's own where it's far off Wowhead) |
 | `seed/QuestDBWowhead.lua` | 3 KB | `wowhead_quests.py` → `gen_wowhead_side.py` | Faction per quest, checked on Wowhead |
 | `seed/DungeonQuestsDGF.lua` | 31 KB | `import_dgf_quests.py` | Dungeon quest lists, prerequisites, giver pins (Dungeon Questie) |
+| `seed/QuestDBCaves.lua` | 6 KB | `gen_cave_insides.py` | Which parts of 117 quests (giver, turn-in, objectives) are done inside a cave ([page 12](12-Cave-Maps.md#which-quests-happen-inside)) |
 | `fixes/**/*.toml` | 37 files | **by hand** | Every fix no source gets right, one file per zone or dungeon, each with its reason (`fixes/README.md` lists the fields; [page 7](07-Quest-System.md#who-wins-when-the-data-disagrees)) |
 | `recordings/QuestDBCollected.lua` | 186 KB | `import_collected.py` | What players recorded: givers, spots, drops, faction |
 
@@ -96,10 +97,10 @@ flowchart LR
 | `QuestDBExtras.lua` | 161 KB | `build.py` | NPC names, prerequisites, class quests, more givers and turn-ins, dungeons, Questie's blacklist |
 | `QuestDBRules.lua` | 286 KB | `build.py` | Who can take each quest and when (QuestieDB's rules, Wowhead's side folded in), items, patrols, repeatables |
 | `QuestDBRoutes.lua`, `QuestDBChains.lua`, `QuestDBDropRates.lua` | 172 KB | `build.py` | Escort routes; chains (generated and hand); drop rates |
-| `QuestDBSteps.lua` | 53 KB | `build.py` | How objectives are worked: notes, steps placed by their text, item buttons, map steps, the mobs each objective drops from, who was recorded doing each quest |
+| `QuestDBSteps.lua` | 58 KB | `build.py` | How objectives are worked: notes, steps placed by their text, item buttons, map steps, the mobs each objective drops from, who was recorded doing each quest, the parts done inside caves |
 | `QuestDBDungeons.lua` | 67 KB | `build.py` | Each Dungeon Journal entry's quests, where they're picked up, unlock chains; quests done in dungeons: the dungeon, boss, rooms, hints and marks |
 | `DungeonList.lua` | 17 KB | `gen_dungeon_list.py` | Every dungeon and wing, levels (wago.tools `GroupFinderActivity`) |
-| `DungeonLootData.lua` | 433 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal 3.0.0; 3.0.1 adds one Stratholme boss, not taken in) |
+| `DungeonLootData.lua` | 433 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal 3.0.1, with its new Stratholme boss, Black Guard Swordsmith); a boss's `note` and `abilities` filled out by hand from Wowhead (the tool's `FILL`) |
 | `DungeonMobData.lua` | 288 KB | `import_vmangos_mobs.py` | Trash and boss abilities, danger tags (vMaNGOS) |
 | `QuestieObjectiveIds.lua` | 76 KB | `gen_questie_objective_ids.py` | Each objective's mob, item or object id in Questie's order, sent to Questie users ([page 11](11-Addon-Messages.md#questie)) |
 
@@ -121,7 +122,7 @@ flowchart LR
 - **`python Tools/quest_db/build.py`** checks every fix (known quest, map and instance; the right shape for its field; one entry per quest and field) and rewrites `Quest/Data`. `--check` only says whether `Quest/Data` is up to date: deploy and release run it and refuse a stale database.
 - **`--why <questID>`** answers "why is this quest like this?": its seed row, each hand fix with its reason, what the recordings changed, its faction, its chain and where that comes from, and every Dungeon Journal entry that lists it and why.
 - **A hand fix** goes in the zone's or dungeon's file in `fixes/`: `[quest.<id>.<field>]` with a `value` and a `why`. The fields are listed in `fixes/README.md`; [page 7](07-Quest-System.md#who-wins-when-the-data-disagrees) shows the order they apply in. Then run the build and commit both.
-- **What stays in game**: your own recordings fill only what the database has nothing for, and positions your client learned fill gaps. Everything else is decided by the build.
+- **What stays in game**: your own recordings, folded in on top of the database by the same rules the build uses (a spot, giver, dungeon or room it doesn't have yet is added at once; hand fixes still win), and positions your client learned fill gaps. `python Tools/import_collected.py` folds them into the database itself. Everything else is decided by the build.
 - `Tools/quest_db/view.py` dumps everything the game's code answers about every quest, for comparing two builds.
 
 ### Map data (`Map/Data/`, about 1.4 MB)
@@ -139,6 +140,8 @@ flowchart LR
 | `GatherNodeInfo.lua` | 14 KB | Ported from GatherMate2, by hand since | Node names, icons, skills, and which group each is in. Ids from 9201 are ours (Forever nodes GatherMate2 has no id for) |
 | `RareSpawns.lua` | 65 KB | `gen_rare_spawns.py` | World rares, spawns, loot |
 | `CaveMaps.lua` / `CaveExits.lua` | 10 KB | `gen_cave_maps.py` / learned in play | Caves |
+| `CaveMapsBuilt.lua` (+ `Gfx/Caves/`) | 21 KB (+ 3.9 MB of art) | `gen_wmo_cave_maps.py` | Caves Blizzard drew no map for, made from the game's indoor minimap pictures: Shadow Hold and the Shrine of the Deceiver ([page 12](12-Cave-Maps.md)) |
+| `CaveDoors.lua` | 3 KB | `gen_cave_insides.py` | Every cave's doorways, from its own model; after the hand-placed and recorded ones |
 | `DungeonRoomData.lua` | 39 KB | `gen_dungeon_rooms.py` | Dungeon rooms |
 | `LeatrixDungeonPins.lua` | 26 KB | `import_leatrix_dungeon_pins.py` | Classic dungeon map pins |
 | `DungeonJournalData.lua` | 275 KB | `import_fdj_snapshot.py` (from `/aatlas fdjsnapshot`) | Forever dungeon maps, pins, journal text |
@@ -154,6 +157,7 @@ flowchart LR
 | --- | --- |
 | `questie_db.py` | Read-only access to QuestieDB's stored data (used by the quest tools, and by `gen_drop_rates.py`) |
 | `wago.py` | Reads WoW's own data tables from the wago.tools snapshot (below) |
+| `wmo.py` | Reads the game's map tiles (which models are placed where) and cave models (parts, floors, doorways), for the cave tools ([page 12](12-Cave-Maps.md#the-tools)) |
 | `wowhead_quests.py` | Reads Wowhead Forever's Quick Facts with a real browser (Playwright). Stops at a CAPTCHA; `--headed` waits for you to solve it |
 | `slice_leatrix_sheet.py` | Cuts Leatrix Maps' icon sheet into `Gfx/Themes/Leatrix` |
 
@@ -161,9 +165,10 @@ Where a source is a website, what we took from it is kept in `Tools/one_off_impo
 
 | Snapshot | What | Used by |
 | --- | --- | --- |
-| `wago/wowf-1.60.1.71091/` | WoW Forever's own client tables from wago.tools: zones and their world rectangles (`UiMap`, `UiMapAssignment`), the dungeon finder's dungeons (`GroupFinderActivity`), boss encounters (`DungeonEncounter`), the cave map art files | `gen_cave_maps.py`, `gen_dungeon_list.py`, `import_escort_paths.py` |
-| `wago/wow_classic-5.5.4.71089/` | MoP Classic's map tables: where each cave map lies in the world (Forever's tables don't say) | `gen_cave_maps.py` |
+| `wago/wowf-1.60.1.71091/` | WoW Forever's own client tables from wago.tools: zones and their world rectangles (`UiMap`, `UiMapAssignment`), the dungeon finder's dungeons (`GroupFinderActivity`), boss encounters (`DungeonEncounter`), the cave map art files; in `casc/`, raw client files by id (a cave's model and its parts, the map tile it's placed in, its minimap pictures) | `gen_cave_maps.py`, `gen_dungeon_list.py`, `import_escort_paths.py`, `gen_wmo_cave_maps.py`, `gen_cave_insides.py` |
+| `wago/wow_classic-5.5.4.71089/` | MoP Classic's map tables: where each cave map lies in the world (Forever's tables don't say), and which model placement each cave is | `gen_cave_maps.py`, `gen_cave_insides.py` |
 | `azerothcore/areatrigger_teleport.sql` | Where you land leaving each instance (the cave maps' portal marks) | `gen_cave_maps.py` |
+| `azerothcore/spawns.zip` | AzerothCore's creature and object spawns on the two continents, with heights, and its quest triggers | `gen_cave_insides.py` |
 | `escort_paths.json` | Escort walks and ambush points from AzerothCore's scripts, and the zone bounds | `gen_escort_routes.py` (made by `import_escort_paths.py`) |
 | `wowhead/` | The Wowhead Quick Facts read so far, and the quest ids still to check | `gen_wowhead_side.py` (made by `wowhead_quests.py`) |
 
@@ -199,9 +204,9 @@ sequenceDiagram
     Data-->>You: shipped in the next release
 ```
 
-The recordings are there to refine the shipped data, so a new player gets what others recorded. The build applies them with the addon's own code: they add objective spots and fill missing givers, but never touch an objective a hand fix describes (an `objectives` fix, a step placed by its text, or a note). Drop rates are baked into the seed's `QuestDBDropRates.lua`: an item nothing else has a rate for gets the recorded one from 5 corpses of the mobs that dropped it, and a Wowhead rate the recordings put 1.5x or more off over 20 corpses is replaced. In game, a player's own recordings only fill what the shipped data lacks (the "~" rate); they never overrule it.
+The recordings are there to refine the shipped data, so a new player gets what others recorded. The build applies them with the addon's own code: they add objective spots and fill missing givers, but never touch an objective a hand fix describes (an `objectives` fix, a step placed by its text, or a note). Drop rates are baked into the seed's `QuestDBDropRates.lua`: an item nothing else has a rate for gets the recorded one from 5 corpses of the mobs that dropped it, and a Wowhead rate the recordings put 1.5x or more off over 20 corpses is replaced. In game, a player's own drop rates show only for items the shipped table has no rate for (the "~" rate); the import bakes them in. Their spots, givers, dungeons and rooms are folded in at once, as the build does with everyone's.
 
-The report is where the `QuestDataSuggestions*.md` files came from: recordings that disagree with the data become suggestions for you to review, and accepted ones become hand fixes.
+The report lists what the recordings disagree with, for you to review; what you accept becomes a hand fix in `Tools/quest_db/fixes` (on 2026-12-02 two such review files were applied that way, then deleted).
 
 ### The companion addons (`Companion/`)
 
@@ -212,7 +217,7 @@ The report is where the `QuestDataSuggestions*.md` files came from: recordings t
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,778 checks pass** as of 2026-12-02.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,936 checks pass** as of 2026-12-03.
 
 ```mermaid
 flowchart LR

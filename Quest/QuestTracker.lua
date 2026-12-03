@@ -216,6 +216,32 @@ local function createRow(parent)
     fold:Hide()
     row.fold = fold
 
+    -- On an objective line whose step has a place to go (Catalog:
+    -- ObjectiveGoto): sets the goto there (a waypoint, so the arrow and the
+    -- map's goto marker take it, and it clears on arrival).
+    local go = CreateFrame("Button", nil, row)
+    go:SetSize(14, 14)
+    go:SetFrameLevel((tonumber(row:GetFrameLevel()) or 1) + 2)
+    local goTex = go:CreateTexture(nil, "ARTWORK")
+    goTex:SetAllPoints()
+    if AzerothAtlas.UI.StyleOptions and AzerothAtlas.UI.StyleOptions.ApplyIcon then
+        AzerothAtlas.UI.StyleOptions:ApplyIcon(goTex, "GotoMarker")
+    end
+    go:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    go:SetScript("OnClick", function() Tracker:GoTo(row.goto_) end)
+    go:SetScript("OnEnter", function(b)
+        local t = row.goto_
+        if not t then return end
+        GameTooltip:SetOwner(b, "ANCHOR_LEFT")
+        GameTooltip:SetText("Set the goto here", 1, 1, 1)
+        GameTooltip:AddLine(("%s (%.1f, %.1f)"):format(t.title or "This step", t.x, t.y), 0.9, 0.9, 0.9, true)
+        GameTooltip:AddLine("The arrow and the map's goto marker point there.", 0.65, 0.65, 0.65, true)
+        GameTooltip:Show()
+    end)
+    go:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    go:Hide()
+    row.go = go
+
     row:SetScript("OnClick", rowOnClick)
     row:SetScript("OnEnter", rowOnEnter)
     row:SetScript("OnLeave", rowOnLeave)
@@ -240,11 +266,23 @@ function Tracker:AcquireRow(index)
     return row
 end
 
+-- Sets the goto on a step's place (Catalog:ObjectiveGoto's { map, x, y,
+-- title }): a waypoint, the way "/way" makes one.
+function Tracker:GoTo(t)
+    local Waypoints = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.Waypoints
+    if not (t and Waypoints and Waypoints.Add) then return end
+    Waypoints:Add(t.map, t.x / 100, t.y / 100, { title = t.title, from = "quest step" })
+end
+
 -- Lays one row out at vertical offset y and returns its height.
 local function placeRow(row, parent, y, width, indent, fontObject, text, distText)
     if row.fold then
         row.fold:Hide()
         row.onFold, row.foldTip = nil, nil
+    end
+    if row.go then
+        row.go:Hide()
+        row.goto_ = nil
     end
     row.text:SetFontObject(fontObject)
     row.text:ClearAllPoints()
@@ -530,8 +568,18 @@ function Tracker:Render()
                             -- The item's drop rate after its name.
                             local line = (not o.finished and Q.Catalog and Q.Catalog.WithDropRate)
                                 and Q.Catalog:WithDropRate(questID, o.text) or o.text
+                            -- A step with somewhere to go: the goto button
+                            -- in the right column ("" keeps that room).
+                            local goto_ = (not o.finished and Q.Catalog and Q.Catalog.ObjectiveGoto)
+                                and Q.Catalog:ObjectiveGoto(questID, o.text) or nil
                             y = y + placeRow(orow, content, y, width, OBJECTIVE_INDENT,
-                                GameFontHighlightSmall, line .. tag, nil) + ROW_GAP
+                                GameFontHighlightSmall, line .. tag, goto_ and "" or nil) + ROW_GAP
+                            if goto_ then
+                                orow.goto_ = goto_
+                                orow.go:ClearAllPoints()
+                                orow.go:SetPoint("TOPRIGHT", orow, "TOPRIGHT", -2, 0)
+                                orow.go:Show()
+                            end
                             if o.finished then
                                 orow.text:SetTextColor(0.5, 0.7, 0.5)
                             else

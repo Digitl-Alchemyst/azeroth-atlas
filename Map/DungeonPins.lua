@@ -1463,7 +1463,7 @@ function MinimapEngine:UpdateDungeonPins()
 
     -- Same tier as the Service layer: over the level art, under the
     -- player dots and the player marker.
-    local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 6)
+    local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 7)
     -- Spread stacked pins; worked out again only when the pins, the zoom
     -- or a size slider changes.
     local sc = self.ScaleDraw or 1

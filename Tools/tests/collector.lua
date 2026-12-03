@@ -365,6 +365,24 @@ for _, d in ipairs(QD.DungeonObjectiveRooms[349] or {}) do
     if d._collected == DQ2 then vylestem = d end
 end
 check("hand-made room entry wins", vylestem == nil)
+-- Everyone's recorded rooms (the build's _recorded) don't hold yours off:
+-- yours are folded in with them, a room already shaded isn't added twice.
+K:Store().quests[DQ2].obj[1].text = "Glowing Moss"
+K:Store().quests[DQ2].obj[1].rooms = { ["349|Foulspore Cavern"] = 1, ["349|The Wicked Grotto"] = 2 }
+QD.DungeonObjectiveRooms[349] = QD.DungeonObjectiveRooms[349] or {}
+local baked = { _recorded = DQ2, match = "glowing moss", room = "Foulspore Cavern", text = "Recorded in Foulspore Cavern by players (3)" }
+table.insert(QD.DungeonObjectiveRooms[349], baked)
+K:Apply(DQ2)
+local mine, again = {}, 0
+for _, d in ipairs(QD.DungeonObjectiveRooms[349]) do
+    if d._collected == DQ2 then mine[d.room] = true end
+    if d.room == "Foulspore Cavern" and d.match == "glowing moss" then again = again + 1 end
+end
+check("your room is added beside everyone's recorded one", mine["The Wicked Grotto"] == true)
+check("a room everyone's recordings shade isn't added twice", again == 1 and not mine["Foulspore Cavern"], again)
+for i = #QD.DungeonObjectiveRooms[349], 1, -1 do
+    if QD.DungeonObjectiveRooms[349][i] == baked then table.remove(QD.DungeonObjectiveRooms[349], i) end
+end
 K:Store().quests[DQ2] = nil
 K:Apply(DQ2)
 IsInInstance, GetInstanceInfo, GetSubZoneText = inInstance, instanceInfo, subZone

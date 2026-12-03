@@ -20,6 +20,13 @@
 -- Blizzard's map.
 -- On / off: the map's Filter menu (and Settings > Map), "Other addons'
 -- pins (big map)".
+--
+-- The real TomTom's own pins have rules of their own (Settings > Map >
+-- Navigation, TomTom; 2026-12-03): all of them or none, its automatic quest
+-- waypoint hidden by default (TomTom keeps one on the quest the game
+-- follows and puts it back whenever it's cleared; our quest pins already
+-- mark the spot: Taking Back Silithus), and optionally only those in the
+-- player's zone.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -36,6 +43,31 @@ local function libs()
     local hbd = LS("HereBeDragons-2.0", true)
     if not pins or not hbd or type(pins.worldmapPins) ~= "table" then return nil end
     return pins, hbd
+end
+
+local function profile()
+    return AzerothAtlas.db and AzerothAtlas.db.profile or {}
+end
+
+-- The real TomTom's pins in the library's registry ([icon] = true), or nil
+-- when TomTom isn't running (our stand-in for it has no pins there).
+local function tomTomPins(pins)
+    local T = _G.TomTom
+    if type(T) ~= "table" or T.AzerothAtlas then return nil end
+    local reg = type(pins.worldmapPinRegistry) == "table" and pins.worldmapPinRegistry[T]
+    return type(reg) == "table" and reg or nil
+end
+
+-- Whether one of TomTom's pins shows: icon.uid is its waypoint (TomTom's
+-- worldmap_pins.lua), `from` saying who set it ("TomTom/poi": its automatic
+-- quest waypoint). mapId: the pin's map; here: the player's, or nil.
+function MinimapEngine:TomTomPinShown(icon, mapId, here)
+    local p = profile()
+    if p.TomTomPins == false then return false end
+    local uid = type(icon) == "table" and type(icon.uid) == "table" and icon.uid or nil
+    if p.TomTomHideQuestPin ~= false and uid and uid.from == "TomTom/poi" then return false end
+    if p.TomTomPinsHereOnly == true and (not here or mapId ~= here) then return false end
+    return true
 end
 
 local function filterOn()
@@ -129,15 +161,28 @@ function MinimapEngine:UpdateAddonPins()
         host:EnableMouse(false)
         self.AddonPinHost = host
     end
-    host:SetFrameLevel((self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 6) + 2)
+    -- Just under our own icons (the Service layer): where another addon marks
+    -- the same spot, ours shows and takes the hover. 2026-12-03: TomTom's
+    -- quest waypoint dot (its "Turn in: Taking Back Silithus", from the game's
+    -- quest marker) sat on Cenarion Hold exactly and hid our turn-in pin.
+    host:SetFrameLevel((self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 7) - 1)
 
     local scale, cw, ch = self.ScaleDraw, self.MapW, self.MapH
     local seen = {}
+    local tomTom = tomTomPins(pins)
+    local here
+    if tomTom and profile().TomTomPinsHereOnly == true then
+        local m = self:GetDisplayableMapForPlayer()
+        here = m and m ~= 0 and (self:CanonicalizeMapID(m) or m) or nil
+    end
     for icon, data in pairs(pins.worldmapPins) do
         local c = type(data) == "table" and data.x and place(self, hbd, data)
         local show = c and c.wx and c.cont == self.Cont
         if show and (data.worldMapShowFlag or 0) <= 0 then
             show = c.mapId == self.MapId
+        end
+        if show and tomTom and tomTom[icon] then
+            show = self:TomTomPinShown(icon, c.mapId, here)
         end
         local sx, sy
         if show then

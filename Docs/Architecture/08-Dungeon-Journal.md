@@ -10,7 +10,7 @@ Eleven pieces in `Quest/` and four in `Map/`:
 
 | Piece | File | Lines | Job |
 | --- | --- | --- | --- |
-| `DungeonIndex` | `Quest/DungeonIndex.lua` | 749 | What belongs to each dungeon: list in level order, quests, chains, bosses, loot, abilities, trash. Data only. Each entry's quest list, pickup words and unlock chain come ready-made from the quest database (`QuestDBDungeons.lua`; [page 10](10-Data-and-Tools.md#the-quest-database-build)); `build.py --why <questID>` says which entries list a quest and why. |
+| `DungeonIndex` | `Quest/DungeonIndex.lua` | 756 | What belongs to each dungeon: list in level order, quests, chains, bosses, loot, abilities, trash. Data only. Each entry's quest list, pickup words and unlock chain come ready-made from the quest database (`QuestDBDungeons.lua`; [page 10](10-Data-and-Tools.md#the-quest-database-build)); `build.py --why <questID>` says which entries list a quest and why. |
 | `DungeonPlan` | `Quest/DungeonPlan.lua` | 301 | Where you stand with each of a dungeon's quests, and the dungeon's phase. Logic only. |
 | `DungeonFocus` | `Quest/DungeonFocus.lua` | 337 | The one switch: tracker mode (Quests / Dungeon) and the focused dungeon; filters what the tracker, map and arrow show |
 | `DungeonRoute` | `Quest/DungeonRoute.lua` | 304 | The **Fast** order: which lead-in steps to do in what order to walk the least |
@@ -32,7 +32,7 @@ Eleven pieces in `Quest/` and four in `Map/`:
 flowchart TB
     subgraph Data["Static data (generated)"]
         DL["DungeonList<br/>(GroupFinderActivity)"]
-        DLOOT["DungeonLootData<br/>(FDJ snapshot)"]
+        DLOOT["DungeonLootData<br/>(FDJ's data files; a few boss facts<br/>filled out from Wowhead)"]
         DQ["Quest database: DungeonGoals,<br/>DungeonPickups, DungeonQuests, UnlockChains<br/>(built from FDJ, Dungeon Questie, the catalogue)"]
         DM["DungeonMobData<br/>(vMaNGOS)"]
         DJD["DungeonJournalData, BakedPortraits,<br/>DungeonRoomData, LeatrixDungeonPins"]
@@ -208,5 +208,5 @@ Right-click menus (mobs, bosses, items, runs) share text with the group, put it 
 
 - **Kill detection is a patchwork by necessity.** No combat log, plus secret values. A death can come from six places, and they're merged by time. New dungeons or a client update can change which ones work. The tests cover the parsing; only play shows what the client actually sends.
 - **Chat-line patterns** (`makePattern`) are built from the client's global strings, so they follow the client's language. Non-English clients are untested.
-- **Third-party data**: loot and journal text come from Forever Dungeon Journal's data, quest lists from Dungeon Questie, mob abilities from vMaNGOS. Licences and permissions are tracked separately (see the [main guide](../ARCHITECTURE.md#health-check)).
+- **Third-party data**: loot and journal text come from Forever Dungeon Journal's data, quest lists from Dungeon Questie (through the quest database build), mob abilities from vMaNGOS. Where those have nothing for a boss, a short note and its abilities can be filled out by hand from Wowhead in `import_fdj_loot.py` (`FILL`: Black Guard Swordsmith); the card shows the note under the boss's description. Licences and permissions are tracked separately (see the [main guide](../ARCHITECTURE.md#health-check)).
 - **`DungeonJournal.lua` is 2,528 lines.** Its pages (`Page_overview`, `Page_quests`, ...) are natural seams for a split.

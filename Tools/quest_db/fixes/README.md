@@ -26,6 +26,8 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `provided_items` | quest | `ManualProvidedItems` | items the player brings: "itemId:vendor:name,..." |
 | `route` | quest | `ManualRoutes` | an escort or walk route { kind, objective, points, ... }, or false to drop the generated one |
 | `map_steps` | quest | `StepQuests` | true, or "letters": the map numbers its steps and joins them |
+| `no_shading` | quest | `UnshadedQuests` | true: its objectives get their pins but no shaded areas (the spots are exact) |
+| `cave` | quest | `CaveParts` | the parts done inside a cave, replacing `gen_cave_insides.py`'s: { s, e, ["n"] = a cave id or a list }, or false for none |
 | `pickup_needs` | quest | `PickupNeeds` | an item the giver wants first: { item, name, bring, where, spots } |
 | `turnin_note` | quest | `TurnInNotes` | a note on where it's handed in |
 | `dungeons` | quest | `QuestDungeons` | instance ids the objectives are done inside, "280" or "230,231" |
@@ -190,7 +192,9 @@ Quest id -> { { match = lower-case start of the objective's text in the
 log, after = { objective texts that must be finished first }, first =
 true: the quest's other objectives stay off the map until this one is
 done, only = true: replaces the database's line for that objective
-instead of adding to it, location, ... }, ... }. Like ManualObjectives, but matched by text instead of
+instead of adding to it, gotoButton = true: while this step applies, the
+tracker puts a button on the objective's line that sets the goto on the
+step's first place (Corrupted Sabers' moonwell), location, ... }, ... }. Like ManualObjectives, but matched by text instead of
 index - for quests whose objective order no source gives. Only used
 while the quest is in the log (Catalog:GetObjectiveGeo).
 ```
@@ -254,7 +258,9 @@ row for. Added only when the quest has no row.
 
 ```text
 Quest id -> a pickup rule in QuestDBRules' Rules format ("s=a,b;n=c";
-see the key list there), REPLACING the generated one.
+see the key list in Quest/QuestRules.lua), REPLACING the generated one.
+`i=<item id>` is ours: offered only while the character owns that item, in
+the bags or the bank (State Secrets and the Document Box).
 Jom-jom's Escape (94556): no lock. It can be taken at Jom-jom, in the
 Rotflesh Mushroom cave (73.3, 24.8), before Land of Giants.
 ```
@@ -310,6 +316,37 @@ joined by the dotted line, all shown from the start (even an objective
 that routing holds back with `first`). An objective done inside a
 dungeon is shaded at the dungeon's entrance. The arrow still takes them
 in order.
+```
+
+### `no_shading` (UnshadedQuests)
+
+```text
+true: the quest's objectives keep their pins (and the arrow and tracker
+distances), but the map shades no area round them. For objectives at
+exact spots the player has checked in game, where a round patch only
+blurs the spot. Only when asked. First use: Dousing the Flames of
+Protection's braziers in Shadow Hold (user, 2026-12-03: "just use the
+single point pin no shading these are spot on").
+```
+
+### `cave` (CaveParts)
+
+```text
+The parts of a quest done inside a cave: s (its giver), e (its turn-in),
+"n" (objective n) = the cave's id in Map/Data/CaveMaps*.lua (a number for
+Blizzard's, a key like "ShadowHold" for a built one), or a list of them.
+false: none. Replaces what Tools/one_off_imports/gen_cave_insides.py found
+for the quest (Tools/quest_db/seed/QuestDBCaves.lua). While the cave's map
+isn't open, those parts sit at its doorway, and routing heads there until
+you're inside (Docs/Architecture/12-Cave-Maps.md).
+
+[quest.<id>.cave]
+value = { s = "ShadowHold", "2" = [67, 68] }   # giver in Shadow Hold, objective 2 in Maraudon
+why = "..."
+
+[quest.<id>.cave]
+value = false                                  # nothing folds
+why = "..."
 ```
 
 ### `turnin_note` (TurnInNotes)

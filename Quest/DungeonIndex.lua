@@ -651,6 +651,13 @@ function Index:BossAbilities(b)
     if b._abil then return b._abil, b._danger end
     local ids = (b.npc and (mobData().Bosses or EMPTY)[b.npc]) or (b.mob and b.mob.spells)
     b._abil, b._danger = self:Abilities(ids)
+    -- None in the mob data: the ones filled out from Wowhead
+    -- (DungeonLootData's `abilities`: { spell id, name, text }).
+    if #b._abil == 0 and type(b.abilities) == "table" then
+        for _, s in ipairs(b.abilities) do
+            b._abil[#b._abil + 1] = { id = s[1], name = s[2], text = s[3] ~= "" and s[3] or nil }
+        end
+    end
     return b._abil, b._danger
 end
 

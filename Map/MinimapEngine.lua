@@ -945,24 +945,33 @@ end
 --   Base       the continent backdrop
 --   Art Map    the zones' revealed art (Overlay)
 --   Terrain    close-zoom detail tiles (above Art, as in Carbonite)
---   City       city and dungeon maps (UpdateAreaMap)
---   Service    every icon, trail and dot; the gather backdrop sits at
---              icon level - 1. Order within Service isn't fixed.
+--   City       city, dungeon and cave maps (UpdateAreaMap, UpdateCaveMap)
+--   Quest      the shaded quest areas and lines (Quest/QuestOverlay.lua):
+--              a level of their own over City, so a city, dungeon or cave
+--              map never hides them (user, 2026-12-03: "put the quest
+--              shading above the new cave map texture")
+--   Service    every icon, trail and dot; the gather backdrop and other
+--              addons' pins sit at icon level - 1. Order within Service
+--              isn't fixed.
 -- The radar patch (live blips) sits above all of these by strata, not
 -- level (UpdateLiveBlips). Declared here, before MoveZoneTiles, because a
 -- local is only visible to code below it.
 local BASE_LEVEL_OFFSET = 1
 local ART_MAP_LEVEL_OFFSET = 2
 local TERRAIN_TILE_LEVEL_OFFSET = 3
--- City / Dungeon map layer (UpdateAreaMap): above Terrain, below Service.
+-- City / Dungeon / cave map layer (UpdateAreaMap, UpdateCaveMap): above
+-- Terrain, below the quest areas.
 local CITY_LEVEL_OFFSET = 4
--- level 5 reserved: GatherFrms backdrop only (derived as icon level - 1)
-local SERVICE_LEVEL_OFFSET = 6
+local QUEST_AREA_LEVEL_OFFSET = 5
+-- level 6 reserved: the gather backdrop and other addons' pins (derived as
+-- icon level - 1)
+local SERVICE_LEVEL_OFFSET = 7
 -- The player marker is above everything the map draws, in the overlay
 -- strata (MinimapWindow.OVERLAY_STRATA). Chrome is +50 in that strata, so
 -- buttons still win.
 local PLAYER_LEVEL_OFFSET = 30
 MinimapEngine.SERVICE_LEVEL_OFFSET = SERVICE_LEVEL_OFFSET
+MinimapEngine.QUEST_AREA_LEVEL_OFFSET = QUEST_AREA_LEVEL_OFFSET
 
 -- /aatlas hideart, hidebase, hideterrain: toggle a layer. Saved like the
 -- Settings > Map switches, whose checkboxes are refreshed (nil-guarded: the
@@ -1887,7 +1896,11 @@ end
 -- Cave and mine maps. Forever ships Blizzard's open-world cave map art but
 -- doesn't place it. Map/Data/CaveMaps.lua (Tools/one_off_imports/gen_cave_maps.py, from MoP
 -- Classic's tables) gives each cave's rectangle in its zone and the
--- instance portals in it.
+-- instance portals in it. Caves Blizzard drew no map for are built from the
+-- game's indoor minimap pictures (Map/Data/CaveMapsBuilt.lua,
+-- Tools/one_off_imports/gen_wmo_cave_maps.py; Shadow Hold, 2026-12-03): their own art,
+-- cols x rows tiles filling the rectangle, and a footprint (`mask`) so only
+-- the cave itself counts as inside, not every indoor spot in the rectangle.
 --
 -- When the player is indoors (IsIndoors, or the game reporting the
 -- continent: ZoneUnderPlayer) inside a cave's rectangle, its 12 tiles are
@@ -1938,30 +1951,42 @@ function MinimapEngine:CaveExitStore()
     return self.CaveExitsSession
 end
 
--- Records a mouth at zone percent x, y (merged into one already close).
-function MinimapEngine:AddCaveExit(zone, x, y)
+-- Records a mouth at zone percent x, y (merged into one already close) of
+-- the cave with id `cave` (nil: any cave whose rectangle it's near).
+function MinimapEngine:AddCaveExit(zone, x, y, cave)
     local store = self:CaveExitStore()
     local list = store[zone] or {}
     store[zone] = list
     x, y = round2(x), round2(y)
     for _, e in ipairs(list) do
-        if math.abs(e[1] - x) <= CAVE_EXIT_MERGE and math.abs(e[2] - y) <= CAVE_EXIT_MERGE then
+        if math.abs(e[1] - x) <= CAVE_EXIT_MERGE and math.abs(e[2] - y) <= CAVE_EXIT_MERGE
+            and (e.cave == cave or cave == nil
+                or (e.cave == nil and self:CaveExitOwner(zone, e) == self:CaveExitOwner(zone, { cave = cave }))) then
             local n = e[3] or 1
             e[1], e[2], e[3] = round2((e[1] * n + x) / (n + 1)), round2((e[2] * n + y) / (n + 1)), n + 1
+            e.cave = e.cave or cave     -- an old untagged mouth takes the cave's name
             return e
         end
     end
-    list[#list + 1] = { x, y, 1 }
+    list[#list + 1] = { x, y, 1, cave = cave }
     return list[#list]
 end
 
--- Every mouth known for cave c, shipped and recorded: { {x, y, recorded}, ... }.
+-- Every mouth known for cave c: { {x, y, recorded}, ... }. The shipped
+-- hand-placed ones first (Map/Data/CaveExits.lua), then the recorded ones,
+-- then the doorways in its own model (Map/Data/CaveDoors.lua,
+-- Tools/one_off_imports/gen_cave_insides.py); one within CAVE_EXIT_MERGE
+-- of an earlier one is the same mouth. A hand-placed or recorded mouth
+-- belongs to one cave (CaveExitOwner: where caves' rectangles overlap, as
+-- Shadow Hold's and the Shrine of the Deceiver's do); the model's doorways
+-- are listed under their own cave.
 function MinimapEngine:CaveExitsFor(c)
     local out = {}
-    local lists = { (AzerothAtlas.CaveExits or {})[c.zone] or {}, self:CaveExitStore()[c.zone] or {} }
+    local lists = { (AzerothAtlas.CaveExits or {})[c.zone] or {}, self:CaveExitStore()[c.zone] or {},
+        (AzerothAtlas.CaveDoors or {})[c.id] or {} }
     for pass, list in ipairs(lists) do
         for _, e in ipairs(list or {}) do
-            if nearCave(c, e[1], e[2]) then
+            if nearCave(c, e[1], e[2]) and (pass == 3 or self:CaveExitOwner(c.zone, e) == c.name) then
                 local dup
                 for _, o in ipairs(out) do
                     if math.abs(o[1] - e[1]) <= CAVE_EXIT_MERGE and math.abs(o[2] - e[2]) <= CAVE_EXIT_MERGE then dup = true end
@@ -1992,15 +2017,183 @@ function MinimapEngine:WatchCaveMouth(now)
         self.CaveRawIndoor = raw
         self.CaveFlip = nil
         if raw ~= self.CaveSettled and not (UnitOnTaxi and UnitOnTaxi("player")) then
-            local zone, x, y = self:PlayerCaveSpot()
-            if zone then self.CaveFlip = { at = now, zone = zone, x = x, y = y } end
+            local zone, x, y, here = self:PlayerCaveSpot()
+            if zone then self.CaveFlip = { at = now, zone = zone, x = x, y = y, cave = here[1].cave.id } end
         end
         self.CaveFlipAt = now
     elseif raw ~= self.CaveSettled and now - (self.CaveFlipAt or now) >= CAVE_EXIT_HOLD then
         self.CaveSettled = raw
         local f = self.CaveFlip
         self.CaveFlip = nil
-        if f then self:AddCaveExit(f.zone, f.x, f.y) end
+        if f then self:AddCaveExit(f.zone, f.x, f.y, f.cave) end
+    end
+end
+
+-- Is engine position x, y on a built cave's footprint (rows of cells over
+-- its rectangle, "#" = cave art), give or take CAVE_MASK_SLACK cells (8
+-- yards round its edge and doorway)? Blizzard's caves have none: all of
+-- the rectangle counts.
+local CAVE_MASK_SLACK = 2
+local function inCaveMask(r, x, y)
+    local mask = r.cave.mask
+    if not mask then return true end
+    local j = math.floor((y - r.y) / r.h * #mask) + 1
+    local i = math.floor((x - r.x) / r.w * #mask[1]) + 1
+    for jj = j - CAVE_MASK_SLACK, j + CAVE_MASK_SLACK do
+        local row = mask[jj]
+        if row then
+            for ii = math.max(1, i - CAVE_MASK_SLACK), i + CAVE_MASK_SLACK do
+                if row:byte(ii) == 35 then return true end
+            end
+        end
+    end
+    return false
+end
+MinimapEngine.InCaveMask = inCaveMask
+
+-- Is zone percent x, y on built cave c's footprint, give or take
+-- CAVE_MASK_SLACK cells (inCaveMask, without the engine's rectangles)?
+local function onCaveMaskPct(c, x, y)
+    local mask = c.mask
+    local j = math.floor((y - c.t) / (c.b - c.t) * #mask) + 1
+    local i = math.floor((x - c.l) / (c.r - c.l) * #mask[1]) + 1
+    for jj = j - CAVE_MASK_SLACK, j + CAVE_MASK_SLACK do
+        local row = mask[jj]
+        if row then
+            for ii = math.max(1, i - CAVE_MASK_SLACK), i + CAVE_MASK_SLACK do
+                if row:byte(ii) == 35 then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- Which cave a mouth e ({x, y, cave = id?}, zone percent of `zone`)
+-- belongs to, by name (a cave's maps share their mouths), or nil. A tagged
+-- one: the cave it names. An untagged one (shipped, or recorded before
+-- mouths were tagged): the cave it's in - a built cave whose footprint holds
+-- it, then a Blizzard cave whose rectangle does, then a built cave's
+-- rectangle, then the nearest within CAVE_EXIT_MARGIN; the smaller
+-- rectangle on a tie. One mouth, one cave: Shadow Hold's, recorded before
+-- 2026-12-03, had drawn the Shrine of the Deceiver's pin on it (the user:
+-- "Shrine of the Deceiver does not have a cave icon on the map").
+local caveExitOwners = setmetatable({}, { __mode = "k" })
+function MinimapEngine:CaveExitOwner(zone, e)
+    local caves = AzerothAtlas.CaveMaps or {}
+    if e.cave ~= nil then
+        for _, c in ipairs(caves) do
+            if c.id == e.cave then return c.name end
+        end
+        return nil
+    end
+    local x, y = e[1], e[2]
+    local hit = caveExitOwners[e]
+    if hit and hit[1] == x and hit[2] == y and hit[3] == zone then return hit[4] end
+    local best, bestTier, bestScore
+    for _, c in ipairs(caves) do
+        if c.zone == zone and nearCave(c, x, y) then
+            local inRect = x >= c.l and x <= c.r and y >= c.t and y <= c.b
+            local tier, score
+            if c.mask and inRect and onCaveMaskPct(c, x, y) then
+                tier = 1
+            elseif inRect then
+                tier = c.mask and 3 or 2
+            else
+                tier = 4
+            end
+            if tier < 4 then
+                score = (c.r - c.l) * (c.b - c.t)
+            else
+                local dx = math.max(c.l - x, 0, x - c.r)
+                local dy = math.max(c.t - y, 0, y - c.b)
+                score = dx * dx + dy * dy
+            end
+            if not best or tier < bestTier or (tier == bestTier and score < bestScore) then
+                best, bestTier, bestScore = c, tier, score
+            end
+        end
+    end
+    local name = best and best.name
+    caveExitOwners[e] = { x, y, zone, name }
+    return name
+end
+
+-- The built cave (its CaveRects entry) whose footprint holds engine
+-- position x, y in `zone`, or nil.
+function MinimapEngine:BuiltCaveAt(zone, x, y)
+    local cont = zone and self:FindContinent(zone)
+    if not cont then return nil end
+    for _, r in ipairs(self:CaveRects(cont)) do
+        if r.cave.mask and r.cave.zone == zone and x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h
+            and inCaveMask(r, x, y) then
+            return r
+        end
+    end
+    return nil
+end
+
+-- Is engine position x, y on cave c's footprint (an AzerothAtlas.CaveMaps
+-- entry): in its rectangle and, for a built cave, on its own cells give or
+-- take CAVE_MASK_SLACK? Quest parts inside a cave fold to its doorway
+-- while it's closed (Quest/QuestCatalog.lua, FoldGeo).
+function MinimapEngine:OnCaveFootprint(c, x, y)
+    local cont = c and self:FindContinent(c.zone)
+    if not cont then return false end
+    for _, r in ipairs(self:CaveRects(cont)) do
+        if r.cave == c then
+            return x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h and inCaveMask(r, x, y)
+        end
+    end
+    return false
+end
+
+-- Is the cave called `name` drawn on the map now (the player's, or one
+-- opened from its pin)? Its quests then show where they really are.
+function MinimapEngine:CaveMapOpen(name)
+    return self.CaveDrawn ~= nil and self.CaveDrawn[name] == true
+end
+
+-- Is the player inside the cave called `name` (UpdateCaveState's caves
+-- here)? Routing heads for the real spots then, not the doorway.
+function MinimapEngine:PlayerInCave(name)
+    for _, r in ipairs(self.CaveList or {}) do
+        if r.cave.name == name then return true end
+    end
+    return false
+end
+
+-- Strips ({x1, y1, x2, y2, ...}, engine units, appended to `flat`) over
+-- built cave r's own cells within `radius` of any of the points ({x, y,
+-- x, y, ...}): an item dropping in the cave shaded on the cave itself,
+-- not in round patches over the rock round it (Quest/QuestOverlay.lua;
+-- the Blood Red Key in Shadow Hold, 2026-12-03).
+function MinimapEngine:CaveFootprintStrips(flat, r, pts, radius)
+    local mask = r.cave.mask
+    local rows, cols = #mask, #mask[1]
+    local ch, cw = r.h / rows, r.w / cols
+    local r2 = radius * radius
+    for j = 1, rows do
+        local row = mask[j]
+        local y1 = r.y + (j - 1) * ch
+        local cy = y1 + ch / 2
+        local x1
+        for i = 1, cols + 1 do
+            local on = false
+            if i <= cols and row:byte(i) == 35 then
+                local cx = r.x + (i - 0.5) * cw
+                for k = 1, #pts, 2 do
+                    local dx, dy = cx - pts[k], cy - pts[k + 1]
+                    if dx * dx + dy * dy <= r2 then on = true break end
+                end
+            end
+            if on and not x1 then
+                x1 = r.x + (i - 1) * cw
+            elseif not on and x1 then
+                local n = #flat
+                flat[n + 1], flat[n + 2], flat[n + 3], flat[n + 4] = x1, y1, r.x + (i - 1) * cw, y1 + ch
+                x1 = nil
+            end
+        end
     end
 end
 
@@ -2014,10 +2207,18 @@ function MinimapEngine:CaveRects(cont)
         if self:FindContinent(c.zone) == cont then
             local _, zx, zy, zw, zh = self:GetWorldZoneInfo(cont, c.zone)
             if zx then
+                -- Blizzard's art: 4 x 3 tiles, the map their top-left
+                -- 1002 x 668. A built cave's: cols x rows tiles filling the
+                -- rectangle, the empty ones not shipped (false here).
+                local cols, rows = c.cols or 4, c.rows or 3
+                local skip = {}
+                for _, i in ipairs(c.empty or {}) do skip[i] = true end
                 local tiles = {}
-                for i = 1, 12 do tiles[i] = c.art .. "_" .. i end
+                for i = 1, cols * rows do tiles[i] = not skip[i] and (c.art .. "_" .. i) or false end
                 list[#list + 1] = {
-                    cave = c, tiles = tiles, zx = zx, zy = zy, zw = zw, zh = zh,
+                    cave = c, tiles = tiles, cols = cols, rows = rows,
+                    artW = c.cols and cols * TILE_PX or TILE_MAP_W, artH = c.rows and rows * TILE_PX or TILE_MAP_H,
+                    zx = zx, zy = zy, zw = zw, zh = zh,
                     x = zx + c.l / 100 * zw, y = zy + c.t / 100 * zh,
                     w = (c.r - c.l) / 100 * zw, h = (c.b - c.t) / 100 * zh,
                 }
@@ -2035,7 +2236,7 @@ function MinimapEngine:CavesAtPlayer()
     if not cont or cont == DUNGEON_CONT or self.PlyrPosUnknown or not x or IsInInstance() then return nil end
     local out
     for _, r in ipairs(self:CaveRects(cont)) do
-        if x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h then
+        if x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h and inCaveMask(r, x, y) then
             out = out or {}
             out[#out + 1] = r
         end
@@ -2105,7 +2306,7 @@ function MinimapEngine:HideCaveMap()
     for _, f in ipairs(self.CaveTileFrms or {}) do f:Hide() end
     for _, f in ipairs(self.CavePortalFrms or {}) do f:Hide() end
     for _, f in ipairs(self.CaveExitFrms or {}) do f:Hide() end
-    self.CaveDrawn = nil
+    self.CaveDrawn, self.CaveDrawnKey = nil, ""
 end
 
 -- The cave opened from its world-map pin (BrowseTo("cave")), as
@@ -2140,36 +2341,52 @@ function MinimapEngine:UpdateCaveMap()
             return
         end
     end
-    -- The caves drawn, by name: their world-map pins step aside.
+    -- The caves drawn, by name: their world-map pins step aside, and their
+    -- quests show where they are instead of at the doorway (CaveDrawnKey
+    -- changes when they do, for the quest pins' and areas' caches).
     self.CaveDrawn = {}
-    for _, cr in ipairs(caves) do self.CaveDrawn[cr.cave.name] = true end
+    local names = {}
+    for _, cr in ipairs(caves) do
+        if not self.CaveDrawn[cr.cave.name] then names[#names + 1] = cr.cave.name end
+        self.CaveDrawn[cr.cave.name] = true
+    end
+    table.sort(names)
+    self.CaveDrawnKey = table.concat(names, ";")
     local frms = self.CaveTileFrms or {}
     self.CaveTileFrms = frms
     local lvl = (self.Frm:GetFrameLevel() or 1) + CITY_LEVEL_OFFSET
     local db = self.DungeonBrightness or 1
-    for i = 1, 12 do
+    -- Every tile gets a frame, an empty one hidden, so the list has no
+    -- holes (HideCaveMap walks it with ipairs).
+    local n = r.cols * r.rows
+    for i = 1, n do
         local frm = frms[i]
         if not frm then
             frm = self:CreateMiniFrame()
             frms[i] = frm
         end
         local id = r.tiles[i]
-        local row, col = math.floor((i - 1) / 4), (i - 1) % 4
-        local w = math.min(TILE_PX, TILE_MAP_W - col * TILE_PX)
-        local h = math.min(TILE_PX, TILE_MAP_H - row * TILE_PX)
-        if frm.tileId ~= id then
-            frm.texture:SetTexture(id)
-            frm.tileId = id
-        end
-        frm:SetFrameLevel(lvl)
-        frm.texture:SetVertexColor(db, db, db, 1)
-        if self:ClipFrameTL(frm, r.x + col * TILE_PX / TILE_MAP_W * r.w, r.y + row * TILE_PX / TILE_MAP_H * r.h,
-                w / TILE_MAP_W * r.w, h / TILE_MAP_H * r.h) then
-            local ulx, uly, _, lly, urx = frm.texture:GetTexCoord()
-            local su, sv = w / TILE_PX, h / TILE_PX
-            frm.texture:SetTexCoord(ulx * su, urx * su, uly * sv, lly * sv)
+        if not id then
+            frm:Hide()
+        else
+            local row, col = math.floor((i - 1) / r.cols), (i - 1) % r.cols
+            local w = math.min(TILE_PX, r.artW - col * TILE_PX)
+            local h = math.min(TILE_PX, r.artH - row * TILE_PX)
+            if frm.tileId ~= id then
+                frm.texture:SetTexture(id)
+                frm.tileId = id
+            end
+            frm:SetFrameLevel(lvl)
+            frm.texture:SetVertexColor(db, db, db, 1)
+            if self:ClipFrameTL(frm, r.x + col * TILE_PX / r.artW * r.w, r.y + row * TILE_PX / r.artH * r.h,
+                    w / r.artW * r.w, h / r.artH * r.h) then
+                local ulx, uly, _, lly, urx = frm.texture:GetTexCoord()
+                local su, sv = w / TILE_PX, h / TILE_PX
+                frm.texture:SetTexCoord(ulx * su, urx * su, uly * sv, lly * sv)
+            end
         end
     end
+    for i = n + 1, #frms do frms[i]:Hide() end
 
     -- Every portal of every cave here, so both Maraudon portals show
     -- whichever side's map is up.
@@ -2247,14 +2464,14 @@ AzerothAtlas.Core.SlashCommands:Register("cave", function(rest)
     end
     rest = (rest or ""):lower()
     if rest == "exit" then
-        E:AddCaveExit(zone, x, y)
+        E:AddCaveExit(zone, x, y, here[1].cave.id)
         say(("marked a way in / out here (%.1f, %.1f)."):format(x, y))
     elseif rest == "forget" then
         local list = E:CaveExitStore()[zone] or {}
         local n = 0
         for i = #list, 1, -1 do
             for _, r in ipairs(here) do
-                if nearCave(r.cave, list[i][1], list[i][2]) then
+                if nearCave(r.cave, list[i][1], list[i][2]) and E:CaveExitOwner(zone, list[i]) == r.cave.name then
                     table.remove(list, i)
                     n = n + 1
                     break
@@ -3580,10 +3797,24 @@ local function DungeonsNamed(names)
     return found
 end
 
+-- Is pt a built cave's pin whose map is open from that pin? It stays on
+-- the map then, and a click closes the cave like the X (the user,
+-- 2026-12-03: "make clicking the cave icon when its open close the cave on
+-- the ones we build"). Blizzard's caves' pins still step aside.
+function MinimapEngine:CavePinCloses(pt)
+    local c = pt and pt.caves and pt.caves[1]
+    if not (c and c.mask and self.BrowseCave) then return false end
+    for _, b in ipairs(AzerothAtlas.CaveMaps or {}) do
+        if b.id == self.BrowseCave then return b.name == pt.caveName end
+    end
+    return false
+end
+
 -- What clicking the point would open, as a tooltip line, or nil.
 local function ServiceClickHint(pt)
     if not pt or not BigMapShown() then return nil end
     if pt.caves then
+        if MinimapEngine:CavePinCloses(pt) then return "Click to close the cave's map" end
         return #pt.caves == 1 and "Click to open the cave's map" or "Click to pick a map"
     end
     if pt.dest and pt.dest ~= MinimapEngine.MapId then
@@ -3601,10 +3832,12 @@ local function ServiceFrameOnClick(frm)
     local pt = frm.svcPt
     if not pt or not BigMapShown() then return end
     local E = MinimapEngine
-    -- A cave's pin opens the cave's map.
+    -- A cave's pin opens the cave's map; a built cave's, open, closes it.
     if pt.caves then
         GameTooltip:Hide()
-        if #pt.caves == 1 then
+        if E:CavePinCloses(pt) then
+            E:CloseCave()
+        elseif #pt.caves == 1 then
             E:BrowseTo("cave", pt.caves[1].id)
         else
             local BigMap = AzerothAtlas.Modules.Map.BigMap
@@ -3924,11 +4157,14 @@ function MinimapEngine:UpdateServiceIcons()
         frm.svcPt = pt
         -- MapContextMenu's "Map icon size".
         local size = (pt.size or SERVICE_ICON_SIZE) * (self.PoiIconScale or 1)
-        -- A cave's pin steps aside while its map is drawn.
-        if pt.caveName and self.CaveDrawn and self.CaveDrawn[pt.caveName] then
+        -- A cave's pin steps aside while its map is drawn, except a built
+        -- cave's opened from it: that one stays, over the doorway's own
+        -- mark, to close it (CavePinCloses).
+        local closes = pt.caveName and self:CavePinCloses(pt)
+        if pt.caveName and self.CaveDrawn and self.CaveDrawn[pt.caveName] and not closes then
             frm:Hide()
         elseif self:ClipFrameW(frm, pt.x, pt.y, size, size, pt.rot) then
-            frm:SetFrameLevel(level)
+            frm:SetFrameLevel(closes and level + 1 or level)
             frm:SetAlpha(self.PoiOpacity or 1)      -- a slider
         end
     end
@@ -6136,10 +6372,11 @@ function MinimapEngine:Update(elapsed)
     self:UpdateServiceIcons()
 
     -- Quest icons: state changes without a zone change (a turn-in), so
-    -- re-resolve on a 2 s GetTime() throttle.
+    -- re-resolve on a 2 s GetTime() throttle - and at once when a cave's
+    -- map opens or closes (its quests move between its doorway and inside).
     local now = GetTime()
-    if not self.QuestRefreshAt or now >= self.QuestRefreshAt then
-        self.QuestRefreshAt = now + 2
+    if not self.QuestRefreshAt or now >= self.QuestRefreshAt or self.QuestCaveKey ~= (self.CaveDrawnKey or "") then
+        self.QuestRefreshAt, self.QuestCaveKey = now + 2, self.CaveDrawnKey or ""
         self:RefreshQuestIcons()
     end
     self:UpdateQuestIcons()

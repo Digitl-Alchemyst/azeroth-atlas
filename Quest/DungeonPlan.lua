@@ -157,6 +157,7 @@ function Plan:Evaluate(e)
     local stamp = table.concat({
         State and State.Serial or 0, UnitLevel("player") or 0, Catalog.Count, tostring(manual),
         tostring(here), math.floor(GetTime() / 15), Q.Debug and Q.Debug.Serial or 0,
+        Q.Rules and Q.Rules.Serial or 0,
     }, ":")
     local hit = cache[e.id]
     if hit and hit.stamp == stamp then return hit end

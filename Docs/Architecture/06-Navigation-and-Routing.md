@@ -65,7 +65,7 @@ flowchart TD
     E -->|yes| N["Closest tracked quest<br/>(also Dungeon-mode pickups)"]
     E -->|no| X["No target"]
     N --> R
-    R --> S["Resolve a quest:<br/>1. catalogue objective spot (nearest cluster)<br/>2. the game's own quest waypoint / POI<br/>3. turn-in or giver from the catalogue<br/>objective inside a dungeon you're not in: its entrance"]
+    R --> S["Resolve a quest:<br/>1. catalogue objective spot (nearest cluster)<br/>2. the game's own quest waypoint / POI<br/>3. turn-in or giver from the catalogue<br/>objective inside a dungeon you're not in: its entrance<br/>inside a cave you're not in: its doorway"]
     S --> T
     T -->|"changed?"| EV["EventBus: QUEST_ROUTE_CHANGED"]
 ```
@@ -74,6 +74,7 @@ Details that matter:
 
 - **Stickiness.** An auto-tracked quest keeps the arrow until another is closer by 15% (`AUTO_SWITCH_FACTOR` 0.85). For 3 minutes after one of its objectives moves, a quest counts as half its distance (`WORKING_FACTOR`, `WORKING_SECONDS`), so the arrow stays on what you're doing.
 - **Zone-wide quests** ("kill X anywhere in Un'Goro") are never picked by auto-routing unless nothing else is left. Their tracker notes say where to go.
+- **Caves** (2026-12-03): an objective spot, giver or turn-in inside a cave you're not in is the cave's doorway, named "(in <cave>)". Once you're inside, the real spot is the target ([page 12](12-Cave-Maps.md#the-fold-in-play)).
 - **Dungeon mode** ([page 8](08-Dungeon-Journal.md)): pickups for the focused dungeon count as destinations. With nothing left to pick up, the dungeon's entrance is the destination. Givers come from our data, else Dungeon Questie's pin, else the entrance if the quest is picked up inside.
 - **Position without the map.** Routing reads your position itself (`C_Map.GetPlayerMapPosition`, every 0.04 s at most) and converts it to world units through the map engine's catalogue, so the arrow works with the map window closed.
 - **Another continent** is "far": the arrow still points (Travel may route it), and the tracker shows the zone instead of yards.
@@ -106,7 +107,7 @@ Settings: Navigation > "Travel routes: use flight paths, boats and portals" (`Tr
 | **Waypoints** | "Add a waypoint here", `/way 50 50 Name`, `/way Elwynn Forest 42 65`, `/wayb` (where you stand), other addons calling TomTom | `Waypoints.List`; the closest becomes the goto | Arrival moves on to the closest one left; `/way reset all` |
 | **Corpse** | Dying (`PLAYER_DEAD`); inside an instance, the entrance you died behind | `MinimapEngine.CorpseWX/WY` | Resurrecting (`PLAYER_ALIVE`, `PLAYER_UNGHOST`) |
 
-**TomTom emulation** (Navigation > "Act as TomTom", needs `/reload`): if the real TomTom isn't loaded, `Waypoints` creates a `TomTom` global with the calls other addons use (`AddWaypoint`, `AddZWaypoint`, `AddMFWaypoint`, `RemoveWaypoint`, `ClearAllWaypoints`, `SetCrazyArrow`, `SetClosestWaypoint`, ...), so Questie's "set waypoint" lands on our map and arrow. If the real TomTom is loaded, it's left alone.
+**TomTom emulation** (Navigation > "Act as TomTom", needs `/reload`): if the real TomTom isn't loaded, `Waypoints` creates a `TomTom` global with the calls other addons use (`AddWaypoint`, `AddZWaypoint`, `AddMFWaypoint`, `RemoveWaypoint`, `ClearAllWaypoints`, `SetCrazyArrow`, `SetClosestWaypoint`, ...), so Questie's "set waypoint" lands on our map and arrow. If the real TomTom is loaded, it's left alone, with a few controls in Navigation > TomTom: which of its pins our big map shows (all, none, only in your zone; its automatic quest waypoint, `from = "TomTom/poi"`, hidden by default: profile `TomTomPins`, `TomTomHideQuestPin`, `TomTomPinsHereOnly`, read by `Map/AddonPins.lua`), and TomTom's own "automatic quest objective waypoints" switch (`TomTom.profile.poi.setClosest`, through `TomTom:EnableDisablePOIIntegration`), which re-adds a waypoint on the quest the game follows whenever it's cleared.
 
 The map draws ant trails (moving arrows from you to the point): goto and waypoints, the corpse run (red), and the routed quest, all with one shared animation step per tick. Styles: Style > Trail Arrow, Goto Marker.
 

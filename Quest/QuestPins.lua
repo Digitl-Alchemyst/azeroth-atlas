@@ -237,6 +237,8 @@ function Pins:GetGivers(mapId)
         tostring(Catalog.ShowPvP and Catalog.ShowPvP()), tostring(Core:Opt("ShowTurninQuests")),
         Rules and Rules.Serial or 0, Core.HiddenSerial or 0,
         Q.DungeonFocus and Q.DungeonFocus:Serial() or 0,
+        -- A cave's map opened or closed moves the givers inside it.
+        AzerothAtlas.Map.CaveDrawnKey or "",
         -- "Already turned in" is asked of the client, which can still be
         -- filling that in just after login: don't trust one answer forever.
         math.floor(GetTime() / 30),
@@ -304,15 +306,17 @@ function Pins:GetGivers(mapId)
             if ok and not (item and (item.world or #item.areas > 0)) then
                 local name, zone, x, y, giverId = Catalog:UnpackSE(se)
                 if x > 0 or y > 0 then
-                    local slot = (giverId or name) .. ":" .. x .. ":" .. y
+                    -- Inside a cave whose map isn't open: at its doorway.
+                    local wx, wy = Map:GetWorldPos(zone, x, y)
+                    local cave, doorZone
+                    wx, wy, cave, doorZone = Catalog:FoldPoint(questID, "s", wx, wy, Catalog.OnMap)
+                    local slot = cave and ("cave:" .. cave .. ":" .. (giverId or name))
+                        or ((giverId or name) .. ":" .. x .. ":" .. y)
                     local g = byGiver[slot]
-                    if not g then
-                        local wx, wy = Map:GetWorldPos(zone, x, y)
-                        if wx then
-                            g = { x = wx, y = wy, mId = zone, name = name, id = giverId, quests = {} }
-                            byGiver[slot] = g
-                            givers[#givers + 1] = g
-                        end
+                    if not g and wx then
+                        g = { x = wx, y = wy, mId = doorZone or zone, name = name, id = giverId, quests = {}, cave = cave }
+                        byGiver[slot] = g
+                        givers[#givers + 1] = g
                     end
                     if g then
                         if item then g.itemName = item.name end
@@ -329,8 +333,21 @@ function Pins:GetGivers(mapId)
             local ok, trivial = available(questID)
             local item = ok and Rules:GetStartItem(questID)
             if item then
-                for _, area in ipairs(item.areas) do
-                    if area.mapId == mapId then
+                for _, whole in ipairs(item.areas) do
+                    if whole.mapId == mapId then
+                        -- Where it drops inside a cave whose map isn't open:
+                        -- one pin at the doorway, no shading.
+                        local area, doors, cave = Catalog:FoldDropArea(questID, whole, Catalog.OnMap)
+                        for n, d in ipairs(doors or {}) do
+                            local slot = "dropcave:" .. item.itemId .. ":" .. n
+                            local g = byGiver[slot]
+                            if not g then
+                                g = { x = d[1], y = d[2], mId = d[3], name = item.name, quests = {}, drop = item, cave = cave }
+                                byGiver[slot] = g
+                                givers[#givers + 1] = g
+                            end
+                            addQuest(g, questID, trivial)
+                        end
                         for n, c in ipairs(clusterPoints(area, 3)) do
                             local slot = "drop:" .. item.itemId .. ":" .. n
                             local g = byGiver[slot]
@@ -526,11 +543,14 @@ function Pins:Collect(engine, pts)
                         local wanted = (i == 1 or zone == mapId) and not (placed and zone == mapId)
                         if wanted and (x > 0 or y > 0) and Catalog:GetContinent(zone) == cont then
                             local wx, wy = Map:GetWorldPos(zone, x, y)
+                            local cave
+                            -- Inside a cave whose map isn't open: at its doorway.
+                            wx, wy, cave = Catalog:FoldPoint(questID, "e", wx, wy, Catalog.OnMap)
                             if wx then
                                 pts[#pts + 1] = {
                                     x = wx, y = wy, role = "turnin", iconSpec = turnInSpec,
                                     size = 16 * scale, label = q.title, questID = questID,
-                                    lines = { { "Turn in: " .. name, 0.4, 1, 0.4 } },
+                                    lines = { { "Turn in: " .. name .. (cave and (" (inside " .. cave .. ")") or ""), 0.4, 1, 0.4 } },
                                 }
                             end
                         end
@@ -556,18 +576,36 @@ function Pins:Collect(engine, pts)
             local r, g, b = self:QuestColor(questID)
             local placed = false
             local dungeons    -- [instanceId] = tooltip lines of the objectives inside it
+            local doorPins = {}   -- [cave:x:y] = the quest's one pin at a cave's doorway
             for i, o in ipairs(q.objectives) do
                 if not o.finished then
-                    local clusters = Catalog:GetObjectiveClusters(questID, i)
+                    -- A cave it's done in whose map isn't open is one pin
+                    -- at each of its doorways (Catalog:FoldGeo), one for
+                    -- all the quest's objectives in there (the user: "the
+                    -- quest should just sit at a point on the entrance").
+                    local clusters = Catalog:GetObjectiveClusters(questID, i, Catalog.OnMap)
                     if clusters then
                         local lines = questLines(q, i)
                         for _, c in ipairs(clusters) do
                             if Catalog:GetContinent(c.zone) == cont then
-                                pts[#pts + 1] = {
-                                    x = c.x, y = c.y, role = "objective", iconSpec = objectiveSpec,
-                                    size = OBJECTIVE_SIZE * scale, r = r, g = g, b = b,
-                                    label = q.title, lines = lines, questID = questID,
-                                }
+                                local door = c.cave and (c.cave .. ":" .. math.floor(c.x) .. ":" .. math.floor(c.y))
+                                local pin = door and doorPins[door]
+                                if pin then
+                                    for _, l in ipairs(lines) do pin.lines[#pin.lines + 1] = l end
+                                else
+                                    local mine = lines
+                                    if c.cave then
+                                        mine = { { "Inside " .. c.cave .. " (open its map to see where)", 0.5, 0.75, 1 } }
+                                        for _, l in ipairs(lines) do mine[#mine + 1] = l end
+                                    end
+                                    pin = {
+                                        x = c.x, y = c.y, role = "objective", iconSpec = objectiveSpec,
+                                        size = OBJECTIVE_SIZE * scale, r = r, g = g, b = b,
+                                        label = q.title, lines = mine, questID = questID,
+                                    }
+                                    pts[#pts + 1] = pin
+                                    if door then doorPins[door] = pin end
+                                end
                                 placed = true
                             end
                         end
@@ -648,6 +686,10 @@ function Pins:Collect(engine, pts)
                 lines[2] = { "Bring it to " .. tostring(g.need.bring), 0.8, 0.8, 0.8, true }
             elseif g.itemName then
                 lines[1] = { "Starts from the item: " .. g.itemName, 1, 0.6, 0.2 }
+            end
+            -- Folded to a cave's doorway (Catalog:FoldPoint / FoldDropArea).
+            if g.cave then
+                table.insert(lines, 1, { "Inside " .. g.cave .. " (open its map to see where)", 0.5, 0.75, 1 })
             end
             if g.patrol then
                 lines[#lines + 1] = {

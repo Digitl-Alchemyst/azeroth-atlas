@@ -87,12 +87,12 @@ The game folder defaults to `G:\World of Warcraft\_forever_\Interface\AddOns`; s
 | --- | --- |
 | `Core/` | Start-up, events, saved data, slash commands, error log |
 | `Map/` | The map engine, window, layers and icons; map data in `Map/Data/` |
-| `Quest/` | Tracker, journals, quest pins, routing, dungeons; quest data in `Quest/Data/` |
+| `Quest/` | Tracker, journals, quest pins, routing, dungeons; the quest database in `Quest/Data/` (built by `Tools/quest_db/build.py`, never edited by hand) |
 | `UI/`, `Settings/` | Window chrome, skins and the settings window |
 | `Libs/` | Ace3 libraries |
 | `Gfx/`, `Snd/` | Textures and sounds |
 | `Companion/` | The Collector (records quest data; installed with the addon) and the export companion |
-| `Tools/` | Tests, deploy and release scripts; `Tools/one_off_imports/` holds the tools that built the data from other addons and websites, with snapshots of the web data (not shipped) |
+| `Tools/` | Tests, deploy and release scripts; `Tools/quest_db/` builds the quest database from the imports, the hand fixes (`fixes/`, TOML) and players' recordings; `Tools/one_off_imports/` holds the tools that read other addons and websites, with saved copies of their sources (not shipped) |
 | `Docs/` | Architecture guide, test plan, logo |
 
 Work toward 2.0.0 happens on the `dev/2.0.0` branch; `main` holds released versions.
@@ -109,7 +109,7 @@ Azeroth Atlas builds on the work of these projects:
 - [VMaNGOS](https://github.com/vmangos/core): dungeon mob, ability and drop data (GPL)
 - [GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) / [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data): gathering node positions and icons (GPL)
 - [ForeverDungeonRoutes](https://www.curseforge.com/wow/addons/forever-dungeon-routes) by Checkov23: dungeon room data (MIT)
-- [wago.tools](https://wago.tools): WoW Forever's and MoP Classic's own client tables (zone bounds, cave maps, the dungeon list)
+- [wago.tools](https://wago.tools): WoW Forever's and MoP Classic's own client tables (zone bounds, cave maps, the dungeon list, and the game files our own cave maps are built from)
 - [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk): escort paths and instance exits
 - [FarmHud](https://www.curseforge.com/wow/addons/farmhud) and [RareScanner](https://www.curseforge.com/wow/addons/rarescanner): ideas for live gathering dots and rare detection
 - [Ace3](https://www.curseforge.com/wow/addons/ace3) libraries

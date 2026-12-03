@@ -931,4 +931,149 @@ do
     K:Apply(1445); K:Apply(4146)
 end
 
+-- 2026-12-03: State Secrets (Alcaz Prison's chain) is offered only while the
+-- Document Box (274041) is in the bags or the bank: it can be sold instead.
+do
+    local savedLevel, savedFaction, savedRace, savedItem, savedBags = PLAYER.level, PLAYER.faction, PLAYER.race, C_Item, BAGS
+    PLAYER.level, PLAYER.faction, PLAYER.race = 55, "Horde", 2; R._raceBit = nil
+    local BANK, bankCounted = {}, true
+    BAGS = {}
+    C_Item = { GetItemCount = function(id, bank)
+        return (BAGS[id] or 0) + ((bank and bankCounted) and (BANK[id] or 0) or 0)
+    end }
+    reset(); DONE[96337] = true
+    local ok, why = R:Check(96376, 55)
+    check("State Secrets: not offered without the Document Box", not ok and why == "needs item 274041", why)
+    check("... no pin at Nazgrel", #giversWith(1454, 96376) == 0)
+    check("... nor the Alliance or Booty Bay one", not R:Check(96377, 55) and not R:Check(96379, 55))
+    BAGS[274041] = 1
+    check("... the box coming into the bags bumps the rules", R:CheckOwned() == true)
+    check("... then offered, with a pin at Nazgrel", R:Check(96376, 55) and #giversWith(1454, 96376) == 1)
+    BAGS[274041] = nil; BANK[274041] = 1
+    check("... and with the box in the bank", R:Check(96376, 55) and #giversWith(1454, 96376) == 1)
+    -- A client that counts the bank only while it's open: the count from the
+    -- last visit is kept.
+    R._bankOpen = true; R:CheckOwned(); R._bankOpen = false
+    bankCounted = false
+    check("... still offered away from the bank (count kept from the visit)", R:Check(96376, 55))
+    bankCounted = true; BANK[274041] = nil
+    R._bankOpen = true; R:CheckOwned(); R._bankOpen = false
+    check("... gone once it leaves the bank and bags (sold)", not R:Check(96376, 55) and #giversWith(1454, 96376) == 0)
+    local _, mvtg = R:Check(96337, 55)
+    check("More Valuable Than Gold has no such rule", mvtg ~= "needs item 274041", mvtg)
+    PLAYER.level, PLAYER.faction, PLAYER.race, C_Item, BAGS = savedLevel, savedFaction, savedRace, savedItem, savedBags
+    R._raceBit = nil; R:CheckOwned(); reset()
+end
+
+-- 2026-12-03: Corrupted Sabers sends you to the corrupted moonwell in the
+-- Ruins of Constellas while Winna's Kitten Carrier (12565, used up when
+-- opened) is in the bags, then back to Winna.
+do
+    local savedItem, savedBags = C_Item, BAGS
+    BAGS = { [12565] = 1 }
+    C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+    for i = #LOG, 1, -1 do LOG[i] = nil end
+    LOG[1] = { questID = 4506, title = "Corrupted Sabers", objectives = {
+        { text = "Return the corrupted cat to Winna Hazzard: 0/1", finished = false },
+    } }
+    C:CheckItemConditions()
+    check("Corrupted Sabers: with the carrier, the moonwell (32.6, 66.6)", geoAt(4506, 1, 1448, 32.6, 66.6))
+    local g = C:GetObjectiveGeo(4506, 1)
+    check("... and not Winna yet", g and g.n == 1, g and g.n)
+    check("... the tracker says so", tostring((C:ObjectiveNote(4506, "Return the corrupted cat to Winna Hazzard: 0/1") or {}).note)
+        :find("Ruins of Constellas", 1, true) ~= nil)
+    local go = C:ObjectiveGoto(4506, "Return the corrupted cat to Winna Hazzard: 0/1")
+    check("... a goto button on the moonwell", go and go.map == 1448 and go.x == 32.6 and go.y == 66.6
+        and tostring(go.title):find("moonwell", 1, true) ~= nil, go and (go.map .. " " .. go.x .. " " .. go.y))
+    BAGS[12565] = nil
+    check("... opening the carrier changes the step", C:CheckItemConditions() == true)
+    check("... then back to Winna (34, 52)", covers(C:GetObjectiveGeo(4506, 1), 1448, 34.5, 52.5))
+    check("... note: click the cat first", (C:ObjectiveNote(4506, "Return the corrupted cat to Winna Hazzard: 0/1") or {}).note
+        == "click the cat at Winna first")
+    check("... no goto button once the cat is out", C:ObjectiveGoto(4506, "Return the corrupted cat to Winna Hazzard: 0/1") == nil)
+    check("no goto button on a step without one (Khan Hratha)", C:ObjectiveGoto(96222, "Maraudine Key Fragment: 0/1") == nil)
+    for i = #LOG, 1, -1 do LOG[i] = nil end
+    C_Item, BAGS = savedItem, savedBags
+end
+
+-- 2026-12-03 (user, in Shadow Hold: "for the dousing the flames of protection
+-- quest just use the single point pin no shading these are spot on"):
+-- hand fix no_shading. Its braziers keep their pins at the same spots; the
+-- map shades nothing round them. Forces of Jaedenar, beside it, still is.
+do
+    reset()
+    LOG[1] = { questID = 5165, title = "Dousing the Flames of Protection", objectives = {
+        { text = "Extinguish the Brazier of Pain: 1/1", finished = true },
+        { text = "Extinguish the Brazier of Malice: 0/1", finished = false },
+        { text = "Extinguish the Brazier of Suffering: 0/1", finished = false },
+        { text = "Extinguish the Brazier of Hatred: 1/1", finished = true } } }
+    LOG[2] = { questID = 5155, title = "Forces of Jaedenar", objectives = {
+        { text = "Jaedenar Hound slain: 0/2", finished = false } } }
+    O:Rebuild({ MapId = 1448, Cont = 1 })
+    local per = {}
+    for _, a in ipairs(O.Areas) do if a.questID then per[a.questID] = (per[a.questID] or 0) + 1 end end
+    check("Dousing the Flames: no shaded areas", per[5165] == nil, per[5165])
+    check("... Forces of Jaedenar beside it still shaded", (per[5155] or 0) > 0, per[5155])
+    check("... the braziers keep their pins, unmoved", geoAt(5165, 2, 1448, 37.67, 52.68) and geoAt(5165, 3, 1448, 36.73, 53.26))
+    reset()
+end
+
+-- 2026-12-03 (user: "fold the routing into the cave entrance until the map
+-- opens either by entering or by clicking it open then show the quest
+-- otherwise the quest should just sit at a point on the entrance"). The
+-- map engine's cave side is stubbed here (caves.lua tests the real one):
+-- Shadow Hold's rectangle as its footprint, its doorway 35.37, 58.44.
+do
+    reset()
+    local M = AzerothAtlas.Map
+    local saved = { M.OnCaveFootprint, M.CaveExitsFor, M.CaveMapOpen, M.PlayerInCave, AzerothAtlas.CaveMaps }
+    AzerothAtlas.CaveMaps = { { id = "ShadowHold", name = "Shadow Hold", zone = 1448, l = 34.64, t = 42.67, r = 41.32, b = 59.37 } }
+    local ax, ay = M:GetWorldPos(1448, 34.64, 42.67)
+    local bx2, by2 = M:GetWorldPos(1448, 41.32, 59.37)
+    M.OnCaveFootprint = function(_, c, x, y)
+        return c.id == "ShadowHold" and x >= math.min(ax, bx2) and x <= math.max(ax, bx2)
+            and y >= math.min(ay, by2) and y <= math.max(ay, by2)
+    end
+    M.CaveExitsFor = function() return { { 35.37, 58.44, false } } end
+    local OPEN, INSIDE = false, false
+    M.CaveMapOpen = function() return OPEN end
+    M.PlayerInCave = function() return INSIDE end
+    local dx, dy = M:GetWorldPos(1448, 35.37, 58.44)
+    local dq = { questID = 5165, title = "Dousing the Flames of Protection", objectives = {
+        { text = "Extinguish the Brazier of Pain: 1/1", finished = true },
+        { text = "Extinguish the Brazier of Malice: 0/1", finished = false },
+        { text = "Extinguish the Brazier of Suffering: 0/1", finished = false },
+        { text = "Extinguish the Brazier of Hatred: 1/1", finished = true } } }
+    LOG[1] = dq
+    local function dousingPins()
+        local out, all = {}, {}
+        P:Collect({ MapId = 1448, Cont = 1 }, all)
+        for _, pt in ipairs(all) do if pt.questID == 5165 and pt.role == "objective" then out[#out + 1] = pt end end
+        return out
+    end
+    local pins = dousingPins()
+    local p1 = pins[1]
+    check("cave closed: Dousing is one pin, at Shadow Hold's doorway", #pins == 1 and math.abs(p1.x - dx) < 1e-6
+        and math.abs(p1.y - dy) < 1e-6, #pins)
+    check("... saying it's inside, with both braziers still lit", p1 and p1.lines[1][1]:find("^Inside Shadow Hold")
+        and #p1.lines == 3 and p1.lines[2][1]:find("Malice") and p1.lines[3][1]:find("Suffering"))
+    OPEN = true
+    pins = dousingPins()
+    check("cave map open: a pin on each brazier still lit", #pins == 2 and math.abs(pins[1].x - dx) > 1, #pins)
+    OPEN = false
+    local px, py = M:GetWorldPos(1448, 38.5, 45.0)    -- Jaedenar's ruins, above the cave
+    NOW = NOW + 1
+    local res = resolve(dq, px, py, 1, 1448)
+    check("routing from outside: the doorway, \"(in Shadow Hold)\"", res and math.abs(res.x - dx) < 1e-6
+        and tostring(res.name):find("%(in Shadow Hold%)") ~= nil, res and tostring(res.name))
+    INSIDE = true
+    NOW = NOW + 1
+    res = resolve(dq, dx, dy, 1, 1448)
+    check("routing inside: a brazier", res and math.abs(res.x - dx) > 1 and not tostring(res.name):find("in Shadow Hold"),
+        res and tostring(res.name))
+    M.OnCaveFootprint, M.CaveExitsFor, M.CaveMapOpen, M.PlayerInCave, AzerothAtlas.CaveMaps =
+        saved[1], saved[2], saved[3], saved[4], saved[5]
+    reset()
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

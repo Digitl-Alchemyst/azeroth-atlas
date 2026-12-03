@@ -1,5 +1,7 @@
 # Azeroth Atlas — Big Map Phase Test Plan
 
+> **Replaced by [TestPlan.md](TestPlan.md)** (2026-12-02), which holds every step of this file that's still open. Test from there. This file stays until you decide to delete or archive the old docs (decision 4); its quest steps predate the quest database build (2026-12-02).
+
 Nov 17, 2026 · @Digital Alchemyst
 
 ## Before you start

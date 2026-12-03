@@ -252,7 +252,9 @@ local function objectiveShapes(geo, cont)
         for i = 0, geo.n - 1 do
             local b = i * GEO_STRIDE
             local zone = geo[b + 1]
-            if Catalog:GetContinent(zone) == cont and (want == nil or (geo.labels[i] or "") == want) then
+            -- A closed cave's doorway (Catalog:FoldGeo) is a pin, not an area.
+            if Catalog:GetContinent(zone) == cont and (want == nil or (geo.labels[i] or "") == want)
+                and not (geo.caves and geo.caves[i]) then
                 local u = zoneUnit(zone)
                 unit = unit or u
                 if geo[b + 2] == 1 then
@@ -298,20 +300,40 @@ end
 Overlay.ObjectiveShapes = objectiveShapes
 
 -- The areas an item drops in (zone-percent positions), cached on the list.
+-- A spot inside a cave we built a map for (Map/Data/CaveMapsBuilt.lua) is
+-- shaded on the cave's own footprint within the same radius, not as a
+-- round patch over the rock round it (user, 2026-12-03, the Blood Red Key
+-- in Shadow Hold: "refine its shade area to closer match the cave").
 local function dropShapes(area)
     if area.shapes then return area.shapes end
     local Map = AzerothAtlas.Map
     local unit = zoneUnit(area.mapId)
     local flat = {}
     if unit then
+        local caves, inCave = {}, {}
         for i = 0, area.n - 1 do
             local wx, wy = Map:GetWorldPos(area.mapId, area[i * 2 + 1], area[i * 2 + 2])
-            if wx then addDisc(flat, wx, wy, DROP_RADIUS * unit) end
+            local cave = wx and Map.BuiltCaveAt and Map:BuiltCaveAt(area.mapId, wx, wy)
+            if cave then
+                local pts = inCave[cave]
+                if not pts then
+                    pts = {}
+                    inCave[cave] = pts
+                    caves[#caves + 1] = cave
+                end
+                pts[#pts + 1], pts[#pts + 2] = wx, wy
+            elseif wx then
+                addDisc(flat, wx, wy, DROP_RADIUS * unit)
+            end
+        end
+        for _, cave in ipairs(caves) do
+            Map:CaveFootprintStrips(flat, cave, inCave[cave], DROP_RADIUS * unit)
         end
     end
     area.shapes = (#flat > 0) and cluster(mergeColumns(unionRects(flat)), CLUSTER_GAP * unit) or {}
     return area.shapes
 end
+Overlay.DropShapes = dropShapes
 
 -- A patrol path as world coordinates { wx, wy, wx, wy, ... }, cached.
 local function pathWorld(path)
@@ -368,6 +390,9 @@ end
 ---------------------------------------------------------------------------------------
 
 local StepQuests = (AzerothAtlas.QuestData or {}).StepQuests or {}
+-- Quests whose objectives are exact spots: pins, no shaded areas (hand fix
+-- no_shading; Dousing the Flames of Protection, 2026-12-03).
+local UnshadedQuests = (AzerothAtlas.QuestData or {}).UnshadedQuests or {}
 
 -- A lettered step done inside a dungeon (Rot and Regret's vial, in
 -- Maraudon) is shaded at the dungeon's entrance, so the dotted line has
@@ -517,9 +542,12 @@ function Overlay:Rebuild(engine)
                 local letters = StepQuests[q.questID] == "letters"
                 -- Every step still to come, for any step quest.
                 local ahead = StepQuests[q.questID] ~= nil
+                local unshaded = UnshadedQuests[q.questID]
                 for i, o in ipairs(q.objectives) do
-                    if not o.finished then
-                        local geo = Catalog:GetObjectiveGeo(q.questID, i, ahead)
+                    if not o.finished and not unshaded then
+                        -- Its places inside a cave whose map isn't open
+                        -- aren't shaded; the pin sits at the doorway.
+                        local geo = Catalog:FoldGeo(Catalog:GetObjectiveGeo(q.questID, i, ahead), q.questID, i, Catalog.OnMap)
                         local shapes = (geo and geo.n > 0) and objectiveShapes(geo, cont) or nil
                         if not shapes and letters and geo and geo.dungeons then
                             shapes = entranceShapes(geo.dungeons[1], cont)
@@ -698,17 +726,19 @@ function Overlay:Draw(engine)
     if not engine.Frm or not engine.ScaleDraw or not engine.MapW then return end
 
     local now = GetTime()
-    if self.Dirty or self.MapId ~= engine.MapId or not self.RebuildAt or now >= self.RebuildAt then
-        self.Dirty, self.MapId, self.RebuildAt = false, engine.MapId, now + REBUILD_EVERY
+    -- A cave's map opened or closed shows or folds the quests inside it.
+    local caves = engine.CaveDrawnKey or ""
+    if self.Dirty or self.MapId ~= engine.MapId or not self.RebuildAt or now >= self.RebuildAt
+        or self.CaveKey ~= caves then
+        self.Dirty, self.MapId, self.RebuildAt, self.CaveKey = false, engine.MapId, now + REBUILD_EVERY, caves
         self:Rebuild(engine)
     end
 
     local f = self:GetFrame(engine)
-    -- Under the map's icons (MinimapEngine.lua's SERVICE_LEVEL_OFFSET, 6)
-    -- and above its terrain (3), re-checked every tick so no area ends up
-    -- over a pin. +4 is also CITY_LEVEL_OFFSET: quest areas tie with city
-    -- and dungeon art, so their order isn't promised (test M-L-09).
-    local want = (engine.Frm:GetFrameLevel() or 1) + 4
+    -- A level of their own (MinimapEngine.lua's QUEST_AREA_LEVEL_OFFSET,
+    -- 5): over the city, dungeon and cave maps (4), under the map's icons
+    -- (7), re-checked every tick so no area ends up over a pin.
+    local want = (engine.Frm:GetFrameLevel() or 1) + (engine.QUEST_AREA_LEVEL_OFFSET or 5)
     if f:GetFrameLevel() ~= want then f:SetFrameLevel(want) end
 
     self:UpdateHover(engine, now)

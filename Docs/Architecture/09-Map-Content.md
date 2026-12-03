@@ -14,7 +14,7 @@ Everything here is drawn by the [map engine](03-Map-Engine.md) or one of its ext
 | Class and profession trainers | `GuideTrainer.lua` | Carbonite (`import_carbonite_trainers.py`) | Only your class's class trainers |
 | Dungeon and raid entrances | `GuideDungeonEntrance.lua` | Carbonite | Big map: click to open the dungeon's map; Blackrock Mountain and Ahn'Qiraj give a list |
 | Zone exits, boats, zeppelins, portals, trams | `GuideZoneTransition.lua` (+ `TravelLinks` for routing), `ZoneArrowAngles.lua` | Carbonite, Leatrix; angles computed offline | Tooltip names the destination; big map: click to open it. "Other faction's travel" (off by default) shows the other side's, marked "Alliance only" / "Horde only" |
-| Caves and mines | `CaveMaps.lua`, learned `CaveExits` | Generated (`gen_cave_maps.py`), learned in play | Pin on the zone map; opens the cave's map |
+| Caves and mines | `CaveMaps.lua`, `CaveMapsBuilt.lua`, `CaveExits` (shipped and learned), `CaveDoors.lua` | Generated: Blizzard's cave art placed by `gen_cave_maps.py`; caves Blizzard never drew built from the game's indoor minimap pictures by `gen_wmo_cave_maps.py` (Shadow Hold and the Shrine of the Deceiver, Felwood, so far); doorways from each cave's model; mouths learned in play ([page 12](12-Cave-Maps.md)) | Pin on the zone map, at the cave's doorway; opens the cave's map |
 | Guard directions | `C_GossipInfo` (`DYNAMIC_GOSSIP_POI_UPDATED`) | Game | A flag where a guard points. Unconfirmed that this client sends it |
 | Subzone names | `AreaLabels.lua` | A frozen copy of Carbonite's (made by its own, unpublished build tool) | Fade in as you zoom in; Layers & icons > Subzone names |
 
@@ -79,7 +79,7 @@ Sharing your position: Layers & icons > Share my position with my guild / with o
 
 ## Other addons' pins
 
-`Map/AddonPins.lua` shows pins that Questie, HandyNotes, GatherMate2 and others put on Blizzard's world map through the HereBeDragons-Pins library. They're redrawn on our **big map only**, and Blizzard's map keeps its own copy. Filter: "Other addons' pins (big map)".
+`Map/AddonPins.lua` shows pins that Questie, HandyNotes, GatherMate2 and others put on Blizzard's world map through the HereBeDragons-Pins library. They're redrawn on our **big map only**, and Blizzard's map keeps its own copy. They sit just under our own icons ([layer +5](04-Map-Layers.md)): where one marks the same spot as ours, such as TomTom's quest waypoint on our turn-in, ours shows and takes the hover. Filter: "Other addons' pins (big map)". The real TomTom's pins have their own rules (Navigation > TomTom, [page 6](06-Navigation-and-Routing.md)): all or none, only in your zone, and its automatic quest waypoint hidden unless you allow it; they're told apart by the library's registry (`worldmapPinRegistry[TomTom]`) and the waypoint each pin carries (`icon.uid.from`).
 
 ## Your movement trail
 

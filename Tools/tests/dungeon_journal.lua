@@ -393,6 +393,35 @@ do
     check("trash loot: the Fetish of Hakkar quest drop", fetish)
 end
 
+-- Black Guard Swordsmith (2026-12-03): Forever Dungeon Journal 3.0.1's new
+-- Stratholme boss, optional, with its loot and its level range.
+do
+    local found, where
+    for _, e in ipairs(Index:List()) do
+        for _, b in ipairs(Index:Bosses(e)) do
+            if b.npc == 11121 then found, where = b, e end
+        end
+    end
+    check("Black Guard Swordsmith is in the journal", found ~= nil)
+    check("... in a Stratholme entry", where and tostring(where.name):find("Stratholme") ~= nil, where and where.name)
+    local loot = found and Index:BossLoot(found) or {}
+    local skullcap = false
+    for _, it in ipairs(loot) do if it[1] == 276434 then skullcap = true end end
+    check("... with its loot (Black Guard Skullcap among 5)", #loot == 5 and skullcap, #loot)
+    check("... level 61-62, optional", found and found.level == "61-62" and found.optional == true, found and found.level)
+    -- 2026-12-03: what Wowhead and the guides add (the generator's FILL).
+    local abil, danger = Index:BossAbilities(found or {})
+    check("... his one ability: Dazed (Wowhead), no danger tag", #abil == 1 and abil[1].name == "Dazed" and abil[1].id == 1604
+        and next(danger) == nil, #abil)
+    local desc = found and Q.DungeonJournal:BossDescription(found) or ""
+    check("... his card says how he's summoned", desc:find("Blacksmithing Plans", 1, true) ~= nil, desc)
+    check("... and Corruption needs him", (AzerothAtlas.QuestData.DungeonQuestBosses or {})[5307] == "Black Guard Swordsmith")
+    local main, service = false, false
+    for _, qid in ipairs(AzerothAtlas.QuestData.DungeonGoals[816] or {}) do if qid == 5307 then main = true end end
+    for _, qid in ipairs(AzerothAtlas.QuestData.DungeonGoals[1603] or {}) do if qid == 5307 then service = true end end
+    check("... Corruption listed under the Service Gate, not the Main Gate", service and not main)
+end
+
 -- Podium's end screens onto our runs (2026-11-28).
 do
     local Podium, Run = Q.DungeonPodium, Q.DungeonRun
@@ -519,6 +548,9 @@ check("the old Bosses tab opens as Enemies", DJ:Tab() == "enemies")
 DJ:SetTab("overview")
 check("why: an earlier quest", DJ:WhyText("needs quest 1160"):find("Test of Lore", 1, true) ~= nil, DJ:WhyText("needs quest 1160"))
 check("why: a profession", DJ:WhyText("needs profession 171") == "Needs Alchemy.")
+-- 2026-12-03: State Secrets wants the Document Box in the bags or bank.
+check("why: an item to own", DJ:WhyText("needs item 274041"):find("in your bags or bank", 1, true) ~= nil,
+    DJ:WhyText("needs item 274041"))
 check("why: nothing known", DJ:WhyText(nil):find("no reason", 1, true) ~= nil)
 check("Classify: armor / weapon / recipe", DJ.Classify("Waist, Mail") == "armor" and select(2, DJ.Classify("One-Hand, Sword")) == "Sword"
     and DJ.Classify("Pattern: Black Silk Pack") == "recipe")
@@ -1284,6 +1316,79 @@ do
     Q.DungeonFocus:SetJournal(wc.id)
 end
 
+
+-- 2026-12-03 (user: "for corrupted sabers before we corrupt the cat add a
+-- button to the tracker that will set go to to that way point where the
+-- moonwell is"): the objective's line carries a goto button while Winna's
+-- Kitten Carrier is in the bags; clicking it adds the waypoint.
+do
+    local T, F = Q.Tracker, Q.DungeonFocus
+    local savedMode = F:Mode()
+    F:SetMode("quests")
+    -- Quests mode reaches modules this suite doesn't load: stand-ins for
+    -- what's missing, taken away again at the end.
+    local restore = {}
+    local function need(mod, method, fn)
+        local t = Q[mod]
+        if not t then
+            t = {}
+            Q[mod] = t
+            restore[#restore + 1] = function() Q[mod] = nil end
+        end
+        if t[method] == nil then
+            t[method] = fn
+            restore[#restore + 1] = function() t[method] = nil end
+        end
+    end
+    need("State", "GetNumUnwatched", function() return 0 end)
+    need("State", "GroupQuests", function(_, qs) return { { name = "Felwood", quests = qs } } end)
+    need("Pins", "ColoredTitle", function(_, q) return q.title end)
+    need("Pins", "QuestColor", function() return 1, 1, 1 end)
+    need("Routing", "IsManualQuest", function() return false end)
+    need("Items", "Layout", function() end)
+    need("Api", "GetTimeLeft", function() return nil end)
+    local savedLog, savedItem, savedBags = {}, C_Item, BAGS
+    for i = #LOG, 1, -1 do savedLog[i] = LOG[i]; LOG[i] = nil end
+    LOG[1] = { questID = 4506, title = "Corrupted Sabers", level = 54, objectives = {
+        { text = "Return the corrupted cat to Winna Hazzard: 0/1", finished = false } } }
+    BAGS = { [12565] = 1 }
+    C_Item = { GetItemCount = function(id) return (BAGS or {})[id] or 0 end }
+    Q.State.Serial = Q.State.Serial + 1
+    local win = NEW_FRAME()
+    win.content = NEW_FRAME()
+    win.GetWidth = function() return 260 end
+    win.GetHeight = function() return 2000 end
+    win.SetTitle = function() end
+    local savedWin = T.Win
+    T.Win = win
+    local function goRow()
+        for i = 1, #T.Rows do
+            local r = T.Rows[i]
+            if rawget(r, "goto_") then return r end
+        end
+    end
+    ok("tracker renders Corrupted Sabers", function() T:Render() end)
+    local r = goRow()
+    check("tracker: goto button on the moonwell step", r and r.goto_.map == 1448 and r.goto_.x == 32.6, r and r.goto_.x)
+    local added
+    local W = AzerothAtlas.Modules.Map.Waypoints
+    local savedW = W
+    AzerothAtlas.Modules.Map.Waypoints = { Add = function(_, m, x, y, opts) added = { m, x, y, opts } end }
+    if r then r.go.scripts.OnClick(r.go) end
+    check("tracker: the button sets the goto (a waypoint at 32.6, 66.6)", added and added[1] == 1448
+        and math.abs(added[2] - 0.326) < 1e-9 and math.abs(added[3] - 0.666) < 1e-9, added and added[2])
+    AzerothAtlas.Modules.Map.Waypoints = savedW
+    BAGS[12565] = nil
+    ok("tracker renders after the carrier is used", function() T:Render() end)
+    check("tracker: no goto button once the cat is out", goRow() == nil)
+    T.Win = savedWin
+    for i = #LOG, 1, -1 do LOG[i] = nil end
+    for i, q in ipairs(savedLog) do LOG[i] = q end
+    C_Item, BAGS = savedItem, savedBags
+    for i = #restore, 1, -1 do restore[i]() end
+    F:SetMode(savedMode)
+    Q.State.Serial = Q.State.Serial + 1
+end
 
 -- 2026-11-29 (user: tracker and journal top to bottom "gathering, leads to,
 -- outside dungeon, inside dungeon, pick up quest inside, turn in inside,

@@ -19,7 +19,9 @@
 -- Tools/import_collected.py into Tools/quest_db/recordings) is applied by
 -- the quest database build (Tools/quest_db/build.py runs this same code
 -- on it, with QuestData.Collected set) and ships in the database itself.
--- In game the stores are the player's own, merged here (Sources):
+-- In game the player's own stores are merged here (Sources) and folded
+-- in on top of the database by the same rules: whatever they show that it
+-- doesn't have yet is added, at once - not only where it has nothing:
 --   * AzerothAtlasDB.global.QuestCollect: what this addon recorded itself
 --     before 2026-12-02, read but no longer written;
 --   * the Collector's AzerothAtlasCollectorDB.QuestCollect. Its dungeon
@@ -36,7 +38,8 @@
 --   * an objective with no location gets the recorded spots; one with
 --     locations gets the recorded spots well away from all of them (as
 --     0.5% squares, like Carbonite's data);
---   * an objective done inside a dungeon gets that dungeon;
+--   * an objective done inside a dungeon gets that dungeon, and the rooms
+--     it was done in are shaded (with the rooms everyone's recordings shade);
 --   * the tracker's drop rate falls back to ours ("~25%");
 --   * a quest no source has gets a row of its own.
 -- Hand-placed data always wins over recordings (setByHand, matchesText).
@@ -525,16 +528,36 @@ local function knownRoom(instanceID, room)
     return nil
 end
 
--- Does a dungeon table already say where this objective is? (Hand-made,
--- or rooms everyone recorded, which the build marks _recorded.)
+-- Does a hand-made dungeon table already say where this objective is?
+-- Rooms from recordings don't count: the player's own (_collected) and
+-- everyone's, which the build marks _recorded - the player's own rooms are
+-- added to those (2026-12-03, user: their recordings "should not just fill
+-- the gaps but be folded in").
 local function curatedInDungeon(instanceID, text)
     for _, key in ipairs({ "DungeonObjectiveRooms", "DungeonObjectiveHints", "DungeonObjectiveAreas" }) do
         local defs = QuestData[key] and QuestData[key][instanceID]
         for _, d in ipairs(defs or {}) do
-            if not d._collected and type(d.match) == "string" and text:find(d.match, 1, true) then return true end
+            if not d._collected and not d._recorded and type(d.match) == "string" and text:find(d.match, 1, true) then
+                return true
+            end
         end
     end
     return false
+end
+
+-- The rooms everyone's recordings already shade for this objective:
+-- { ["instanceID|room"] = true }, and how many.
+local function recordedRooms(all, questID, text)
+    local have, n = {}, 0
+    for id, defs in pairs(all) do
+        for _, d in ipairs(defs) do
+            if d._recorded == questID and d.match == text then
+                have[id .. "|" .. d.room] = true
+                n = n + 1
+            end
+        end
+    end
+    return have, n
 end
 
 -- Recorded dungeon rooms become QuestData.DungeonObjectiveRooms entries
@@ -544,7 +567,9 @@ end
 -- need to mark these 2 on the map ... just note on the tracker", Fetish
 -- of Hakkar and Atal'ai Haze, drops from all over the Sunken Temple).
 -- Entries made here carry _collected = questID, so applying again
--- replaces them.
+-- replaces them. In game they join the rooms everyone's recordings shaded
+-- (the build's _recorded entries): a room already shaded isn't added again,
+-- and an objective gets MAX_ROOMS rooms at most, theirs and yours together.
 function Collector:ApplyRooms(questID, c)
     local all = QuestData.DungeonObjectiveRooms
     if type(all) ~= "table" then
@@ -561,18 +586,21 @@ function Collector:ApplyRooms(questID, c)
         local described = placedByText(questID, o.text)
             or matchesText((QuestData.ObjectiveNotes or {})[questID], o.text)
         if text ~= "" and o.rooms and next(o.rooms) and not described then
+            local have, shaded = recordedRooms(all, questID, text)
             local list = {}
             for key, n in pairs(o.rooms) do
                 local id, room = tostring(key):match("^(%d+)|(.+)$")
                 id = tonumber(id)
                 local name = id and knownRoom(id, room)
-                if name and not curatedInDungeon(id, text) then list[#list + 1] = { id = id, room = name, n = n } end
+                if name and not have[id .. "|" .. name] and not curatedInDungeon(id, text) then
+                    list[#list + 1] = { id = id, room = name, n = n }
+                end
             end
             table.sort(list, function(a, b)
                 if a.n ~= b.n then return a.n > b.n end
                 return a.room < b.room
             end)
-            for i = 1, math.min(#list, MAX_ROOMS) do
+            for i = 1, math.min(#list, MAX_ROOMS - shaded) do
                 local r = list[i]
                 all[r.id] = all[r.id] or {}
                 local defs = all[r.id]

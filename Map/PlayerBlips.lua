@@ -634,7 +634,7 @@ function MinimapEngine:UpdatePlayerBlips()
 
     -- One level above the Service layer: over quest/service icons,
     -- still under the player marker (overlay strata).
-    local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 6) + 1
+    local level = (self.Frm:GetFrameLevel() or 1) + (self.SERVICE_LEVEL_OFFSET or 7) + 1
     for i, pt in ipairs(pts) do
         local frm = frms[i]
         local tex = pt.tex or TEX[pt.kind]

@@ -1,16 +1,17 @@
 # Quest factions checked on Wowhead
 
-2026-12-02. Companion to `QuestDataSuggestions2.md`. Every quest whose faction the sources disagree on, with what Wowhead Forever says.
+2026-12-02. Every quest whose faction the sources disagree on, with what Wowhead Forever says.
 
 ## How it was checked
 
-`Tools/one_off_imports/wowhead_quests.py` (from your Playwright starter) opens each quest's Wowhead Forever page in a real browser and reads the Quick Facts box (Side, Races, level, giver, turn-in) into `Tools/one_off_imports/snapshots/wowhead/quests.json`. `Tools/one_off_imports/gen_wowhead_side.py` turns that into `Quest/Data/QuestDBWowhead.lua`.
+`Tools/one_off_imports/wowhead_quests.py` (from your Playwright starter) opens each quest's Wowhead Forever page in a real browser and reads the Quick Facts box (Side, Races, level, giver, turn-in) into `Tools/one_off_imports/snapshots/wowhead/quests.json`. `Tools/one_off_imports/gen_wowhead_side.py` turns that into the seed's `Tools/quest_db/seed/QuestDBWowhead.lua`, and `python Tools/quest_db/build.py` puts it into the quest database.
 
 After a few dozen pages Wowhead asks "Let's confirm you are human". The run then stops. To finish the rest, run this and solve the CAPTCHA in the window that opens (it waits for you, then carries on):
 
 ```
 python Tools/one_off_imports/wowhead_quests.py Tools/one_off_imports/snapshots/wowhead/todo_ids.txt Tools/one_off_imports/snapshots/wowhead/quests.json --headed
 python Tools/one_off_imports/gen_wowhead_side.py
+python Tools/quest_db/build.py
 ```
 
 `Tools/one_off_imports/snapshots/wowhead/todo_ids.txt` holds the ids still to do. Your starter script that was at the bottom of this file is now `Tools/one_off_imports/wowhead_quests.py`.
@@ -22,14 +23,15 @@ python Tools/one_off_imports/gen_wowhead_side.py
 ```
 python Tools/one_off_imports/wowhead_quests.py Tools/one_off_imports/snapshots/wowhead/todo_ids.txt Tools/one_off_imports/snapshots/wowhead/quests.json --headed
 python Tools/one_off_imports/gen_wowhead_side.py
+python Tools/quest_db/build.py
 ```
 
-## What the addon does with it
+## What the quest database build does with it
 
 - **Wowhead's side sets the quest's faction**, replacing Carbonite's faction field.
 - **It also lifts QuestieDB's race limit, but only one that shuts out a whole faction.** A limit to some races of a faction (Troll and Undead only; Zephras Isle's race 95) stays.
 - **Quests whose Wowhead page lists races are left to QuestieDB.**
-- **Your recordings and the hand-set `ManualSide` still win.** No recording contradicts Wowhead so far.
+- **A hand fix's `side` still wins**, and a faction recorded doing a quest is always let through (`RecordedSides`). No recording contradicts Wowhead so far.
 
 ## Results so far
 

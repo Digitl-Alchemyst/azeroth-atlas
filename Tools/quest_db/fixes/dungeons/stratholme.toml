@@ -1,0 +1,22 @@
+# Stratholme: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Edit here, then run python Tools/quest_db/build.py.
+
+[quest.5307]
+title = "Corruption"
+
+[quest.5307.dungeon_boss]
+why = '''
+The Master Swordsmith quest's Insignia of the Black Guard drops from Black
+Guard Swordsmith (Forever Dungeon Journal 3.0.1's loot); the objective names
+only the item. He's summoned by touching the Blacksmithing Plans to the right
+of the stairs up to Baroness Anastari's ziggurat (FDJ; the user's guide notes,
+2026-12-03).
+'''
+value = "Black Guard Swordsmith"
+
+[quest.5307.journal_drop]
+why = '''
+He's on the Service Gate side only (FDJ lists him under Stratholme: Undead,
+our 1603), so Corruption isn't listed under the Main Gate (816).
+'''
+value = [816]

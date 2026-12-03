@@ -168,6 +168,34 @@ value = "260386|2994|32|37.5|78.5"
 why = "Bad News for Folkar (Horde): back to Folkar"
 value = "2994"
 
+[quest.96376]
+title = "State Secrets"
+
+[quest.96376.rule]
+why = '''
+State Secrets is offered only to a character who owns the Document Box,
+the reward of More Valuable Than Gold (Mason Connery's treasure): it can be
+sold for 25g instead, and then the quest can't be done. The user sold theirs
+and the map still offered it (2026-12-03). `i=274041`: the box in the bags
+or the bank. The rest is QuestieDB's rule (after More Valuable Than Gold;
+the three State Secrets rule each other out).
+'''
+value = "s=96337;x=96377,96379;i=274041"
+
+[quest.96377]
+title = "State Secrets"
+
+[quest.96377.rule]
+why = "State Secrets (Alliance, Renzik): the same."
+value = "s=96337;x=96376,96379;i=274041"
+
+[quest.96379]
+title = "State Secrets"
+
+[quest.96379.rule]
+why = "State Secrets (Booty Bay): the same."
+value = "s=96337;x=96376,96377;i=274041"
+
 [quest.96381]
 title = "A Bit of Wet Work"
 

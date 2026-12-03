@@ -18,8 +18,8 @@ One quest database, made from three inputs, in this order:
                (Tools/import_collected.py writes it).
 
 The steps are apply.lua's and the addon's own recording code
-(QuestCollector.lua). The game loads the result as it is and adds only
-what the player records themself. Every Quest/Data/QuestDB*.lua file is
+(QuestCollector.lua). The game loads the result as it is and folds in,
+by the same code, what the player records themself. Every Quest/Data/QuestDB*.lua file is
 written here; nothing else writes them.
 """
 import argparse, pathlib, re, sys
@@ -38,7 +38,8 @@ OUT = ROOT / "Quest" / "Data"
 # The seed files, in the order the game loaded them before the build.
 SEED_FILES = ["QuestDB1.lua", "QuestDB2.lua", "QuestDB3.lua", "QuestDB4.lua", "QuestDB5.lua", "QuestDB6.lua",
               "QuestDBExtras.lua", "QuestDBImported.lua", "QuestDBRules.lua", "QuestDBRoutes.lua",
-              "QuestDBChains.lua", "QuestDBDropRates.lua", "QuestDBWowhead.lua", "DungeonQuestsDGF.lua"]
+              "QuestDBChains.lua", "QuestDBDropRates.lua", "QuestDBWowhead.lua", "DungeonQuestsDGF.lua",
+              "QuestDBCaves.lua"]
 ROW_SEED = {i: "QuestDB%d.lua" % i for i in range(1, 7)}
 ROW_SEED[7] = "QuestDBImported.lua"
 # The dungeon side's own data, loaded as the game loads it (not built here).
@@ -58,9 +59,11 @@ TABLE_FILES = {
     "QuestDBRoutes.lua": ("escort routes", ["Routes"]),
     "QuestDBChains.lua": ("quest chains", ["Chains", "ChainNext", "ManualChains"]),
     "QuestDBDropRates.lua": ("objective item drop rates", ["DropRates"]),
-    "QuestDBSteps.lua": ("how objectives are worked: notes, steps placed by their text, item buttons, map steps",
+    "QuestDBSteps.lua": ("how objectives are worked: notes, steps placed by their text, item buttons, map steps, "
+                         "quests shown without shading, the parts done inside caves",
                          ["ObjectiveNotes", "ManualObjectivesByText", "ManualQuestItems", "HandObjectives",
-                          "ObjectiveSources", "RecordedSides", "StepQuests", "PickupNeeds", "TurnInNotes"]),
+                          "ObjectiveSources", "RecordedSides", "StepQuests", "UnshadedQuests", "CaveParts",
+                          "PickupNeeds", "TurnInNotes"]),
     "QuestDBDungeons.lua": ("dungeon quests: each Dungeon Journal entry's quests, where they're picked up, "
                             "unlock chains; quests done in dungeons: the dungeon, boss, rooms, hints and marks",
                             ["DungeonGoals", "DungeonPickups", "DungeonQuests", "UnlockChains",
@@ -153,7 +156,12 @@ class Build:
         inst |= {int(r["inst"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
         journal = {int(r["id"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
         journal |= {"chain:" + n for n in (lua.eval("AzerothAtlas.DungeonLoot.Chains") or {}).keys()}
-        return F.check(self.fixes, {"quests": quests, "maps": maps | inst, "instances": inst, "journal": journal})
+        caves = set()
+        for f in ("Map/Data/CaveMaps.lua", "Map/Data/CaveMapsBuilt.lua"):
+            for v in re.findall(r'[{ ]id = (\d+|"[^"]+")', (ROOT / f).read_text(encoding="utf-8")):
+                caves.add(v.strip('"') if v.startswith('"') else int(v))
+        return F.check(self.fixes, {"quests": quests, "maps": maps | inst, "instances": inst, "journal": journal,
+                                    "caves": caves})
 
     # -- the result ---------------------------------------------------------
 
@@ -379,7 +387,9 @@ def why(qid):
     # Dungeon Journal's unlock chain is Forever Dungeon Journal's, else the
     # prerequisites followed back.
     Catalog = lua.eval("AzerothAtlas.Modules.Quest.Catalog")
-    part, total = Catalog.GetChainPart(Catalog, qid)
+    # (Nothing back, not two values, for a quest in no chain.)
+    res = Catalog.GetChainPart(Catalog, qid)
+    part, total = res if isinstance(res, tuple) else (res, None)
     hand = next((f for f in b.fixes if f.kind == "chain" and any(
         qid in (s if isinstance(s, list) else [s]) for s in f.value.get("steps", []))), None)
     generated = lua.eval("AzerothAtlas.QuestData.Chains")[qid]

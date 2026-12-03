@@ -1,5 +1,7 @@
 # Azeroth Atlas 1.1.0: in-game test plan
 
+> **Replaced by [TestPlan.md](TestPlan.md)** (2026-12-02), which holds every step of this file that's still open. Test from there. This file stays until you decide to delete or archive the old docs (decision 4); its quest steps predate the quest database build (2026-12-02).
+
 Work through this in game before uploading 1.1.0 to CurseForge. Each test
 says where to go, what to do and what you should see. Tick the box when it
 passes. When something fails, note the test number and what you saw, and
@@ -300,7 +302,7 @@ These went in after 1.0.1 and are also in this release.
 | 12.1 | Cave and mine maps | Walk into a cave (e.g. Fargodeep Mine): its own map shows; portals marked. A cave with no map: no blank map. | ☐ |
 | 12.2 | Battleground maps | Enter a battleground: map shows, you and your group drawn. | ☐ |
 | 12.3 | Maraudon / Alcaz Prison | Quest spots and areas on the dungeon maps; Rot and Regret routes in. | ☐ |
-| 12.4 | Quest data collector | Settings > Quests > Quest data: recording on; the export in Settings > Debug (or `/aatlas export`) works. | ☐ |
+| 12.4 | Quest data collector | Since 2026-12-02 the Collector addon records, installed with Azeroth Atlas: Settings > Advanced > Debug > "Record quest data as you play" on; the export there (or `/aatlas export`) works. Now TestPlan R-01, R-02, R-05. | ☐ |
 | 12.5 | Debug mode | Settings > Debug: pick a zone, simulate quests; pins appear; stop simulating clears them. | ☐ |
 | 12.6 | GatherMate2 import | Settings > Map > Import from GatherMate2: adds nodes on top of the shipped ones. | ☐ |
 | 12.7 | Party progress | In a group, quest tooltips show members' progress. | ☐ |

@@ -9,6 +9,163 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-03: The Shrine of the Deceiver's pin, and closing a built cave
+  from its pin.** User: "Shrine of the Deceiver does not have a cave icon
+  on the map". Its pin was there, but under Shadow Hold's: the Shadow Hold
+  entrance you recorded before entrances were named for their cave
+  counted for every cave near it, the Shrine included. An entrance now
+  belongs to one cave, the one it's in, so the Shrine's pin stands at its
+  own way in. User: "make clicking the cave icon when its open close the
+  cave on the ones we build". A cave we built (Shadow Hold, the Shrine)
+  opened from its pin now keeps the pin on the map, "Click to close the
+  cave's map", and a click closes it like the X. Blizzard's caves' pins
+  still step aside while their map is open.
+- **2026-12-03: Shrine of the Deceiver gets a cave map.** User: "try
+  running it on the cave near by shring of the decieveer". The small
+  barrow den beside Shadow Hold's mouth in Felwood is built the same way,
+  from the game's own minimap pictures. Its way in, from its model, is at
+  39.1, 59.45, between your two readings (59.3 and 59.6). Shadow Hold's
+  hand-placed doorway now says which cave it's for, as their rectangles
+  overlap; mouths recorded in play say so too. `gen_wmo_cave_maps.py
+  --near zone x y` lists the models placed by a spot, to start a new cave.
+- **2026-12-03: Quests in a cave wait at its doorway.** User: "for quest
+  like these that happen in a cave can you fold the routing into the cave
+  entrance until the map opens either by entering or by clicking it open
+  then show the quest otherwise the quest should just sit at a point on
+  the entrance ... then go back and add this support for all cave quest
+  that happen in blizzard mapped caves". A giver, turn-in, objective spot
+  or item drop inside a cave now sits at the cave's doorway: one pin per
+  quest, "Inside <cave> (open its map to see where)", and no shading in
+  the cave. Open the cave from its pin, or walk in, and they show where
+  they really are. The arrow heads for the doorway ("(in <cave>)") until
+  you're inside, then for the real spot. This works in Shadow Hold and in
+  Blizzard's caves (117 quests in 28 caves: Fargodeep, the Deadmines' mine,
+  Wailing Caverns' ledge, Blackrock Mountain's Bodley and Lothos, ...).
+  Spots of the same quest outside the cave are unchanged, and so are
+  dungeons. Which parts are inside comes from AzerothCore's spawns, which
+  have heights, tested against each cave's model (`gen_cave_insides.py`).
+  A new hand fix, `cave`, corrects a quest. The same tool reads every
+  cave's doorways from its model (`Map/Data/CaveDoors.lua`), so cave pins
+  now stand at the way in instead of the middle of the cave. How it all
+  works, and how to add a cave: `Docs/Architecture/12-Cave-Maps.md`.
+- **2026-12-03: Dousing the Flames of Protection: pins only.** User: "for
+  the dousing the flames of protection quest just use the single point pin
+  no shading these are spot on". Its four braziers in Shadow Hold keep
+  their pins at the same spots (you stood on them at 0 yards), but no
+  shaded patch is drawn round them now. A new hand fix, `no_shading`,
+  does this for any quest whose objectives are exact spots.
+- **2026-12-03: Quest shading over cave, city and dungeon maps.** User:
+  "also put the quest shading above the new cave map texture". The shaded
+  quest areas shared a frame level with the city, dungeon and cave maps,
+  so which drew on top wasn't fixed, and in Shadow Hold the cave art hid
+  them. They now have a level of their own between the two: the maps at
+  +4, quest areas +5, the gather backdrop and other addons' pins +6, our
+  icons +7, player dots and rares +8.
+- **2026-12-03: The Blood Red Key's drop area follows Shadow Hold.** User:
+  "the item drop blood red key, refine its shade area to closer match the
+  cave" (the braziers were confirmed spot on and are unchanged). The
+  orange shading round an item's drop spots was a round patch about 140
+  yards across at each spot, spilling over the rock round the cave. A spot
+  inside a cave we built a map for is now shaded on the cave's own floor
+  plan instead (4-yard cells, within the same reach of the spot). All 16
+  of the key's spots are in Shadow Hold, so its shading is the cave's
+  rooms and corridors. The cave's footprint is finer now (4-yard cells,
+  with 8 yards of slack round it for counting you as inside).
+- **2026-12-03: A cave map for Shadow Hold (Felwood), built from the game's
+  own minimap.** User: "I feel like this cave in felwood jadenaar shadwo
+  hold should have a cave map for it ... i do 2 quest down here dousing the
+  flames of protection and the strange red key". Our cave maps are
+  Blizzard's own art, and Blizzard never drew this cave one. A new tool,
+  `gen_wmo_cave_maps.py`, builds one from what the minimap shows inside: the
+  cave model's minimap pictures, laid out part by part and placed where the
+  game puts the model. Checked: the creatures and objects down there stand
+  on its floors, to the yard. Inside, the map shows the whole cave over
+  Felwood, with its doorway marked (where you stood, 35.37, 58.44). The
+  quest pins land in its rooms: the four braziers, Arko'narin's cell, the
+  Blood Red Key's drops and the escort route. It comes up only in the cave
+  itself, not in Jaedenar's ruins above it. Felwood's map has a Shadow Hold
+  pin at the doorway that opens it. Only Shadow Hold so far; the tool takes
+  any cave.
+- **2026-12-03: A goto button for Corrupted Sabers' moonwell.** User: "for
+  corrupted sabers before we corrupt the cat add a button to the tracker
+  that will set go to to that way point where the moonwell is that spot was
+  correct". While Winna's Kitten Carrier is in your bags, the objective's
+  line on the tracker has a button (the goto marker) that sets the goto and
+  the arrow on the moonwell (32.6, 66.6, now confirmed in game); it goes
+  once the carrier is used. Any hand-fixed step can have one: `gotoButton =
+  true` in `objective_steps`.
+- **2026-12-03: TomTom controls.** User: "tom tom keeps putting a way point
+  back on this even after i clear all way points ... can we expose some
+  controls over tom tom in our settings". TomTom's Quest Objectives module
+  keeps one waypoint on the quest the game follows (Blizzard's
+  super-tracked quest) and adds it again on every quest event, zone change
+  and reload, so clearing it never sticks. Settings > Map > Navigation now
+  has a TomTom group, for when the real TomTom runs: show TomTom's
+  waypoints on the big map at all; not its automatic quest waypoint (on by
+  default: our quest pins already mark the spot); only those in the zone
+  you're in; and TomTom's own "automatic quest objective waypoints" switch
+  (saved in TomTom's settings; off removes the waypoint and stops it coming
+  back). Without TomTom that last one is greyed out.
+- **2026-12-03: Corrupted Sabers goes to the moonwell first.** User:
+  "corrupted sabers has me just going right back to the quest giver before
+  i have done the step to corrupt the cat". Its one objective, "Return the
+  corrupted cat to Winna Hazzard", sat on Winna. Now, while Winna's Kitten
+  Carrier is in your bags, the pin, the arrow and the tracker point at the
+  corrupted moonwell in the Ruins of Constellas (32.6, 66.6: the user's
+  reading, where their Well of Corruption flasket filled, and Wowhead's
+  "31,66" / "32,66"; not Jaedenar's). The carrier is used up when opened,
+  and then it's back to Winna, with the note "click the cat at Winna
+  first" (you must talk to the cat before she takes the quest). New hand
+  fixes file `fixes/zones/felwood.toml`.
+- **2026-12-03: Other addons' pins no longer hide ours.** User: "taking
+  back silithus is turned in in this camp in silithus its flagged on my map
+  by tom tom but we have no marker for the turn in". TomTom set a waypoint
+  from the game's quest marker exactly on our turn-in point at Cenarion
+  Hold (51.15, 38.29: the database had it right), and other addons' pins
+  were drawn two levels above our quest pins, so TomTom's dot covered ours.
+  They now sit just under our own icons (layer +5, above the map art and
+  quest areas): where both mark a spot, ours shows and takes the hover.
+- **2026-12-03: State Secrets only with the Document Box.** User: "we
+  should only show this quest on the map if the player owns those
+  documents either in bank or in bags. I sold mine". Mason Connery's
+  treasure (More Valuable Than Gold, Alcaz Prison) gives a Document Box
+  that sells for 25g or starts State Secrets; the map offered State
+  Secrets either way. Pickup rules have a new part, `i=<item>`: offered
+  only while the character owns that item, in the bags or the bank (the
+  bank's count is also kept from the last visit, in case the game only
+  counts it at the bank). All three State Secrets (Nazgrel, Renzik, Booty
+  Bay) have it now (hand fixes in `alcaz-prison.toml`); the pin comes and
+  goes a second after the box does, and the Dungeon Journal says "Needs the
+  Document Box in your bags or bank."
+- **2026-12-03: Black Guard Swordsmith in the Dungeon Journal.** User: "get
+  this boss included abilities loot table". Forever Dungeon Journal 3.0.1's
+  new Stratholme boss, optional: summoned by touching the Blacksmithing
+  Plans to the right of the stairs up to Baroness Anastari's ziggurat.
+  Level 61-62; his loot is Forever Dungeon Journal's five items, the same
+  four that lead Wowhead Forever's drops (Black Guard Skullcap 34%,
+  Swordsmith Mitts 32%, Plague Defiled Buckler 32%, Bottom Half of Advanced
+  Armorsmithing: Volume III 20%, over 2,706 kills) and Insignia of the
+  Black Guard (quest). His card says how he's summoned, that he has no
+  mechanics, and what his two quest drops are for; his one ability is
+  Dazed, the only one Wowhead lists (four versions of it), which any melee
+  mob does from behind. Corruption (the Master Swordsmith quest for his
+  Insignia) now points at him ("Needed for: Corruption" on his card), and
+  is listed under the Service Gate only, his side of Stratholme. `build.py
+  --why` no longer crashes on a quest in no chain. Boss levels written as
+  a range now show too: also Fel Steed / Shadow Charger (19-21), Arugal's
+  Voidwalker (24-25), Dreamscythe & Weaver (51-53), Morphaz & Hazzas
+  (52-53).
+- **2026-12-03: Your own recordings are folded in, not just gap-fill.**
+  User: "my notes and manual imputs should not just fill the gaps but be
+  folded in". In game, what you record was already added on top of the
+  database (a spot, giver or dungeon it doesn't have yet, at once), except
+  dungeon rooms: a room everyone's recordings shade held yours off. Now
+  yours are shaded beside them (3 rooms per objective at most, the same
+  room never twice). Hand fixes still win: Sunken Temple stays notes only.
+  Your recordings to date (Felwood: Forces of Jaedenar's spots, and the
+  givers, turn-ins and faction of Corrupted Windblossom, Collection of the
+  Corrupt Water, Seeking Spiritual Aid and The Source of the Corruption)
+  are imported into the database itself.
 - **2026-12-03: The map takes quest parts through one declared hand-off.**
   From the architecture review's smaller items. Map code used to look quest
   parts up by name (`AzerothAtlas.Modules.Quest and ...Quest.Pins`) in 33
@@ -33,8 +190,9 @@ Work toward 2.0.0, on the `dev/2.0.0` branch.
     New fields `journal_add` / `journal_drop` list a quest under a
     Dungeon Journal entry or take it off.
   - **Recordings** are applied by the addon's own code during the build.
-    In game, your own recordings now only fill what the database has
-    nothing for (before, they were added on top of everyone's).
+    In game, your own recordings are folded in on top of it by the same
+    rules, at once: a spot, giver or dungeon it doesn't have yet is
+    added.
   - **Factions:** Wowhead Forever's side is folded into QuestieDB's race
     masks. Who was recorded doing a quest ships as `RecordedSides`; the
     quest's side itself is left alone, because the Dungeon Journal picks

@@ -130,6 +130,13 @@ def check():
     text = out.getvalue()
     ok("--why names the fix file and its reason", "fixes/dungeons/sunken-temple.toml" in text and "hidden from map" in text,
        text[:200])
+    # A quest in no chain (Corruption, 5307) answers too (2026-12-03: it crashed).
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        B.why(5307)
+    text = out.getvalue()
+    ok("--why on a quest in no chain", "fixes/dungeons/stratholme.toml" in text and "Stratholme (Service Gate)" in text,
+       text[-300:])
     return counts[0], counts[1], lines
 
 

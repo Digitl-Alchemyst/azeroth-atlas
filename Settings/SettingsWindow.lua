@@ -474,6 +474,54 @@ local function buildNavigation(content)
         "Added to your waypoint list without changing where the arrow points. "
         .. "When the real TomTom is enabled, it takes them instead.")
     y = y - 26
+    -- The real TomTom, when it's running (Map/AddonPins.lua; TomTom's own
+    -- modules/poi.lua for its quest waypoint).
+    y = y - 8
+    y = addHeader(content, y, "TomTom")
+    local T = _G.TomTom
+    local realTomTom = type(T) == "table" and not T.AzerothAtlas
+    local function poiSettings()
+        return realTomTom and type(T.profile) == "table" and type(T.profile.poi) == "table" and T.profile.poi or nil
+    end
+    addCheckbox(content, y, "Show TomTom's waypoints on the big map",
+        function() return AzerothAtlas.db.profile.TomTomPins ~= false end,
+        function(value) AzerothAtlas.db.profile.TomTomPins = value end,
+        "TomTom's own dots. Off hides them on our map only: TomTom's arrow and Blizzard's map keep them. "
+        .. "Filters > Other addons' pins has to be on too.")
+    y = y - 26
+    addCheckbox(content, y, "... but not its automatic quest waypoint",
+        function() return AzerothAtlas.db.profile.TomTomHideQuestPin ~= false end,
+        function(value) AzerothAtlas.db.profile.TomTomHideQuestPin = value end,
+        "TomTom keeps a waypoint on the quest the game follows (\"Turn in: ...\") and puts it back whenever "
+        .. "you clear it. Our quest pins already mark that spot.")
+    y = y - 26
+    addCheckbox(content, y, "... and only those in the zone you're in",
+        function() return AzerothAtlas.db.profile.TomTomPinsHereOnly == true end,
+        function(value) AzerothAtlas.db.profile.TomTomPinsHereOnly = value end)
+    y = y - 26
+    local poi = addCheckbox(content, y, "TomTom: keep a waypoint on the quest you follow (TomTom's own setting)",
+        function()
+            local s = poiSettings()
+            return s ~= nil and s.setClosest == true
+        end,
+        function(value)
+            local s = poiSettings()
+            if not s then return end
+            s.setClosest = value
+            -- TomTom turns its quest waypoint module on or off from the
+            -- setting, and clears the waypoint when it goes off.
+            if type(T.EnableDisablePOIIntegration) == "function" then pcall(T.EnableDisablePOIIntegration, T) end
+        end,
+        "TomTom's \"Enable automatic quest objective waypoints\" (TomTom > Quest Objectives). Off: TomTom stops "
+        .. "putting a waypoint on the quest the game follows, and removes the one it has. Saved in TomTom's settings.")
+    y = y - 26
+    if not poiSettings() then
+        poi:Disable()
+        local label = _G[poi:GetName() .. "Text"]
+        if label and label.SetTextColor then label:SetTextColor(0.5, 0.5, 0.5) end
+        y = addNote(content, y, realTomTom and "This TomTom has no quest waypoint setting."
+            or "TomTom isn't running: Azeroth Atlas answers /way and other addons' waypoints itself.")
+    end
     addCheckbox(content, y, "Center: keep you in the middle of the map",
         function() return minimapDB().AutoFollow ~= false end,
         function(value)
