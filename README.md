@@ -18,7 +18,8 @@ Azeroth Atlas replaces the stock map and minimap with a single resizable, zoomab
 - One window, two sizes: **M** switches between a small minimap-style window and the big map. Resize from any edge, drag to pan, scroll to zoom.
 - Seamless terrain: zone art up close, continent art further out, and the game's detailed minimap tiles when zoomed in.
 - 15 map themes, brightness and opacity for every layer, a filter for every icon type, and your own Shift, Ctrl, Alt and middle-click actions.
-- Icons for flight masters, inns, mailboxes, banks, trainers, dungeon entrances, portals, boats and zeppelins; herb, ore, fishing and treasure nodes with the skill needed; rares; party, guild and friends.
+- Icons for flight masters, inns, mailboxes, banks, trainers, dungeon entrances, portals, boats and zeppelins; rares; party, guild and friends.
+- Gathering nodes in three groups, each with its own switch, size, opacity and backdrop: herbs, ore and fishing (only the professions you have, with the skill needed), treasure, and other pick-ups such as Un'Goro dirt piles. Built in, so GatherMate2 isn't needed.
 - Maps for the classic dungeons **and** WoW Forever's own new ones, with boss pins, rares, quest spots and automatic level switching.
 
 **Questing**
@@ -91,7 +92,7 @@ The game folder defaults to `G:\World of Warcraft\_forever_\Interface\AddOns`; s
 | `Libs/` | Ace3 libraries |
 | `Gfx/`, `Snd/` | Textures and sounds |
 | `Companion/` | The Collector (records quest data; installed with the addon) and the export companion |
-| `Tools/` | Data generators, tests, deploy and release scripts (not shipped) |
+| `Tools/` | Tests, deploy and release scripts; `Tools/one_off_imports/` holds the tools that built the data from other addons and websites, with snapshots of the web data (not shipped) |
 | `Docs/` | Architecture guide, test plan, logo |
 
 Work toward 2.0.0 happens on the `dev/2.0.0` branch; `main` holds released versions.
@@ -108,6 +109,8 @@ Azeroth Atlas builds on the work of these projects:
 - [VMaNGOS](https://github.com/vmangos/core): dungeon mob, ability and drop data (GPL)
 - [GatherMate2](https://www.curseforge.com/wow/addons/gathermate2) / [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data): gathering node positions and icons (GPL)
 - [ForeverDungeonRoutes](https://www.curseforge.com/wow/addons/forever-dungeon-routes) by Checkov23: dungeon room data (MIT)
+- [wago.tools](https://wago.tools): WoW Forever's and MoP Classic's own client tables (zone bounds, cave maps, the dungeon list)
+- [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk): escort paths and instance exits
 - [FarmHud](https://www.curseforge.com/wow/addons/farmhud) and [RareScanner](https://www.curseforge.com/wow/addons/rarescanner): ideas for live gathering dots and rare detection
 - [Ace3](https://www.curseforge.com/wow/addons/ace3) libraries
 

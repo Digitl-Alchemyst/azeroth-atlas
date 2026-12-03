@@ -33,9 +33,9 @@ Azeroth Atlas is a **map window plus a questing companion** for WoW Forever. The
 | **Code** | ~45,000 lines of Lua: windows, the map renderer, quest and dungeon logic | ~1.9 MB |
 | **Data** | ~74,000 lines of Lua *tables*, generated rather than hand-written: every quest, NPC position, gather node, dungeon, rare | ~8.3 MB |
 
-The data is built **offline** by ~30 Python scripts in `Tools/`, from other addons' databases, web data and recordings made while playing.
+The data is **our own database**, shipped as Lua tables. It was seeded once, offline, from other addons' databases, web data and recordings made while playing, by the one-off import tools in `Tools/one_off_imports/`. The game never reads those sources; a tool is re-run only to take in a source's update.
 
-> Mental model for a JS dev: the addon is a **client-side app with a huge static JSON bundle**. `Tools/` is its **build step**. The game is the **browser**, with no network and no file access.
+> Mental model for a JS dev: the addon is a **client-side app with a huge static JSON bundle**. `Tools/one_off_imports/` holds its **seed scripts**, run by hand. The game is the **browser**, with no network and no file access.
 
 ---
 
@@ -88,7 +88,7 @@ The data is built **offline** by ~30 Python scripts in `Tools/`, from other addo
 ```mermaid
 flowchart TB
     subgraph Offline["Offline (your PC, Python)"]
-        SRC["Other addons' databases, wago.tools,<br/>Wowhead, recordings, hand fixes"] --> TOOLS["Tools/*.py"]
+        SRC["Other addons' databases, wago.tools,<br/>Wowhead, recordings, hand fixes"] --> TOOLS["Tools/one_off_imports/*.py<br/>(run by hand)"]
     end
     TOOLS -->|"writes"| DATA[("Generated Lua data<br/>Quest/Data, Map/Data")]
 
@@ -150,7 +150,7 @@ flowchart TB
 | `Quest/` | Quests, navigation and the Dungeon Journal | the app's features |
 | `Settings/` | The options window | settings page |
 | `Companion/` | Two small separate addons, shipped in the same zip: **Collector** (records the quest data; also runs alone) and **Export** (holds the export) | satellite packages |
-| `Tools/` | Python generators, importers, the Wowhead reader, the test suite | build scripts + tests |
+| `Tools/` | Deploy, release, the test suite, the recording loop; `one_off_imports/` holds every tool that reads an outside source, and the snapshots of web data | build scripts + tests; seed scripts |
 | `Docs/` | This guide, the test plan, themes, roadmap. Not shipped. | docs |
 | `Gfx/`, `Snd/` | Images and sounds | assets |
 
@@ -272,7 +272,7 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | **Wrap risky work in `pcall` and log once** | One broken layer or piece must not stop the rest | Quest start-up, map tick, EventBus |
 | **Never touch protected things in combat**; queue them for `PLAYER_REGEN_ENABLED` | Taint: "Azeroth Atlas has been blocked from an action" | M/L keys, item buttons, rare popup, live blips, SuperTrack, CombatState |
 | **Check secret values** (`issecretvalue`) before using unit data inside instances | The Forever client hides some values in dungeons | DungeonRun, DungeonRares |
-| **Never fetch at runtime** | No network in WoW | All data generated in `Tools/` |
+| **Never fetch at runtime** | No network in WoW | All data shipped as Lua tables; sources only seed them (`Tools/one_off_imports/`) |
 | **Throttle anything per-frame** | 20 ticks a second times hundreds of icons | Map tick, gather 0.1 s, quests 2 s |
 | **Menus open on right-click only** | Your decision | Every menu |
 | **Your recordings beat third-party data** | What players saw in game is the truth on Forever | Faction, givers, objective spots |
@@ -287,23 +287,23 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | Area | Files | Lines | Comment share | Concern |
 | --- | --- | --- | --- | --- |
 | Quest code (incl. dungeons) | 33 | 21,800 | 13% | Fine; well split into pieces |
-| Map code | 21 | 13,700 | 17% | One 6,300-line file with room for only 32 more file-level variables |
+| Map code | 21 | 14,000 | 17% | One 6,300-line file with room for only 31 more file-level variables |
 | UI + Settings + Core | 19 | 6,200 | | `UI/Window.lua` is vendored Carbonite |
 | Quest data (generated) | 19 | 28,000 (6.9 MB) | | Loaded into memory at login |
-| Map data (generated) | 29 | 46,000 (1.4 MB) | | Mostly gather nodes |
+| Map data (generated) | 30 | 46,000 (1.4 MB) | | Mostly gather nodes |
 | Hand data (`QuestDBManual.lua`) | 1 | 2,400 | 32% | Grows with every in-game fix |
-| Python tools | 29 | 6,400 | 3% | Little shared structure |
+| Python tools | 34 | 7,200 | 3% | Little shared structure. The 25 that read outside sources are in `Tools/one_off_imports/` |
 | Tests | 17 | 5,000 | | Good on logic; static checks catch stray globals, typos and broken lookups; no visuals |
 
 ### Risks, most important first
 
 | # | Risk | Why it matters | Suggested direction |
 | --- | --- | --- | --- |
-| 1 | **Builds aren't reproducible.** Generators read whatever addon versions are installed on G:, and two generators (`AreaLabels`, `MinimapTiles`) aren't in this repo at all. | A Questie update silently changes faction, givers and rules on the next regeneration (QuestieDB 1.1.9 did, in Hyjal). | Snapshot each source with its version: `Tools/sources/<name>-<version>/`, regenerate only from there. Bring the two missing scripts in. |
+| 1 | **Re-running an import reads whatever addon versions are installed on G:.** The shipped tables are the database and the imports are one-off, so this only matters when one is re-run. Web data (wago.tools, AzerothCore, Wowhead) is already snapshotted in `Tools/one_off_imports/snapshots/` (2026-12-02). | A re-run after a Questie update changes faction, givers and rules (QuestieDB 1.1.9 did, in Hyjal). | Re-run an import only to take in an update, and read the diff. Save a versioned copy of an addon source if a run must be repeatable. |
 | 2 | **Data fixes are spread across 4 layers and 3 files** ([page 7](Architecture/07-Quest-System.md#who-wins-when-the-data-disagrees)). | "Why is this quest shown here?" is hard to answer, and each new kind of fix adds a table and a rule. | Bake overrides at **build time**; keep runtime layering only for your own live recordings. |
 | 3 | **`QuestDBManual.lua` is code-shaped data.** 2,400 lines of Lua with prose comments, CRLF. | Easy to break, hard to validate. | Hand fixes in JSON or YAML with a schema; the generator validates and writes Lua; the comment becomes a `why` field. |
 | 4 | **In-game behaviour has no automated check**, and 11 test docs drifted from the code. | Features stay "untested" for weeks; old docs test things that no longer exist. | One living [test plan](Testing/TestPlan.md); retire old docs once mapped. Since 2026-12-02 the offline tests also check the code itself for stray globals, typos and broken lookups ([page 10](Architecture/10-Data-and-Tools.md#tests)). |
-| 5 | **Very large files.** `MinimapEngine.lua` 6,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,000, `QuestCatalog.lua` 1,800. | Slow to change safely. Lua 5.1 allows at most 200 locals per function, a file's top level included: `MinimapEngine.lua` has 168 and gained about 30 in two weeks, so it fills in two to three weeks of map work. The tests would catch it, but it would block a release. | Split `MinimapEngine.lua` soon, along its existing seams; split the others when next touched. No big-bang refactor. The test run prints the room left. |
+| 5 | **Very large files.** `MinimapEngine.lua` 6,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,000, `QuestCatalog.lua` 1,800. | Slow to change safely. Lua 5.1 allows at most 200 locals per function, a file's top level included: `MinimapEngine.lua` has 169 and gained about 30 in two weeks, so it fills in two to three weeks of map work. The tests would catch it, but it would block a release. | Split `MinimapEngine.lua` soon, along its existing seams; split the others when next touched. No big-bang refactor. The test run prints the room left. |
 | 6 | **Map ↔ Quest coupling has no contract.** The engine reaches into Quest pieces by name at call time. | Renaming a quest piece silently blanks a map layer (the `pcall` hides it). | When next touched, let Quest **register** its map providers with the engine (a small interface), as the dungeon and rare pins almost do. Meanwhile the tests' lookups check fails on any name that isn't registered. |
 | 7 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. | Rendering order not promised. | Test item M-L-09 checks it. |
 | 8 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts, Questie's message format (GPL-3.0; our reader and writer are written from the format, not copied). | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
@@ -327,7 +327,7 @@ flowchart LR
 
 In web terms: today the page assembles its content client-side from many fragments on every load. The option is a **static site generator**: the build resolves everything, so the runtime is simpler, and "why is this quest like this?" has one answer you can test in Python.
 
-**Recommendation:** gradually, in this order. Risk 1 (pin the sources), then 3 (hand fixes as data), then 2 (bake overrides). Split `MinimapEngine.lua` (5) before it runs out of room. Use the test plan (4) to close the old docs. Leave 6 and 7 for whenever a file is next touched. The [architecture review](Architecture/eval.md) has the reasoning and the measurements.
+**Recommendation:** gradually, in this order. Risk 1 (re-run imports deliberately), then 3 (hand fixes as data), then 2 (bake overrides). Split `MinimapEngine.lua` (5) before it runs out of room. Use the test plan (4) to close the old docs. Leave 6 and 7 for whenever a file is next touched. The [architecture review](Architecture/eval.md) has the reasoning and the measurements.
 
 ---
 

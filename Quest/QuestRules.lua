@@ -6,7 +6,7 @@
 --
 -- The pickup rules are a port of Questie's QuestieDB.IsDoable
 -- (Questie/Database/QuestieDB.lua), reading the same fields, which
--- Tools/gen_quest_rules.py packs into one short string per quest:
+-- Tools/one_off_imports/gen_quest_rules.py packs into one short string per quest:
 --
 --   s  any one of these quests turned in     g  all of them turned in
 --   x  none of these turned in or in the log (mutually exclusive)
@@ -157,7 +157,7 @@ local function recordedForFaction(questID)
 end
 
 -- Wowhead Forever's side for the quest (QuestDBWowhead.lua,
--- Tools/gen_wowhead_side.py) lets this faction past a race mask that shuts
+-- Tools/one_off_imports/gen_wowhead_side.py) lets this faction past a race mask that shuts
 -- out ALL of its races (QuestieDB does that to some quests Wowhead shows
 -- for both, e.g. Blackthorne Blackout). A mask that keeps some of the
 -- faction's races is a real race limit and stays.
@@ -260,7 +260,7 @@ end
 function Rules:Check(questID, level)
     local r = rule(questID)
     -- No rule means QuestieDB knows the quest and asks nothing of it:
-    -- Tools/gen_quest_rules.py writes a rule for every quest we have a row
+    -- Tools/one_off_imports/gen_quest_rules.py writes a rule for every quest we have a row
     -- for, "?" for the ones QuestieDB lacks. Carbonite's QuestPrev is only for
     -- those: for the rest it names optional breadcrumbs as prerequisites (The
     -- Brassbolts Brothers, Tabetha's Task) and would hide quests until they
@@ -383,7 +383,7 @@ local startItems = {}
 
 -- { itemId=, name=, droppers=, world=, areas={ {mapId=, n=, x, y, ...}, ... } }
 -- for a quest begun by an item that drops, else nil. `world` marks an
--- item that drops nearly anywhere (Tools/gen_quest_rules.py decides).
+-- item that drops nearly anywhere (Tools/one_off_imports/gen_quest_rules.py decides).
 function Rules:GetStartItem(questID)
     local info = startItems[questID]
     if info == nil then

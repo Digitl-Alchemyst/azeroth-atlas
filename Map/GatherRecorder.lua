@@ -14,8 +14,8 @@
 --
 -- Stored account-wide, in the shipped data's own shape and coordinates:
 --   db.global.GatheredNodes[kind][mapId][coord] = nodeID
--- kind "Herb" / "Mine" / "Treasure", nodeID from GatherNodeInfo by name (or
--- the name itself when unknown). A node within 10 yards of one already
+-- kind "Herb" / "Mine" / "Treasure" / "Other", nodeID from GatherNodeInfo
+-- by name (or the name itself when unknown). A node within 10 yards of one already
 -- recorded of the same kind replaces it. MinimapEngine's
 -- CollectGatherZoneNodes draws these with the shipped ones ("You gathered
 -- here" in the tooltip). Settings > Map, "Gathered nodes": record on / off
@@ -27,6 +27,11 @@
 -- recorded itself, into db.global.GatherImport (the shipped
 -- Map/Data/Gather* shape). Drawn alongside the shipped tables; import again
 -- to pick up newer data; "Remove" goes back to the shipped data alone.
+--
+-- Neither is where the database lives: the shipped tables are. Both are a
+-- player's own top-up between releases, and
+-- Tools/one_off_imports/merge_gathermate_data.py builds them into the
+-- shipped tables (it reads these saved tables) for everyone.
 ---------------------------------------------------------------------------------------
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -36,9 +41,58 @@ AzerothAtlas.Modules.Map.GatherRecorder = Recorder
 
 local SAME_NODE_YARDS = 10
 -- The gathering spells' base IDs; their names (any rank) are compared.
+-- "Opening" is Treasure's spell and Other's too (a Bloodpetal Sprout is
+-- opened like a chest): the node's name decides which (Record).
 local SPELL_KIND = { [2366] = "Herb", [2575] = "Mine", [3365] = "Treasure" }
-Recorder.KINDS = { "Herb", "Mine", "Treasure" }
-Recorder.KIND_LABEL = { Herb = "herbs", Mine = "mining nodes", Treasure = "treasure" }
+Recorder.KINDS = { "Herb", "Mine", "Treasure", "Other" }
+Recorder.KIND_LABEL = { Herb = "herbs", Mine = "mining nodes", Treasure = "treasure", Other = "other gathering nodes" }
+
+-- Saved data from before Other was split from Treasure (2026-12-02) keeps
+-- Other's ids under Treasure: move them, once per session (cheap, and a
+-- file restored from an older backup gets the same treatment).
+local function OtherIDs()
+    local info = _G.AzerothAtlasGatherNodeInfo
+    return info and info.Other or {}
+end
+
+local function splitOther(byKind)
+    local from = byKind and byKind.Treasure
+    if type(from) ~= "table" then return 0 end
+    local other, moved = OtherIDs(), 0
+    for mapId, nodes in pairs(from) do
+        if type(nodes) == "table" then
+            for coord, nodeID in pairs(nodes) do
+                if other[nodeID] then
+                    byKind.Other = byKind.Other or {}
+                    byKind.Other[mapId] = byKind.Other[mapId] or {}
+                    byKind.Other[mapId][coord] = nodeID
+                    nodes[coord] = nil
+                    moved = moved + 1
+                end
+            end
+            if next(nodes) == nil then from[mapId] = nil end
+        end
+    end
+    return moved
+end
+
+local migrated = false
+local function migrate()
+    if migrated then return end
+    local db = AzerothAtlas.db
+    if not (db and db.global) then return end
+    migrated = true
+    splitOther(db.global.GatheredNodes)
+    local imp = db.global.GatherImport
+    if imp and imp.nodes then
+        local n = splitOther(imp.nodes)
+        if n > 0 and imp.counts then
+            imp.counts.Treasure = math.max(0, (imp.counts.Treasure or 0) - n)
+            imp.counts.Other = (imp.counts.Other or 0) + n
+        end
+    end
+end
+Recorder.SplitOther = splitOther
 
 local kindBySpellName
 
@@ -62,6 +116,7 @@ end
 function Recorder:Store()
     local db = AzerothAtlas.db
     if not db then return nil end
+    migrate()
     db.global.GatheredNodes = db.global.GatheredNodes or {}
     return db.global.GatheredNodes
 end
@@ -69,11 +124,13 @@ end
 -- The recorded nodes of one kind on one map (nil when none).
 function Recorder:Nodes(kind, mapId)
     local db = AzerothAtlas.db
+    migrate()
     local all = db and db.global.GatheredNodes
     return all and all[kind] and all[kind][mapId]
 end
 
 function Recorder:Count(kind)
+    migrate()
     local db = AzerothAtlas.db
     local t = db and db.global.GatheredNodes and db.global.GatheredNodes[kind]
     local n = 0
@@ -133,9 +190,14 @@ function Recorder:Record(kind, name)
     if not x or (x == 0 and y == 0) then return end
     map = E:CanonicalizeMapID(map) or map
     local id = nodeIDFor(kind, name)
-    -- "Opening" is also cast on doors, quest objects and lockboxes: a
-    -- treasure is only kept when it's one the shipped list knows.
-    if kind == "Treasure" and type(id) ~= "number" then return end
+    -- "Opening" is also cast on doors, quest objects and lockboxes: it's
+    -- only kept when the node list knows the name, as a treasure or as
+    -- one of Other's.
+    if kind == "Treasure" and type(id) ~= "number" then
+        id = nodeIDFor("Other", name)
+        if type(id) ~= "number" then return end
+        kind = "Other"
+    end
 
     local all = self:Store()
     all[kind] = all[kind] or {}
@@ -203,12 +265,14 @@ end
 
 -- The imported table for one kind (nil = use the shipped data).
 function Recorder:Imported(kind)
+    migrate()
     local db = AzerothAtlas.db
     local imp = db and db.global.GatherImport
     return imp and imp.nodes and imp.nodes[kind]
 end
 
 function Recorder:ImportInfo()
+    migrate()
     local db = AzerothAtlas.db
     return db and db.global.GatherImport
 end
@@ -251,6 +315,13 @@ function Recorder:Import()
         total = total + n
         fromData, fromOwn = fromData + a, fromOwn + b
     end
+    -- GatherMate2 keeps Other's nodes with its treasure.
+    local moved = splitOther(nodes)
+    if moved > 0 then
+        counts.Treasure = counts.Treasure - moved
+        counts.Other = moved
+        if next(nodes.Treasure) == nil then nodes.Treasure = nil end
+    end
     if total == 0 then
         if haveData then
             return false, "GatherMate2 and GatherMate2_Data had no nodes in them."
@@ -270,9 +341,9 @@ function Recorder:Import()
     self:Changed()
     local from = haveData and "GatherMate2_Data and GatherMate2's own recordings"
         or "GatherMate2's own recordings (GatherMate2_Data isn't installed - it's a separate download with far more nodes)"
-    return true, ("Imported %d herbs, %d mining nodes, %d fishing pools and %d treasures from %s. "
+    return true, ("Imported %d herbs, %d mining nodes, %d fishing pools, %d treasures and %d other nodes from %s. "
         .. "You can disable GatherMate2 now."):format(counts.Herb or 0, counts.Mine or 0, counts.Fish or 0,
-        counts.Treasure or 0, from)
+        counts.Treasure or 0, counts.Other or 0, from)
 end
 
 function Recorder:RemoveImport()

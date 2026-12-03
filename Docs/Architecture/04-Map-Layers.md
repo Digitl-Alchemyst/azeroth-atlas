@@ -51,8 +51,8 @@ flowchart BT
 | +3 | **Terrain** | Close-up ground tiles, a grid of 2 to 40 tiles that grows with the window and zoom | Always | Layers & icons: Terrain | Terrain (manual only, never fades by itself) |
 | +4 | **City / Dungeon map** | A main city's or dungeon floor's own art | Inside a city, dungeon, raid or battleground (and when browsing one) | Layers & icons: City, Dungeon | City maps; Dungeon maps |
 | +4 | **Quest areas** | Shaded objective areas, patrol and escort lines, numbered steps | A tracked or hovered quest has areas here | Settings (quest areas), filters | Quest areas |
-| +5 | gather backdrop | Dark rounded square behind each gather icon | With its icon | Gathering filters | Gathering backdrop |
-| +6 | **Service** | Mailbox, inn, bank, auction house, flight master, spirit healer, trainers, dungeon entrances, caves, zone exits, boats, zeppelins, portals, trams, guard flags; gather nodes; quest givers, objectives and turn-ins; goto, waypoint, corpse and route trails and markers; dungeon bosses and level exits | Per filter | Filter menu | Map icons, Map icon size, Quest icons, Gathering icons and size, Dungeon boss size, Dungeon icon size |
+| +5 | gather backdrop | Dark rounded square behind each gather icon | With its icon | Gathering filters | Backdrop, one per gathering group |
+| +6 | **Service** | Mailbox, inn, bank, auction house, flight master, spirit healer, trainers, dungeon entrances, caves, zone exits, boats, zeppelins, portals, trams, guard flags; gather nodes; quest givers, objectives and turn-ins; goto, waypoint, corpse and route trails and markers; dungeon bosses and level exits | Per filter | Filter menu | Map icons, Map icon size, Quest icons, Dungeon boss size, Dungeon icon size; each gathering group's icons and icon size ([page 9](09-Map-Content.md#gathering)) |
 | +7 | Players, rares | Party, raid, guild, friend and enemy dots; rare spawn stars | Per filter | Layers & icons: Players; filter: Rare Spawns | Rare icons, Rare icon size |
 | +8 | Other addons' pins | Questie, HandyNotes, GatherMate2 pins | Big map only | Filter: Other addons' pins | |
 | overlay +1 | **Radar** | Blizzard's own minimap, moved under our window, to show the gathering blips the game draws itself; a green sweep on top | While Find Herbs, Minerals or Fish is active | Automatic | |
@@ -97,7 +97,7 @@ Old test docs (Phase 11 to 14) use the names as they were on 2026-11-11, which c
 | Services, travel, entrances, caves | `MinimapEngine` (`RefreshServiceIcons` / `UpdateServiceIcons`) | `Map/Data/Guide*.lua`, `ZoneArrowAngles`, `CaveMaps` | Re-read on zone change; placed every tick |
 | Quest pins | `MinimapEngine` (`RefreshQuestIcons`), asking `Q.Pins` | Quest catalogue and your log | Re-read every 2 s; placed every tick |
 | Quest areas and lines | `Quest/QuestOverlay.lua` (`Overlay:Draw`) | Catalogue objectives, routes, patrols | Rebuilt when dirty or on a timer; skipped when the view hasn't moved |
-| Gather nodes | `MinimapEngine` (`UpdateGatherIcons`) | `Gather*.lua`, your recorded nodes, an import | Every 0.1 s |
+| Gather nodes | `MinimapEngine` (`UpdateGatherIcons`) | `Gather*.lua` (herbs, ore, fish, treasure, other), your recorded nodes, an import | Every 0.1 s; each icon sized and faded by its group's sliders |
 | Rare stars | `Map/RarePins.lua` | `RareSpawns.lua`, learned rares | Every 0.1 s; re-read on `RARE_SPOTS_CHANGED` |
 | Dungeon pins | `Map/DungeonPins.lua` | FDJ snapshot, Leatrix pins, portraits, the run | Every tick |
 | Player dots | `Map/PlayerBlips.lua` | Group units, guild and friend messages, enemies seen | Every tick |

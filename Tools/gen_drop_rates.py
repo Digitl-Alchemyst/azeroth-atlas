@@ -39,6 +39,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "one_off_imports"))   # questie_db
 import questie_db as qdb  # noqa: E402
 
 GAME_QDB = r"G:\World of Warcraft\_forever_\Interface\AddOns\QuestieDB"

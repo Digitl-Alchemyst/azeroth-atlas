@@ -30,10 +30,10 @@ What's still to check in game, and nothing else: a test is removed from this fil
   | D | Dungeons |
   | R | Recording and debug |
 
-- **Before you start:** run `npm run deploy` so the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` is new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
+- **Before you start:** run `npm run deploy` so the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` and `Map/Data/GatherOther.lua` are new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
 - **Lua errors:** turn them on with `/console scriptErrors 1`, or use BugSack. A red error counts as a fail for the step you were on. At the end of each session, run `/aatlas errors`.
 - **Quest problems:** `/aatlas quest dump <questID>`, and paste the lines.
-- **Automated tests:** `python Tools/tests/run.py` runs 1,495 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
+- **Automated tests:** `python Tools/tests/run.py` runs 1,528 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
 
 ---
 
@@ -57,7 +57,7 @@ Play normally with the map, the tracker and the arrow on screen, and tick what y
 
 The Filters rows (M-C-06):
 
-- Gathering Nodes, Treasure, Rare Spawns
+- Herbs, Ore & Fishing, Treasure, Other Gathering, Rare Spawns
 - Flight Masters, Innkeepers, Mailboxes, Auctioneers, Bankers
 - Dungeon/Raid Entrances, Caves, Zone Transitions
 - Boats, Zeppelins, Portals, Trams, Other faction's travel (this one starts off)
@@ -174,8 +174,12 @@ The themes, for M-W-20:
 | M-C-14 | Look for spirit healers in three or four zones. Turn off Filters > Spirit Healers | They sit at the graveyards, with an icon (not blank). The filter hides them. | ☐ |
 | M-C-15 | Ask a city guard for directions | A flag on the map where the guard points, with a sensible tooltip. If nothing ever appears, see [Decisions](#5-decisions-waiting-for-you). | ☐ |
 | M-C-16 | Gather a herb or vein, and the same node again later. Open a chest, then a door or quest object. Log in on another character | An icon appears at once, with "You gathered here" in its tooltip. The same node doesn't get a second icon. The chest is recorded; the door isn't. Your other character sees them too. | ☐ |
-| M-C-17 | Settings > Map > Gathering: click Clear herb (N), then mining, then treasure. Untick "Record the herbs, ore and treasure you gather" and gather | Only your recorded nodes go; the shipped ones stay. With recording off, nothing is added. | ☐ |
-| M-C-18 | Settings > Map > Gathering > Import from GatherMate2: with GatherMate2 off; then on; then off again with a `/reload`. Then click Remove import | With it off: a message, no error. With it on: counts of herbs, ore and treasure, and "Using imported data (date)". Switched off again: the nodes stay, with no GatherMate2 popup. Remove import: "Using the map's built-in gathering data". | ☐ |
+| M-C-17 | Settings > Map > Gathering: click Clear herb (N), then mining, then treasure, then other. Untick "Record the herbs, ore, treasure and other nodes you gather" and gather | Only your recorded nodes go; the shipped ones stay. With recording off, nothing is added. | ☐ |
+| M-C-18 | Settings > Map > Gathering > Import from GatherMate2: with GatherMate2 off; then on; then off again with a `/reload`. Then click Remove import | With it off: a message, no error. With it on: counts of herbs, ore, treasure and other nodes. Switched off again: the nodes stay, with no GatherMate2 popup. Remove import: "Using the map's built-in gathering data", and the map still shows every node (they're built in now). | ☐ |
+| M-C-25 | Settings > Map > Gathering: untick "Show on the map" under each group in turn, then tick it again. Repeat from the map's right-click menu (Gathering column) and the big map's Filters | Each switch hides only its own group: herbs, ore and fishing pools; chests, footlockers and clams; dirt piles, sprouts and Blood of Heroes. The three places stay in step, and survive `/reload`. | ☐ |
+| M-C-26 | Move each group's Icons, Icon size and Backdrop sliders, on the Gathering page and in the right-click menu's Gathering column | Only that group's icons change. The page and the menu show the same values. `/reload` keeps them. | ☐ |
+| M-C-27 | First login after the update: look at treasure and herbs you know, then Un'Goro Crater, then the Shen'dralas Spectral Iron you recorded | Treasure and Other look as gathering did before (their sliders start from the old ones). Un'Goro's dirt piles and Bloodpetal Sprouts show, under Other. The Spectral Iron Deposits show with an iron icon and their name, for a character with Mining. | ☐ |
+| M-C-28 | On a character without Herbalism, Mining or Fishing, then one with only one of them | No herbs, ore or pools without the profession; only the one it has. Treasure and Other show for both. | ☐ |
 | M-C-19 | Settings > Map > Navigation > Movement trail: turn it on and walk. Move its three sliders. Stand still | Red-orange dots behind you. The sliders change spacing, count and lifetime. Old dots fade away. | ☐ |
 | M-C-20 | With Questie, HandyNotes or GatherMate2 running, open the big map. Turn off Filters > Other addons' pins (big map). Open Alt+M | Their icons show on our big map, and the filter hides them. Blizzard's map still has them, and they work there. | ☐ |
 | M-C-21 | Open the big map in Elwynn Forest. Zoom out to the continent, then zoom in on a neighbouring zone | Stars where rares spawn: silver for rare, gold for rare elite. On the continent only your zone's stars; the neighbour's appear as you zoom in. | ☐ |
@@ -453,6 +457,7 @@ The 1.1.0 plan was the last one written. Everything after it, and the test that 
 | Questie users' progress read, ours sent to them (opt-in); RareScanner spawns and respawn times; TomTom users' waypoints | 2026-12-02 | Q-49, Q-50, D-72, N-17 |
 | Your recordings and the collector's applied (givers, drop rates "~", Morrowgrain, Plaguelands, battleground quests) | 2026-12-02 | Q-09, Q-38, Q-42 to Q-44, Q-47 |
 | The Collector is the one recorder, installed with the addon; the addon puts what it records on the map | 2026-12-02 | R-05 |
+| Gathering in three groups (herbs, ore and fishing; treasure; other), each with its own switch and sliders; our own node database with everything built in | 2026-12-02 | M-C-06, M-C-17, M-C-18, M-C-25 to M-C-28 |
 
 ---
 

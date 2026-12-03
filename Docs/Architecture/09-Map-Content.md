@@ -16,34 +16,48 @@ Everything here is drawn by the [map engine](03-Map-Engine.md) or one of its ext
 | Zone exits, boats, zeppelins, portals, trams | `GuideZoneTransition.lua` (+ `TravelLinks` for routing), `ZoneArrowAngles.lua` | Carbonite, Leatrix; angles computed offline | Tooltip names the destination; big map: click to open it. "Other faction's travel" (off by default) shows the other side's, marked "Alliance only" / "Horde only" |
 | Caves and mines | `CaveMaps.lua`, learned `CaveExits` | Generated (`gen_cave_maps.py`), learned in play | Pin on the zone map; opens the cave's map |
 | Guard directions | `C_GossipInfo` (`DYNAMIC_GOSSIP_POI_UPDATED`) | Game | A flag where a guard points. Unconfirmed that this client sends it |
-| Subzone names | `AreaLabels.lua` | Generated (script not in this repo) | Fade in as you zoom in; Layers & icons > Subzone names |
+| Subzone names | `AreaLabels.lua` | A frozen copy of Carbonite's (made by its own, unpublished build tool) | Fade in as you zoom in; Layers & icons > Subzone names |
 
 `RefreshServiceIcons` re-reads these on a zone change; `UpdateServiceIcons` places them every tick. On a continent or Azeroth view only entrances and transports show, gathered from every zone. Mailboxes and the like would be too many.
 
 ## Gathering
 
+The gathering nodes are **our own database**: `Map/Data/Gather{Herb,Mining,Fish,Treasure,Other}.lua`. It was built once from every source we had (Carbonite's camelot pack, GatherMate2_Data's Forever pack, GatherMate2's own recordings, the in-game GatherMate2 import and the nodes we gathered ourselves) and the game reads only it. Nothing reads GatherMate2 at runtime. When a source has a real update, `Tools/one_off_imports/merge_gathermate_data.py` folds it in ([page 10](10-Data-and-Tools.md#one-off-imports-and-snapshots)).
+
 ```mermaid
 flowchart LR
-    subgraph Shipped
-        GH["GatherHerb / Mining / Fish / Treasure.lua<br/>(Carbonite's Wowhead dump,<br/>merged with GatherMate2_Data)"]
+    subgraph Shipped["Shipped: our database"]
+        GH["GatherHerb / Mining / Fish /<br/>Treasure / Other.lua"]
         GI["GatherNodeInfo.lua<br/>node names, icons, skill levels"]
     end
-    subgraph Yours["Learned (account-wide)"]
+    subgraph Yours["A player's own top-up (account-wide)"]
         REC["GatherRecorder<br/>UNIT_SPELLCAST_SENT + SUCCEEDED<br/>(Herb Gathering, Mining, Opening)"]
         GN[("global.GatheredNodes")]
         IMP[("global.GatherImport<br/>(from GatherMate2)")]
         REC --> GN
     end
-    GH --> C["CollectGatherZoneNodes<br/>only professions you know,<br/>merge nodes within 7 yd"]
+    GH --> C["CollectGatherZoneNodes<br/>per group: its switch,<br/>professions you know,<br/>merge nodes within 7 yd"]
     GN --> C
     IMP --> C
     GI --> C
-    C --> D["Gather icons, every 0.1 s<br/>dim when far, backdrop square"]
+    C --> D["Gather icons, every 0.1 s<br/>each group's size, opacity,<br/>backdrop; dim when far"]
+    GN -.->|"merge_gathermate_data.py<br/>bakes them in"| GH
+    IMP -.-> GH
 ```
 
-- **Profession gating**: herb and mining nodes show only if you know the profession; fishing and treasure follow the filters.
-- **Recording** (Gathering > Record...): a successful gather stores the node where you stand. Opening counts only for names `GatherNodeInfo` knows, so doors and quest objects aren't recorded. A node within 10 yards of one you already recorded replaces it. Clear buttons per kind remove only yours.
-- **Import from GatherMate2**: copies GatherMate2's data, or its own recorded nodes (since GatherMate2 1.52.7 dropped `GatherMate2_Data`), into `global.GatherImport`. After that GatherMate2 can be switched off.
+**Three groups** (`MinimapEngine.GATHER_GROUPS`), each with its own switch and its own icon opacity, icon size and backdrop sliders. They're on Settings > Gathering and in a Gathering column on the map's right-click menu. The switches are also Filter rows.
+
+| Group | Kinds | Shows | Switch (Filter key) | Sliders (profile keys) |
+| --- | --- | --- | --- | --- |
+| Herbs, ore and fishing | Herb, Mine, Fish | Each kind only if the character has its profession (Herbalism, Mining, Fishing) | Herbs, Ore & Fishing (`Gathering`) | `GatherIconOpacity`, `GatherIconScale`, `GatherBackdropOpacity` |
+| Treasure | Treasure: chests, footlockers, giant clams | Always | Treasure (`Treasure`) | `TreasureIconOpacity`, `TreasureIconScale`, `TreasureBackdropOpacity` |
+| Other gathering | Other: Un'Goro Dirt Piles, Bloodpetal Sprouts, Blood of Heroes | Always | Other Gathering (`GatherOther`) | `OtherGatherIconOpacity`, `OtherGatherIconScale`, `OtherGatherBackdropOpacity` |
+
+The professions group kept the keys all gathering used to share, so its look is unchanged. Treasure and Other copy those values once (`inherit` in `MapContextMenu.SLIDERS`) and are their own from then on.
+
+- **Recording** (Gathering > Record...): a successful gather stores the node where you stand. Opening counts only for names `GatherNodeInfo` knows as a treasure or an Other node, so doors and quest objects aren't recorded. A node within 10 yards of one you already recorded replaces it. Clear buttons per kind remove only yours.
+- **Import from GatherMate2**: copies GatherMate2_Data's nodes and GatherMate2's own recordings into `global.GatherImport`, Other's ids split out of its treasure. After that GatherMate2 can be switched off. Saved data from before the split is sorted the same way on first use (`GatherRecorder`'s `SplitOther`).
+- **Duplicates**: the build tool skips a node within 0.5% of a known one of the same species, and the map merges same-species nodes within 7 yards as it draws.
 - **Live blips**: with a Find Herbs, Minerals or Fish buff active, the game's own blips show through the radar ([page 4](04-Map-Layers.md#live-blips-and-the-radar)). "Is this node up right now?" can't be read by addons (researched on 2026-11-11, closed). That's also why the **node glow** stays parked: every possible spot would glow (GitHub issue #2; `GATHER_GLOW_ENABLED = false`).
 
 ## Rares on the map

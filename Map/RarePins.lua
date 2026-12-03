@@ -3,7 +3,7 @@
 -- Rare spawns on the zone maps.
 --
 -- Where: AzerothAtlasRareDB.Zones (Map/Data/RareSpawns.lua, from QuestieDB
--- by Tools/gen_rare_spawns.py), plus the spots where you saw a rare the
+-- by Tools/one_off_imports/gen_rare_spawns.py), plus the spots where you saw a rare the
 -- data had no spawn near (Quest/DungeonRares.lua's world scanner learns
 -- them).
 -- Which zones: every zone of the continent you're on, drawn once the view

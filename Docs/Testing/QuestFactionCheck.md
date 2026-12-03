@@ -4,24 +4,24 @@
 
 ## How it was checked
 
-`Tools/wowhead_quests.py` (from your Playwright starter) opens each quest's Wowhead Forever page in a real browser and reads the Quick Facts box (Side, Races, level, giver, turn-in) into `Tools/wowhead/quests.json`. `Tools/gen_wowhead_side.py` turns that into `Quest/Data/QuestDBWowhead.lua`.
+`Tools/one_off_imports/wowhead_quests.py` (from your Playwright starter) opens each quest's Wowhead Forever page in a real browser and reads the Quick Facts box (Side, Races, level, giver, turn-in) into `Tools/one_off_imports/snapshots/wowhead/quests.json`. `Tools/one_off_imports/gen_wowhead_side.py` turns that into `Quest/Data/QuestDBWowhead.lua`.
 
 After a few dozen pages Wowhead asks "Let's confirm you are human". The run then stops. To finish the rest, run this and solve the CAPTCHA in the window that opens (it waits for you, then carries on):
 
 ```
-python Tools/wowhead_quests.py Tools/wowhead/todo_ids.txt Tools/wowhead/quests.json --headed
-python Tools/gen_wowhead_side.py
+python Tools/one_off_imports/wowhead_quests.py Tools/one_off_imports/snapshots/wowhead/todo_ids.txt Tools/one_off_imports/snapshots/wowhead/quests.json --headed
+python Tools/one_off_imports/gen_wowhead_side.py
 ```
 
-`Tools/wowhead/todo_ids.txt` holds the ids still to do. Your starter script that was at the bottom of this file is now `Tools/wowhead_quests.py`.
+`Tools/one_off_imports/snapshots/wowhead/todo_ids.txt` holds the ids still to do. Your starter script that was at the bottom of this file is now `Tools/one_off_imports/wowhead_quests.py`.
 
 ## The quests the sources agree on (started 2026-12-02, stopped by request)
 
-88 of the 1,019 Forever quests where QuestieDB and Carbonite agree were checked: 87 match Wowhead. The one that doesn't, Greater Friend of the Library (84394), is for both factions on Wowhead (QuestieDB: Alliance-only) and is fixed. The other 931 are in `Tools/wowhead/todo_ids.txt`, which lists only quests not yet checked (anything already in `Tools/wowhead/quests.json` is skipped anyway). To go on later:
+88 of the 1,019 Forever quests where QuestieDB and Carbonite agree were checked: 87 match Wowhead. The one that doesn't, Greater Friend of the Library (84394), is for both factions on Wowhead (QuestieDB: Alliance-only) and is fixed. The other 931 are in `Tools/one_off_imports/snapshots/wowhead/todo_ids.txt`, which lists only quests not yet checked (anything already in `Tools/one_off_imports/snapshots/wowhead/quests.json` is skipped anyway). To go on later:
 
 ```
-python Tools/wowhead_quests.py Tools/wowhead/todo_ids.txt Tools/wowhead/quests.json --headed
-python Tools/gen_wowhead_side.py
+python Tools/one_off_imports/wowhead_quests.py Tools/one_off_imports/snapshots/wowhead/todo_ids.txt Tools/one_off_imports/snapshots/wowhead/quests.json --headed
+python Tools/one_off_imports/gen_wowhead_side.py
 ```
 
 ## What the addon does with it

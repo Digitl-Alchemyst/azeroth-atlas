@@ -13,7 +13,7 @@
 --     party messages too
 --
 -- Room data (Map/Data/DungeonRoomData.lua, made by
--- Tools/gen_dungeon_rooms.py): Forever Dungeon Routes by Checkov23 (MIT
+-- Tools/one_off_imports/gen_dungeon_rooms.py): Forever Dungeon Routes by Checkov23 (MIT
 -- license, github.com/Checkov23/ForeverDungeonRoutes), generated from the
 -- client's building files: every dungeon and raid with named rooms.
 -- Classic ones sit on the game's dungeon maps; Forever's own on the
@@ -35,7 +35,7 @@ local MinimapEngine = AzerothAtlas.Modules.Map.MinimapEngine
 -- Box sizes are pixels of the 1002x668 level map; u, v its 0-1 centre.
 local MAP_W, MAP_H = 1002, 668
 
--- Map/Data/DungeonRoomData.lua (Tools/gen_dungeon_rooms.py):
+-- Map/Data/DungeonRoomData.lua (Tools/one_off_imports/gen_dungeon_rooms.py):
 -- Rooms[instanceID] = { { name, { level, u, v, width, height }, ... } }
 -- where level < 100 is a Forever Dungeon Journal level index and
 -- anything else the game's uiMapID.

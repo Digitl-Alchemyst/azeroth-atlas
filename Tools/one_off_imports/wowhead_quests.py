@@ -3,8 +3,8 @@ for a list of quest ids. 2026-12-02, from the user's Playwright starter.
 
     pip install playwright
     python -m playwright install chromium
-    python Tools/wowhead_quests.py ids.txt Tools/wowhead/quests.json [--headed]
-    python Tools/gen_wowhead_side.py          # -> Quest/Data/QuestDBWowhead.lua
+    python Tools/one_off_imports/wowhead_quests.py ids.txt Tools/one_off_imports/snapshots/wowhead/quests.json [--headed]
+    python Tools/one_off_imports/gen_wowhead_side.py          # -> Quest/Data/QuestDBWowhead.lua
 
 ids.txt: quest ids, whitespace-separated. The output is a JSON object keyed
 by quest id; ids already in it are skipped, so a stopped run resumes and new

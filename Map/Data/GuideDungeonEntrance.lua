@@ -22,7 +22,7 @@ local Map = AzerothAtlas.Map
 -- { instanceName, ownerMapId, ex, ey }; instanceName is also the hover
 -- label. Ten entrances are moved from Zones.lua's places (made for older
 -- zone maps) to where Forever Dungeon Routes and Dungeon Crawler Forever
--- agree: see ENTRANCE_FIXES in Tools/gen_quest_data.py.
+-- agree: see ENTRANCE_FIXES in Tools/one_off_imports/gen_quest_data.py.
 local RAW_INSTANCES = {
     { "Ragefire Chasm",               1454, 53.2, 48.7 },
     -- The portal itself, checked in game.
@@ -53,7 +53,7 @@ local RAW_INSTANCES = {
     -- Carbonite's Zones.lua lists this one under owner map 70, which isn't
     -- a zone id on this client (every other row is 14xx), so the flag
     -- never showed. 52.41, 76.39 is the lair's entrance in Dustwallow
-    -- Marsh, 1445 here. Tools/gen_quest_data.py applies the same fix to
+    -- Marsh, 1445 here. Tools/one_off_imports/gen_quest_data.py applies the same fix to
     -- QuestData.Instances and checks the two lists stay identical.
     { "Onyxia's Lair",                1445, 52.41, 76.39 },
     { "Blackwing Lair",               1428, 36.5, 25.4 },

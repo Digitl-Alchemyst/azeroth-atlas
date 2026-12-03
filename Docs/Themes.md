@@ -29,4 +29,4 @@ Leatrix's sliced icons:
 | ButtonBar, ButtonBarGlow | 128×32 | Button background and its hover glow |
 | DragonGold, DragonSilver, DragonGrey | 128 | Elite-style dragon frames for pins |
 
-To regenerate the icons, run `python -E Tools/slice_leatrix_sheet.py`.
+To regenerate the icons, run `python -E Tools/one_off_imports/slice_leatrix_sheet.py`.

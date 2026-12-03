@@ -12,7 +12,7 @@
 --   Art        the game's own textures and atlases those themes and its
 --              icons use: in every client, nothing copied
 --   Icons      Leatrix's own icon sheet, sliced into named files in
---              Gfx/Themes/Leatrix/ (Tools/slice_leatrix_sheet.py)
+--              Gfx/Themes/Leatrix/ (Tools/one_off_imports/slice_leatrix_sheet.py)
 --   Fonts      Leatrix ships no font files; its text uses the game's
 --              font objects at the sizes listed
 --

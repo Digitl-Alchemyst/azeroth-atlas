@@ -27,7 +27,9 @@ Azeroth Atlas replaces the stock map and minimap with a single resizable, zoomab
 
 *   Flight masters, innkeepers, mailboxes, bankers, auctioneers, spirit healers and trainers
 *   Dungeon and raid entrances, zone transitions, portals, trams, boats and zeppelins
-*   Herb, mining, fishing and treasure nodes with real per-species icons, and a tooltip showing the skill needed, coloured against your own skill
+*   Gathering nodes in three groups, each with its own on/off switch and its own size, opacity and backdrop: herbs, ore and fishing pools (only for the professions you have), treasure, and other pick-ups (Un'Goro dirt piles, Bloodpetal sprouts, Blood of Heroes)
+*   Real per-species icons, and a tooltip showing the skill needed, coloured against your own skill
+*   Every node is built in: no GatherMate2 needed
 *   Records the nodes you gather yourself, and can import GatherMate2's
 *   Rare spawns in the open world and in dungeons
 *   Party, raid, guild and friends on the map (optional), and where you last saw enemy players

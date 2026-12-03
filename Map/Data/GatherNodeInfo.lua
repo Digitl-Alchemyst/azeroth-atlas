@@ -18,8 +18,12 @@
 -- `level` (Herb/Mine only): classic Herbalism/Mining skill breakpoints.
 -- Dark Iron Deposit, Lesser Bloodstone Deposit and Incendicite Mineral Vein
 -- (217/218/219) use approximate floors; it's a tooltip, not a gate.
--- Fish and Treasure have no `level` (fishing pools have no skill gate;
--- treasure isn't a profession): the tooltip shows them gold, no level.
+-- Fish, Treasure and Other have no `level` (fishing pools have no skill
+-- gate; the rest aren't a profession): the tooltip shows them gold.
+--
+-- The map shows these in three groups, each with its own switch and
+-- sliders: Herb, Mine and Fish (only the ones your character has the
+-- profession for), Treasure, and Other.
 ---------------------------------------------------------------------------------------
 
 local ICON = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Gather\\"
@@ -83,6 +87,9 @@ AzerothAtlasGatherNodeInfo = {
         [219] = { name = "Incendicite Mineral Vein",        level = 230, tex = ICON.."Mine\\darkiron.tga" },
         -- WoW Forever's own (GatherMate2 1.52.7). Skill needed not known yet.
         [4201] = { name = "Heavy Thorium Vein",             tex = ICON.."Mine\\rich_thorium.tga" },
+        -- Forever's, with no GatherMate2 id: ids from 9201 are ours (the
+        -- user's recordings in Shen'dralas, 2026-12-02). Skill not known.
+        [9201] = { name = "Spectral Iron Deposit",          tex = ICON.."Mine\\iron.tga" },
     },
 
     -- No `level` field - see header (classic fishing has no hard skill gate).
@@ -128,6 +135,8 @@ AzerothAtlasGatherNodeInfo = {
     },
 
     -- No `level` field - plain world loot, not tied to any profession.
+    -- Chests, footlockers and clams; the other things you open or pick
+    -- up are under Other.
     Treasure = {
         [501] = { name = "Giant Clam",                 tex = ICON.."Treasure\\clam.tga" },
         [502] = { name = "Battered Chest",              tex = ICON.."Treasure\\chest.tga" },
@@ -135,16 +144,23 @@ AzerothAtlasGatherNodeInfo = {
         [506] = { name = "Large Solid Chest",           tex = ICON.."Treasure\\chest.tga" },
         [508] = { name = "Buccaneer's Strongbox",       tex = ICON.."Treasure\\chest.tga" },
         [509] = { name = "Large Mithril Bound Chest",   tex = ICON.."Treasure\\chest.tga" },
-        -- 511/513: no icon in GatherMate2's own table either - falls back to the generic bag icon.
-        [511] = { name = "Un'Goro Dirt Pile" },
-        [512] = { name = "Bloodpetal Sprout",           tex = ICON.."Treasure\\sprout.tga" },
-        [513] = { name = "Blood of Heroes" },
         [514] = { name = "Practice Lockbox",            tex = ICON.."Treasure\\footlocker.tga" },
         [515] = { name = "Battered Footlocker",         tex = ICON.."Treasure\\footlocker.tga" },
         [516] = { name = "Waterlogged Footlocker",      tex = ICON.."Treasure\\footlocker.tga" },
         [517] = { name = "Dented Footlocker",           tex = ICON.."Treasure\\footlocker.tga" },
         [518] = { name = "Mossy Footlocker",            tex = ICON.."Treasure\\footlocker.tga" },
         [519] = { name = "Scarlet Footlocker",          tex = ICON.."Treasure\\footlocker.tga" },
+    },
+
+    -- Other things you gather that aren't a profession or a treasure:
+    -- quest and crafting pick-ups. GatherMate2 keeps them with its
+    -- treasure (same ids), and you gather them with "Opening" like a chest.
+    -- No level. 511/513: no icon in GatherMate2's own table either - they
+    -- fall back to the generic bag icon.
+    Other = {
+        [511] = { name = "Un'Goro Dirt Pile" },
+        [512] = { name = "Bloodpetal Sprout",           tex = ICON.."Treasure\\sprout.tga" },
+        [513] = { name = "Blood of Heroes" },
     },
 
 }

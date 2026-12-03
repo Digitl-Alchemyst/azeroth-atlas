@@ -9,6 +9,65 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-02: Gathering in three groups, each with its own switch and
+  sliders.** User: "herbs, ore, fishing aka professions can get their own
+  grouped together treasure can stand alone and anything else can be
+  grouped together in an other gathering category. each group should get
+  its own slider set and toggle".
+  - **Herbs, ore and fishing** (each only with its profession, as
+    before), **Treasure** (chests, footlockers, giant clams) and **Other
+    gathering** (Un'Goro Dirt Piles, Bloodpetal Sprouts, Blood of
+    Heroes, which used to count as treasure). Each has show on the map,
+    icon opacity, icon size and backdrop.
+  - Settings > Map > Gathering has a section per group. The map's
+    right-click menu has a Gathering column with each group's switch
+    and sliders. The Filters have a row per group ("Gathering Nodes" is
+    now "Herbs, Ore & Fishing"). Map controls no longer lists the
+    gathering sliders.
+  - Herbs, ore and fishing keep the old shared settings. Treasure and
+    Other start from them, then are their own (`inherit` in
+    `MapContextMenu.SLIDERS`).
+  - Saved nodes and imports with dirt piles or sprouts under treasure
+    are sorted into Other on first use (`GatherRecorder`'s `SplitOther`).
+    A new import does the same.
+- **2026-12-02: Our own gathering database, with everything built in.**
+  User: "we should have our own database ... take the gathermate 2 data,
+  take everything we have now and that is our starting gathering nodes
+  database". `Tools/one_off_imports/merge_gathermate_data.py` now also
+  reads the saved data on this PC: your gathered nodes, the in-game
+  GatherMate2 import, and GatherMate2's own recordings. It built them
+  into `Map/Data/Gather*.lua`: 15 herbs and 7 Spectral Iron Deposits
+  (Shen'dralas) new, plus 2 treasures. Everything else was already in.
+  The 479 dirt piles, sprouts and Blood of Heroes moved to the new
+  `Map/Data/GatherOther.lua`. Nothing was dropped: herbs and ore only
+  gained rows. Spectral Iron Deposit has an id of our own, 9201
+  (`GatherNodeInfo.lua`). The in-game import still works as a player's
+  own top-up between releases. **New file: restart the game fully once.**
+- **2026-12-02: Import tools in `Tools/one_off_imports/`, web data kept
+  as a snapshot.** User: "move all tools like this to our tools folder
+  and put them in a sub folder called one off imports", and "bake in
+  everything we got from wago already".
+  - The 24 tools that read an outside source (QuestieDB, Carbonite,
+    GatherMate2_Data, Forever Dungeon Journal, Dungeon Questie, Leatrix,
+    vMaNGOS, Wowhead, wago.tools, AzerothCore) moved there, with their
+    paths fixed and every mention updated. `Tools/` keeps deploy,
+    release, the tests, the recording loop and the image makers.
+  - The WoW client tables we used from wago.tools are saved in
+    `Tools/one_off_imports/snapshots/wago/` (Forever 1.60.1.71091, MoP
+    Classic 5.5.4.71089), with AzerothCore's instance exits. The
+    escort paths and the Wowhead results moved under `snapshots/` too.
+    `gen_cave_maps.py`, `gen_dungeon_list.py` and
+    `import_escort_paths.py` read the snapshot, through the new
+    `wago.py`, and download only with `--download`. Rebuilt from the
+    snapshot, `CaveMaps.lua` and `DungeonList.lua` come out
+    byte-identical: everything we got from wago is in.
+  - The ground tiles' and subzone names' "missing generators" were
+    Carbonite's own build tools, which it never published. Our files
+    are a frozen copy; the docs now say so.
+  - No data file was regenerated except the gathering ones and those
+    two. Hand corrections (`QuestDBManual.lua`, `GatherNodeInfo.lua`)
+    only had tool paths in comments updated. 1,528 tests pass.
+
 - **2026-12-02: Recorded drop rates show after 5 corpses, not 8.** User,
   in Felwood: "No drop rate on quest", then "i am running collector and
   we can start with that data for drop rates". Items no source has a

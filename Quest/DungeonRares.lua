@@ -293,7 +293,7 @@ end
 -- The open world
 ---------------------------------------------------------------------------------------
 -- The same detection, against AzerothAtlasRareDB (Map/Data/RareSpawns.lua,
--- Tools/gen_rare_spawns.py: QuestieDB's rares) and whatever the game calls
+-- Tools/one_off_imports/gen_rare_spawns.py: QuestieDB's rares) and whatever the game calls
 -- rare. Kept per character (survives a reload; rares take hours to come
 -- back):
 --   world[npc]  = a rare the data didn't have { npc, name, level, rank }

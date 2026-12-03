@@ -3,14 +3,14 @@ one named .tga per piece under Gfx/Themes/Leatrix/, for the theme library
 (UI/ThemeLibrary.lua). The texture coordinates are the ones Leatrix_Maps.lua
 itself uses for each piece (2026-11-17).
 
-Needs Pillow:  python -E Tools/slice_leatrix_sheet.py
+Needs Pillow:  python -E Tools/one_off_imports/slice_leatrix_sheet.py
 """
 import os
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, '..', 'Gfx', 'Map', 'Leatrix_Maps.blp')
-OUT = os.path.join(HERE, '..', 'Gfx', 'Themes', 'Leatrix')
+SRC = os.path.join(HERE, '..', '..', 'Gfx', 'Map', 'Leatrix_Maps.blp')
+OUT = os.path.join(HERE, '..', '..', 'Gfx', 'Themes', 'Leatrix')
 
 # name: (left, right, top, bottom) in 0-1 texture coordinates
 PIECES = {

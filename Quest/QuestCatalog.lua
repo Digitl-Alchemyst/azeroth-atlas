@@ -1,6 +1,6 @@
 -- Azeroth Atlas | Quest / QuestCatalog
 -- Accessors over the bundled quest database (Quest/Data/*.lua, generated
--- by Tools/gen_quest_data.py from Carbonite.Quests' Questie-merged data,
+-- by Tools/one_off_imports/gen_quest_data.py from Carbonite.Quests' Questie-merged data,
 -- then corrected by the override layers below). Static knowledge only:
 -- where a quest starts and ends, where its objectives are, what it
 -- requires. Live state (what's in the log, what's finished) is
@@ -1570,7 +1570,7 @@ local function manualChainPart(questID)
     return manualChain[questID]
 end
 
--- Tools/gen_quest_chains.py's chains from QuestieDB's links
+-- Tools/one_off_imports/gen_quest_chains.py's chains from QuestieDB's links
 -- (QuestDBChains.lua), counted per faction: "part/total", or "A part/total|H
 -- part/total" where the factions' branches differ; "A" / "H" alone means
 -- one faction only.

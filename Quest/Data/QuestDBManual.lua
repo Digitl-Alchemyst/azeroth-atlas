@@ -381,14 +381,14 @@ QuestData.ManualSide = {
 }
 
 -- Quest chains, in order, for the quest list / tracker's "(part 2/4)".
--- Checked before the generated ones (Tools/gen_quest_chains.py's
+-- Checked before the generated ones (Tools/one_off_imports/gen_quest_chains.py's
 -- QuestDBChains.lua, from QuestieDB's links), so only for a chain those
 -- get wrong. A step is a quest id, or a list of ids for quests at the
 -- same point of the chain (alternatives, or ones that share a part number).
 QuestData.ManualChains = {
     -- Abigail Sawyer's chain, see ManualRules.
     { steps = { 97000, 97001, 97006, 97007 } },
-    -- Tools/gen_quest_chains.py builds the chains from QuestieDB's links,
+    -- Tools/one_off_imports/gen_quest_chains.py builds the chains from QuestieDB's links,
     -- checked against Wowhead's series boxes (Quest/Data/QuestDBChains.lua).
     -- Add a chain here only where those are wrong; it wins.
 }

@@ -32,7 +32,39 @@ check("Stunted Silverleaf -> Silverleaf", R.NodeIDFor("Herb", "Stunted Silverlea
 check("Poor Copper Vein -> Copper Vein", R.NodeIDFor("Mine", "Poor Copper Vein") == 201)
 check("Marefoil, lower case", R.NodeIDFor("Herb", "marefoil") == 4402)
 check("Heavy Thorium Vein", R.NodeIDFor("Mine", "Heavy Thorium Vein") == 4201)
-check("unknown name kept as the name", R.NodeIDFor("Mine", "Spectral Iron Deposit") == "Spectral Iron Deposit")
+check("Spectral Iron Deposit has our own id", R.NodeIDFor("Mine", "Spectral Iron Deposit") == 9201)
+check("unknown name kept as the name", R.NodeIDFor("Mine", "Glimmering Geode") == "Glimmering Geode")
+
+-- Other (2026-12-02): split from Treasure, in the node list and the data.
+check("Other: Bloodpetal Sprout is 512", R.NodeIDFor("Other", "Bloodpetal Sprout") == 512)
+check("Other: Un'Goro Dirt Pile is 511", R.NodeIDFor("Other", "Un'Goro Dirt Pile") == 511)
+check("Other's are no longer treasure", R.NodeIDFor("Treasure", "Bloodpetal Sprout") == "Bloodpetal Sprout")
+check("chests stay treasure", R.NodeIDFor("Treasure", "Battered Chest") == 502)
+local nOther, inTreasure = 0, 0
+for _, nodes in pairs(AzerothAtlasOtherDB) do
+    for _, id in pairs(nodes) do
+        nOther = nOther + 1
+        if not Info.Other[id] then inTreasure = inTreasure + 1 end
+    end
+end
+for _, nodes in pairs(AzerothAtlasTreasureDB) do
+    for _, id in pairs(nodes) do
+        if Info.Other[id] then inTreasure = inTreasure + 1 end
+    end
+end
+check("GatherOther.lua has the dirt piles, sprouts and Blood of Heroes", nOther > 400, nOther)
+check("no Other id in Treasure, no treasure in Other", inTreasure == 0, inTreasure)
+check("the groups' kinds", #R.KINDS == 4 and R.KINDS[4] == "Other" and R.KIND_LABEL.Other ~= nil)
+
+-- Saved data from before the split: Other's ids move out of Treasure.
+local saved = { Treasure = { [1449] = { [100] = 512, [200] = 502 }, [1446] = { [300] = 513 } }, Herb = { [1] = { [1] = 401 } } }
+local moved = R.SplitOther(saved)
+check("split: two moved", moved == 2, moved)
+check("split: the sprout is Other now", saved.Other[1449][100] == 512 and saved.Treasure[1449][100] == nil)
+check("split: the chest stays", saved.Treasure[1449][200] == 502)
+check("split: an emptied map is dropped", saved.Treasure[1446] == nil and saved.Other[1446][300] == 513)
+check("split: other kinds untouched", saved.Herb[1][1] == 401)
+check("split: again moves nothing", R.SplitOther(saved) == 0)
 
 -- Import.
 LOADED, LOADABLE = {}, {}
@@ -89,5 +121,14 @@ check("with Data: herbs merged (4 spots)", imp.counts.Herb == 4, imp.counts.Herb
 check("with Data: own wins on the same spot", imp.nodes.Herb[2652][4730057600] == 408)
 check("with Data: Data's other zone kept", imp.nodes.Herb[1443][1000010000] == 410)
 check("with Data: mines merged", imp.counts.Mine == 2, imp.counts.Mine)
+
+-- GatherMate2 keeps sprouts with its treasure: the import splits them out.
+GatherMate2TreasureDB[1449] = { [4470425300] = 512, [5282558400] = 502 }
+ok, msg = R:Import()
+imp = AzerothAtlas.db.global.GatherImport
+check("import: sprout to Other", ok and imp.nodes.Other and imp.nodes.Other[1449][4470425300] == 512, msg)
+check("import: chest stays treasure", imp.nodes.Treasure[1449][5282558400] == 502)
+check("import: counts split", imp.counts.Treasure == 1 and imp.counts.Other == 1, imp.counts.Other)
+check("import: says other", msg:find("1 other nodes"), msg)
 
 print(pass .. " passed, " .. fail .. " failed")

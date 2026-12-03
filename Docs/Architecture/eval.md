@@ -48,7 +48,7 @@ flowchart LR
 
 ## 1. Split `MinimapEngine.lua`
 
-Lua 5.1 refuses any function with more than 200 local variables, and a file's top level counts as a function. `Map/MinimapEngine.lua` has 168: compiling it with extra variables showed exactly 32 more fit. Every test run prints the room left. It is growing fast:
+Lua 5.1 refuses any function with more than 200 local variables, and a file's top level counts as a function. `Map/MinimapEngine.lua` has 169: compiling it with extra variables showed exactly 31 more fit. Every test run prints the room left. It is growing fast:
 
 | Date | Lines | Lines declaring file-level `local`s |
 | --- | --- | --- |
@@ -58,8 +58,9 @@ Lua 5.1 refuses any function with more than 200 local variables, and a file's to
 | 2026-11-28 | 7,951 | 147 |
 | 2026-12-01 | 8,314 | 157 |
 | 2026-12-02 | 6,301 (comments trimmed) | 157 |
+| 2026-12-02, gathering groups | 6,330 | 158 |
 
-Some lines declare more than one variable, so today's 157 lines hold 168.
+Some lines declare more than one variable, so today's 158 lines hold 169.
 
 - **When:** at the recent pace, two to three more weeks of map work fill it. The tests would catch it before a release, but it would block that release at a bad moment.
 - **How:** move out the layers that already stand alone: gathering, service icons, radar, zone art. Five files already extend the engine this way (`DungeonPins`, `DungeonRooms`, `RarePins`, `PlayerBlips`, `AddonPins`).
@@ -70,10 +71,9 @@ Some lines declare more than one variable, so today's 157 lines hold 168.
 
 Today the game assembles each quest at login from about 20 override tables, and the generators read whatever addon versions are installed on G:. The hub's [one big decision](../ARCHITECTURE.md#the-one-big-decision) has the full picture.
 
-1. **Pin the sources.** Build from saved copies of each source, labelled with their version, instead of whatever is installed on G:. A QuestieDB update has already changed Hyjal silently once.
+1. **Pin the addon sources.** Web data is snapshotted (`Tools/one_off_imports/snapshots/`, 2026-12-02); the addon sources (QuestieDB, Carbonite, GatherMate2_Data, FDJ, Dungeon Questie, Leatrix) are still read from G: when an import is re-run. A QuestieDB update has already changed Hyjal once. Save a versioned copy before a re-run that must be repeatable.
 2. **Write hand fixes as data,** checked against a schema, instead of as Lua code in `QuestDBManual.lua`.
 3. **Apply the overrides at build time,** so "why is this quest here?" has one answer you can test in Python. [Page 7](07-Quest-System.md#who-wins-when-the-data-disagrees) shows the layers today.
-4. **Bring in the two missing generators** (`AreaLabels` and `MinimapTiles`). See [page 10](10-Data-and-Tools.md#map-data-mapdata-about-14-mb).
 
 ## 3. Smaller items
 
@@ -102,10 +102,10 @@ Measured on 2026-12-02: compiled under Lua 5.1 (the game's version), data loaded
 | Measure | Value |
 | --- | --- |
 | Code | 79 files, about 46,000 lines |
-| Generated data | 48 files, about 74,000 lines, 8.5 MB |
-| Biggest files | `MinimapEngine.lua` 6,301 lines; `DungeonJournal.lua` 2,497; `UI/Window.lua` 2,019; `QuestCatalog.lua` 1,813 |
+| Generated data | 49 files, about 74,000 lines, 8.5 MB |
+| Biggest files | `MinimapEngine.lua` 6,330 lines; `DungeonJournal.lua` 2,497; `UI/Window.lua` 2,019; `QuestCatalog.lua` 1,813 |
 | Longest functions (comments included) | `MinimapEngine:Update` 323 lines; `Tracker:Render` 297; `MinimapWindow:Open` 244 |
-| File-level variables (limit 200) | `MinimapEngine.lua` 168; `DungeonPins.lua` 81; `QuestCatalog.lua` 79 |
+| File-level variables (limit 200) | `MinimapEngine.lua` 169; `DungeonPins.lua` 81; `QuestCatalog.lua` 79 |
 | Memory once loaded | Quest and dungeon data 18.7 MB; map data 3.4 MB |
 | Saved data (`AzerothAtlas.lua` in the game's WTF folder) | 737 KB: GatherMate2 import 325, Forever Dungeon Journal snapshot 178, quest recordings 140, characters 67, error log 16 |
-| Automated tests | 1,495 checks pass |
+| Automated tests | 1,528 checks pass |

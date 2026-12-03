@@ -11,8 +11,8 @@ The [map engine](03-Map-Engine.md) draws; the files here make the window around 
 | `Map/MinimapWindow.lua` | 640 | The `MinimapWindow` module: builds the window (an `Nx.Window`), runs the engine's tick, title-bar controls, zoom buttons, speed readout, level bar, M and L keys, strata |
 | `Map/BigMap.lua` | 553 | What the window gets when it's big: toolbar, coordinates footer, zone label under the cursor, docked Quest Journal, theme |
 | `Map/BigMapThemes.lua` | 643 | Draws the 15 map themes (colour washes, Blizzard frame, Glass, Handheld, Retro TV) |
-| `Map/MapContextMenu.lua` | 387 | The right-click menu: goto and waypoint rows, rare spawns on/off, 16 brightness, opacity and size sliders |
-| `Map/FilterMenu.lua` | 247 | Which icons show (`profile.MapFilters`) |
+| `Map/MapContextMenu.lua` | 370 | The right-click menu: goto and waypoint rows, rare spawns on/off, and three columns of sliders: map layers, icons, and gathering (each group's on/off row and its three sliders) |
+| `Map/FilterMenu.lua` | 204 | Which icons show (`profile.MapFilters`) |
 | `Map/MouseActions.lua` | 139 | Your own click bindings (Ctrl, Alt, Shift and middle clicks, mouse buttons 4 and 5) |
 | `Map/CombatState.lua` | 108 | On combat: big map drops to small, Quest Journal closes; both come back after |
 | `Map/MinimapDock.lua` | 555 | The icon bar: other addons' minimap buttons and the mail icon, in a row or column |
@@ -76,7 +76,7 @@ On the big map only, clicking a zone exit, boat, zeppelin, portal or tram opens 
 flowchart TD
     C["Click on the map"] --> D{"Which click?"}
     D -->|"left drag"| P["Pan (Scrolling)"]
-    D -->|"plain right-click"| R["MapContextMenu:<br/>Set goto here / Add a waypoint here / Clear goto,<br/>Rare spawns shown or hidden,<br/>Map layers sliders, Icons sliders"]
+    D -->|"plain right-click"| R["MapContextMenu:<br/>Set goto here / Add a waypoint here / Clear goto,<br/>Rare spawns shown or hidden,<br/>Map layers, Icons and Gathering sliders,<br/>gathering groups shown or hidden"]
     D -->|"Ctrl, Alt or Shift click,<br/>middle, buttons 4 and 5"| M["MouseActions: what you chose<br/>(nothing by default)"]
     D -->|"on an icon"| I["The icon's own handler:<br/>tooltip, click to browse,<br/>right-click menu (players, rares, pins)"]
     W["Mouse wheel"] --> Z["Zoom (ScrollScale)"]

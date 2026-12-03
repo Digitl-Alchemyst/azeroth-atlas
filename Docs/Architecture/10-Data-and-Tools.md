@@ -2,9 +2,11 @@
 
 Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02.
 
-In game, nothing is fetched: there is no network and no file reading. Every fact the addon knows is a Lua table built **offline** by the Python scripts in `Tools/` and shipped with the addon. About 8.3 MB of the addon is data.
+In game, nothing is fetched: there is no network and no file reading. Every fact the addon knows is a Lua table shipped with the addon. About 8.3 MB of the addon is data.
 
-> For a JS developer: `Tools/` is the build step, the generated `Data/*.lua` files are a big static bundle that's committed to git, and recordings from play are the "analytics" that feed the next build.
+**The shipped tables are the database.** Each was built once, offline, from the sources below by a one-off import tool in `Tools/one_off_imports/`, and our own corrections live in them (or beside them, in `QuestDBManual.lua`). The game never reads a source. A tool is only run again when a source has a real update worth taking in, or to bake in what players recorded.
+
+> For a JS developer: the generated `Data/*.lua` files are a big static bundle that's committed to git. `Tools/one_off_imports/` is a set of seed and migration scripts you run by hand, not a build step that runs every time. Recordings from play are the "analytics" that feed the next release.
 
 ## Where everything comes from
 
@@ -49,6 +51,7 @@ flowchart LR
     VM --> Q6
     CQ --> M1
     GM --> M2
+    REC --> M2
     QDB --> M3
     VM --> M3
     WG --> M3
@@ -86,13 +89,13 @@ flowchart LR
 | --- | --- | --- | --- |
 | `NxMapData.lua`, `ZoneNames.lua` | 112 KB | Ported from Carbonite | Zone and continent catalogue (world space) |
 | `ExplorationOverlays.lua` | 43 KB | Ported from Carbonite | Revealed-art pieces per zone |
-| `MinimapTiles.lua`, `MinimapRuntime.lua`, `MinimapBindings.lua` | 44 KB | `maps/heights/build_minimap_tiles.py` (**not in this repo**) | Ground tiles |
-| `AreaLabels.lua` | 37 KB | `maps/labels/build_area_labels.py` (**not in this repo**) | Subzone names and positions |
+| `MinimapTiles.lua`, `MinimapRuntime.lua`, `MinimapBindings.lua` | 44 KB | Copied from Carbonite | Ground tiles. Carbonite made them with its own build tool (`build_minimap_tiles.py`), which it never published: our files are a frozen copy, edited by hand if ever needed |
+| `AreaLabels.lua` | 37 KB | Copied from Carbonite | Subzone names and positions. Same: made by Carbonite's unpublished `build_area_labels.py` |
 | `Guide*.lua` (mailbox, inn, bank, AH, entrances, zone exits) | 22 KB | Ported from Carbonite | Service and travel spots |
 | `GuideSpiritHealer.lua` | 9 KB | From Leatrix Maps | Graveyards |
 | `GuideTrainer.lua` | 14 KB | `import_carbonite_trainers.py` | Trainers |
-| `Gather{Herb,Mining,Fish,Treasure}.lua` | 662 KB | Carbonite + `merge_gathermate_data.py` | Gathering nodes |
-| `GatherNodeInfo.lua` | 14 KB | Ported from GatherMate2 | Node names, icons, skills |
+| `Gather{Herb,Mining,Fish,Treasure,Other}.lua` | 662 KB | Carbonite, then `merge_gathermate_data.py` | Our gathering database: Carbonite's nodes, GatherMate2_Data's, GatherMate2's and our own recordings, deduplicated ([page 9](09-Map-Content.md#gathering)) |
+| `GatherNodeInfo.lua` | 14 KB | Ported from GatherMate2, by hand since | Node names, icons, skills, and which group each is in. Ids from 9201 are ours (Forever nodes GatherMate2 has no id for) |
 | `RareSpawns.lua` | 65 KB | `gen_rare_spawns.py` | World rares, spawns, loot |
 | `CaveMaps.lua` / `CaveExits.lua` | 10 KB | `gen_cave_maps.py` / learned in play | Caves |
 | `DungeonRoomData.lua` | 39 KB | `gen_dungeon_rooms.py` | Dungeon rooms |
@@ -102,15 +105,30 @@ flowchart LR
 | `ZoneArrowAngles.lua` | 7 KB | `gen_zone_arrow_angles.py` | Which way zone-exit arrows point |
 | `ZoneLevels.lua` | 4 KB | From Leatrix Maps | Zone level ranges, fishing skill |
 
-### Other tools
+## One-off imports and snapshots
+
+`Tools/` holds only what's used all the time: deploy, release, the tests, the recording loop (`import_collected.py`, `gen_drop_rates.py`) and the image makers. Every tool that reads an outside source is in **`Tools/one_off_imports/`**: all the `gen_*` and `import_*` tools named in the tables above, `merge_gathermate_data.py`, and these helpers:
 
 | Tool | Does |
 | --- | --- |
-| `questie_db.py` | Read-only access to QuestieDB's stored data (used by the generators) |
+| `questie_db.py` | Read-only access to QuestieDB's stored data (used by the quest tools, and by `gen_drop_rates.py`) |
+| `wago.py` | Reads WoW's own data tables from the wago.tools snapshot (below) |
 | `wowhead_quests.py` | Reads Wowhead Forever's Quick Facts with a real browser (Playwright). Stops at a CAPTCHA; `--headed` waits for you to solve it |
-| `make_logo.py`, `make_chain_icon.py`, `make_chat_icon.py`, `make_transport_icons.py`, `slice_leatrix_sheet.py` | Draw or cut images in `Gfx/` |
+| `slice_leatrix_sheet.py` | Cuts Leatrix Maps' icon sheet into `Gfx/Themes/Leatrix` |
 
-**The generators read the addons installed in your game folder** (`G:\World of Warcraft\_forever_\Interface\AddOns`), not copies in this repo. Running one after Questie updates changes its output. That's the first risk in the [health check](../ARCHITECTURE.md#health-check).
+Where a source is a website, what we took from it is kept in `Tools/one_off_imports/snapshots/`, so those tools rebuild with no download:
+
+| Snapshot | What | Used by |
+| --- | --- | --- |
+| `wago/wowf-1.60.1.71091/` | WoW Forever's own client tables from wago.tools: zones and their world rectangles (`UiMap`, `UiMapAssignment`), the dungeon finder's dungeons (`GroupFinderActivity`), boss encounters (`DungeonEncounter`), the cave map art files | `gen_cave_maps.py`, `gen_dungeon_list.py`, `import_escort_paths.py` |
+| `wago/wow_classic-5.5.4.71089/` | MoP Classic's map tables: where each cave map lies in the world (Forever's tables don't say) | `gen_cave_maps.py` |
+| `azerothcore/areatrigger_teleport.sql` | Where you land leaving each instance (the cave maps' portal marks) | `gen_cave_maps.py` |
+| `escort_paths.json` | Escort walks and ambush points from AzerothCore's scripts, and the zone bounds | `gen_escort_routes.py` (made by `import_escort_paths.py`) |
+| `wowhead/` | The Wowhead Quick Facts read so far, and the quest ids still to check | `gen_wowhead_side.py` (made by `wowhead_quests.py`) |
+
+wago.tools publishes each game build's own data tables as spreadsheets. It's a reference book, not something the addon talks to. Rebuilding `CaveMaps.lua` and `DungeonList.lua` from the snapshot gives byte-identical files (checked 2026-12-02), so everything we got from it is in. `--download` on those tools fetches the newest build into a new snapshot folder (a resync); `wago.PINNED` names the builds in use.
+
+**The other tools read the addons installed in your game folder** (`G:\World of Warcraft\_forever_\Interface\AddOns`), not copies in this repo: QuestieDB, Carbonite, GatherMate2_Data, Forever Dungeon Journal, Dungeon Questie, Leatrix Maps. Run one only when you mean to take in that addon's update, then check the diff. Hand corrections are safe from them: they live in `QuestDBManual.lua` and `GatherNodeInfo.lua`, which no tool writes, and `merge_gathermate_data.py` only ever adds nodes.
 
 ## The recording loop
 
@@ -149,7 +167,7 @@ The report is where the `QuestDataSuggestions*.md` files came from: recordings t
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,491 checks pass** as of 2026-12-02.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,528 checks pass** as of 2026-12-02.
 
 ```mermaid
 flowchart LR
@@ -166,8 +184,8 @@ flowchart LR
 | `dungeon_pins.lua`, `dungeon_maps.lua` | Dungeon pins and floors |
 | `collector.lua` | The Collector recording beside the addon, and the addon merging it onto the map |
 | `caves.lua`, `battlegrounds.lua` | Cave and battleground maps |
-| `gather.lua`, `rare_pins.lua` | Gather and rare pins |
-| `debug.lua`, `errorlog.lua`, `settings.lua` | Debug mode, error log, settings pages |
+| `gather.lua`, `rare_pins.lua` | Gathering: node names, the Other split (data, saved data, import), GatherMate2 import; rare pins |
+| `debug.lua`, `errorlog.lua`, `settings.lua` | Debug mode, error log, settings pages (including the gathering groups' switches and sliders) |
 | `standalone.lua` | The Collector on its own, and its hooks |
 | `party.lua`, `questie.lua`, `waypoints.lua` | Addon messages: our `Q` and `O`, Questie's format (against bytes Questie wrote), TomTom waypoints; RareScanner's are in `dungeon_journal.lua` ([page 11](11-Addon-Messages.md)) |
 | `static_checks.py`: globals | Every file compiled under Lua 5.1 and its bytecode read: no global writes except ours and key bindings, no lower-case global reads that aren't Lua's, WoW's or ours (a missing `local` or a typo). Also notes the room left under Lua's 200-locals limit |

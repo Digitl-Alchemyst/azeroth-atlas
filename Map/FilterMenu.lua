@@ -8,7 +8,7 @@
 -- Saved as AzerothAtlas.db.profile.MapFilters[key]: nil means on (or the
 -- row's `default`), so a new filter needs no migration. Toggling a row
 -- calls MinimapEngine's matching Refresh*/Update* pair straight away
--- (gathering/treasure share RefreshGatherIcons; service kinds share
+-- (the three gathering rows share RefreshGatherIcons; service kinds share
 -- RefreshServiceIcons), so the change shows at once.
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -19,8 +19,11 @@ AzerothAtlas.Modules.Map.FilterMenu = FilterMenu
 
 -- Order matches the user's own request order.
 local FILTERS = {
-    { key = "Gathering",       label = "Gathering Nodes" },
+    -- The three gathering groups (MinimapEngine.GATHER_GROUPS). "Gathering"
+    -- keeps its old key: it was the herb, ore and fishing switch already.
+    { key = "Gathering",       label = "Herbs, Ore & Fishing" },
     { key = "Treasure",        label = "Treasure" },
+    { key = "GatherOther",     label = "Other Gathering" },
     -- Rare spawns (Map/RarePins.lua).
     { key = "Rares",           label = "Rare Spawns" },
     { key = "FlightMaster",    label = "Flight Masters" },
@@ -90,7 +93,7 @@ local function SetFilterOn(key, on)
     if key == "Rares" then
         MinimapEngine:RefreshRareIcons()
         MinimapEngine:UpdateRareIcons()
-    elseif key == "Gathering" or key == "Treasure" then
+    elseif key == "Gathering" or key == "Treasure" or key == "GatherOther" then
         MinimapEngine:RefreshGatherIcons()
         MinimapEngine:UpdateGatherIcons()
     elseif QUEST_FILTERS[key] then

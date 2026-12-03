@@ -120,7 +120,14 @@ def _quest_defaults():
     i = src.index("local DEFAULTS = {")
     j = src.index("\n}\n", i)
     return "QUEST_DEFAULTS = " + src[i + len("local DEFAULTS = "):j + 2] + "\n"
+def _gather_groups():
+    """The engine's gathering groups, onto the settings test's stand-in engine."""
+    src = (ROOT / "Map/MinimapEngine.lua").read_text(encoding="utf-8")
+    i = src.index("MinimapEngine.GATHER_GROUPS = {")
+    j = src.index("\n}\n", i)
+    return "AzerothAtlas.Modules.Map.MinimapEngine." + src[len("MinimapEngine.") + i:j + 2] + "\n"
 SETTINGS_SETUP += _quest_defaults()
+SETTINGS_SETUP += _gather_groups()
 STANDALONE_SETUP = """
 AzerothAtlas = nil
 LOADED, UNITS, LOOT, QLOG, SAID, TIMERS = {}, {}, {}, {}, {}, {}
@@ -245,9 +252,11 @@ if __name__ == "__main__":
         ("dungeon_pins.lua", lambda: suite("dungeon_pins.lua", QUEST_ROWS + MAP_FILES, permissive=True, build=True)),
         ("standalone.lua", lambda: suite("standalone.lua", ["Companion/AzerothAtlas_Collector/Collector.lua"],
                                          setup=STANDALONE_SETUP)),
-        ("gather.lua", lambda: suite("gather.lua", ["Map/Data/GatherNodeInfo.lua", "Map/GatherRecorder.lua"],
+        ("gather.lua", lambda: suite("gather.lua", ["Map/Data/GatherNodeInfo.lua", "Map/Data/GatherTreasure.lua",
+                                                    "Map/Data/GatherOther.lua", "Map/GatherRecorder.lua"],
                                      setup="ROOT_DIR = %r" % ROOT.as_posix())),
-        ("settings.lua", lambda: suite("settings.lua", ["Tools/tests/ui_mock.lua", "Settings/SettingsWindow.lua"],
+        ("settings.lua", lambda: suite("settings.lua", ["Tools/tests/ui_mock.lua", "Map/FilterMenu.lua", "Map/MapContextMenu.lua",
+                                                        "Settings/SettingsWindow.lua"],
                                        permissive=True, setup=SETTINGS_SETUP)),
         ("errorlog.lua", lambda: suite("errorlog.lua", ["Core/Logger.lua", "Core/ErrorLog.lua"],
                                        permissive=True, setup=ERRORLOG_SETUP)),

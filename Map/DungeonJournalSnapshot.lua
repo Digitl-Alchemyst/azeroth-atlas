@@ -9,7 +9,7 @@
 --   /aatlas fdjsnapshot   (with ForeverDungeonJournal enabled) copies what
 --                         we use into AzerothAtlasDB.global.FDJSnapshot.
 --                         /reload afterwards so the game writes it to disk.
---   Tools/import_fdj_snapshot.py  turns that into Map/Data/
+--   Tools/one_off_imports/import_fdj_snapshot.py  turns that into Map/Data/
 --                         DungeonJournalData.lua and copies the art it
 --                         names into Gfx/Dungeons/FDJ/.
 --

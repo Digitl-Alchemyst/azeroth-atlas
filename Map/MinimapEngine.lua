@@ -71,7 +71,8 @@ function MinimapEngine:TakeOwnership(win, contentFrm)
     self.BackgndAlpha = (AzerothAtlas.db and AzerothAtlas.db.profile
         and AzerothAtlas.db.profile.BackgndBrightness) or 1
 
-    -- Gathering icon opacity and size.
+    -- Herb, ore and fishing icon opacity and size (the professions group;
+    -- Treasure's and Other's come from MapContextMenu.ApplyAll below).
     self.GatherOpacity = (AzerothAtlas.db and AzerothAtlas.db.profile
         and AzerothAtlas.db.profile.GatherIconOpacity) or 1
     self.GatherIconScale = (AzerothAtlas.db and AzerothAtlas.db.profile
@@ -1884,7 +1885,7 @@ end
 
 ---------------------------------------------------------------------------------------
 -- Cave and mine maps. Forever ships Blizzard's open-world cave map art but
--- doesn't place it. Map/Data/CaveMaps.lua (Tools/gen_cave_maps.py, from MoP
+-- doesn't place it. Map/Data/CaveMaps.lua (Tools/one_off_imports/gen_cave_maps.py, from MoP
 -- Classic's tables) gives each cave's rectangle in its zone and the
 -- instance portals in it.
 --
@@ -3774,7 +3775,7 @@ function MinimapEngine:RefreshServiceIcons()
                                 pt.dungeons, pt.zone, pt.px, pt.py = { name }, zoneId, x, y
                             end
                             -- The exit arrow points into the zone it leads to, like Leatrix's
-                            -- (Map/Data/ZoneArrowAngles.lua, from Tools/gen_zone_arrow_angles.py).
+                            -- (Map/Data/ZoneArrowAngles.lua, from Tools/one_off_imports/gen_zone_arrow_angles.py).
                             -- Only the arrow style turns; the map-scroll icon stays upright.
                             if kind == "ZoneTransition" and iconSpec.atlas == "Garr_LevelUpgradeArrow" then
                                 local angles = AzerothAtlas.Map.ZoneArrowAngles
@@ -4140,14 +4141,16 @@ function MinimapEngine:ApplyStyleChange(key)
 end
 
 ---------------------------------------------------------------------------------------
--- Gathering nodes (herb, mining, fishing, treasure) from static data, not
+-- Gathering nodes (herb, mining, fishing, treasure, other) from static data, not
 -- GatherMate2's live database: reading GatherMate2 live brought a taint
 -- popup that was never traced to our code.
 --
--- Data: Map/Data/Gather{Herb,Mining,Treasure}.lua from GatherMate2_Data's
--- Forever pack and Carbonite's camelot pack (merged by
--- Tools/merge_gathermate_data.py), plus GatherFish.lua; global names
--- renamed (AzerothAtlas*) so they can't collide with GatherMate2's.
+-- Data: our own database, Map/Data/Gather{Herb,Mining,Fish,Treasure,
+-- Other}.lua, built once from GatherMate2_Data's Forever pack, Carbonite's
+-- camelot pack, and GatherMate2's and our players' recordings (re-run
+-- Tools/one_off_imports/merge_gathermate_data.py to take in a source's
+-- update); global names renamed (AzerothAtlas*) so they can't collide
+-- with GatherMate2's.
 -- Coordinates use GatherMate2's packed encoding (DecodeGatherCoord).
 -- Per-species name, icon and skill level: Map/Data/GatherNodeInfo.lua.
 --
@@ -4156,11 +4159,33 @@ end
 -- a node near the player is drawn brighter: "worth walking over", not a
 -- claim it's there.
 --
--- Herb nodes show only with Herbalism, ore only with Mining, fishing only
--- with any Fishing skill. Treasure isn't gated.
+-- Three groups (2026-12-02, the user's), each with its own switch (Filter
+-- menu) and its own opacity, size and backdrop sliders (MapContextMenu's
+-- SLIDERS rows with `gather` set):
+--   Professions  herbs, ore and fishing pools; herbs show only with
+--                Herbalism, ore only with Mining, pools only with Fishing
+--   Treasure     chests, footlockers, clams; not gated
+--   Other        everything else gathered (Un'Goro Dirt Piles, Bloodpetal
+--                Sprouts, Blood of Heroes); not gated
+-- The fields name the engine fields the sliders set.
 ---------------------------------------------------------------------------------------
 
--- Base size; the size slider (self.GatherIconScale) multiplies it.
+MinimapEngine.GATHER_GROUPS = {
+    { key = "Professions", label = "Herbs, ore and fishing", filter = "Gathering",
+      kinds = { "Herb", "Mine", "Fish" }, profession = true,
+      opacity = "GatherOpacity", scale = "GatherIconScale", backdrop = "GatherBackdropOpacity" },
+    { key = "Treasure", label = "Treasure", filter = "Treasure", kinds = { "Treasure" },
+      opacity = "TreasureOpacity", scale = "TreasureIconScale", backdrop = "TreasureBackdropOpacity" },
+    { key = "Other", label = "Other gathering", filter = "GatherOther", kinds = { "Other" },
+      opacity = "OtherGatherOpacity", scale = "OtherGatherIconScale", backdrop = "OtherGatherBackdropOpacity" },
+}
+-- dbType -> its group.
+local GATHER_GROUP_OF = {}
+for _, g in ipairs(MinimapEngine.GATHER_GROUPS) do
+    for _, kind in ipairs(g.kinds) do GATHER_GROUP_OF[kind] = g end
+end
+
+-- Base size; the group's size slider (e.g. self.GatherIconScale) multiplies it.
 local GATHER_ICON_SIZE = 12
 -- World units, tuned by eye: how close counts as "near" (brighter).
 local GATHER_NEARBY_RANGE = 3
@@ -4182,6 +4207,7 @@ local GATHER_ICON_TEX = {
     Mine     = "Interface\\Icons\\Trade_Mining",
     Fish     = "Interface\\Icons\\Trade_Fishing",
     Treasure = "Interface\\Icons\\INV_Misc_Bag_10",
+    Other    = "Interface\\Icons\\INV_Misc_Bag_10",
 }
 
 -- Per-species name, icon and skill level (Map/Data/GatherNodeInfo.lua):
@@ -4262,6 +4288,7 @@ local GATHER_DB = {
     Mine     = _G.AzerothAtlasMineDB,
     Fish     = _G.AzerothAtlasFishDB,
     Treasure = _G.AzerothAtlasTreasureDB,
+    Other    = _G.AzerothAtlasOtherDB,
 }
 
 -- GatherMate2's GatherMate:DecodeLoc.
@@ -4372,17 +4399,16 @@ function MinimapEngine:RefreshGatherIcons()
     self.GatherPts = pts
     if not mapId then return end
 
+    -- Each group's own Filter row; the profession kinds only with the
+    -- profession.
     local dbTypes = {}
-    -- Filter "Gathering Nodes" covers herb, mining and fishing; "Treasure" is
-    -- its own row.
-    if IsMapFilterOn("Gathering") then
-        local known = GetKnownGatherProfessions()
-        if known.Herb then dbTypes[#dbTypes + 1] = "Herb" end
-        if known.Mine then dbTypes[#dbTypes + 1] = "Mine" end
-        if known.Fish then dbTypes[#dbTypes + 1] = "Fish" end
-    end
-    if IsMapFilterOn("Treasure") then
-        dbTypes[#dbTypes + 1] = "Treasure"
+    for _, g in ipairs(MinimapEngine.GATHER_GROUPS) do
+        if IsMapFilterOn(g.filter) then
+            local known = g.profession and GetKnownGatherProfessions()
+            for _, kind in ipairs(g.kinds) do
+                if not known or known[kind] then dbTypes[#dbTypes + 1] = kind end
+            end
+        end
     end
 
     for _, dbType in ipairs(dbTypes) do
@@ -4424,7 +4450,6 @@ function MinimapEngine:UpdateGatherIcons()
 
     local level = (self.Frm:GetFrameLevel() or 1) + SERVICE_LEVEL_OFFSET
     local px, py = self.PlyrX, self.PlyrY
-    local size = GATHER_ICON_SIZE * (self.GatherIconScale or 1)
     -- Node glow (Settings > Map > Gathered nodes): one pulse value for
     -- every node this tick, GatherGlowSpeed pulses a second.
     local prof = AzerothAtlas.db and AzerothAtlas.db.profile
@@ -4445,21 +4470,25 @@ function MinimapEngine:UpdateGatherIcons()
             frm.svcTex = pt.tex
         end
         frm.gatherDbType, frm.gatherNodeID, frm.gatherMine = pt.dbType, pt.nodeID, pt.mine
+        -- The point's group decides its size, opacity and backdrop.
+        local g = GATHER_GROUP_OF[pt.dbType] or MinimapEngine.GATHER_GROUPS[1]
+        local size = GATHER_ICON_SIZE * (self[g.scale] or 1)
+        local opacity = self[g.opacity] or 1
         if self:ClipFrameW(frm, pt.x, pt.y, size, size) then
             frm:SetFrameLevel(level)
             local near = px and py
                 and ((pt.x - px) ^ 2 + (pt.y - py) ^ 2) <= GATHER_NEARBY_RANGE_SQ
-            local alpha = (near and 1 or GATHER_DIM_ALPHA) * (self.GatherOpacity or 1)
+            local alpha = (near and 1 or GATHER_DIM_ALPHA) * opacity
             frm.texture:SetAlpha(alpha)
             frm.backdrop:ClearAllPoints()
             frm.backdrop:SetPoint("TOPLEFT", frm, "TOPLEFT", -GATHER_BACKDROP_PAD, GATHER_BACKDROP_PAD)
             frm.backdrop:SetPoint("BOTTOMRIGHT", frm, "BOTTOMRIGHT", GATHER_BACKDROP_PAD, -GATHER_BACKDROP_PAD)
             frm.backdrop:SetFrameLevel(math.max(1, level - 1))
-            frm.backdrop:SetAlpha(alpha * (self.GatherBackdropOpacity or DEFAULT_GATHER_BACKDROP_OPACITY))
+            frm.backdrop:SetAlpha(alpha * (self[g.backdrop] or DEFAULT_GATHER_BACKDROP_OPACITY))
             frm.backdrop:Show()
             if glowOn and (near or not glowNearOnly) then
                 frm.glow:SetSize(size * 2.4, size * 2.4)
-                frm.glow:SetAlpha(pulse * (self.GatherOpacity or 1))
+                frm.glow:SetAlpha(pulse * opacity)
                 frm.glow:Show()
             else
                 frm.glow:Hide()

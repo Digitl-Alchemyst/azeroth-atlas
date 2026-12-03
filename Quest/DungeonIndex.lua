@@ -669,7 +669,7 @@ end
 ---------------------------------------------------------------------------------------
 -- Enemies: trash mobs, their loot, and "!" on dangerous abilities (CC,
 -- heals, enrages); bosses' abilities too. Quest/Data/DungeonMobData.lua
--- (Tools/import_vmangos_mobs.py): classic dungeons' spawns, casts and
+-- (Tools/one_off_imports/import_vmangos_mobs.py): classic dungeons' spawns, casts and
 -- drops; Forever's own dungeons only have what your runs saw.
 ---------------------------------------------------------------------------------------
 

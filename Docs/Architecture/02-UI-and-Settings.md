@@ -67,7 +67,7 @@ flowchart TD
 
 `StyleOptions` options come in three shapes: a plain texture `{ tex = path }`, a Blizzard atlas `{ atlas = name }`, or a crop of a sheet `{ tex = path, coords = {l, r, t, b} }`. `StyleOptions:ApplyIcon(texture, category)` handles all three; the map engine and the arrow call it, so a new icon option needs no engine change.
 
-`UI/ThemeLibrary.lua` is a "parts bin": Leatrix's 15 palettes, how its art themes are built, and the paths of the game textures they use ([Docs/Themes.md](../Themes.md) describes them). Its icons are sliced into `Gfx/Themes/Leatrix/` by `Tools/slice_leatrix_sheet.py`.
+`UI/ThemeLibrary.lua` is a "parts bin": Leatrix's 15 palettes, how its art themes are built, and the paths of the game textures they use ([Docs/Themes.md](../Themes.md) describes them). Its icons are sliced into `Gfx/Themes/Leatrix/` by `Tools/one_off_imports/slice_leatrix_sheet.py`.
 
 ## Settings window
 
@@ -78,9 +78,9 @@ flowchart TD
 | General | General | Hide Blizzard's minimap, debug mode, icon bar as a column | `profile.MinimapWindow` |
 | | Style | Minimap Theme, Big Map Theme, the 11 icon categories | `profile.Skin`, `profile.Style`, `profile.MinimapWindow` |
 | Map | Layers & icons | Map layers (Base, Art Map, Terrain, City, Dungeon), subzone names, map icon filters, player dots, sharing your position | `profile.MapLayers`, `profile.MapFilters`, `profile.MinimapWindow` |
-| | Map controls | Mouse clicks, city zoom, the brightness and opacity sliders, in-combat behaviour, big map coordinates and zone label | `profile.MinimapWindow`, root profile |
+| | Map controls | Mouse clicks, city zoom, the brightness and opacity sliders (except gathering's), in-combat behaviour, big map coordinates and zone label | `profile.MinimapWindow`, root profile |
 | | Navigation | Travel routes, follow your flight, act as TomTom, Center, Follow, M/L keys, movement trail | `profile.MinimapWindow` |
-| | Gathering | Record gathered nodes, clear them, GatherMate2_Data import | `profile.MinimapWindow`, `global.GatheredNodes`, `global.GatherImport` |
+| | Gathering | Three groups (herbs, ore and fishing; treasure; other), each with show on the map, icons, icon size and backdrop. Record gathered nodes, clear them, GatherMate2 import | `profile.MapFilters`, root profile (sliders), `global.GatheredNodes`, `global.GatherImport` |
 | Quests | Quest Tracker | What the tracker shows | `profile.Quest` |
 | | Arrow | Arrow options and extras, size and offsets | `profile.Quest` |
 | | Quest Journal | Chain parts, dungeon-chain flags, quest IDs, link text | `profile.Quest` |

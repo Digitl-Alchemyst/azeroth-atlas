@@ -405,12 +405,16 @@ local function buildMapControls(content)
         tip:SetText("Also on the map's right-click menu.")
         y = y - 14
         for _, def in ipairs(MapContextMenu.SLIDERS) do
-            addSlider(content, y, def.label, def.min, def.max, def.step,
-                function() return MapContextMenu.SliderValue(def) end,
-                function(v) MapContextMenu.SetSliderValue(def, v) end,
-                MapContextMenu.Pct)
-            y = y - 46
+            -- Gathering's sliders are on the Gathering page, by group.
+            if not def.gather then
+                addSlider(content, y, def.label, def.min, def.max, def.step,
+                    function() return MapContextMenu.SliderValue(def) end,
+                    function(v) MapContextMenu.SetSliderValue(def, v) end,
+                    MapContextMenu.Pct)
+                y = y - 46
+            end
         end
+        y = addNote(content, y - 4, "Gathering icons have theirs on Map > Gathering, one set per group.")
     end
 
     -- Map/CombatState.lua.
@@ -527,8 +531,46 @@ local function buildNavigation(content)
     return y
 end
 
+-- What each gathering group's section says under its heading.
+local GATHER_GROUP_NOTES = {
+    Professions = "Herbs show only if this character has Herbalism, ore only with Mining, "
+        .. "fishing pools only with Fishing.",
+    Treasure = "Chests, footlockers and giant clams.",
+    Other = "Everything else you gather: Un'Goro Dirt Piles, Bloodpetal Sprouts, Blood of Heroes.",
+}
+
 local function buildGathering(content)
     local y = -6
+    -- The three groups (MinimapEngine.GATHER_GROUPS): each its own switch
+    -- (the Filter menu's row) and its own sliders (MapContextMenu.SLIDERS
+    -- rows with `gather` set, also on the map's right-click menu).
+    local E = AzerothAtlas.Modules.Map.MinimapEngine
+    local FilterMenu = AzerothAtlas.Modules.Map.FilterMenu
+    local MapContextMenu = AzerothAtlas.Modules.Map.MapContextMenu
+    if E and E.GATHER_GROUPS and FilterMenu and MapContextMenu then
+        for _, g in ipairs(E.GATHER_GROUPS) do
+            y = y - 8
+            y = addHeader(content, y, g.label)
+            if GATHER_GROUP_NOTES[g.key] then
+                y = addNote(content, y, GATHER_GROUP_NOTES[g.key])
+            end
+            local filter = g.filter
+            addCheckbox(content, y, "Show on the map",
+                function() return FilterMenu.IsFilterOn(filter) end,
+                function(value) FilterMenu.SetFilterOn(filter, value) end)
+            y = y - 26
+            for _, def in ipairs(MapContextMenu.SLIDERS) do
+                if def.gather == g.key then
+                    addSlider(content, y, def.label, def.min, def.max, def.step,
+                        function() return MapContextMenu.SliderValue(def) end,
+                        function(v) MapContextMenu.SetSliderValue(def, v) end,
+                        MapContextMenu.Pct)
+                    y = y - 46
+                end
+            end
+        end
+    end
+
     -- Map/GatherRecorder.lua.
     local Recorder = AzerothAtlas.Modules.Map.GatherRecorder
     if Recorder then
@@ -536,7 +578,7 @@ local function buildGathering(content)
         y = addHeader(content, y, "Gathered nodes")
         -- Node glow's settings (on, near-only, speed) are hidden while
         -- the feature is parked (MinimapEngine.lua, GATHER_GLOW_ENABLED).
-        addCheckbox(content, y, "Record the herbs, ore and treasure you gather",
+        addCheckbox(content, y, "Record the herbs, ore, treasure and other nodes you gather",
             function() return AzerothAtlas.db.profile.RecordGathering ~= false end,
             function(value) AzerothAtlas.db.profile.RecordGathering = value end)
         y = y - 28
@@ -588,8 +630,9 @@ local function buildGathering(content)
                 status:SetText(msg)
             elseif info then
                 local c = info.counts or {}
-                status:SetText(("Built-in data plus an import (%s): %d herbs, %d mining, %d treasure.")
-                    :format(info.when and date("%Y-%m-%d", info.when) or "?", c.Herb or 0, c.Mine or 0, c.Treasure or 0))
+                status:SetText(("Built-in data plus an import (%s): %d herbs, %d mining, %d treasure, %d other.")
+                    :format(info.when and date("%Y-%m-%d", info.when) or "?", c.Herb or 0, c.Mine or 0,
+                        c.Treasure or 0, c.Other or 0))
             else
                 status:SetText("Using the map's built-in gathering data.")
             end
@@ -1563,7 +1606,8 @@ local GROUPS = {
         { id = "navigation", label = "Navigation", build = buildNavigation,
           desc = "Travel routes, TomTom waypoints, keeping you in view, and your movement trail." },
         { id = "gathering", label = "Gathering", build = buildGathering,
-          desc = "Herbs, ore and treasure you gather, and importing GatherMate2's." },
+          desc = "Herbs, ore and fishing, treasure, and other nodes: each shown or hidden, "
+              .. "with its own size and opacity. Recording, and importing GatherMate2's." },
     } },
     { label = "Quests", pages = {
         { id = "quests", label = "Quest Tracker", build = buildTracker,

@@ -23,13 +23,15 @@
     <Script file="Data\GuideSpiritHealer.lua" />
     <Script file="Data\GuideTrainer.lua" />
     <Script file="Data\AreaLabels.lua" />
-    <!-- Gathering nodes: Herb/Mining/Treasure from GatherMate2_Data's
-         Forever pack, Fish from Carbonite.Gathermate2_Data's "camelot"
-         pack (the Forever pack has no fish). -->
+    <!-- Gathering nodes: our own database, built once from GatherMate2_Data's
+         Forever pack, Carbonite's "camelot" pack (fish), GatherMate2's and
+         our players' recordings (Tools/one_off_imports/merge_gathermate_data.py).
+         Other = Un'Goro Dirt Piles, Bloodpetal Sprouts, Blood of Heroes. -->
     <Script file="Data\GatherHerb.lua" />
     <Script file="Data\GatherMining.lua" />
     <Script file="Data\GatherFish.lua" />
     <Script file="Data\GatherTreasure.lua" />
+    <Script file="Data\GatherOther.lua" />
     <Script file="Data\GatherNodeInfo.lua" />
     <Script file="Data\ZoneLevels.lua" />
     <!-- MinimapWindow.lua defines the module NativeMinimapHide.lua reads

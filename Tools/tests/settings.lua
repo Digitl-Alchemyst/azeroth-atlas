@@ -61,4 +61,39 @@ for _, k in ipairs({ "DJCardsFolded", "DJFindGroupButton", "DJLFGForeverButton",
     check("default: " .. k, QUEST_DEFAULTS[k] ~= nil)
 end
 
+-- Gathering (2026-12-02): three groups, each a switch and three sliders.
+local E = AzerothAtlas.Modules.Map.MinimapEngine
+local MCM = AzerothAtlas.Modules.Map.MapContextMenu
+local FM = AzerothAtlas.Modules.Map.FilterMenu
+check("three gathering groups", #E.GATHER_GROUPS == 3, #E.GATHER_GROUPS)
+local filterKeys = {}
+for _, f in ipairs(FM.FILTERS) do filterKeys[f.key] = true end
+for _, g in ipairs(E.GATHER_GROUPS) do
+    check("group " .. g.key .. ": its switch is a Filter row", filterKeys[g.filter])
+    local fields = {}
+    for _, def in ipairs(MCM.SLIDERS) do
+        if def.gather == g.key then fields[def.field] = true end
+    end
+    check("group " .. g.key .. ": its three sliders set its fields",
+        fields[g.opacity] and fields[g.scale] and fields[g.backdrop], g.key)
+    check("group " .. g.key .. ": on unless switched off", FM.IsFilterOn(g.filter))
+end
+local function sliderDef(key)
+    for _, def in ipairs(MCM.SLIDERS) do if def.key == key then return def end end
+end
+AzerothAtlas.db.profile.GatherIconScale = 1.6
+check("treasure size starts at the old shared size", MCM.SliderValue(sliderDef("TreasureIconScale")) == 1.6)
+AzerothAtlas.db.profile.GatherIconScale = 2
+check("... and is its own afterwards", MCM.SliderValue(sliderDef("TreasureIconScale")) == 1.6)
+check("other's backdrop: default when nothing to start from", MCM.SliderValue(sliderDef("OtherGatherBackdropOpacity")) == 0.7)
+local ok2, y2
+for _, g in ipairs(SW.GROUPS) do
+    for _, p in ipairs(g.pages) do
+        if p.id == "gathering" then ok2, y2 = pcall(p.build, NEW_FRAME(), NEW_FRAME()) end
+    end
+end
+-- 3 groups x (gap 8, header 26, note 18, switch 26, 3 sliders x 46) = 648
+-- (the recorder's part isn't loaded here).
+check("gathering page builds its groups", ok2 and y2 <= -648, ok2 and y2 or y2)
+
 print(("%d passed, %d failed"):format(pass, fail))

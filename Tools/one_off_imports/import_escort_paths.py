@@ -1,9 +1,9 @@
 """Exact escort paths, and where mobs ambush them, from the classic server
 scripts (2026-11-19; ambushes 2026-11-20).
 
-    python Tools/import_escort_paths.py
+    python Tools/one_off_imports/import_escort_paths.py
 
-Writes Tools/escort_paths.json, which Tools/gen_escort_routes.py reads:
+Writes Tools/one_off_imports/snapshots/escort_paths.json, which Tools/one_off_imports/gen_escort_routes.py reads:
     "maps":   { "<uiMap>": [instance map, minX, minY, maxX, maxY] }
               each classic zone map's world bounds
     "walks":  { "<npc id>": [[worldX, worldY], ...] }
@@ -25,7 +25,8 @@ Sources (downloaded each run, nothing kept):
     and Kalimdor, via a shallow sparse git clone): the escort's
     WaypointReached cases that summon or spawn an ambush.
   - WoW Forever's own UiMapAssignment table (wago.tools, product "wowf"):
-    each zone map's world bounds, for world -> zone percent.
+    each zone map's world bounds, for world -> zone percent. Read from
+    the wago snapshot (wago.py); --download takes the newest build.
 The classic escorts walk the same way on WoW Forever. WoW Forever's new
 escorts aren't in any server project - those are traced by hand into
 QuestDBManual.lua's ManualRoutes.
@@ -38,11 +39,14 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
 import urllib.request
+
+import wago
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "Tools" / "escort_paths.json"
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(__file__).resolve().parent / "snapshots" / "escort_paths.json"
 ACORE_GIT = "https://github.com/azerothcore/azerothcore-wotlk.git"
 ACORE = "https://raw.githubusercontent.com/azerothcore/azerothcore-wotlk/master/data/sql/base/db_world/"
 WAGO = "https://wago.tools/"
@@ -72,11 +76,12 @@ def fetch(url):
 
 
 def bounds():
-    """uiMap -> (instance map, minX, minY, maxX, maxY) for whole-zone maps."""
-    builds = json.loads(fetch(WAGO + "api/builds"))
-    build = builds["wowf"][0]["version"]
+    """uiMap -> (instance map, minX, minY, maxX, maxY) for whole-zone maps:
+    the wago snapshot's (wago.py), or with --download the newest build's."""
+    download = "--download" in sys.argv
+    build = wago.build("wowf", download)
     out = {}
-    for r in csv.DictReader(io.StringIO(fetch(WAGO + "db2/UiMapAssignment/csv?build=" + build))):
+    for r in wago.table("UiMapAssignment", "wowf", build, download):
         if (r["UiMin_0"], r["UiMin_1"], r["UiMax_0"], r["UiMax_1"]) != ("0", "0", "1", "1"):
             continue
         ui = int(r["UiMapID"])

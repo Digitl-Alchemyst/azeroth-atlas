@@ -2,7 +2,7 @@
 
 Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02. Layers and overlays have [their own page](04-Map-Layers.md); the window around the map is on [page 5](05-Map-Window-and-Big-Map.md).
 
-`Map/MinimapEngine.lua` (6,301 lines) draws the map. Despite the name it is **not** Blizzard's minimap: it is a canvas of our own, built from the game's map art (`C_Map.GetMapArtLayerTextures`) and the minimap's ground tiles, with our own player marker and our own icons on top. It's a port of Carbonite's `Nx.Map`, which is why the code says `Nx.` (`local Nx = AzerothAtlas`) and `MinimapEngine` is also reachable as `AzerothAtlas.Map`.
+`Map/MinimapEngine.lua` (6,330 lines) draws the map. Despite the name it is **not** Blizzard's minimap: it is a canvas of our own, built from the game's map art (`C_Map.GetMapArtLayerTextures`) and the minimap's ground tiles, with our own player marker and our own icons on top. It's a port of Carbonite's `Nx.Map`, which is why the code says `Nx.` (`local Nx = AzerothAtlas`) and `MinimapEngine` is also reachable as `AzerothAtlas.Map`.
 
 ## Files
 

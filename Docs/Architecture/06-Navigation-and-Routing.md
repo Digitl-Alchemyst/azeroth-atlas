@@ -134,7 +134,7 @@ Right-click a player's dot (party, raid, guild, friend): **Track with the arrow*
 
 ## Zone exits
 
-Zone-exit arrows on the map point out of the zone towards where they lead. The angles are computed offline (`Tools/gen_zone_arrow_angles.py` → `Map/Data/ZoneArrowAngles.lua`), because the data says where an exit is, not which way it faces.
+Zone-exit arrows on the map point out of the zone towards where they lead. The angles are computed offline (`Tools/one_off_imports/gen_zone_arrow_angles.py` → `Map/Data/ZoneArrowAngles.lua`), because the data says where an exit is, not which way it faces.
 
 ## Sharp edges
 
