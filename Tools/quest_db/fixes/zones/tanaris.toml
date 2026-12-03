@@ -1,0 +1,279 @@
+# Tanaris: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.654]
+title = "Tanaris Field Sampling"
+
+[quest.654.objectives]
+value = [{}, {}, {}]
+
+[quest.654.objective_notes]
+why = '''
+Tanaris Field Sampling (654): "killing 3 different mobs across the
+entire zone and processing the items they drop for a quest item (low
+drop rate from the processing step) lets track how many of the
+unprocessed samples we have in our bags". The Untested samples
+(QuestieDB items 9437 / 9439 / 9442) drop from Tanaris's basilisks,
+hyenas and scorpids; the Field Testing Kit turns some into the
+Acceptable ones. `bagItem`: the tag counts the untested ones.
+'''
+
+[[quest.654.objective_notes.value]]
+note = "basilisks all over Tanaris"
+hold = true
+zone = true
+bagLabel = "untested"
+tip = "Kill basilisks anywhere in Tanaris for Untested Basilisk Samples, then test them with the Field Testing Kit - only some come out Acceptable"
+bagItem = 9437
+match = "acceptable basilisk sample"
+
+[[quest.654.objective_notes.value]]
+note = "hyenas all over Tanaris"
+hold = true
+zone = true
+bagLabel = "untested"
+tip = "Kill hyenas anywhere in Tanaris for Untested Hyena Samples, then test them with the Field Testing Kit - only some come out Acceptable"
+bagItem = 9439
+match = "acceptable hyena sample"
+
+[[quest.654.objective_notes.value]]
+note = "scorpids all over Tanaris"
+hold = true
+zone = true
+bagLabel = "untested"
+tip = "Kill scorpids anywhere in Tanaris for Untested Scorpid Samples, then test them with the Field Testing Kit - only some come out Acceptable"
+bagItem = 9442
+match = "acceptable scorpid sample"
+
+[quest.1560]
+title = "Tooga's Quest"
+
+[quest.1560.start]
+why = '''
+Tooga, Tanaris: wanders round 30.4, 70.8 (checked in game). QuestieDB's
+first of his four spots (29.48, 60.51) was the rows' Start, where
+nobody stands.
+'''
+value = "5955|1446|32|30.4|70.8"
+
+[quest.2741]
+title = "The Super Egg-O-Matic"
+
+[quest.2741.pickup_needs]
+why = '''
+EGG_SPOTS: Quests whose giver wants an item before you can take them: the quest
+EGG_SPOTS: is taken and handed in on the spot, so it's never in the log while
+EGG_SPOTS: you're out getting the item, and its objective places never show.
+EGG_SPOTS: Quest id -> { item = id, name = item name, bring = who takes it,
+EGG_SPOTS: where = words for the tooltip, spots = "mapId:x,y;x,y;..." }. The spots
+EGG_SPOTS: are drawn as the item's pin while the quest is available and the item
+EGG_SPOTS: isn't in the bags (QuestPins.lua); the giver's tooltip says what to bring.
+EGG_SPOTS: The Super Egg-O-Matic (2741, then the repeatable 8893), Gadgetzan: give
+EGG_SPOTS: the machine a Hippogryph Egg. The eggs are QuestieDB object 141931, nine
+EGG_SPOTS: spawns on the hippogryph nests in south-east Feralas.
+'''
+
+[quest.2741.pickup_needs.value]
+item = 8564
+name = "Hippogryph Egg"
+where = "Feralas, the hippogryph nests (about 57, 77)"
+bring = "the Egg-O-Matic in Gadgetzan"
+spots = "1444:58.62,75.53;58.27,76.71;55.91,76.03;57.01,78.22;57.31,77.35;58.48,76.11;56.65,75.89;57.98,76.3;53.66,74.37"
+
+[quest.2781]
+title = "WANTED: Caliph Scorpidsting"
+
+[quest.2781.more_givers]
+why = '''
+WANTED: Caliph Scorpidsting (2781) and WANTED: Andre Firebeard (2875):
+QuestieDB has two Wanted Posters for them, Gadgetzan's (the rows'
+Start) and Steamwheedle Port's (object 142122, 66.82, 22.29).
+'''
+value = "142122|1446|32|66.82|22.29"
+
+[quest.2865]
+title = "Scarab Shells"
+
+[quest.2865.objective_notes]
+
+[[quest.2865.objective_notes.value]]
+note = "Scarabs in Zul'Farrak"
+tip = "Drops from the Scarabs in Zul'Farrak"
+match = "uncracked scarab"
+
+[quest.2875]
+title = "WANTED: Andre Firebeard"
+
+[quest.2875.more_givers]
+value = "142122|1446|32|66.82|22.29"
+
+[quest.2882]
+title = "Cuergo's Gold"
+
+[quest.2882.turnin]
+why = '''
+Cuergo's Gold: the chest opens at the landmark too (QuestieDB's
+chest spot 53.09, 95.89; the row had another of its six, 54, 93).
+'''
+value = "142194|1446|32|53.09|95.89"
+
+[quest.2882.objectives]
+why = '''
+Cuergo's Gold (2882), Land's End Beach, Tanaris. The row shaded the beach
+for the key's droppers. QuestieDB gives the Inconspicuous Landmark
+(object 142189), the three pirate types and the Pirate's Treasure! chest
+(142194) the same six possible spots; 53.09, 95.89 is the one in game.
+Using the map at the landmark summons the pirates (ObjectiveNotes), so
+the key is found there.
+'''
+value = [["Inconspicuous Landmark|1446|32|53.09|95.89"]]
+
+[quest.2882.objective_notes]
+why = '''
+Cuergo's Gold (2882): user, "note to be ready for a 5+ mob ambush look
+up the exact number". warcraft.wiki.gg (Cuergo's Gold (quest)): "When
+you search the mast five level 45 Treasure Hunting Pirates appear",
+one wave; a commenter saw a mix of 44s and 45s. "The key to the chest
+drops from one of them."
+'''
+
+[[quest.2882.objective_notes.value]]
+note = "5 pirates ambush at the mast"
+tip = "Use Cuergo's Treasure Map at the Inconspicuous Landmark (the mast, 53.1, 95.9). Five level 44-45 Treasure Hunting pirates spawn at once - be ready. One drops Cuergo's Key; then open the Pirate's Treasure! chest there"
+match = "cuergo's key"
+
+[quest.3042]
+title = "Troll Temper"
+
+[quest.3042.objective_notes]
+why = "Zul'Farrak."
+
+[[quest.3042.objective_notes.value]]
+note = "trolls all over Zul'Farrak"
+tip = "Drops from nearly every Sandfury troll in Zul'Farrak"
+match = "troll temper"
+
+[quest.3161]
+title = "Gahz'ridian"
+
+[quest.3161.objectives]
+why = '''
+Tanaris: no places for these, notes in the tracker and journal instead
+(see ObjectiveNotes). Gahz'ridian's one point at 53, 45 and Field
+Sampling's zone-wide strips are dropped.
+'''
+value = [{}]
+
+[quest.3161.objective_notes]
+why = '''
+Tanaris: these two are notes in the tracker and journal, not shaded
+over the zone. Their places are emptied in ManualObjectives; `hold` keeps
+routing off the quest giver until they're done.
+Gahz'ridian (3161): "collected from little sand mounds all across the
+zone": the Gahz'ridian Dirt (QuestieDB object 140971), found with the
+Gahz'ridian Detector the quest gives.
+`zone`: found all over the zone: no map pin from the game's marker, and
+auto-routing only when nothing else has a destination
+(Catalog:IsZoneWide).
+'''
+
+[[quest.3161.objective_notes.value]]
+note = "sand mounds all over Tanaris"
+hold = true
+zone = true
+tip = "Dig up the little sand mounds (Gahz'ridian Dirt) all over Tanaris - the Gahz'ridian Detector the quest gives you shows them"
+match = "gahz'ridian ornament"
+
+[quest.3446]
+title = "Into the Depths"
+
+[quest.3446.turnin_note]
+why = "Sunken Temple (from a Wowhead comment)."
+value = "At the Altar of Hakkar, at the very bottom of the temple - from the entrance, the spiral stairs down on the right."
+
+[quest.3447]
+title = "Secret of the Circle"
+
+[quest.3447.turnin_note]
+value = "At the Idol of Hakkar on the Altar of Hakkar (bottom of the temple). It answers only after the six statues on the Hall of Serpents balcony ring above the altar are lit in order - which also summons Atal'alarion. Order (Wowhead): south, north, south-west, south-east, north-west, north-east."
+
+[quest.4787]
+title = "The Ancient Egg"
+
+[quest.4787.objectives]
+why = '''
+The Ancient Egg (4787, Horde), The Hinterlands: the cave entrance is
+atop Jintha'alor (59.1, 78.6), the egg in the room at the back (57.5,
+86.6). The cave mouth first, so the arrow takes you up to it, then the
+egg (object 175889).
+'''
+value = [["Ancient Egg (cave entrance)|1425|32|59.1|78.6", "Ancient Egg|1425|32|57.5|86.6"]]
+
+[quest.4787.objective_notes]
+why = "Sunken Temple chains."
+
+[[quest.4787.objective_notes.value]]
+note = "cave atop Jintha'Alor, back room"
+tip = "The cave entrance is on top of Jintha'Alor (59.1, 78.6). The egg is in the room at the back (57.5, 86.6), past more elite trolls"
+match = "ancient egg"
+
+[quest.8893]
+title = "The Super Egg-O-Matic"
+
+[quest.8893.pickup_needs]
+why = '''
+EGG_SPOTS: Quests whose giver wants an item before you can take them: the quest
+EGG_SPOTS: is taken and handed in on the spot, so it's never in the log while
+EGG_SPOTS: you're out getting the item, and its objective places never show.
+EGG_SPOTS: Quest id -> { item = id, name = item name, bring = who takes it,
+EGG_SPOTS: where = words for the tooltip, spots = "mapId:x,y;x,y;..." }. The spots
+EGG_SPOTS: are drawn as the item's pin while the quest is available and the item
+EGG_SPOTS: isn't in the bags (QuestPins.lua); the giver's tooltip says what to bring.
+EGG_SPOTS: The Super Egg-O-Matic (2741, then the repeatable 8893), Gadgetzan: give
+EGG_SPOTS: the machine a Hippogryph Egg. The eggs are QuestieDB object 141931, nine
+EGG_SPOTS: spawns on the hippogryph nests in south-east Feralas.
+'''
+
+[quest.8893.pickup_needs.value]
+item = 8564
+name = "Hippogryph Egg"
+where = "Feralas, the hippogryph nests (about 57, 77)"
+bring = "the Egg-O-Matic in Gadgetzan"
+spots = "1444:58.62,75.53;58.27,76.71;55.91,76.03;57.01,78.22;57.31,77.35;58.48,76.11;56.65,75.89;57.98,76.3;53.66,74.37"
+
+[quest.95753]
+title = "Challenge of the Desert Wolf"
+
+[quest.95753.rule]
+why = '''
+Challenge of the Desert Wolf (the Odd Totem, Tanaris 43.0, 41.3): the
+game doesn't offer it straight away. QuestieDB gives it no rule. Wowhead
+Forever lists it as step 2 of the "Odd Totems" series, after Odd Totems
+(95751, "Investigate the Odd Totems in Tanaris"), which neither
+QuestieDB nor Carbonite has. Its text reads like a shaman's quest, but
+no source says so, so only the series order is encoded. Rules:Check
+asks the game whether 95751 is done, so it works without a row for it.
+'''
+value = "s=95751"
+
+[quest.97540]
+title = "Oasis"
+
+[quest.97540.start]
+why = '''
+Oasis (97540), the Forever breadcrumb: picked up from Tooga on the
+escort, at the pond at 41, 54, and turned in there (Wowhead Forever
+comment: "Take him to these coordinates first during Tooga's Quest if
+you want to complete the breadcrumb quest called Oasis. /way 41 54 ...
+You pick up the quest and turn it in there."; checked in game).
+ManualRules: only while Tooga's Quest is in the log.
+'''
+value = "5955|1446|32|41.0|54.0"
+
+[quest.97540.turnin]
+value = "5955|1446|32|41.0|54.0"
+
+[quest.97540.rule]
+why = "Oasis (97540): only on Tooga's escort (ManualStartOverride)."
+value = "p=1560"

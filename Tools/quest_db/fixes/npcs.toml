@@ -1,0 +1,69 @@
+# npcs: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[npc.142122]
+
+[npc.142122.name_if_missing]
+why = '''
+Steamwheedle Port's Wanted Poster (QuestieDB object 142122), 66.82, 22.29.
+The same as Names[142122].
+'''
+value = "Wanted Poster"
+
+[npc.252019]
+
+[npc.252019.name_if_missing]
+why = "The same as Names[252019]."
+value = "Abra Cadabra"
+
+[npc.256222]
+
+[npc.256222.position]
+why = '''
+Ketharas (256222), Mount Hyjal. User: "in moonglade i see an ! for 2
+quest from ketharas, however she is not in moonglade she is in hyjal
+at 73.2 81.8". Carbonite had her on Dendrite Starblaze's spot in
+Moonglade (56.22, 30.64) on all 20 of her quests; QuestieDB has her
+in Mount Hyjal at 73.34, 81.88, matching the user.
+'''
+value = "2482|73.34|81.88"
+
+[npc.259256]
+
+[npc.259256.name_if_missing]
+why = '''
+Tunk, the ogre blacksmith in Krol'dok Stronghold (QuestieDB NPC 259256).
+The same as Names[259256].
+'''
+value = "Tunk"
+
+[npc.259961]
+
+[npc.259961.name_if_missing]
+why = '''
+Riverglades dock, 79.45, 52.71: turn-in for Twice Misplaced Trust (97332)
+and giver of the Riverglades coast quests (95118-95123).
+The same as Names[259961].
+'''
+value = "Wharfmaster Whizzbuzz"
+
+[npc.260386]
+
+[npc.260386.name_if_missing]
+why = '''
+Commander Folkar, chained up inside Alcaz Prison (FDJ 2.1.7: NPC 260386).
+The same as Names[260386].
+'''
+value = "Commander Folkar"
+
+[npc.263757]
+
+[npc.263757.position]
+why = '''
+Felflick (263757), Mount Hyjal (QuestDataSuggestions2.md item 3).
+QuestieDB has 48.58, 73.54; the standalone collector met him at
+49.33, 77.15 every one of 13 times, over 9 quests - about 80 yards
+south.
+'''
+value = "2482|49.33|77.15"

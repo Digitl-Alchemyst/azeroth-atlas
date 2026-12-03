@@ -1,0 +1,123 @@
+# Sunken Temple: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.109]
+title = "Sunken Temple"
+
+[dungeon.109.objective_hints]
+why = '''
+Sunken Temple (instance 109): the egg is filled in the Avatar of
+Hakkar's room (the quest's journal note: "Fill the Egg of Hakkar from
+the Hakkari Bloodkeepers to summon the Avatar of Hakkar"); Jammal'an's
+barrier (DungeonLootData's note).
+'''
+
+[[dungeon.109.objective_hints.value]]
+boss = "Avatar of Hakkar"
+text = "Fill the Egg of Hakkar in his room from the Hakkari Bloodkeepers - that summons the Avatar"
+match = "filled egg of hakkar"
+
+[[dungeon.109.objective_hints.value]]
+boss = "Jammal'an the Prophet"
+text = "Kill the six troll guardians on the balconies first - that drops his barrier"
+match = "head of jammal'an"
+
+[dungeon.109.quest_marks]
+
+[[dungeon.109.quest_marks.value]]
+map = 220
+title = "Statue"
+text = "Click the statues in this order, then the Idol of Hakkar in the middle answers"
+quest = 3447
+marks = [
+    [0.4985, 0.5908, "south"],
+    [0.4985, 0.3094, "north"],
+    [0.4207, 0.5234, "south-west"],
+    [0.5763, 0.5234, "south-east"],
+    [0.4207, 0.3887, "north-west"],
+    [0.5763, 0.3887, "north-east"],
+]
+
+# The temple's drop-anywhere objectives: a note on the tracker, never a spot on
+# the map (2026-11-29, held 2026-12-02 when the recordings moved into the build).
+
+[quest.1445]
+title = "The Temple of Atal'Hakkar"
+
+[quest.1445.objectives]
+why = '''
+Fetish of Hakkar drops from the Atal'ai trolls all over the Sunken Temple: no
+spot on any map, just the tracker note below (user, 2026-11-29: "no need
+to mark these 2 on the map ... just note on the tracker"; 2026-12-02: "make
+sure those sunken temple quest remain how we have them hidden from map and
+only noted"). Held to the imported entry, which places nothing, so no
+recorded spot or room is added to it - by the build, or in game by a
+player's own recordings (players' recordings had put 11 spots on the
+Swamp of Sorrows map and 3 rooms on the temple's).
+'''
+value = [["Fetish of Hakkar|1435|32|0|0|5.01|3.34"]]
+
+[quest.1445.objective_notes]
+why = '''
+These drop from mobs all over Sunken Temple: just a note on the tracker
+(the "(...)" after the objective).
+'''
+
+[[quest.1445.objective_notes.value]]
+note = "Atal'ai trolls all over the temple"
+tip = "Drops from the Atal'ai trolls everywhere in the Sunken Temple - no one spot"
+match = "fetish of hakkar"
+
+[quest.4143]
+title = "Haze of Evil"
+
+[quest.4143.objectives]
+why = '''
+Atal'ai Haze drops from the worms, lurkers and oozes all over the Sunken Temple: no
+spot on any map, just the tracker note below (user, 2026-11-29: "no need
+to mark these 2 on the map ... just note on the tracker"; 2026-12-02: "make
+sure those sunken temple quest remain how we have them hidden from map and
+only noted"). Held to the imported entry, which places nothing, so no
+recorded spot or room is added to it - by the build, or in game by a
+player's own recordings (nothing recorded for it yet).
+'''
+value = [["Atal'ai Haze|220|32|0|0|5.01|3.34"]]
+
+[quest.4143.objective_notes]
+why = '''
+These drop from mobs all over Sunken Temple: just a note on the tracker
+(the "(...)" after the objective).
+'''
+
+[[quest.4143.objective_notes.value]]
+note = "worms, lurkers, oozes all over the temple"
+tip = "Drops from the temple's worms, lurkers and oozes everywhere in the Sunken Temple - no one spot"
+match = "atal'ai haze"
+
+[quest.4146]
+title = "Zapper Fuel"
+
+[quest.4146.objectives]
+why = '''
+Atal'ai Haze drops from the worms, lurkers and oozes all over the Sunken Temple: no
+spot on any map, just the tracker note below (user, 2026-11-29: "no need
+to mark these 2 on the map ... just note on the tracker"; 2026-12-02: "make
+sure those sunken temple quest remain how we have them hidden from map and
+only noted"). Held to the imported entry, which places nothing, so no
+recorded spot or room is added to it - by the build, or in game by a
+player's own recordings (players' recordings had shaded the Hall of
+Serpents on the temple's map).
+'''
+value = [["Atal'ai Haze|1435|32|0|0|5.01|3.34"]]
+
+[quest.4146.objective_notes]
+why = '''
+These drop from mobs all over Sunken Temple: just a note on the tracker
+(the "(...)" after the objective).
+'''
+
+[[quest.4146.objective_notes.value]]
+note = "worms, lurkers, oozes all over the temple"
+tip = "Drops from the temple's worms, lurkers and oozes everywhere in the Sunken Temple - no one spot"
+match = "atal'ai haze"

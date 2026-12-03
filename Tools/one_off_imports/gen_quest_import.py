@@ -5,7 +5,8 @@ quests of its own (ids from 90000 up, in zones like The Drowned City) and runs
 others Carbonite never had. QuestieDB's Forever database has them, so for every
 quest id it has and the Carbonite rows lack, this writes a row in Carbonite's
 own shape - header, giver, turn-in, objective spawn points - which the catalog
-then loads like any other (Quest/Data/QuestDBImported.lua).
+then loads like any other (Tools/quest_db/seed/QuestDBImported.lua, through the
+quest database build).
 
 Also evaluates Questie's quest blacklist (Questie/Database/Corrections/
 QuestieQuestBlacklist.lua) for this server: quests that are duplicates, not in

@@ -1,0 +1,88 @@
+# Zul'Farrak: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.209]
+title = "Zul'Farrak"
+
+[dungeon.209.objective_areas]
+why = '''
+Troll Temper (3042): "trolls everywhere" - the whole walkable
+part of the map, the entry path up to the temples.
+Scarab Shells (2865): the Scarabs round Theka the Martyr's room.
+'''
+
+[[dungeon.209.objective_areas.value]]
+hover = true
+x = 0.45
+y = 0.42
+h = 0.76
+map = 219
+text = "Drops from nearly every Sandfury troll in Zul'Farrak"
+w = 0.6
+match = "troll temper"
+
+[[dungeon.209.objective_areas.value]]
+map = 219
+x = 0.533
+y = 0.255
+h = 0.12
+text = "The Scarabs round Theka the Martyr's room"
+w = 0.12
+match = "uncracked scarab"
+
+[dungeon.209.objective_hints]
+why = "Zul'Farrak (instance 209)."
+
+[[dungeon.209.objective_hints.value]]
+boss = "Hydromancer Velratha"
+text = "Hydromancer Velratha drops it - she patrols by the pool and the Gong"
+match = "tiara of the deep"
+
+[[dungeon.209.objective_hints.value]]
+boss = "Sergeant Bly"
+text = "Sergeant Bly drops it, after the pyramid event"
+match = "divino-matic rod"
+
+[[dungeon.209.objective_hints.value]]
+boss = "Nekrum Gutchewer"
+text = "Nekrum Gutchewer drops it, in the pyramid event"
+match = "nekrum's medallion"
+
+[[dungeon.209.objective_hints.value]]
+boss = "Theka the Martyr"
+text = "Theka the Martyr drops the First Tablet"
+match = "first mosh'aru"
+
+[[dungeon.209.objective_hints.value]]
+boss = "Hydromancer Velratha"
+text = "Hydromancer Velratha drops the Second Tablet"
+match = "second mosh'aru"
+
+[[dungeon.209.objective_hints.value]]
+boss = "Theka the Martyr"
+text = "Read the Tablet of Theka, in Theka the Martyr's room"
+match = "spider god"
+
+[[dungeon.209.objective_hints.value]]
+boss = "Witch Doctor Zum'rah"
+text = "From the Zul'Farrak Zombies and Shallow Graves in Zum'rah's graveyard"
+match = "farraki papyrus"
+
+[quest.2936]
+title = "The Spider God"
+
+[quest.2936.dungeons]
+why = '''
+The Spider God (2936): read the Tablet of Theka inside Zul'Farrak (key
+219). Its row only has a point by the entrance, so the Venom Bottles
+chain (Hinterlands) wasn't seen as leading to ZF.
+'''
+value = "219"
+
+[quest.96775]
+title = "Zum'rah's Head"
+
+[quest.96775.dungeons]
+why = "Zum'rah's Head (Horde, Mazu'kon): Zum'rah drops it in Zul'Farrak"
+value = "219"

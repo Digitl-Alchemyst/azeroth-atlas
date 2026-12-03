@@ -27,13 +27,13 @@ local Q = AzerothAtlas.Modules.Quest
 local Api = Q.Api
 
 local QuestData = AzerothAtlas.QuestData or {}
+-- Built by Tools/quest_db/build.py: QuestieDB's rules with the hand-written
+-- ones (fixes field `rule`) already in place, and each quest's race mask
+-- already letting in a faction that the recordings or Wowhead Forever show
+-- doing it.
 local RuleData = QuestData.Rules or {}
--- Hand-written rules (Quest/Data/QuestDBManual.lua) win.
-for questID, packed in pairs(QuestData.ManualRules or {}) do RuleData[questID] = packed end
 local StartItemData = QuestData.StartItems or {}
 local PatrolData = QuestData.Patrols or {}
--- Hand-drawn patrols (Quest/Data/QuestDBManual.lua) win too.
-for npcId, packed in pairs(QuestData.ManualPatrols or {}) do PatrolData[npcId] = packed end
 local QuestItemData = QuestData.QuestItems or {}
 local Prev = QuestData.Prev or {}
 
@@ -101,10 +101,12 @@ local function raceBit()
     return bit or nil
 end
 
--- True when the quest recordings (QuestCollector.lua) show a player of
--- this faction ("Horde" / "Alliance") with the quest, or with any quest it
--- leads to: proof the faction can take it, whatever QuestieDB's race limit
--- or Carbonite's faction field says. A later quest proves its prerequisites
+-- True when the player's own quest recordings (QuestCollector.lua) show a
+-- player of this faction ("Horde" / "Alliance") with the quest, or with any
+-- quest it leads to: proof the faction can take it, whatever QuestieDB's
+-- race limit or Carbonite's faction field says. (What everyone recorded
+-- the build has already folded into the quest's side and race mask:
+-- Tools/quest_db/apply.lua.) A later quest proves its prerequisites
 -- too (Violence Into Verdure, done by a Horde player, needs Seeds for a New
 -- Season, which no recording has). Cached until the recordings gain a
 -- faction (Collector.SideSerial).
@@ -154,28 +156,6 @@ end
 
 local function recordedForFaction(questID)
     return Rules:RecordedForFaction(questID, UnitFactionGroup and UnitFactionGroup("player"))
-end
-
--- Wowhead Forever's side for the quest (QuestDBWowhead.lua,
--- Tools/one_off_imports/gen_wowhead_side.py) lets this faction past a race mask that shuts
--- out ALL of its races (QuestieDB does that to some quests Wowhead shows
--- for both, e.g. Blackthorne Blackout). A mask that keeps some of the
--- faction's races is a real race limit and stays.
-local FACTION_RACES = {
-    Alliance = { 1, 4, 8, 64, 1024, 2 ^ 32 },     -- Human, Dwarf, Night Elf, Gnome, Draenei, race 95
-    Horde = { 2, 16, 32, 128, 512, 2 ^ 33 },      -- Orc, Undead, Tauren, Troll, Blood Elf, race 96
-}
-local FACTION_SIDE = { Alliance = 1, Horde = 2 }
-local function wowheadAllows(questID, mask)
-    local side = (QuestData.WowheadSide or {})[questID]
-    if side == nil then return false end
-    local faction = UnitFactionGroup and UnitFactionGroup("player")
-    local races = FACTION_RACES[faction or ""]
-    if not races then return false end
-    for _, b in ipairs(races) do
-        if floor(mask / b) % 2 == 1 then return false end
-    end
-    return side == 0 or side == FACTION_SIDE[faction]
 end
 
 -- { [skillLineId] = rank } for every skill the character has, or nil
@@ -299,7 +279,7 @@ function Rules:Check(questID, level)
 
     if r.r then
         local bit = raceBit()
-        if bit and floor(r.r / bit) % 2 == 0 and not recordedForFaction(questID) and not wowheadAllows(questID, r.r) then
+        if bit and floor(r.r / bit) % 2 == 0 and not recordedForFaction(questID) then
             return false, "wrong race"
         end
     end

@@ -759,25 +759,25 @@ do
     check("Sawyer: shown as a chain", select(2, C:GetChainPart(97006)) == 4, C:GetChainPart(97006))
 end
 -- 2026-12-02 (user: "dont mark it alliance only if my horde brother did the
--- quest"): QuestieDB 1.1.9 made Blackthorne Blackout (93422) Alliance-
--- only; a Horde recording of it beats that.
+-- quest"): a Horde recording of a quest beats an Alliance-only race limit.
+-- Everyone's recordings reach the game as the build's RecordedSides (the
+-- player's own through the Collector's store, collector.lua).
 do
     local R = Q.Rules
     local saved = PLAYER.level
     local QD = AzerothAtlas.QuestData
-    local wowhead = QD.WowheadSide; QD.WowheadSide = {}    -- the recordings alone (Wowhead: see below)
     PLAYER.level = 58; R._raceBit = nil   -- the orc, not an earlier test's race
-    check("faction: Blackthorne Blackout Alliance-only to a Horde orc", select(2, R:Check(93422, 58)) == "wrong race",
-        select(2, R:Check(93422, 58)))
-    local shipped = AzerothAtlas.QuestData.Collected.quests
-    shipped[93422] = { side = { H = true } }
+    local function race() return select(2, R:Check(91564, 58)) end
+    check("faction: Itching for a Fixing Alliance-only to a Horde orc", race() == "wrong race", race())
+    local had = QD.RecordedSides[91564]
+    QD.RecordedSides[91564] = "H"
     Q.Collector.SideSerial = (Q.Collector.SideSerial or 0) + 1     -- as a new recording does
-    check("faction: recorded by a Horde player -> offered to Horde", R:Check(93422, 58) == true)
-    shipped[93422] = { side = { A = true } }
+    check("faction: recorded by a Horde player -> offered to Horde", race() ~= "wrong race", race())
+    QD.RecordedSides[91564] = "A"
     Q.Collector.SideSerial = Q.Collector.SideSerial + 1
-    check("faction: an Alliance recording doesn't help Horde", select(2, R:Check(93422, 58)) == "wrong race")
-    shipped[93422] = nil
-    QD.WowheadSide = wowhead
+    check("faction: an Alliance recording doesn't help Horde", race() == "wrong race", race())
+    QD.RecordedSides[91564] = had
+    Q.Collector.SideSerial = Q.Collector.SideSerial + 1
     PLAYER.level = saved
 end
 
@@ -786,8 +786,6 @@ end
 do
     local R = Q.Rules
     local saved = PLAYER.level
-    local QD = AzerothAtlas.QuestData
-    local wowhead = QD.WowheadSide; QD.WowheadSide = {}
     PLAYER.level = 58; R._raceBit = nil
     -- D: recorded by a Horde player; and its prerequisite, which no
     -- recording has (Violence Into Verdure needs Seeds for a New Season).
@@ -800,7 +798,6 @@ do
     local horde = { faction = "Horde", class = "WARRIOR", level = 58, showLowLevel = true }
     check("Horde recordings: Carbonite-flagged Alliance quest stays so (Rocket Gnomes)", not C:IsEligible(92094, horde))
     check("Horde recordings: Outcast Necromancers past Carbonite's Alliance flag", C:IsEligible(92846, horde))
-    QD.WowheadSide = wowhead
     PLAYER.level = saved
     -- E: the blacklist reads Questie.IsForever as true.
     check("River Ends shown on Forever", C.Quests[7790] ~= nil and not C:IsBlacklisted(7790))
@@ -813,26 +810,24 @@ do
 end
 
 -- 2026-12-02 (user: "for any faction only quest do a search against wow head
--- and veryfiy"): Wowhead Forever's side (QuestDBWowhead.lua).
+-- and veryfiy"): Wowhead Forever's side (seed QuestDBWowhead.lua), applied
+-- by the build: into the row's side, and a race mask that shut out a whole
+-- faction opened (Tools/tests/quest_db.py checks the rule itself).
 do
     local R = Q.Rules
-    local QD = AzerothAtlas.QuestData
     local saved = PLAYER.level
     PLAYER.level = 60; R._raceBit = nil     -- an orc
-    check("Wowhead: Blackthorne Blackout is for both, past QuestieDB's Alliance mask", QD.WowheadSide[93422] == 0
-        and select(2, R:Check(93422, 60)) ~= "wrong race", select(2, R:Check(93422, 60)))
+    check("Wowhead: Blackthorne Blackout is for both, past QuestieDB's Alliance mask",
+        select(2, R:Check(93422, 60)) ~= "wrong race", select(2, R:Check(93422, 60)))
     check("Wowhead: Taking to New Heights too", select(2, R:Check(92171, 60)) ~= "wrong race", select(2, R:Check(92171, 60)))
-    check("Wowhead: Itching for a Fixing stays Alliance", QD.WowheadSide[91564] == 1 and select(2, R:Check(91564, 60)) == "wrong race")
-    -- A race limit inside the faction isn't Wowhead's to lift: Troll / Undead
-    -- only (1881) stays closed to an orc even with a "both" entry.
-    QD.WowheadSide[1881] = 0
+    check("Wowhead: Itching for a Fixing stays Alliance", select(2, R:Check(91564, 60)) == "wrong race")
+    -- A race limit inside the faction stays: Troll / Undead only (1881).
     check("Wowhead: a race limit within the faction stays", select(2, R:Check(1881, 60)) == "wrong race", select(2, R:Check(1881, 60)))
-    QD.WowheadSide[1881] = nil
     local horde = { faction = "Horde", class = "WARRIOR", level = 60, showLowLevel = true }
     local alliance = { faction = "Alliance", class = "WARRIOR", level = 60, showLowLevel = true }
     check("Wowhead: Shen'dralas's Proof of Concept is Horde-only (Carbonite: both)", C:IsEligible(92873, horde) and not C:IsEligible(92873, alliance))
     check("Wowhead: Gerenzo's Orders is for both (Carbonite: Horde)", C:IsEligible(1090, alliance) and C:IsEligible(1090, horde))
-    check("Wowhead: hand-set ManualSide still wins (Not My Circus)", C:IsEligible(95982, horde))
+    check("Wowhead: the hand-set side (fixes) still wins (Not My Circus)", C:IsEligible(95982, horde))
     PLAYER.level = saved
 end
 
@@ -841,18 +836,8 @@ end
 do
     local QD = AzerothAtlas.QuestData
     local K = Q.Collector
-    -- A: hand data wins over recordings. (Stemming the Demon Tide: 3
-    -- recorded spots outside the data's areas.)
-    local with = #C.Quests[95793].Objectives[1]
-    QD.ManualObjectives[95793] = { [1] = {} }; K:Apply(95793)
-    local without = #C.Quests[95793].Objectives[1]
-    QD.ManualObjectives[95793] = nil; K:Apply(95793)
-    check("A: ManualObjectives keeps recorded spots off", without < with and without > 0, with .. " -> " .. without)
-    check("A: back once the hand entry goes", #C.Quests[95793].Objectives[1] == with)
-    local text = K:Combined(95793).obj[1].text
-    QD.ObjectiveNotes[95793] = { { match = text:lower():sub(1, 8), zone = true, note = "x" } }; K:Apply(95793)
-    check("A: a zone-wide note keeps recorded spots off", #C.Quests[95793].Objectives[1] == without, text)
-    QD.ObjectiveNotes[95793] = nil; K:Apply(95793)
+    -- A: hand data wins over recordings (applied by the build:
+    -- Tools/tests/quest_db.py, Stemming the Demon Tide).
     check("A: Gahz'ridian stays unshaded with the user's 24 recorded spots", #(C.Quests[3161].Objectives[1] or {}) == 0)
     check("A: Tanaris Field Sampling stays unshaded", #(C.Quests[654].Objectives[2] or {}) == 0)
     -- 1: Neeru Fireblade, Orgrimmar.
@@ -886,6 +871,54 @@ do
     check("7: A Sampling of Putrescence ships its recorded rates",
         C:WithDropRate(86577, "Putrescent Bear Organs: 0/8"):find("(64%)", 1, true) ~= nil
         and C:WithDropRate(86577, "Putrescent Wolf Organs: 0/8"):find("(53%)", 1, true) ~= nil)
+end
+
+-- 2026-11-29 (user: "no need to mark these 2 on the map ... just note on the
+-- tracker"), held 2026-12-02 (user: "make sure those sunken temple quest
+-- remain how we have them hidden from map and only noted"): Fetish of
+-- Hakkar and Atal'ai Haze drop all over the Sunken Temple. No spot on any
+-- map, no room, just the tracker note - also after a player records spots.
+do
+    local QD = AzerothAtlas.QuestData
+    local K = Q.Collector
+    local function spots(q)
+        local n = 0
+        for _, s in ipairs(C.Quests[q].Objectives[1] or {}) do
+            local _, _, _, x, y = strsplit("|", s)
+            if (tonumber(x) or 0) > 0 or (tonumber(y) or 0) > 0 then n = n + 1 end
+        end
+        return n
+    end
+    local function rooms()
+        local n = 0
+        for _, d in ipairs(QD.DungeonObjectiveRooms[109] or {}) do
+            if d.match:find("fetish", 1, true) or d.match:find("haze", 1, true) then n = n + 1 end
+        end
+        return n
+    end
+    for _, q in ipairs({ 1445, 4143, 4146 }) do
+        check("Sunken Temple " .. q .. ": no spot on any map", spots(q) == 0, spots(q))
+        check("Sunken Temple " .. q .. ": the tracker note", QD.ObjectiveNotes[q] and QD.ObjectiveNotes[q][1].note ~= nil)
+        local note = C:ObjectiveNote(q, (q == 1445 and "Fetish of Hakkar" or "Atal'ai Haze") .. ": 0/5")
+        check("Sunken Temple " .. q .. ": the tracker shows the note", note and note.note:find("all over the temple", 1, true) ~= nil,
+            note and note.note)
+    end
+    check("Sunken Temple: no rooms shaded for them", rooms() == 0, rooms())
+    -- A player's own recording of both, spots and rooms (the same code path
+    -- as the Collector's store).
+    QD.Collected = { version = 1, names = {}, drops = {}, quests = {
+        [1445] = { name = "The Temple of Atal'Hakkar", start = {}, finish = {}, side = { H = true }, obj = {
+            [1] = { text = "Fetish of Hakkar", type = "item", cells = { [1435161092] = 9, [1435153077] = 4 }, src = {}, inst = {},
+                rooms = { ["109|Hall of the Cursed"] = 9 } } } },
+        [4146] = { name = "Zapper Fuel", start = {}, finish = {}, side = { H = true }, obj = {
+            [1] = { text = "Atal'ai Haze", type = "item", cells = { [1435161092] = 9 }, src = {}, inst = {},
+                rooms = { ["109|Hall of Serpents"] = 9 } } } },
+    } }
+    K:Apply(1445); K:Apply(4146)
+    check("Sunken Temple: a player's recorded spots stay off the map", spots(1445) == 0 and spots(4146) == 0, spots(1445) .. "/" .. spots(4146))
+    check("Sunken Temple: a player's recorded rooms stay off the map", rooms() == 0, rooms())
+    QD.Collected = nil
+    K:Apply(1445); K:Apply(4146)
 end
 
 print(("%d passed, %d failed"):format(pass, fail))

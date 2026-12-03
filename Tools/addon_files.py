@@ -86,6 +86,18 @@ _XML_REF = re.compile(r"<(?:Script|Include)\s+file\s*=\s*\"([^\"]+)\"", re.I)
 _XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
+def quest_db_problem():
+    """None when Quest/Data is what Tools/quest_db/build.py makes from its
+    inputs (seed, fixes, recordings), else what's wrong. Deploy and release
+    refuse to ship a stale or hand-edited quest database."""
+    import subprocess, sys
+    r = subprocess.run([sys.executable, str(ROOT / "Tools" / "quest_db" / "build.py"), "--check"],
+                       cwd=ROOT, capture_output=True, text=True)
+    if r.returncode == 0:
+        return None
+    return (r.stdout + r.stderr).strip() or "build.py --check failed"
+
+
 def missing_from_load_list(base, toc_name, files):
     """Files the .toc and its .xml lists load that aren't in `files`.
 

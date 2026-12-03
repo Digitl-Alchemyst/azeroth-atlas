@@ -1,4 +1,4 @@
-"""Writes Quest/Data/QuestDBRules.lua: what the Carbonite rows don't carry.
+"""Writes Tools/quest_db/seed/QuestDBRules.lua: what the Carbonite rows don't carry.
 
 Called by gen_quest_data.py, which owns the quest rows; everything here comes
 from QuestieDB (see questie_db.py) and is keyed by the same quest and NPC ids.

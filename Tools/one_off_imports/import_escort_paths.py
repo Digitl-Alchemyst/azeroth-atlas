@@ -28,8 +28,8 @@ Sources (downloaded each run, nothing kept):
     each zone map's world bounds, for world -> zone percent. Read from
     the wago snapshot (wago.py); --download takes the newest build.
 The classic escorts walk the same way on WoW Forever. WoW Forever's new
-escorts aren't in any server project - those are traced by hand into
-QuestDBManual.lua's ManualRoutes.
+escorts aren't in any server project - those are traced by hand as hand
+fixes (field `route`, Tools/quest_db/fixes).
 """
 import csv
 import io

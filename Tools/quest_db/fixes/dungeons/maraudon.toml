@@ -1,0 +1,108 @@
+# Maraudon: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.349]
+title = "Maraudon"
+
+[dungeon.349.objective_hints]
+why = "Maraudon (instance 349)."
+
+[[dungeon.349.objective_hints.value]]
+boss = "Lord Vyletongue"
+text = "Lord Vyletongue drops the Celebrian Diamond"
+match = "celebrian diamond"
+
+[[dungeon.349.objective_hints.value]]
+boss = "Noxxion"
+text = "Noxxion drops the Celebrian Rod"
+match = "celebrian rod"
+
+[[dungeon.349.objective_hints.value]]
+boss = "Celebras the Cursed"
+text = "Celebras the Redeemed makes it here, where Celebras the Cursed falls"
+match = "scepter of celebras"
+
+[dungeon.349.objective_rooms]
+why = '''
+Maraudon. Rot and Regret (93404): the Vial of Earth Song Water. Wowhead:
+"In the waters below the last boss Princess Theradras, swims the another
+boss Rotgrip. In the eastern part of this pool, under the stone bridge,
+is a round water geyser above the surface. Interact with this to loot
+Vial of Earth Song Water".
+Vyletongue Corruption (7029 / 7041): the vines are in the orange
+wing (warcraft.wiki.gg: "Find the Vylestem vines inside the
+orange caverns"; FDJ: "inside (orange side)").
+An'she's Radiance (96776): "past the earth song falls", a chamber
+"filled with brilliant white crystals and guarded by mighty giants",
+the crystal "At the highest part of this chamber" (Wowhead Forever quest
+text; FDJ the same). Our room data has no such chamber, so Earth Song
+Falls is the nearest named room.
+The Pariah's Instructions (7067): the Spirit of Veng is in The Noxious
+Hollow (checked in game), while the amulet is in the bags and his gem
+isn't.
+Maraudos: "roaming the Wicked Grotto" (warcraft.wiki.gg).
+'''
+
+[[dungeon.349.objective_rooms.value]]
+room = "Earth Song Falls"
+text = "Click the round water geyser in the east of Rotgrip's pool, under the stone bridge, below Princess Theradras"
+match = "vial of earth song"
+
+[[dungeon.349.objective_rooms.value]]
+room = "Foulspore Cavern"
+text = "Use the Filled Cerulean Vial by a Vylestem Vine, then kill the Noxxious Scion"
+match = "vylestem vines"
+
+[[dungeon.349.objective_rooms.value]]
+withItem = 17757
+room = "The Noxious Hollow"
+withoutItem = 17765
+text = "Veng - the Gem of the Fifth Kahn"
+match = "amulet of union"
+
+[[dungeon.349.objective_rooms.value]]
+withItem = 17757
+room = "The Wicked Grotto"
+withoutItem = 17764
+text = "Maraudos roams here - the Gem of the Fourth Kahn"
+match = "amulet of union"
+
+[[dungeon.349.objective_rooms.value]]
+room = "Earth Song Falls"
+text = "Go on past Earth Song Falls to the chamber of white crystals guarded by giants - the crystal is at its highest part"
+match = "an'she"
+
+[quest.7046]
+title = "The Scepter of Celebras"
+
+[quest.7046.objectives]
+value = [["Create the Scepter of Celebras|280|32|0|0"]]
+
+[quest.93450]
+title = "Phantasmal Problems"
+
+[quest.93450.dungeons]
+why = '''
+Objectives recorded inside a dungeon that no source named (collected
+data, Docs/CollectedReport.md). Neither row has an objective line.
+Phantasmal Problems (Vindael, Shen'dralas): Phantasmal Blade
+'''
+value = "280"
+
+[quest.96776]
+title = "An'she's Radiance"
+
+[quest.96776.objective_notes]
+
+[[quest.96776.objective_notes.value]]
+note = "inside Maraudon, past Earth Song Falls"
+tip = "Past Earth Song Falls, in the chamber of brilliant white crystals guarded by giants - the crystal at the highest part of it (quest text, FDJ)"
+match = "an'she"
+
+[quest.96776.dungeons]
+why = '''
+No source linked it to Maraudon (280): the row has no objectives at all.
+An'she's Radiance (Horde, Olana Brighthoof, Mulgore)
+'''
+value = "280"

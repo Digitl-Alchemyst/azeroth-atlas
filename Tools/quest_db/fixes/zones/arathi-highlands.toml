@@ -1,0 +1,25 @@
+# Arathi Highlands: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.665]
+title = "Sunken Treasure"
+
+[quest.665.objectives]
+why = '''
+Sunken Treasure (665), Arathi Highlands: the escort ends in the cave at
+35.7, 79.7 (checked in game). Carbonite's area sits at 33.5, 80.0,
+outside it.
+'''
+value = [["Defend Professor Phizzlethorpe|1417|32|35.7|79.7"]]
+
+[quest.92867]
+title = "Ground to Keep"
+
+[quest.92867.classes]
+why = '''
+Ground to Keep, Arathi Highlands: a rogue quest that can be shared with
+other classes. QuestieDB and Carbonite have no class requirement on it.
+ROGUE
+'''
+value = 8

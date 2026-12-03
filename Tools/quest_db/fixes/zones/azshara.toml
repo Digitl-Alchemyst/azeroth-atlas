@@ -1,0 +1,19 @@
+# Azshara: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.8256]
+title = "The Ichor of Undeath"
+
+[quest.8256.objective_notes]
+why = '''
+The Ichor of Undeath (8256): QuestieDB lists 53 undead that drop it,
+in the Plaguelands, Duskwood, Deadwind Pass, Stranglethorn, Azshara
+and Winterspring; the user bought it in Orgrimmar. The row's Azshara
+point (37.4, 49.6, near the giver) is kept.
+'''
+
+[[quest.8256.objective_notes.value]]
+note = "undead drop it, or the Auction House"
+tip = "Drops from undead (the Plaguelands, Duskwood, Deadwind Pass, Stranglethorn, Azshara, Winterspring), or buy it at the Auction House"
+match = "ichor of undeath"

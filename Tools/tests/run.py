@@ -32,9 +32,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 QUEST_FILES = [
     "Quest/Data/QuestDB1.lua", "Quest/Data/QuestDB2.lua", "Quest/Data/QuestDB3.lua",
     "Quest/Data/QuestDB4.lua", "Quest/Data/QuestDB5.lua", "Quest/Data/QuestDB6.lua",
-    "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
-    "Quest/Data/QuestDBRoutes.lua", "Quest/Data/QuestDBChains.lua", "Quest/Data/QuestDBDropRates.lua",
-    "Quest/Data/QuestDBWowhead.lua", "Quest/Data/QuestDBManual.lua", "Quest/Data/QuestDBCollected.lua",
+    "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBRoutes.lua",
+    "Quest/Data/QuestDBChains.lua", "Quest/Data/QuestDBDropRates.lua", "Quest/Data/QuestDBSteps.lua",
+    "Quest/Data/QuestDBDungeons.lua",
     "Map/Data/DungeonRoomData.lua",
     "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestCollector.lua", "Quest/QuestDebug.lua", "Quest/QuestExport.lua", "Quest/QuestPins.lua",
     "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua", "Quest/QuestItems.lua",
@@ -48,8 +48,8 @@ MAP_FILES = [
     "Util/Group.lua", "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
     "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveExits.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
     "Map/DungeonPins.lua",
-    "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
-    "Quest/Data/QuestDBManual.lua", "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestPins.lua",
+    "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBSteps.lua",
+    "Quest/Data/QuestDBDungeons.lua", "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestPins.lua",
 ]
 PERMISSIVE = """
 STUB = setmetatable({}, { __call = function() return nil end, __index = function(t, k) return t end })
@@ -235,6 +235,7 @@ def static_suite(check):
 
 if __name__ == "__main__":
     import static_checks
+    import quest_db
     total_pass = total_fail = 0
     for name, run in [
         ("syntax", syntax),
@@ -265,6 +266,7 @@ if __name__ == "__main__":
                                       setup=QUESTIE_SETUP)),
         ("waypoints.lua", lambda: suite("waypoints.lua", ["Map/Waypoints.lua"],
                                         setup=QUESTIE_SETUP + WAYPOINT_SETUP)),
+        ("quest_db (build)", lambda: static_suite(quest_db.check)),
         ("globals (static)", lambda: static_suite(static_checks.globals_check)),
         ("lookups (static)", lambda: static_suite(static_checks.lookups_check)),
     ]:

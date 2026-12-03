@@ -1,0 +1,54 @@
+# Thunder Bluff: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.3786]
+title = "Morrowgrain Research"
+
+[quest.3786.objectives]
+value = [{}]
+
+[quest.3786.objective_notes]
+
+[[quest.3786.objective_notes.value]]
+note = "grow it with the Evergreen Pouch"
+hold = true
+bagLabel = "soil"
+tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain"
+bagItem = 11018
+match = "morrowgrain"
+
+[quest.3786.quest_items]
+
+[[quest.3786.quest_items.value]]
+tip = "Open it - it sometimes holds Morrowgrain"
+item = 11024
+open = true
+
+[[quest.3786.quest_items.value]]
+item = 11020
+tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing"
+
+[quest.3804]
+title = "Morrowgrain to Thunder Bluff"
+
+[quest.3804.objective_notes]
+
+[[quest.3804.objective_notes.value]]
+note = "grow it with the Evergreen Pouch"
+hold = true
+bagLabel = "soil"
+tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain"
+bagItem = 11018
+match = "morrowgrain"
+
+[quest.3804.quest_items]
+
+[[quest.3804.quest_items.value]]
+tip = "Open it - it sometimes holds Morrowgrain"
+item = 11024
+open = true
+
+[[quest.3804.quest_items.value]]
+item = 11020
+tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing"

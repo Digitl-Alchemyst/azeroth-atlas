@@ -1,0 +1,83 @@
+# Feralas: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.2845]
+title = "Wandering Shay"
+
+[quest.2845.objective_notes]
+
+[[quest.2845.objective_notes.value]]
+note = "she follows you - no set path"
+tip = "Shay follows you but wanders off: ring Shay's Bell to call her back, and lead her to Rockbiter's camp (42.4, 22.0)"
+match = "take shay"
+
+[quest.2845.quest_items]
+value = [{ item = 9189, tip = "Ring it to call Shay back when she wanders off" }]
+
+[quest.2845.route]
+why = "Wandering Shay: Shay Leafrunner, Feralas -> Rockbiter's camp"
+value = false
+
+[quest.3791]
+title = "The Mystery of Morrowgrain"
+
+[quest.3791.objectives]
+value = [{}]
+
+[quest.3791.objective_notes]
+
+[[quest.3791.objective_notes.value]]
+note = "grow it with the Evergreen Pouch"
+hold = true
+bagLabel = "soil"
+tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain"
+bagItem = 11018
+match = "morrowgrain"
+
+[quest.3791.quest_items]
+
+[[quest.3791.quest_items.value]]
+tip = "Open it - it sometimes holds Morrowgrain"
+item = 11024
+open = true
+
+[[quest.3791.quest_items.value]]
+item = 11020
+tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing"
+
+[quest.3792]
+title = "Morrowgrain to Feathermoon Stronghold"
+
+[quest.3792.objective_notes]
+
+[[quest.3792.objective_notes.value]]
+note = "grow it with the Evergreen Pouch"
+hold = true
+bagLabel = "soil"
+tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain"
+bagItem = 11018
+match = "morrowgrain"
+
+[quest.3792.quest_items]
+
+[[quest.3792.quest_items.value]]
+tip = "Open it - it sometimes holds Morrowgrain"
+item = 11024
+open = true
+
+[[quest.3792.quest_items.value]]
+item = 11020
+tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing"
+
+[quest.7481]
+title = "Elven Legends"
+
+[quest.7481.objectives]
+why = '''
+Elven Legends (Horde, 7481). The row placed the objective on open ground
+in north Feralas, unnamed ("nil"). It's the Skeletal Remains of Telmius
+Dreamseeker (QuestieDB object 179544), which only spawn inside Dire Maul,
+as the Alliance quest (7482) has it.
+'''
+value = [["Master Kariel Winthalus Found|234|32|3.74|0|5.01|3.34"]]

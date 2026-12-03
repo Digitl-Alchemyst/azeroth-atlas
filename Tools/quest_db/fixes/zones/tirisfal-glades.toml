@@ -1,0 +1,15 @@
+# Tirisfal Glades: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.5405]
+title = "Argent Dawn Commission"
+
+[quest.5405.turnin]
+why = '''
+Argent Dawn Commission (5405, Horde). The row's turn-in was the Alliance
+officer at Chillwind Camp. QuestieDB: Argent Officer Garush (10839) at
+the Bulwark, Tirisfal 83.19, 68.45; the collector handed it in at
+83.14, 68.54.
+'''
+value = "10839|1420|32|83.19|68.45"

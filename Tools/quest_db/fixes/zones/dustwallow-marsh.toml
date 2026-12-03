@@ -1,0 +1,40 @@
+# Dustwallow Marsh: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.7070]
+title = "Shadowshard Fragments"
+
+[quest.7070.objective_steps]
+why = '''
+The Alliance copies of the Maraudon outer-cave quests.
+The same as ManualObjectivesByText[7068].
+'''
+
+[[quest.7070.objective_steps.value]]
+list = [
+    "Shadowshard elementals|1443|35|25|52|40.08|6.68",
+    "Shadowshard elementals|1443|35|25|53|60.12|33.40",
+    "Shadowshard elementals|1443|35|25|58|50.10|6.68",
+    "Shadowshard elementals|1443|35|26|59|40.08|6.68",
+]
+drops = { item = 17756, name = "Shadowshard Fragment", npcs = [11777, 11778, 11779] }
+only = true
+match = "shadowshard fragment"
+
+[quest.7070.objective_notes]
+
+[[quest.7070.objective_notes.value]]
+note = "Shadowshard elementals, purple-side outer cave"
+tip = "Drops from the Shadowshard Smashers and Rumblers in the outer caves, on the purple side (25-30, 52-60) - not inside the dungeon"
+match = "shadowshard fragment"
+
+[quest.95263]
+title = "Somber News"
+
+[quest.95263.start_if_missing]
+why = "Somber News"
+value = "Perfumed Note|2994|32|74.5|71.4"
+
+[quest.95263.rule]
+value = "s=95262"

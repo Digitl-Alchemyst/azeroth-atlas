@@ -1,0 +1,38 @@
+# Uldaman: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.70]
+title = "Uldaman"
+
+[dungeon.70.objective_hints]
+why = '''
+Keyed by instance id (as above). Which boss drops what: QuestieDB's item
+drop lists; where the rest is: Forever Dungeon Journal's boss notes.
+Objectives named after their boss (Gahz'rilla's Electrified Scale,
+Nekrum's Medallion, Zum'rah's Head, Princess Theradras) find it on
+their own.
+Uldaman (instance 70).
+'''
+
+[[dungeon.70.objective_hints.value]]
+boss = "Grimlok"
+text = "Grimlok drops the sapphire"
+match = "necklace sapphire"
+
+[[dungeon.70.objective_hints.value]]
+boss = "Archaedas"
+text = "Archaedas drops the power source"
+match = "necklace power source"
+
+[[dungeon.70.objective_hints.value]]
+boss = "Ironaya"
+text = "From the Obsidian Sentinel, just past Ironaya toward the back entrance (journal)"
+match = "obsidian power source"
+
+[dungeon.230]
+title = "Uldaman"
+
+[dungeon.230.more_entrances]
+why = "Uldaman's back entrance, Badlands 67.8, 44.2 (checked in game)."
+value = ["Uldaman (back entrance)|1418|67.8|44.2"]

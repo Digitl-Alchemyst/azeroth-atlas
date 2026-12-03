@@ -1,0 +1,76 @@
+# Orgrimmar: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.2283]
+title = "Necklace Recovery"
+
+[quest.2283.objective_notes]
+
+[[quest.2283.objective_notes.value]]
+note = "Shadowforge and Stonevault mobs, all over"
+tip = "Drops from the Shadowforge dwarves and Stonevault troggs all over Uldaman"
+match = "shattered necklace"
+
+[quest.3121]
+title = "A Strange Request"
+
+[quest.3121.turnin]
+why = "A Strange Request: to Neeru, see ManualStartOverride[3122]"
+value = "3216|1454|32|49.47|50.59"
+
+[quest.3122]
+title = "Return to Witch Doctor Uzer'i"
+
+[quest.3122.start]
+why = '''
+Return to Witch Doctor Uzer'i (3122): from Neeru Fireblade in the Cleft
+of Shadow, Orgrimmar (QuestieDB npc 3216, 49.47, 50.59; recorded at
+49.4, 50.4). Carbonite had her under another id at Azj'Tordin's spot in
+Feralas.
+'''
+value = "3216|1454|32|49.47|50.59"
+
+[quest.7068]
+title = "Shadowshard Fragments"
+
+[quest.7068.objective_steps]
+why = '''
+Maraudon's outer caves (see ObjectiveNotes). These sit under the outer
+caves' own map (Map/Data/CaveMaps.lua), on Desolace.
+
+Shadowshard Fragments (7068, 7070 below): the Smashers and Rumblers of
+the purple-side outer cave: QuestieDB's 15 spawns and 9 recorded loot
+spots, 1% cells with one cell of margin. Their rows sent it to the
+dungeon's entrance.
+'''
+
+[[quest.7068.objective_steps.value]]
+list = [
+    "Shadowshard elementals|1443|35|25|52|40.08|6.68",
+    "Shadowshard elementals|1443|35|25|53|60.12|33.40",
+    "Shadowshard elementals|1443|35|25|58|50.10|6.68",
+    "Shadowshard elementals|1443|35|26|59|40.08|6.68",
+]
+drops = { item = 17756, name = "Shadowshard Fragment", npcs = [11777, 11778, 11779] }
+only = true
+match = "shadowshard fragment"
+
+[quest.7068.objective_notes]
+why = '''
+Maraudon's outer caves: elementals for shards, the vial for Vyletongue
+Corruption, the Nameless Prophet for the necklace, and three Khans for
+gems are all done outside. Places: ManualObjectivesByText.
+'''
+
+[[quest.7068.objective_notes.value]]
+note = "Shadowshard elementals, purple-side outer cave"
+tip = "Drops from the Shadowshard Smashers and Rumblers in the outer caves, on the purple side (25-30, 52-60) - not inside the dungeon"
+match = "shadowshard fragment"
+
+[quest.7668]
+title = "The Darkreaver Menace"
+
+[quest.7668.keep]
+why = "The Darkreaver Menace (Scholomance, Horde)"
+value = true

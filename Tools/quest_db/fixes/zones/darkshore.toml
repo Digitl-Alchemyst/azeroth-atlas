@@ -1,0 +1,20 @@
+# Darkshore: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.5321]
+title = "The Sleeper Has Awakened"
+
+[quest.5321.objective_notes]
+
+[[quest.5321.objective_notes.value]]
+note = "he follows you - no set path"
+tip = "Kerlonian follows you to Maestra's Post in Ashenvale (27.3, 35.6). When he falls asleep, use the Horn of Awakening on him"
+match = "escort kerlonian"
+
+[quest.5321.quest_items]
+value = [{ item = 13536, tip = "Use it on Kerlonian when he falls asleep" }]
+
+[quest.5321.route]
+why = "The Sleeper Has Awakened: Kerlonian, Darkshore -> Maestra's Post"
+value = false

@@ -1,0 +1,442 @@
+# Desolace: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.1375]
+title = "Khan Shaka"
+
+[quest.1375.rule]
+why = '''
+Khan Shaka (1375, Warug, Desolace): QuestieDB (classic's rule) asks for
+Gizmo for Warug (1371) and Friendly with the Magram, but the game didn't
+offer it at Friendly with Warug's earlier quests done. Wowhead Forever
+lists no prerequisite, and every quest Forever added after Warug's
+(Valley of Bones, Mountain of Bones, Outcast Necromancers) needs
+Honored. Inferred from that: Honored (9000). If Warug still doesn't
+offer it at Honored, it's the chain instead.
+'''
+value = "s=1371;n=1381;m=93:9000"
+
+[quest.7028]
+title = "Twisted Evils"
+
+[quest.7028.objective_notes]
+why = "Maraudon."
+
+[[quest.7028.objective_notes.value]]
+note = "most mobs in Maraudon"
+tip = "Drops from nearly every mob in Maraudon"
+match = "theradric crystal"
+
+[quest.7029]
+title = "Vyletongue Corruption"
+
+[quest.7029.objectives]
+why = '''
+Carbonite's rows for the Horde Vyletongue Corruption (7029) and The
+Scepter of Celebras (7046) put the instance's placeholder spots (0, 0 /
+6, 1.5 / 0, 73 / 0, 79) on DESOLACE's map, so they became real points in
+its far corners. The Alliance Vyletongue (7041) has them on Maraudon's
+map, which is right. Both are inside Maraudon (280).
+'''
+value = [["Vylestem Vines healed|280|32|0|0"]]
+
+[quest.7029.objective_steps]
+why = '''
+Vyletongue Corruption (7029, 7041 below): the vial is filled at the
+orange crystal pool in the outer caves - where the user's vial
+filled, 32.75, 65.75 (no source has a position). The vines are
+inside, and wait for the vial (`first`).
+'''
+
+[[quest.7029.objective_steps.value]]
+list = ["Orange crystal pool|1443|32|32.75|65.75"]
+first = true
+only = true
+match = "filled cerulean vial"
+
+[[quest.7029.objective_steps.value]]
+list = ["Vylestem Vines healed|280|32|0|0"]
+only = true
+match = "vylestem vines"
+
+[quest.7029.objective_notes]
+
+[[quest.7029.objective_notes.value]]
+note = "orange crystal pool, outer caves (32.8, 65.8)"
+tip = "Use the Coated Cerulean Vial at the orange crystal pool in the outer caves, 32.8, 65.8 - outside the dungeon"
+match = "filled cerulean vial"
+
+[[quest.7029.objective_notes.value]]
+note = "Foulspore Cavern (orange wing)"
+tip = "Inside the orange wing: stand within 10 yards of a Vylestem Vine and use the Filled Cerulean Vial, then kill the Noxxious Scion that comes out (immune to nature)"
+match = "vylestem vines"
+
+[quest.7041]
+title = "Vyletongue Corruption"
+
+[quest.7041.objective_steps]
+why = '''
+The Alliance copies of the Maraudon outer-cave quests.
+The same as ManualObjectivesByText[7029].
+'''
+
+[[quest.7041.objective_steps.value]]
+list = ["Orange crystal pool|1443|32|32.75|65.75"]
+first = true
+only = true
+match = "filled cerulean vial"
+
+[[quest.7041.objective_steps.value]]
+list = ["Vylestem Vines healed|280|32|0|0"]
+only = true
+match = "vylestem vines"
+
+[quest.7041.objective_notes]
+why = '''
+The Alliance copies of the Maraudon outer-cave quests.
+The same as ObjectiveNotes[7029].
+'''
+
+[[quest.7041.objective_notes.value]]
+note = "orange crystal pool, outer caves (32.8, 65.8)"
+tip = "Use the Coated Cerulean Vial at the orange crystal pool in the outer caves, 32.8, 65.8 - outside the dungeon"
+match = "filled cerulean vial"
+
+[[quest.7041.objective_notes.value]]
+note = "Foulspore Cavern (orange wing)"
+tip = "Inside the orange wing: stand within 10 yards of a Vylestem Vine and use the Filled Cerulean Vial, then kill the Noxxious Scion that comes out (immune to nature)"
+match = "vylestem vines"
+
+[quest.7067]
+title = "The Pariah's Instructions"
+
+[quest.7067.objective_steps]
+why = '''
+The Pariah's Instructions (7067): one objective, the Amulet of Union, in
+steps by the bags: a step quest (StepQuests), "1a" the Nameless Prophet
+(QuestieDB's 4 spawns) for the Amulet of Spirits, then each Khan's
+spirit until its gem is in the bags, in FDJ's order. The spirits' spots
+are QuestieDB's; Maraudos and Veng are inside. Forever names the spirits
+plain "Kolk", "Gelk", "Magra" (from recordings). Magra:
+warcraft.wiki.gg, "a crystal-filled alcove in the northeastern
+Foulspore Pools", 75.6, 26 on the outer caves' orange map = 35.6, 60.3
+on Desolace. Maraudos: "roaming the Wicked Grotto" (the wiki);
+DungeonObjectiveRooms shades the room. Veng: The Noxious Hollow.
+'''
+
+[[quest.7067.objective_steps.value]]
+list = [
+    "The Nameless Prophet|1443|35|27|61|30.06|6.68",
+    "The Nameless Prophet|1443|35|26|62|40.08|20.04",
+    "The Nameless Prophet|1443|35|27|65|30.06|6.68",
+]
+withoutItem = 17757
+drops = { item = 17757, name = "Amulet of Spirits", npcs = [13718] }
+label = "Amulet of Spirits - kill the Nameless Prophet"
+only = true
+match = "amulet of union"
+
+[[quest.7067.objective_steps.value]]
+list = ["Kolk|1443|32|29.66|60.48"]
+withItem = 17757
+withoutItem = 17761
+drops = { item = 17761, name = "Gem of the First Khan", npcs = [12240] }
+label = "Gem of the First Khan - Kolk, middle of the outer caves"
+only = true
+match = "amulet of union"
+
+[[quest.7067.objective_steps.value]]
+list = ["Gelk|1443|32|29.43|56.93"]
+withItem = 17757
+withoutItem = 17762
+drops = { item = 17762, name = "Gem of the Second Kahn", npcs = [12239] }
+label = "Gem of the Second Kahn - Gelk, purple-side outer cave"
+only = true
+match = "amulet of union"
+
+[[quest.7067.objective_steps.value]]
+list = ["Magra|1443|32|35.6|60.3"]
+withItem = 17757
+withoutItem = 17763
+drops = { item = 17763, name = "Gem of the Third Kahn", npcs = [12241] }
+label = "Gem of the Third Kahn - Magra, crystal alcove NE of the orange-side outer cave"
+only = true
+match = "amulet of union"
+
+[[quest.7067.objective_steps.value]]
+list = ["Spirit of Maraudos|280|32|0|0"]
+withItem = 17757
+withoutItem = 17764
+drops = { item = 17764, name = "Gem of the Fourth Kahn", npcs = [12242] }
+label = "Gem of the Fourth Kahn - Maraudos, inside: roams The Wicked Grotto"
+only = true
+match = "amulet of union"
+
+[[quest.7067.objective_steps.value]]
+list = ["Spirit of Veng|280|32|0|0"]
+withItem = 17757
+withoutItem = 17765
+drops = { item = 17765, name = "Gem of the Fifth Kahn", npcs = [12243] }
+label = "Gem of the Fifth Kahn - Veng, inside: The Noxious Hollow"
+only = true
+match = "amulet of union"
+
+[quest.7067.objective_notes]
+why = '''
+The Pariah's Instructions (7067): the Khans' order from FDJ and
+warcraft.wiki.gg, "Middle area = 1st, Purple area = 2nd, Orange area =
+3rd, Purple instance = 4th, Orange instance = 5th" - Kolk, Gelk and
+Magra in the outer caves (QuestieDB; the user killed those three
+there), Maraudos and Veng inside.
+'''
+
+[[quest.7067.objective_notes.value]]
+note = "Nameless Prophet, then the 5 Khans' spirits"
+tip = "Kill the Nameless Prophet in the outer caves for the Amulet of Spirits. Then use the amulet by each Khan to make his spirit show itself, and kill it for its gem: Kolk (middle) and Gelk (purple side) in the outer caves, Magra in the crystal alcove in the north-east of the orange side (35.6, 60.3), Maraudos roaming The Wicked Grotto inside, Veng in The Noxious Hollow inside. Combine the gems with the amulet"
+match = "amulet of union"
+
+[quest.7067.map_steps]
+why = '''
+The Pariah's Instructions: the Nameless Prophet, then the Khans'
+spirits, one after another (ManualObjectivesByText).
+'''
+value = true
+
+[quest.92743]
+title = "A Conqueror's Crown"
+
+[quest.92743.objective_notes]
+why = '''
+A Conqueror's Crown (Magram): the Conqueror's Helm comes out of a
+"Conqueror's Helm" object (580100) in a crypt in the Badlands (Wowhead
+Forever: object in Badlands, no coordinates). map = 1418, the Badlands:
+routing takes the game's own marker for the quest there (the crypt),
+not Desolace.
+'''
+
+[[quest.92743.objective_notes.value]]
+map = 1418
+note = "crypt, Badlands"
+hold = true
+tip = "Loot it from the Conqueror's Helm in a crypt in the Badlands"
+match = "conqueror"
+
+[quest.92754]
+title = "A New Need for Shadow Protection"
+
+[quest.92754.row]
+why = '''
+QuestieDB has the giver (Mirda, 70.47, 70.39) but no turn-in, so the
+import skipped it; Wowhead Forever: turned in to Mirda.
+'''
+
+[quest.92754.row.value]
+Start = "253097|1443|32|70.47|70.39"
+Quest = "A New Need for Shadow Protection|3|35|30|0|0|0"
+End = "253097|1443|32|70.47|70.39"
+
+[quest.92754.provided_items]
+why = "A New Need for Shadow Protection (Magram, Mirda): alchemy, 3"
+value = "13459:0:Greater Shadow Protection Potion"
+
+[quest.92755]
+title = "Mysterious Mysticism"
+
+[quest.92755.provided_items]
+why = "Mysterious Mysticism (Gelkis, Halea): enchanting, 3"
+value = "11135:0:Greater Mystic Essence"
+
+[quest.92814]
+title = "I Need a Tailor"
+
+[quest.92814.provided_items]
+why = "I Need a Tailor (Gelkis, Molkar): tailoring"
+value = "10008:0:White Bandit Mask"
+
+[quest.92817]
+title = "Leather Technique"
+
+[quest.92817.provided_items]
+why = "Leather Technique (Gelkis, Talra): leatherworking"
+value = "5739:0:Barbaric Harness"
+
+[quest.92818]
+title = "Big, No, MASSIVE Iron Axes"
+
+[quest.92818.provided_items]
+why = "Big, No, MASSIVE Iron Axes (Magram, Grolkar): blacksmithing, 2"
+value = "3855:0:Massive Iron Axe"
+
+[quest.92844]
+title = "Mountain of Bones"
+
+[quest.92844.objectives]
+why = '''
+Mountain of Bones (92844, "Gently Cursed Bones") and Outcast
+Necromancers (92846), Orgrul, south of Magram Village: both cover
+roughly the same area, but no row had an objective, so only single
+points showed. Gently Cursed Bones drop from the Undead Ravagers
+(QuestieDB: 26 spawns); the necromancers have 4 spawns among them. 1%
+cells round those spawns (one cell either side, two for the
+necromancers).
+'''
+value = [
+    ["Gently Cursed Bone|1443|35|62|80|30.06|6.68", "Gently Cursed Bone|1443|35|62|81|40.08|6.68", "Gently Cursed Bone|1443|35|62|82|40.08|6.68", "Gently Cursed Bone|1443|35|63|83|30.06|6.68", "Gently Cursed Bone|1443|35|63|84|40.08|6.68", "Gently Cursed Bone|1443|35|63|85|40.08|6.68", "Gently Cursed Bone|1443|35|62|86|50.10|6.68", "Gently Cursed Bone|1443|35|58|87|30.06|6.68", "Gently Cursed Bone|1443|35|62|87|50.10|6.68", "Gently Cursed Bone|1443|35|58|88|30.06|6.68", "Gently Cursed Bone|1443|35|62|88|40.08|6.68", "Gently Cursed Bone|1443|35|57|89|90.18|6.68", "Gently Cursed Bone|1443|35|57|90|90.18|6.68", "Gently Cursed Bone|1443|35|57|91|90.18|6.68", "Gently Cursed Bone|1443|35|61|92|50.10|6.68", "Gently Cursed Bone|1443|35|61|93|50.10|6.68"],
+]
+
+[quest.92846]
+title = "Outcast Necromancers"
+
+[quest.92846.objectives]
+value = [
+    ["Outcast Necromancer|1443|35|58|87|30.06|6.68", "Outcast Necromancer|1443|35|62|87|30.06|6.68", "Outcast Necromancer|1443|35|57|88|90.18|6.68", "Outcast Necromancer|1443|35|57|89|100.20|6.68", "Outcast Necromancer|1443|35|57|90|100.20|6.68", "Outcast Necromancer|1443|35|58|91|90.18|6.68", "Outcast Necromancer|1443|35|62|92|40.08|6.68"],
+]
+
+[quest.92847]
+title = "Corrupting Tears"
+
+[quest.92847.objective_steps]
+why = '''
+Corrupting Tears (92847): Imbued Tears are bought from Warug, Magram
+Village (see ObjectiveNotes).
+Petrified Bark: the accursed trees (Petrified Tree, object 582187) round
+the pylon at 46, 36, seen out to 40, 29 / 50, 47 / 48, 25 (two recorded
+loots at 45, 38 and 48, 39 fall inside). 1% cells filling the triangle
+those three points make, plus 1% round it.
+'''
+
+[[quest.92847.objective_steps.value]]
+list = ["Warug|1443|32|74.97|68.16"]
+match = "imbued tears"
+
+[[quest.92847.objective_steps.value]]
+list = [
+    "Petrified Bark|2652|35|47|24|20.04|6.68",
+    "Petrified Bark|2652|35|45|25|40.08|6.68",
+    "Petrified Bark|2652|35|43|26|60.12|6.68",
+    "Petrified Bark|2652|35|41|27|80.16|6.68",
+    "Petrified Bark|2652|35|39|28|100.20|6.68",
+    "Petrified Bark|2652|35|39|29|100.20|6.68",
+    "Petrified Bark|2652|35|40|30|100.20|6.68",
+    "Petrified Bark|2652|35|40|31|100.20|6.68",
+    "Petrified Bark|2652|35|41|32|90.18|6.68",
+    "Petrified Bark|2652|35|41|33|90.18|6.68",
+    "Petrified Bark|2652|35|42|34|80.16|6.68",
+    "Petrified Bark|2652|35|42|35|80.16|6.68",
+    "Petrified Bark|2652|35|43|36|70.14|6.68",
+    "Petrified Bark|2652|35|44|37|60.12|6.68",
+    "Petrified Bark|2652|35|44|38|60.12|6.68",
+    "Petrified Bark|2652|35|45|39|50.10|6.68",
+    "Petrified Bark|2652|35|45|40|50.10|6.68",
+    "Petrified Bark|2652|35|46|41|50.10|6.68",
+    "Petrified Bark|2652|35|46|42|50.10|6.68",
+    "Petrified Bark|2652|35|47|43|40.08|6.68",
+    "Petrified Bark|2652|35|47|44|40.08|6.68",
+    "Petrified Bark|2652|35|48|45|30.06|6.68",
+    "Petrified Bark|2652|35|49|46|20.04|6.68",
+    "Petrified Bark|2652|35|49|47|20.04|6.68",
+]
+match = "petrified bark"
+
+[quest.92847.objective_notes]
+why = '''
+Corrupting Tears (92847), Orgrul, Shen'dralas. Petrified Bark comes from
+object 582187, the "accursed trees" back in the valley (quest text),
+looted from trees all over the area; no source has a spawn for it. Seen
+round the pylon at 46, 36: shaded there in ManualObjectivesByText below.
+Imbued Tears: Wowhead Forever "purchased in Desolace", and the quest
+text says to ask Warug for his crystals: placed in
+ManualObjectivesByText below.
+'''
+
+[[quest.92847.objective_notes.value]]
+note = "Petrified Trees, 40-50, 25-47"
+tip = "Loot it from the Petrified Trees around the pylon at 46, 36 - out to about 40, 29, 48, 25 and 50, 47"
+match = "petrified bark"
+
+[[quest.92847.objective_notes.value]]
+note = "buy from Warug, Magram Village"
+tip = "Bought from Warug at Magram Village, Desolace 75.0, 68.2 - needs Honored with the Magram"
+match = "imbued tears"
+
+[quest.96222]
+title = "Khan Hratha"
+
+[quest.96222.objective_steps]
+why = '''
+Khan Hratha (96222), Umarak, Desolace. The log's only objective is the
+Maraudine Key Fragment, from Khan Hratha (5402, 29.55, 52.0). The quest
+text: "Find a war horn mouthpiece from the centaur there and use it to
+challenge him atop the highest peak". Wowhead lists the War Horn
+Mouthpiece (6074) as a required item; QuestieDB has it dropping from
+the Maraudine centaurs of the Valley of Spears.
+
+A step quest (StepQuests below): "1a" the mouthpiece, over the
+centaurs' spawns (59 of the 7 field droppers, 1% cells with one cell of
+margin, kept clear of the peak so the two stay apart), dotted to "1b"
+the peak where you blow the horn. Routing takes the mouthpiece until
+it's in the bags, then the peak; the map drops "1a" then.
+`drops`: the mob tooltips (QuestTooltips.lua).
+'''
+
+[[quest.96222.objective_steps.value]]
+list = [
+    "War Horn Mouthpiece|1443|35|34|52|30.06|20.04",
+    "War Horn Mouthpiece|1443|35|34|55|20.04|13.36",
+    "War Horn Mouthpiece|1443|35|34|57|30.06|6.68",
+    "War Horn Mouthpiece|1443|35|27|58|100.20|6.68",
+    "War Horn Mouthpiece|1443|35|27|59|120.24|6.68",
+    "War Horn Mouthpiece|1443|35|27|60|140.28|13.36",
+    "War Horn Mouthpiece|1443|35|28|62|50.10|6.68",
+    "War Horn Mouthpiece|1443|35|34|62|30.06|6.68",
+    "War Horn Mouthpiece|1443|35|38|62|30.06|6.68",
+    "War Horn Mouthpiece|1443|35|29|63|30.06|6.68",
+    "War Horn Mouthpiece|1443|35|29|64|50.10|13.36",
+    "War Horn Mouthpiece|1443|35|28|66|60.12|6.68",
+    "War Horn Mouthpiece|1443|35|28|67|50.10|6.68",
+    "War Horn Mouthpiece|1443|35|28|68|40.08|6.68",
+    "War Horn Mouthpiece|1443|35|29|69|30.06|6.68",
+]
+withoutItem = 6074
+label = "War Horn Mouthpiece - from the Maraudine centaurs"
+only = true
+match = "maraudine key"
+
+[quest.96222.objective_steps.value.drops]
+item = 6074
+name = "War Horn Mouthpiece"
+npcs = [4654, 4655, 4656, 4657, 4658, 4659, 6069, 6070, 4704]
+
+[[quest.96222.objective_steps.value]]
+list = ["Khan Hratha|1443|32|29.55|52.0"]
+withItem = 6074
+label = "Maraudine Key Fragment - blow the horn here, kill Khan Hratha"
+drops = { item = 6077, name = "Maraudine Key Fragment", npcs = [5402] }
+only = true
+match = "maraudine key"
+
+[quest.96222.objective_notes]
+why = '''
+Khan Hratha (96222): see ManualObjectivesByText - the mouthpiece
+comes first.
+'''
+
+[[quest.96222.objective_notes.value]]
+note = "War Horn Mouthpiece first, then call out the Khan"
+tip = "Get a War Horn Mouthpiece from the Maraudine centaurs in the Valley of Spears, then use it atop the highest peak (29.6, 52.0) to challenge Khan Hratha - he drops the key fragment"
+match = "maraudine key"
+
+[quest.96222.quest_items]
+why = "Khan Hratha (96222): the War Horn Mouthpiece is used to call him out."
+
+[[quest.96222.quest_items.value]]
+item = 6074
+tip = "Use it atop the highest peak in the Valley of Spears (29.6, 52.0) to challenge Khan Hratha"
+
+[quest.96222.map_steps]
+why = '''
+Khan Hratha: the War Horn Mouthpiece off the centaurs, then the peak
+where it's blown (ManualObjectivesByText).
+'''
+value = true

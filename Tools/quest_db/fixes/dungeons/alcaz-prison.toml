@@ -1,0 +1,196 @@
+# Alcaz Prison: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.2994]
+title = "Alcaz Prison"
+
+[dungeon.2994.objective_areas]
+why = '''
+Alcaz Prison (instance 2994). Its levels are Forever Dungeon Journal's
+own pictures, no game map: `floor` = FDJ's level, x, y, w, h 0-1 on it.
+Our room data has nothing on its first level. Where the mobs are:
+Warcraft Tavern's guide: from the entrance "head straight ahead ...
+You'll mostly be fighting assorted Strashaz Nagas there", to
+Tidemistress Ca'zass at the end (two Enchantresses with her); "head
+left ... That direction is crawling with Defias personnel", to Overseer
+Wrex's room and its cells.
+Sunken Temple (109): the Fetish of Hakkar and the Atal'ai Haze drop from
+mobs all over, so they aren't marked on the map, only noted on the
+tracker. See ObjectiveNotes.
+'''
+
+[[dungeon.2994.objective_areas.value]]
+y = 0.58
+x = 0.355
+floor = 1
+h = 0.66
+text = "The Strashaz naga hold the corridor south from the entrance, down to Tidemistress Ca'zass"
+w = 0.3
+match = "strashaz"
+
+[[dungeon.2994.objective_areas.value]]
+y = 0.33
+x = 0.6
+floor = 1
+h = 0.46
+text = "From the Defias guards - the east wing, round Overseer Wrex and his cells"
+w = 0.38
+match = "blood red bandana"
+
+[quest.95262]
+title = "The Secret Prison"
+
+[quest.95262.turnin_if_missing]
+why = "The Secret Prison"
+value = "Perfumed Note|2994|32|74.5|71.4"
+
+[quest.95262.dungeons]
+why = "The Secret Prison (Alliance): the note past Blazeroar"
+value = "2994"
+
+[quest.95309]
+title = "No Orc Left Behind"
+
+[quest.95309.turnin_if_missing]
+why = '''
+Alcaz Prison.
+No Orc Left Behind
+FOLKAR: Inside Alcaz Prison (instance 2994: "|2994|" puts a giver inside it, as
+FOLKAR: Krol'dok's Tunk). x, y: FDJ's Maximum Security level, approximate
+FOLKAR: (Map/DungeonPins.lua EXTRA_QUEST_PINS has the sources). Commander Folkar
+FOLKAR: behind Katerina the Cleaner, Mason Connery in a cell of Zarla's room,
+FOLKAR: the Perfumed Note past Blazeroar.
+'''
+value = "260386|2994|32|37.5|78.5"
+
+[quest.95309.dungeons]
+why = "No Orc Left Behind (Horde): find Commander Folkar"
+value = "2994"
+
+[quest.95454]
+title = "The Honor of the Kor'kron"
+
+[quest.95454.start_if_missing]
+why = '''
+Alcaz Prison.
+The Honor of the Kor'kron
+FOLKAR: Inside Alcaz Prison (instance 2994: "|2994|" puts a giver inside it, as
+FOLKAR: Krol'dok's Tunk). x, y: FDJ's Maximum Security level, approximate
+FOLKAR: (Map/DungeonPins.lua EXTRA_QUEST_PINS has the sources). Commander Folkar
+FOLKAR: behind Katerina the Cleaner, Mason Connery in a cell of Zarla's room,
+FOLKAR: the Perfumed Note past Blazeroar.
+'''
+value = "260386|2994|32|37.5|78.5"
+
+[quest.95454.turnin_if_missing]
+why = "The Honor of the Kor'kron"
+value = "Perfumed Note|2994|32|74.5|71.4"
+
+[quest.95454.dungeons]
+why = "The Honor of the Kor'kron (Horde): the note past Blazeroar"
+value = "2994"
+
+[quest.95483]
+title = "Thrall Needs to Know"
+
+[quest.95483.start_if_missing]
+why = '''
+Thrall Needs to Know
+FOLKAR: Inside Alcaz Prison (instance 2994: "|2994|" puts a giver inside it, as
+FOLKAR: Krol'dok's Tunk). x, y: FDJ's Maximum Security level, approximate
+FOLKAR: (Map/DungeonPins.lua EXTRA_QUEST_PINS has the sources). Commander Folkar
+FOLKAR: behind Katerina the Cleaner, Mason Connery in a cell of Zarla's room,
+FOLKAR: the Perfumed Note past Blazeroar.
+'''
+value = "260386|2994|32|37.5|78.5"
+
+[quest.95483.rule]
+why = '''
+Alcaz Prison: neither has a rule, so the map would offer them to anyone.
+Thrall Needs to Know comes from Folkar after Bad News for Folkar; Somber
+News from the note after The Secret Prison (FDJ 2.1.7's chains).
+'''
+value = "s=96369"
+
+[quest.96332]
+title = "A Little Payback"
+
+[quest.96332.dungeons]
+why = "A Little Payback (Horde): Strashaz naga, Ca'zass's Head"
+value = "2994"
+
+[quest.96334]
+title = "Blood Red Bandanas"
+
+[quest.96334.dungeons]
+why = "Blood Red Bandanas (Horde): from the Defias guards"
+value = "2994"
+
+[quest.96335]
+title = "The Man in the Iron Chains"
+
+[quest.96335.start_if_missing]
+why = "The Man in the Iron Chains"
+value = "Mason Connery|2994|32|66.1|60.0"
+
+[quest.96335.turnin_if_missing]
+why = "The Man in the Iron Chains"
+value = "Mason Connery|2994|32|66.1|60.0"
+
+[quest.96335.dungeons]
+why = "The Man in the Iron Chains: Ornate Shackle Key, The Questioner"
+value = "2994"
+
+[quest.96335.dungeon_boss]
+why = "The Man in the Iron Chains: Ornate Shackle Key"
+value = "The Questioner"
+
+[quest.96369]
+title = "Bad News for Folkar"
+
+[quest.96369.start_if_missing]
+why = "Bad News for Folkar"
+value = "Perfumed Note|2994|32|74.5|71.4"
+
+[quest.96369.turnin_if_missing]
+why = '''
+Bad News for Folkar
+FOLKAR: Inside Alcaz Prison (instance 2994: "|2994|" puts a giver inside it, as
+FOLKAR: Krol'dok's Tunk). x, y: FDJ's Maximum Security level, approximate
+FOLKAR: (Map/DungeonPins.lua EXTRA_QUEST_PINS has the sources). Commander Folkar
+FOLKAR: behind Katerina the Cleaner, Mason Connery in a cell of Zarla's room,
+FOLKAR: the Perfumed Note past Blazeroar.
+'''
+value = "260386|2994|32|37.5|78.5"
+
+[quest.96369.dungeons]
+why = "Bad News for Folkar (Horde): back to Folkar"
+value = "2994"
+
+[quest.96381]
+title = "A Bit of Wet Work"
+
+[quest.96381.dungeons]
+why = "A Bit of Wet Work (Alliance): the same"
+value = "2994"
+
+[quest.96772]
+title = "The Dragon's Journal"
+
+[quest.96772.dungeons]
+why = '''
+Alcaz Prison (instance 2994), new to WoW Forever. No row has an
+objective line, so nothing tied these to the prison. Quest list, givers
+and chains: Forever Dungeon Journal 2.1.7 (Data/QuestUpdates.lua,
+alcazquests2) and DungeonGuideForever's quest records.
+The Dragon's Journal (Alliance): Zarla's Journal, from Blazeroar
+'''
+value = "2994"
+
+[quest.96772.dungeon_boss]
+why = '''
+Alcaz Prison (FDJ 2.1.7's loot lists): neither objective names its boss.
+The Dragon's Journal: Zarla's Journal
+'''
+value = "Blazeroar"

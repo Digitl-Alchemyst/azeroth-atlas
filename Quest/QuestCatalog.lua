@@ -36,41 +36,23 @@ local Map = AzerothAtlas.Map
 local Catalog = {}
 Q.Catalog = Catalog
 
+-- The quest database (Quest/Data/QuestDB*.lua), built by
+-- Tools/quest_db/build.py from the imports, the hand fixes and the
+-- players' recordings: every table here is final, nothing is layered at
+-- login. (`build.py --why <questID>` says where a quest's data comes from.)
 local QuestData = AzerothAtlas.QuestData or {}
 local Names = QuestData.Names or {}
 local Prev = QuestData.Prev or {}
 local RequiredClasses = QuestData.RequiredClasses or {}
 local StartAlts = QuestData.StartAlts or {}
--- Escort routes (QuestDBRoutes.lua, generated) and hand-traced ones
--- (QuestDBManual.lua's ManualRoutes, which win).
-local RouteData = QuestData.Routes or {}
-for questID, route in pairs(QuestData.ManualRoutes or {}) do RouteData[questID] = route end
--- More givers from QuestDBManual.lua's ManualStartAlts, added to the
--- generated ones.
-for questID, packed in pairs(QuestData.ManualStartAlts or {}) do
-    StartAlts[questID] = StartAlts[questID] and (StartAlts[questID] .. ";" .. packed) or packed
-end
+local RouteData = QuestData.Routes or {}              -- escort routes
 local EndAlts = QuestData.EndAlts or {}
 local Instances = QuestData.Instances or {}
 local ObjectiveDungeons = QuestData.ObjectiveDungeons or {}
 local EndpointDungeons = QuestData.EndpointDungeons or {}
--- Hand-maintained (Quest/Data/QuestDBManual.lua): quests whose work is
--- done inside a dungeon that no generated table can say, and Start /
--- End positions the generated rows lack.
+-- Quests whose work is done inside a dungeon no imported table can say.
 local QuestDungeons = QuestData.QuestDungeons or {}
-local ManualStart = QuestData.ManualStart or {}
-local ManualEnd = QuestData.ManualEnd or {}
-local ManualObjectives = QuestData.ManualObjectives or {}
--- Class quests no source marks (Ground to Keep, rogue).
-for questID, mask in pairs(QuestData.ManualRequiredClasses or {}) do
-    RequiredClasses[questID] = mask
-end
--- Items the player brings (QuestDBRules' ProvidedItems plus QuestDBManual's
--- ManualProvidedItems) and hand-written objective notes.
-local ProvidedItems = QuestData.ProvidedItems or {}
-for questID, packed in pairs(QuestData.ManualProvidedItems or {}) do
-    ProvidedItems[questID] = packed
-end
+local ProvidedItems = QuestData.ProvidedItems or {}   -- items the player brings
 local ManualObjectiveNotes = QuestData.ObjectiveNotes or {}
 local EMPTY = {}
 
@@ -165,9 +147,9 @@ function Catalog:Start()
 end
 
 function Catalog:FinishLoad()
-    self:ApplyManual()
-    -- What was recorded while questing (QuestCollector.lua) comes before
-    -- Learned, which only fills what's still missing.
+    -- What this player recorded while questing (QuestCollector.lua; what
+    -- everyone recorded is in the database already) comes before Learned,
+    -- which only fills what's still missing.
     if Q.Collector then
         local ok, err = pcall(Q.Collector.ApplyAll, Q.Collector)
         if not ok then Q.Core.log:error("collected quest data failed to apply: %s", tostring(err)) end
@@ -190,10 +172,9 @@ local blacklist
 function Catalog:IsBlacklisted(questID)
     if not blacklist then
         blacklist = {}
+        -- (Less the quests Questie drops that this server has after all:
+        -- the build takes those out, fixes field `keep`.)
         for id in tostring(QuestData.Blacklist or ""):gmatch("%d+") do blacklist[tonumber(id)] = true end
-        -- Quests Questie drops that this server has after all (QuestDBManual's
-        -- BlacklistKeep).
-        for id in pairs(QuestData.BlacklistKeep or EMPTY) do blacklist[id] = nil end
     end
     return blacklist[questID] == true
 end
@@ -212,89 +193,6 @@ local function hasPosition(se)
     if type(se) ~= "string" then return false end
     local _, zone, _, x, y = strsplit("|", se)
     return (tonumber(zone) or 0) ~= 0 and ((tonumber(x) or 0) > 0 or (tonumber(y) or 0) > 0)
-end
-
--- Fills the rows' missing Start / End from Quest/Data/QuestDBManual.lua.
--- Runs before ApplyLearned, which only fills what is still missing.
-function Catalog:ApplyManual()
-    -- Whole rows no source has (A New Need for Shadow Protection).
-    for questID, row in pairs(QuestData.ManualRows or EMPTY) do
-        if not self.Quests[questID] then
-            self.Quests[questID] = row
-            self.Count = self.Count + 1
-        end
-    end
-    -- Wowhead Forever's faction for the quest (QuestDBWowhead.lua), then the
-    -- hand-set ones below, which win.
-    for questID, side in pairs(QuestData.WowheadSide or EMPTY) do
-        local row = self.Quests[questID]
-        if row and type(row.Quest) == "string" and not (QuestData.ManualSide or EMPTY)[questID] then
-            row.Quest = row.Quest:gsub("^([^|]*)|[^|]*", "%1|" .. (side == 0 and "" or side), 1)
-        end
-    end
-    -- A row's faction when its source has it wrong (Not My Circus). The side
-    -- is the header's second field.
-    for questID, side in pairs(QuestData.ManualSide or EMPTY) do
-        local row = self.Quests[questID]
-        if row and type(row.Quest) == "string" then
-            row.Quest = row.Quest:gsub("^([^|]*)|[^|]*", "%1|" .. side, 1)
-        end
-    end
-    for questID, se in pairs(ManualStart) do
-        local row = self.Quests[questID]
-        if row and not hasPosition(row.Start) then row.Start = se end
-    end
-    for questID, se in pairs(ManualEnd) do
-        local row = self.Quests[questID]
-        if row and not hasPosition(row.End) then row.End = se end
-    end
-    -- An NPC the rows place wrongly on all their quests (Ketharas: Moonglade in
-    -- the data, Mount Hyjal in game), moved wherever a Start or End names them.
-    -- Applied before the per-quest overrides, which still win.
-    local npcPos = QuestData.ManualNpcPositions or EMPTY
-    if next(npcPos) then
-        for _, row in pairs(self.Quests) do
-            for _, key in ipairs({ "Start", "End" }) do
-                local se = row[key]
-                local id = type(se) == "string" and se:match("^(%d+)|")
-                local pos = id and npcPos[tonumber(id)]
-                if pos then
-                    local m, x, y = pos:match("^(%d+)|([%d.]+)|([%d.]+)$")
-                    if m then
-                        row[key] = ("%s|%s|32|%s|%s"):format(id, m, x, y)
-                        if key == "Start" then row._startDungeons = nil else row._endDungeons = nil end
-                    end
-                end
-            end
-        end
-    end
-    -- A pickup the row places wrongly (checked in game): replaced, unlike
-    -- ManualStart.
-    for questID, se in pairs(QuestData.ManualStartOverride or EMPTY) do
-        local row = self.Quests[questID]
-        if row then
-            row.Start = se
-            row._startDungeons = nil
-        end
-    end
-    -- The same for a turn-in (Oasis: handed in to Tooga at the pond on the
-    -- escort, not where he stands).
-    for questID, se in pairs(QuestData.ManualEndOverride or EMPTY) do
-        local row = self.Quests[questID]
-        if row then
-            row.End = se
-            row._endDungeons = nil
-        end
-    end
-    -- Unlike Start / End, these replace what the row has.
-    for questID, objs in pairs(ManualObjectives) do
-        local row = self.Quests[questID]
-        if row then
-            row.Objectives = row.Objectives or {}
-            for index, list in pairs(objs) do row.Objectives[index] = list end
-            row._geo = nil
-        end
-    end
 end
 
 -- Fills the rows' missing Start / End from the saved positions.

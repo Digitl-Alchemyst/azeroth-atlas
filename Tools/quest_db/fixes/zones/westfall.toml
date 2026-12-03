@@ -1,0 +1,10 @@
+# Westfall: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.96337]
+title = "More Valuable Than Gold"
+
+[quest.96337.start_if_missing]
+why = "More Valuable Than Gold"
+value = "Mason Connery|2994|32|66.1|60.0"

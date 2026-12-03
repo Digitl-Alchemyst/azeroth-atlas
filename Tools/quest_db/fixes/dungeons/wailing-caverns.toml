@@ -1,0 +1,26 @@
+# Wailing Caverns: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.3366]
+title = "The Glowing Shard"
+
+[quest.3366.row]
+why = '''
+Dungeon quests only Dungeon Questie lists (its LocalData); levels from
+there. No giver position known yet: the quest collector fills that in
+once someone picks them up.
+dropped by Mutanus, Wailing Caverns
+'''
+value = { Quest = "The Glowing Shard|3|25|15|0|0|0" }
+
+[quest.3366.keep]
+why = "The Glowing Shard (Wailing Caverns, from Mutanus)"
+value = true
+
+[quest.3366.dungeons]
+why = '''
+The three rows added from Dungeon Questie (ManualRows).
+The Glowing Shard, Wailing Caverns
+'''
+value = "279"

@@ -1,0 +1,133 @@
+# The Drowned City: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.2970]
+title = "The Drowned City"
+
+[dungeon.2970.objective_hints]
+
+[[dungeon.2970.objective_hints.value]]
+boss = "Zul'Alai"
+text = "The First Tablet is next to Zul'Alai, the first boss"
+match = "first tablet"
+
+[[dungeon.2970.objective_hints.value]]
+boss = "Var'Taka"
+text = "The Second Tablet is near Var'Taka (guide, approximate)"
+match = "second tablet"
+
+[[dungeon.2970.objective_hints.value]]
+boss = "Captain Dreadrise"
+text = "The Third Tablet sits in a skull's mouth near Captain Dreadrise (guide)"
+match = "third tablet"
+
+[[dungeon.2970.objective_hints.value]]
+boss = "Min'loth"
+text = "The Fourth Tablet is behind Min'loth (guide)"
+match = "fourth tablet"
+
+[[dungeon.2970.objective_hints.value]]
+boss = "Captain Dreadrise"
+text = "The Saltseer Coroners are with Captain Dreadrise (guide)"
+match = "saltseer coroner"
+
+[dungeon.2970.objective_rooms]
+why = '''
+Shady Saltseers (95789): the Voodoo-Infused Artifacts drop from the
+Saltseer mobs in the Altar of the Serpent, Captain Dreadrise's room on
+the north side (checked in game).
+'''
+
+[[dungeon.2970.objective_rooms.value]]
+room = "Altar of the Serpent"
+text = "Drop from the Saltseers in the Altar of the Serpent"
+match = "infused artifact"
+
+[quest.95775]
+title = "The Drowned City"
+
+[quest.95775.dungeons]
+why = "The Drowned City (Horde): rubbings of the four tablets"
+value = "2970"
+
+[quest.95776]
+title = "The Only Good Brinescale..."
+
+[quest.95776.dungeons]
+why = "The Only Good Brinescale...: kill Var'Taka"
+value = "2970"
+
+[quest.95787]
+title = "Take Two With Water"
+
+[quest.95787.start_if_missing]
+why = "DIBBS: Loremaster Dibbs, Southshore"
+value = "2277|1424|32|50.6|57.1"
+
+[quest.95787.turnin_if_missing]
+why = "DIBBS: Loremaster Dibbs, Southshore"
+value = "2277|1424|32|50.6|57.1"
+
+[quest.95787.dungeons]
+why = "Take Two With Water (Alliance): rubbings of the four tablets"
+value = "2970"
+
+[quest.95788]
+title = "Magics of the Drowned City"
+
+[quest.95788.start_if_missing]
+why = "DIBBS: Loremaster Dibbs, Southshore"
+value = "2277|1424|32|50.6|57.1"
+
+[quest.95788.turnin_if_missing]
+why = "DIBBS: Loremaster Dibbs, Southshore"
+value = "2277|1424|32|50.6|57.1"
+
+[quest.95788.dungeons]
+why = "Magics of the Drowned City: 5 I'lalai Fetishes"
+value = "2970"
+
+[quest.95789]
+title = "Shady Saltseers"
+
+[quest.95789.turnin_if_missing]
+why = "Krazek, Booty Bay"
+value = "773|1434|32|26.9|77.2"
+
+[quest.95789.dungeons]
+why = "Shady Saltseers: 10 Voodoo-Infused Artifacts"
+value = "2970"
+
+[quest.95791]
+title = "The Saltseer Captain"
+
+[quest.95791.dungeons]
+why = "The Saltseer Captain: Captain Dreadrise + 3 Saltseer Coroners"
+value = "2970"
+
+[quest.96774]
+title = "Ancient Gurubashi Idol"
+
+[quest.96774.dungeons]
+why = "Ancient Gurubashi Idol (Horde)"
+value = "2970"
+
+[quest.96774.dungeon_boss]
+why = "Ancient Gurubashi Idol (Horde)"
+value = "Deathless Marrow"
+
+[quest.97130]
+title = "Ancient Gurubashi Secrets"
+
+[quest.97130.turnin_if_missing]
+why = "Archmage Timear, Dalaran"
+value = "31439|1416|32|15.4|74.0"
+
+[quest.97130.dungeons]
+why = "Ancient Gurubashi Secrets (Alliance)"
+value = "2970"
+
+[quest.97130.dungeon_boss]
+why = "Ancient Gurubashi Secrets (Alliance)"
+value = "Deathless Marrow"

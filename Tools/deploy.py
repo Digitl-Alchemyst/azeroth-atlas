@@ -105,6 +105,10 @@ def main():
         if missing:
             sys.exit(f"{name}: files the game would load are missing:\n  " + "\n  ".join(missing))
 
+    problem = af.quest_db_problem()
+    if problem:
+        sys.exit("The quest database isn't what the build makes - nothing copied:\n" + problem)
+
     restart = []
     for name, base, files, _ in jobs:
         dest = addons / name

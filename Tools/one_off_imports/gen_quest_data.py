@@ -1,4 +1,5 @@
-"""Regenerates AzerothAtlas/Quest/Data/*.lua from Carbonite's quest data.
+"""Regenerates the quest database's seed, AzerothAtlas/Tools/quest_db/seed/*.lua,
+from Carbonite's quest data (python Tools/quest_db/build.py then makes Quest/Data).
 
 Source (GPL-3.0, read-only):
     Carbonite.Quests/Data/camelot/Quests<range>.lua   quest rows
@@ -408,7 +409,7 @@ def main():
     sources = Path(args.sources)
     cam = sources / "Carbonite.Quests" / "Data" / "camelot"
     shared = sources / "Carbonite.Quests" / "Data" / "Shared"
-    out_dir = addons / "AzerothAtlas" / "Quest" / "Data"
+    out_dir = addons / "AzerothAtlas" / "Tools" / "quest_db" / "seed"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     quest_ids = set()

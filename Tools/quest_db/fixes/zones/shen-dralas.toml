@@ -1,0 +1,503 @@
+# Shen'dralas: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.93125]
+title = "Going Home"
+
+[quest.93125.rule]
+why = '''
+Going Home (93125, Rokren, Outcast Hideaway, Shen'dralas): a Gelkis
+quest ("Maintain your reputation with the Gelkis"), but QuestieDB has no
+prerequisite or reputation for it, so the map offered it to a Magram
+player Hated by the Gelkis. Every other quest in the Gelkis line starts
+behind Ongeku (1373), which needs Friendly with the Gelkis (92); the
+same standing here. If a Gelkis player at Friendly still isn't offered
+it, it needs Nerlokh's quests first too.
+'''
+value = "m=92:3000"
+
+[quest.93404]
+title = "Rot and Regret"
+
+[quest.93404.objective_steps]
+why = '''
+Rot and Regret (93404), Woodwyrd, Forlorn Gardens: QuestieDB's
+objectives are Woodwyrd himself (put out his flame) and the Vial of
+Earth Song Water, which is inside Maraudon (280). Only Woodwyrd had a
+position, so routing sent the player to him (the quest giver) for the
+vial. Woodwyrd stays off the map until the vial is in the bags.
+The log lists the vial FIRST, and the row's objective 1 is Woodwyrd's
+point, so the vial was merged with Woodwyrd. `only` drops that line;
+Woodwyrd is placed by his own objective's text (69.5, 71.7: a recorded
+turn-in of Word of the Woods; FDJ's "about 53, 76" is wrong).
+The burning tree next to him (FDJ: 69.5, 71.7): the vial is used on
+it, not on Woodwyrd (QuestieDB credits him).
+'''
+
+[[quest.93404.objective_steps.value]]
+list = ["Vial of Earth Song Water|280|32|0|0"]
+first = true
+only = true
+match = "vial of earth song"
+
+[[quest.93404.objective_steps.value]]
+list = ["Burning tree by Woodwyrd|2652|32|69.5|71.7"]
+only = true
+match = "woodwyrd"
+
+[quest.93404.objective_notes]
+why = '''
+Rot and Regret (93404): see ManualObjectivesByText and
+DungeonObjectiveRooms.
+'''
+
+[[quest.93404.objective_notes.value]]
+note = "inside Maraudon, Rotgrip's pool"
+tip = "Click the round water geyser in the east of Rotgrip's pool, under the stone bridge, below Princess Theradras"
+match = "vial of earth song"
+
+[[quest.93404.objective_notes.value]]
+note = "use the vial on the burning tree"
+tip = "Use the Vial of Earth Song Water on the burning tree next to Woodwyrd (Forlorn Gardens, 69.5, 71.7) - not on Woodwyrd himself"
+match = "woodwyrd"
+
+[quest.93404.quest_items]
+why = '''
+Powering the Pylons (96018): the Pile of Pylon Parts (271882, provided)
+is used on each pylon with 4 mana (FDJ: "Take 8 mana from the arcane
+orbs around Shen'dralas, then use the pylon parts with 4 mana on each
+pylon"). Rot and Regret (93404): the vial is used on the burning tree
+next to Woodwyrd, not on Woodwyrd (FDJ).
+'''
+
+[[quest.93404.quest_items.value]]
+item = 258296
+tip = "Use it on the burning tree next to Woodwyrd - not on Woodwyrd himself"
+
+[quest.93404.map_steps]
+why = '''
+Rot and Regret: a = the Vial of Earth Song Water in Maraudon, b = the
+burning tree next to Woodwyrd, where the vial is used; then the "?"
+on the quest giver.
+'''
+value = "letters"
+
+[quest.93546]
+title = "Spectral Iron Ore"
+
+[quest.93546.objective_steps]
+why = '''
+Spectral Iron Ore (93546), Vindael: the deposits (object 613761,
+"Spectral Iron Deposit") have no spawn anywhere; assumed to spawn in the
+ring round the zone where the mountains are. The ring: every QuestieDB
+spawn in Shen'dralas (area 16651) as 1% cells, gaps under 3% closed,
+then a band from 2% inside the valley's outer edge to 1% outside it (the
+foot of the mountains). Fitted to 10 recorded deposits: 29.5, 54 /
+32.5, 58.5 / 31, 63 / 33.5, 48 / 31.5, 86 / 28.5, 68, all within 2% of
+the edge, all on the WEST side. The rest of the ring is a guess; cut it
+to the west edge if deposits never turn up elsewhere. The gathering
+recorder had 7 exact ones; six match the spots above, the seventh is
+inside the valley at 40.0, 67.3: a 3% square there, first.
+'''
+
+[[quest.93546.objective_steps.value]]
+list = [
+    "Spectral Iron Deposit|2652|35|39|66|30.06|20.04",
+    "Spectral Iron Deposit|2652|35|30|4|70.14|20.04",
+    "Spectral Iron Deposit|2652|35|30|7|80.16|20.04",
+    "Spectral Iron Deposit|2652|35|30|10|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|35|10|30.06|13.36",
+    "Spectral Iron Deposit|2652|35|56|11|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|30|12|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|31|13|70.14|13.36",
+    "Spectral Iron Deposit|2652|35|55|13|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|55|14|60.12|13.36",
+    "Spectral Iron Deposit|2652|35|31|15|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|31|16|70.14|33.40",
+    "Spectral Iron Deposit|2652|35|56|16|70.14|6.68",
+    "Spectral Iron Deposit|2652|35|55|17|100.20|6.68",
+    "Spectral Iron Deposit|2652|35|55|18|110.22|6.68",
+    "Spectral Iron Deposit|2652|35|73|18|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|48|19|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|53|19|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|60|19|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|70|19|70.14|6.68",
+    "Spectral Iron Deposit|2652|35|21|20|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|47|20|110.22|13.36",
+    "Spectral Iron Deposit|2652|35|62|20|160.32|6.68",
+    "Spectral Iron Deposit|2652|35|19|21|50.10|20.04",
+    "Spectral Iron Deposit|2652|35|30|21|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|63|21|170.34|6.68",
+    "Spectral Iron Deposit|2652|35|28|22|100.20|13.36",
+    "Spectral Iron Deposit|2652|35|47|22|90.18|6.68",
+    "Spectral Iron Deposit|2652|35|65|22|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|74|22|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|46|23|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|72|23|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|21|24|120.24|6.68",
+    "Spectral Iron Deposit|2652|35|34|24|40.08|6.68",
+    "Spectral Iron Deposit|2652|35|71|24|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|23|25|80.16|13.36",
+    "Spectral Iron Deposit|2652|35|34|25|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|45|25|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|71|25|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|35|26|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|43|26|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|70|26|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|24|27|70.14|6.68",
+    "Spectral Iron Deposit|2652|35|35|27|140.28|6.68",
+    "Spectral Iron Deposit|2652|35|70|27|40.08|20.04",
+    "Spectral Iron Deposit|2652|35|25|28|70.14|6.68",
+    "Spectral Iron Deposit|2652|35|36|28|120.24|6.68",
+    "Spectral Iron Deposit|2652|35|26|29|70.14|6.68",
+    "Spectral Iron Deposit|2652|35|38|29|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|28|30|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|38|30|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|70|30|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|29|31|160.32|6.68",
+    "Spectral Iron Deposit|2652|35|71|31|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|30|32|150.30|6.68",
+    "Spectral Iron Deposit|2652|35|31|33|150.30|6.68",
+    "Spectral Iron Deposit|2652|35|71|33|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|33|34|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|42|34|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|71|34|40.08|20.04",
+    "Spectral Iron Deposit|2652|35|35|35|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|43|36|30.06|26.72",
+    "Spectral Iron Deposit|2652|35|70|37|50.10|13.36",
+    "Spectral Iron Deposit|2652|35|63|39|110.22|6.68",
+    "Spectral Iron Deposit|2652|35|35|40|30.06|13.36",
+    "Spectral Iron Deposit|2652|35|42|40|40.08|26.72",
+    "Spectral Iron Deposit|2652|35|61|40|120.24|13.36",
+    "Spectral Iron Deposit|2652|35|34|42|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|60|42|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|67|42|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|33|43|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|60|43|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|33|44|130.26|6.68",
+    "Spectral Iron Deposit|2652|35|33|45|120.24|13.36",
+    "Spectral Iron Deposit|2652|35|59|45|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|33|47|40.08|6.68",
+    "Spectral Iron Deposit|2652|35|38|47|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|58|47|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|32|48|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|58|48|40.08|20.04",
+    "Spectral Iron Deposit|2652|35|31|50|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|30|51|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|58|51|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|29|52|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|59|52|50.10|13.36",
+    "Spectral Iron Deposit|2652|35|29|53|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|29|54|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|60|54|40.08|6.68",
+    "Spectral Iron Deposit|2652|35|60|55|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|29|56|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|61|56|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|30|57|40.08|26.72",
+    "Spectral Iron Deposit|2652|35|61|57|70.14|6.68",
+    "Spectral Iron Deposit|2652|35|63|58|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|63|59|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|65|60|50.10|13.36",
+    "Spectral Iron Deposit|2652|35|30|61|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|29|62|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|66|62|40.08|26.72",
+    "Spectral Iron Deposit|2652|35|28|64|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|28|65|40.08|6.68",
+    "Spectral Iron Deposit|2652|35|27|66|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|66|66|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|27|67|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|67|67|70.14|13.36",
+    "Spectral Iron Deposit|2652|35|28|69|30.06|13.36",
+    "Spectral Iron Deposit|2652|35|69|69|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|70|70|40.08|66.80",
+    "Spectral Iron Deposit|2652|35|27|71|40.08|33.40",
+    "Spectral Iron Deposit|2652|35|27|76|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|26|77|40.08|13.36",
+    "Spectral Iron Deposit|2652|35|25|79|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|63|79|60.12|6.68",
+    "Spectral Iron Deposit|2652|35|25|80|40.08|20.04",
+    "Spectral Iron Deposit|2652|35|59|80|150.30|6.68",
+    "Spectral Iron Deposit|2652|35|57|81|170.34|6.68",
+    "Spectral Iron Deposit|2652|35|55|82|190.38|6.68",
+    "Spectral Iron Deposit|2652|35|25|83|50.10|13.36",
+    "Spectral Iron Deposit|2652|35|54|83|80.16|6.68",
+    "Spectral Iron Deposit|2652|35|68|83|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|51|84|90.18|6.68",
+    "Spectral Iron Deposit|2652|35|26|85|110.22|6.68",
+    "Spectral Iron Deposit|2652|35|41|85|50.10|6.68",
+    "Spectral Iron Deposit|2652|35|49|85|90.18|6.68",
+    "Spectral Iron Deposit|2652|35|27|86|300.60|13.36",
+    "Spectral Iron Deposit|2652|35|29|88|230.46|6.68",
+    "Spectral Iron Deposit|2652|35|29|89|30.06|6.68",
+    "Spectral Iron Deposit|2652|35|37|89|40.08|6.68",
+    "Spectral Iron Deposit|2652|35|45|89|30.06|6.68",
+]
+only = true
+match = "spectral iron ore"
+
+[quest.93546.objective_notes]
+why = '''
+Spectral Iron Ore (93546), Vindael, Shen'dralas. Quest text: "Search for
+Spectral Iron Deposits around Shen'dralas". QuestieDB: the ore comes
+from objects 613761 and 613764, neither with a spawn, so the only spot
+was the game's own marker. The quest hands over Vindael's Spectral
+Pickaxe (259229).
+'''
+
+[[quest.93546.objective_notes.value]]
+tip = "Mine the Spectral Iron Deposits with Vindael's Spectral Pickaxe. They sit round the edge of the valley, at the foot of the mountains (found all down the west side, 28-34 from 48 to 86)"
+note = "Spectral Iron Deposits, foot of the mountains"
+hold = true
+match = "spectral iron ore"
+
+[quest.96018]
+title = "Powering the Pylons"
+
+[quest.96018.objective_steps]
+why = '''
+Powering the Pylons (96018), Shen'dralas: the sieve in the temple
+(Strange Pylons' temple trigger, 47.54, 76.69), then the two
+Shen'dralar Pylons (QuestieDB objects 577959 west, 577960 east) -
+only once the sieve is in the bags, so routing doesn't send the
+player to a pylon they can't power yet.
+Coalesced Mana Crystal: blue orbs floating round the Unstable Mana
+Rifts, clicked to loot. The rifts' 242 QuestieDB spawns (NPC 264149) as
+1% cells; they cover both spots seen in game (42.5, 59.4 and the pylon
+at 46, 36).
+'''
+
+[[quest.96018.objective_steps.value]]
+list = ["Mana Sieve|2652|32|47.54|76.69"]
+match = "mana sieve"
+
+[[quest.96018.objective_steps.value]]
+list = ["Western Shen'dralar Pylon|2652|32|43.67|34.37"]
+after = ["mana sieve"]
+match = "western pylon"
+
+[[quest.96018.objective_steps.value]]
+list = ["Eastern Shen'dralar Pylon|2652|32|73.27|23.13"]
+after = ["mana sieve"]
+match = "eastern pylon"
+
+[[quest.96018.objective_steps.value]]
+list = [
+    "Unstable Mana Rift|2652|35|44|32|10.02|6.68",
+    "Unstable Mana Rift|2652|35|44|33|30.06|6.68",
+    "Unstable Mana Rift|2652|35|45|34|20.04|6.68",
+    "Unstable Mana Rift|2652|35|44|35|40.08|6.68",
+    "Unstable Mana Rift|2652|35|49|35|20.04|6.68",
+    "Unstable Mana Rift|2652|35|45|36|20.04|6.68",
+    "Unstable Mana Rift|2652|35|49|36|30.06|6.68",
+    "Unstable Mana Rift|2652|35|45|37|30.06|6.68",
+    "Unstable Mana Rift|2652|35|49|37|20.04|6.68",
+    "Unstable Mana Rift|2652|35|45|38|20.04|6.68",
+    "Unstable Mana Rift|2652|35|49|38|10.02|6.68",
+    "Unstable Mana Rift|2652|35|45|39|20.04|6.68",
+    "Unstable Mana Rift|2652|35|46|40|10.02|6.68",
+    "Unstable Mana Rift|2652|35|46|41|20.04|6.68",
+    "Unstable Mana Rift|2652|35|46|42|30.06|6.68",
+    "Unstable Mana Rift|2652|35|36|43|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|43|20.04|6.68",
+    "Unstable Mana Rift|2652|35|35|44|30.06|6.68",
+    "Unstable Mana Rift|2652|35|46|44|10.02|6.68",
+    "Unstable Mana Rift|2652|35|35|45|50.10|6.68",
+    "Unstable Mana Rift|2652|35|35|46|10.02|6.68",
+    "Unstable Mana Rift|2652|35|38|46|40.08|6.68",
+    "Unstable Mana Rift|2652|35|36|47|60.12|6.68",
+    "Unstable Mana Rift|2652|35|54|47|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|48|10.02|6.68",
+    "Unstable Mana Rift|2652|35|39|48|20.04|6.68",
+    "Unstable Mana Rift|2652|35|52|48|20.04|6.68",
+    "Unstable Mana Rift|2652|35|33|49|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|49|10.02|6.68",
+    "Unstable Mana Rift|2652|35|40|49|20.04|6.68",
+    "Unstable Mana Rift|2652|35|54|49|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|50|10.02|6.68",
+    "Unstable Mana Rift|2652|35|39|50|20.04|6.68",
+    "Unstable Mana Rift|2652|35|46|50|10.02|6.68",
+    "Unstable Mana Rift|2652|35|54|50|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|51|20.04|6.68",
+    "Unstable Mana Rift|2652|35|42|51|10.02|6.68",
+    "Unstable Mana Rift|2652|35|46|51|10.02|6.68",
+    "Unstable Mana Rift|2652|35|53|51|20.04|6.68",
+    "Unstable Mana Rift|2652|35|33|52|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|52|30.06|6.68",
+    "Unstable Mana Rift|2652|35|42|52|60.12|6.68",
+    "Unstable Mana Rift|2652|35|52|52|30.06|6.68",
+    "Unstable Mana Rift|2652|35|34|53|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|53|40.08|6.68",
+    "Unstable Mana Rift|2652|35|42|53|50.10|6.68",
+    "Unstable Mana Rift|2652|35|52|53|10.02|6.68",
+    "Unstable Mana Rift|2652|35|35|54|20.04|6.68",
+    "Unstable Mana Rift|2652|35|39|54|20.04|6.68",
+    "Unstable Mana Rift|2652|35|42|54|60.12|6.68",
+    "Unstable Mana Rift|2652|35|51|54|10.02|6.68",
+    "Unstable Mana Rift|2652|35|35|55|10.02|6.68",
+    "Unstable Mana Rift|2652|35|44|55|30.06|6.68",
+    "Unstable Mana Rift|2652|35|50|55|20.04|6.68",
+    "Unstable Mana Rift|2652|35|37|56|10.02|6.68",
+    "Unstable Mana Rift|2652|35|39|56|10.02|6.68",
+    "Unstable Mana Rift|2652|35|41|56|10.02|6.68",
+    "Unstable Mana Rift|2652|35|45|56|30.06|6.68",
+    "Unstable Mana Rift|2652|35|64|56|10.02|6.68",
+    "Unstable Mana Rift|2652|35|36|57|20.04|6.68",
+    "Unstable Mana Rift|2652|35|43|57|10.02|6.68",
+    "Unstable Mana Rift|2652|35|46|57|30.06|6.68",
+    "Unstable Mana Rift|2652|35|62|57|10.02|6.68",
+    "Unstable Mana Rift|2652|35|34|58|10.02|6.68",
+    "Unstable Mana Rift|2652|35|42|58|10.02|6.68",
+    "Unstable Mana Rift|2652|35|46|58|10.02|6.68",
+    "Unstable Mana Rift|2652|35|63|58|10.02|6.68",
+    "Unstable Mana Rift|2652|35|36|59|20.04|6.68",
+    "Unstable Mana Rift|2652|35|42|59|10.02|6.68",
+    "Unstable Mana Rift|2652|35|45|59|20.04|6.68",
+    "Unstable Mana Rift|2652|35|37|60|10.02|6.68",
+    "Unstable Mana Rift|2652|35|42|60|10.02|6.68",
+    "Unstable Mana Rift|2652|35|44|60|10.02|6.68",
+    "Unstable Mana Rift|2652|35|46|60|10.02|6.68",
+    "Unstable Mana Rift|2652|35|36|61|10.02|6.68",
+    "Unstable Mana Rift|2652|35|43|61|10.02|6.68",
+    "Unstable Mana Rift|2652|35|46|61|10.02|6.68",
+    "Unstable Mana Rift|2652|35|37|62|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|62|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|63|10.02|6.68",
+    "Unstable Mana Rift|2652|35|49|63|10.02|6.68",
+    "Unstable Mana Rift|2652|35|54|63|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|64|10.02|6.68",
+    "Unstable Mana Rift|2652|35|53|64|10.02|6.68",
+    "Unstable Mana Rift|2652|35|55|64|10.02|6.68",
+    "Unstable Mana Rift|2652|35|49|65|10.02|6.68",
+    "Unstable Mana Rift|2652|35|52|65|10.02|6.68",
+    "Unstable Mana Rift|2652|35|54|65|10.02|6.68",
+    "Unstable Mana Rift|2652|35|50|66|20.04|6.68",
+    "Unstable Mana Rift|2652|35|54|66|10.02|6.68",
+    "Unstable Mana Rift|2652|35|64|67|10.02|6.68",
+    "Unstable Mana Rift|2652|35|54|68|10.02|6.68",
+    "Unstable Mana Rift|2652|35|63|69|10.02|6.68",
+    "Unstable Mana Rift|2652|35|63|70|10.02|6.68",
+    "Unstable Mana Rift|2652|35|63|71|10.02|6.68",
+    "Unstable Mana Rift|2652|35|63|72|10.02|6.68",
+    "Unstable Mana Rift|2652|35|64|73|10.02|6.68",
+    "Unstable Mana Rift|2652|35|64|74|10.02|6.68",
+    "Unstable Mana Rift|2652|35|71|77|10.02|6.68",
+    "Unstable Mana Rift|2652|35|56|78|20.04|6.68",
+    "Unstable Mana Rift|2652|35|57|79|10.02|6.68",
+    "Unstable Mana Rift|2652|35|53|82|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|83|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|84|10.02|6.68",
+    "Unstable Mana Rift|2652|35|47|85|10.02|6.68",
+    "Unstable Mana Rift|2652|35|49|87|20.04|6.68",
+]
+after = ["mana sieve"]
+match = "coalesced mana"
+
+[quest.96018.objective_notes]
+why = '''
+Powering the Pylons (96018), Mordent Evenshade. Wowhead Forever:
+"Acquire the Mana Sieve from within the temple in Shen'dralas and use it
+to collect Ancient Mana Crystals ... Borrow the sieve and collect any
+floating mana orbs you find". The sieve is object 584729 (QuestieDB, no
+spawn); the temple is Strange Pylons' "Temple pylon found" spot, 47.5,
+76.7. The crystals: blue mana orbs floating round the Unstable Mana
+Rifts, clicked to loot (checked in game: at the temple site at 42.5,
+59.4 near the quest giver and by the pylon where the bark trees are).
+Placed over the rifts in ManualObjectivesByText below.
+'''
+
+[[quest.96018.objective_notes.value]]
+note = "top floor of the temple, 47.5, 76.7"
+tip = "Pick up the Mana Sieve on the top floor of the big temple in Shen'dralas, by Magister Kirandis (47.5, 76.7)"
+match = "mana sieve"
+
+[[quest.96018.objective_notes.value]]
+note = "blue orbs round the Unstable Mana Rifts"
+tip = "Click the blue mana orbs floating around the Unstable Mana Rifts - e.g. the temple site at 42.5, 59.4 and by the pylon at 46, 36"
+match = "coalesced mana"
+
+[[quest.96018.objective_notes.value]]
+note = "Shen'dralar Pylon, 43.7, 34.4"
+tip = "Use the Pile of Pylon Parts on the western Shen'dralar Pylon at 43.7, 34.4 - it takes 4 mana"
+match = "western pylon"
+
+[[quest.96018.objective_notes.value]]
+note = "Shen'dralar Pylon, 73.3, 23.1"
+tip = "Use the Pile of Pylon Parts on the eastern Shen'dralar Pylon at 73.3, 23.1 - it takes 4 mana"
+match = "eastern pylon"
+
+[quest.96018.quest_items]
+why = '''
+Powering the Pylons (96018): the Pile of Pylon Parts (271882, provided)
+is used on each pylon with 4 mana (FDJ: "Take 8 mana from the arcane
+orbs around Shen'dralas, then use the pylon parts with 4 mana on each
+pylon"). Rot and Regret (93404): the vial is used on the burning tree
+next to Woodwyrd, not on Woodwyrd (FDJ).
+'''
+value = [{ item = 271882, tip = "Use it on a Shen'dralar Pylon once you have 4 mana" }]
+
+[quest.96060]
+title = "Tempered Expectations"
+
+[quest.96060.objectives]
+why = '''
+Tempered Expectations (96060): the three kinds of wildlife Wowhead
+Forever lists for it - Blind Screecher (255174), Prowler (255207) and
+Bear (263681) - from their 1046 QuestieDB spawns in Shen'dralas, as 1%
+cells with one cell of margin.
+'''
+value = [
+    ["Shen'dralas wildlife|2652|35|43|30|30.06|6.68", "Shen'dralas wildlife|2652|35|42|31|40.08|13.36", "Shen'dralas wildlife|2652|35|42|33|50.10|6.68", "Shen'dralas wildlife|2652|35|43|34|50.10|20.04", "Shen'dralas wildlife|2652|35|44|37|40.08|6.68", "Shen'dralas wildlife|2652|35|45|38|30.06|6.68", "Shen'dralas wildlife|2652|35|44|39|40.08|6.68", "Shen'dralas wildlife|2652|35|35|40|30.06|13.36", "Shen'dralas wildlife|2652|35|44|40|50.10|20.04", "Shen'dralas wildlife|2652|35|34|42|40.08|6.68", "Shen'dralas wildlife|2652|35|33|43|60.12|6.68", "Shen'dralas wildlife|2652|35|42|43|70.14|6.68", "Shen'dralas wildlife|2652|35|33|44|190.38|13.36", "Shen'dralas wildlife|2652|35|58|45|30.06|6.68", "Shen'dralas wildlife|2652|35|33|46|220.44|6.68", "Shen'dralas wildlife|2652|35|56|46|50.10|6.68", "Shen'dralas wildlife|2652|35|33|47|280.56|6.68", "Shen'dralas wildlife|2652|35|32|48|280.56|20.04", "Shen'dralas wildlife|2652|35|30|51|300.60|6.68", "Shen'dralas wildlife|2652|35|29|52|300.60|13.36", "Shen'dralas wildlife|2652|35|29|54|50.10|6.68", "Shen'dralas wildlife|2652|35|36|54|240.48|13.36", "Shen'dralas wildlife|2652|35|29|55|30.06|13.36", "Shen'dralas wildlife|2652|35|33|56|270.54|6.68", "Shen'dralas wildlife|2652|35|33|57|30.06|6.68", "Shen'dralas wildlife|2652|35|38|57|230.46|6.68", "Shen'dralas wildlife|2652|35|33|58|80.16|6.68", "Shen'dralas wildlife|2652|35|42|58|210.42|6.68", "Shen'dralas wildlife|2652|35|33|59|50.10|6.68", "Shen'dralas wildlife|2652|35|43|59|200.40|13.36", "Shen'dralas wildlife|2652|35|35|60|30.06|6.68", "Shen'dralas wildlife|2652|35|43|61|180.36|6.68", "Shen'dralas wildlife|2652|35|29|62|30.06|13.36", "Shen'dralas wildlife|2652|35|42|62|190.38|6.68", "Shen'dralas wildlife|2652|35|41|63|200.40|6.68", "Shen'dralas wildlife|2652|35|29|64|50.10|13.36", "Shen'dralas wildlife|2652|35|38|64|230.46|6.68", "Shen'dralas wildlife|2652|35|37|65|160.32|6.68", "Shen'dralas wildlife|2652|35|54|65|70.14|6.68", "Shen'dralas wildlife|2652|35|27|66|70.14|6.68", "Shen'dralas wildlife|2652|35|37|66|40.08|13.36", "Shen'dralas wildlife|2652|35|45|66|60.12|6.68", "Shen'dralas wildlife|2652|35|52|66|90.18|6.68", "Shen'dralas wildlife|2652|35|27|67|50.10|13.36", "Shen'dralas wildlife|2652|35|45|67|40.08|13.36", "Shen'dralas wildlife|2652|35|52|67|80.16|6.68", "Shen'dralas wildlife|2652|35|38|68|30.06|6.68", "Shen'dralas wildlife|2652|35|52|68|60.12|13.36", "Shen'dralas wildlife|2652|35|60|68|30.06|6.68", "Shen'dralas wildlife|2652|35|29|69|30.06|6.68", "Shen'dralas wildlife|2652|35|45|69|30.06|13.36", "Shen'dralas wildlife|2652|35|59|69|50.10|6.68", "Shen'dralas wildlife|2652|35|53|70|110.22|13.36", "Shen'dralas wildlife|2652|35|52|72|120.24|6.68", "Shen'dralas wildlife|2652|35|52|73|160.32|6.68", "Shen'dralas wildlife|2652|35|51|74|170.34|20.04", "Shen'dralas wildlife|2652|35|28|76|30.06|6.68", "Shen'dralas wildlife|2652|35|26|77|50.10|13.36", "Shen'dralas wildlife|2652|35|52|77|160.32|6.68", "Shen'dralas wildlife|2652|35|34|78|30.06|20.04", "Shen'dralas wildlife|2652|35|54|78|140.28|6.68", "Shen'dralas wildlife|2652|35|26|79|30.06|20.04", "Shen'dralas wildlife|2652|35|55|79|110.22|6.68", "Shen'dralas wildlife|2652|35|52|80|30.06|6.68", "Shen'dralas wildlife|2652|35|58|80|80.16|6.68", "Shen'dralas wildlife|2652|35|50|81|70.14|6.68", "Shen'dralas wildlife|2652|35|59|81|50.10|6.68", "Shen'dralas wildlife|2652|35|50|82|120.24|13.36", "Shen'dralas wildlife|2652|35|28|83|30.06|20.04", "Shen'dralas wildlife|2652|35|46|84|30.06|6.68", "Shen'dralas wildlife|2652|35|50|84|90.18|6.68", "Shen'dralas wildlife|2652|35|46|85|110.22|6.68", "Shen'dralas wildlife|2652|35|46|86|70.14|6.68", "Shen'dralas wildlife|2652|35|54|86|30.06|13.36", "Shen'dralas wildlife|2652|35|49|87|40.08|6.68"],
+]
+
+[quest.96060.objective_notes]
+why = '''
+Tempered Expectations (96060), Vindael: "Use the Phantasmal Blade to
+execute 8 wildlife in Shen'dralas", across the zone. No row had an
+objective, so only the game's single marker showed. Wowhead Forever's
+objective list: Blind Screecher, Prowler, Bear. See ManualObjectives.
+'''
+
+[[quest.96060.objective_notes.value]]
+note = "Blind Screechers, Prowlers and Bears"
+tip = "Kill Blind Screechers, Prowlers or Bears with the Phantasmal Blade - they roam the middle and south of the valley"
+match = "shen"
+
+[quest.99258]
+title = "Mana Mania"
+
+[quest.99258.objectives]
+why = '''
+Mana Mania (99258): the heart is thrown into any Unstable Mana Rift, so
+its objective goes where the rifts are - the same cells as Powering the
+Pylons' mana orbs (ManualObjectivesByText above). The row's own area
+was the Nascent Pylon Protectors' QuestieDB spawns round the western
+pylon, which only appear once the heart is thrown.
+'''
+value = [
+    ["Unstable Mana Rift|2652|35|44|32|10.02|6.68", "Unstable Mana Rift|2652|35|44|33|30.06|6.68", "Unstable Mana Rift|2652|35|45|34|20.04|6.68", "Unstable Mana Rift|2652|35|44|35|40.08|6.68", "Unstable Mana Rift|2652|35|49|35|20.04|6.68", "Unstable Mana Rift|2652|35|45|36|20.04|6.68", "Unstable Mana Rift|2652|35|49|36|30.06|6.68", "Unstable Mana Rift|2652|35|45|37|30.06|6.68", "Unstable Mana Rift|2652|35|49|37|20.04|6.68", "Unstable Mana Rift|2652|35|45|38|20.04|6.68", "Unstable Mana Rift|2652|35|49|38|10.02|6.68", "Unstable Mana Rift|2652|35|45|39|20.04|6.68", "Unstable Mana Rift|2652|35|46|40|10.02|6.68", "Unstable Mana Rift|2652|35|46|41|20.04|6.68", "Unstable Mana Rift|2652|35|46|42|30.06|6.68", "Unstable Mana Rift|2652|35|36|43|10.02|6.68", "Unstable Mana Rift|2652|35|47|43|20.04|6.68", "Unstable Mana Rift|2652|35|35|44|30.06|6.68", "Unstable Mana Rift|2652|35|46|44|10.02|6.68", "Unstable Mana Rift|2652|35|35|45|50.10|6.68", "Unstable Mana Rift|2652|35|35|46|10.02|6.68", "Unstable Mana Rift|2652|35|38|46|40.08|6.68", "Unstable Mana Rift|2652|35|36|47|60.12|6.68", "Unstable Mana Rift|2652|35|54|47|10.02|6.68", "Unstable Mana Rift|2652|35|37|48|10.02|6.68", "Unstable Mana Rift|2652|35|39|48|20.04|6.68", "Unstable Mana Rift|2652|35|52|48|20.04|6.68", "Unstable Mana Rift|2652|35|33|49|10.02|6.68", "Unstable Mana Rift|2652|35|37|49|10.02|6.68", "Unstable Mana Rift|2652|35|40|49|20.04|6.68", "Unstable Mana Rift|2652|35|54|49|10.02|6.68", "Unstable Mana Rift|2652|35|37|50|10.02|6.68", "Unstable Mana Rift|2652|35|39|50|20.04|6.68", "Unstable Mana Rift|2652|35|46|50|10.02|6.68", "Unstable Mana Rift|2652|35|54|50|10.02|6.68", "Unstable Mana Rift|2652|35|37|51|20.04|6.68", "Unstable Mana Rift|2652|35|42|51|10.02|6.68", "Unstable Mana Rift|2652|35|46|51|10.02|6.68", "Unstable Mana Rift|2652|35|53|51|20.04|6.68", "Unstable Mana Rift|2652|35|33|52|10.02|6.68", "Unstable Mana Rift|2652|35|37|52|30.06|6.68", "Unstable Mana Rift|2652|35|42|52|60.12|6.68", "Unstable Mana Rift|2652|35|52|52|30.06|6.68", "Unstable Mana Rift|2652|35|34|53|10.02|6.68", "Unstable Mana Rift|2652|35|37|53|40.08|6.68", "Unstable Mana Rift|2652|35|42|53|50.10|6.68", "Unstable Mana Rift|2652|35|52|53|10.02|6.68", "Unstable Mana Rift|2652|35|35|54|20.04|6.68", "Unstable Mana Rift|2652|35|39|54|20.04|6.68", "Unstable Mana Rift|2652|35|42|54|60.12|6.68", "Unstable Mana Rift|2652|35|51|54|10.02|6.68", "Unstable Mana Rift|2652|35|35|55|10.02|6.68", "Unstable Mana Rift|2652|35|44|55|30.06|6.68", "Unstable Mana Rift|2652|35|50|55|20.04|6.68", "Unstable Mana Rift|2652|35|37|56|10.02|6.68", "Unstable Mana Rift|2652|35|39|56|10.02|6.68", "Unstable Mana Rift|2652|35|41|56|10.02|6.68", "Unstable Mana Rift|2652|35|45|56|30.06|6.68", "Unstable Mana Rift|2652|35|64|56|10.02|6.68", "Unstable Mana Rift|2652|35|36|57|20.04|6.68", "Unstable Mana Rift|2652|35|43|57|10.02|6.68", "Unstable Mana Rift|2652|35|46|57|30.06|6.68", "Unstable Mana Rift|2652|35|62|57|10.02|6.68", "Unstable Mana Rift|2652|35|34|58|10.02|6.68", "Unstable Mana Rift|2652|35|42|58|10.02|6.68", "Unstable Mana Rift|2652|35|46|58|10.02|6.68", "Unstable Mana Rift|2652|35|63|58|10.02|6.68", "Unstable Mana Rift|2652|35|36|59|20.04|6.68", "Unstable Mana Rift|2652|35|42|59|10.02|6.68", "Unstable Mana Rift|2652|35|45|59|20.04|6.68", "Unstable Mana Rift|2652|35|37|60|10.02|6.68", "Unstable Mana Rift|2652|35|42|60|10.02|6.68", "Unstable Mana Rift|2652|35|44|60|10.02|6.68", "Unstable Mana Rift|2652|35|46|60|10.02|6.68", "Unstable Mana Rift|2652|35|36|61|10.02|6.68", "Unstable Mana Rift|2652|35|43|61|10.02|6.68", "Unstable Mana Rift|2652|35|46|61|10.02|6.68", "Unstable Mana Rift|2652|35|37|62|10.02|6.68", "Unstable Mana Rift|2652|35|47|62|10.02|6.68", "Unstable Mana Rift|2652|35|47|63|10.02|6.68", "Unstable Mana Rift|2652|35|49|63|10.02|6.68", "Unstable Mana Rift|2652|35|54|63|10.02|6.68", "Unstable Mana Rift|2652|35|47|64|10.02|6.68", "Unstable Mana Rift|2652|35|53|64|10.02|6.68", "Unstable Mana Rift|2652|35|55|64|10.02|6.68", "Unstable Mana Rift|2652|35|49|65|10.02|6.68", "Unstable Mana Rift|2652|35|52|65|10.02|6.68", "Unstable Mana Rift|2652|35|54|65|10.02|6.68", "Unstable Mana Rift|2652|35|50|66|20.04|6.68", "Unstable Mana Rift|2652|35|54|66|10.02|6.68", "Unstable Mana Rift|2652|35|64|67|10.02|6.68", "Unstable Mana Rift|2652|35|54|68|10.02|6.68", "Unstable Mana Rift|2652|35|63|69|10.02|6.68", "Unstable Mana Rift|2652|35|63|70|10.02|6.68", "Unstable Mana Rift|2652|35|63|71|10.02|6.68", "Unstable Mana Rift|2652|35|63|72|10.02|6.68", "Unstable Mana Rift|2652|35|64|73|10.02|6.68", "Unstable Mana Rift|2652|35|64|74|10.02|6.68", "Unstable Mana Rift|2652|35|71|77|10.02|6.68", "Unstable Mana Rift|2652|35|56|78|20.04|6.68", "Unstable Mana Rift|2652|35|57|79|10.02|6.68", "Unstable Mana Rift|2652|35|53|82|10.02|6.68", "Unstable Mana Rift|2652|35|47|83|10.02|6.68", "Unstable Mana Rift|2652|35|47|84|10.02|6.68", "Unstable Mana Rift|2652|35|47|85|10.02|6.68", "Unstable Mana Rift|2652|35|49|87|20.04|6.68"],
+]
+
+[quest.99258.objective_notes]
+why = '''
+Mana Mania (99258), Historian Biraxas: "Throw the Depleted Crystal Heart
+into an Unstable Mana Rift" (QuestieDB). The rifts (NPC 264149) can't be
+attacked and drift all over the valley; the objective is the Nascent
+Pylon Protector (276401) the heart makes. Placed over the rifts in
+ManualObjectives below.
+'''
+
+[[quest.99258.objective_notes.value]]
+note = "throw the heart into an Unstable Mana Rift"
+tip = "Use the Depleted Crystal Heart on any Unstable Mana Rift (the rifts can't be attacked), then deal with the Nascent Pylon Protector that comes out. If no rift works, the Protectors are also known round the western pylon, 44, 35"
+match = "nascent pylon"
+
+[quest.99258.quest_items]
+why = '''
+Mana Mania (99258): the heart is thrown into any Unstable Mana Rift, so
+its objective goes where the rifts are - the same cells as Powering the
+Pylons' mana orbs (ManualObjectivesByText above). The row's own area
+was the Nascent Pylon Protectors' QuestieDB spawns round the western
+pylon, which only appear once the heart is thrown.
+'''
+value = [{ item = 286647, tip = "Throw it into an Unstable Mana Rift - any of them" }]

@@ -1,0 +1,59 @@
+# Badlands: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.709]
+title = "Solution to Doom"
+
+[quest.709.objective_notes]
+
+[[quest.709.objective_notes.value]]
+note = "outside the instance, Uldaman's caves"
+tip = "In an Ancient Chest in the caves outside the instance portal"
+match = "tablet of ryun"
+
+[quest.2202]
+title = "Uldaman Reagent Run"
+
+[quest.2202.objective_notes]
+
+[[quest.2202.objective_notes.value]]
+note = "outside the instance, Uldaman's caves"
+tip = "Magenta Cap Clusters grow in the caves outside the instance portal"
+match = "magenta fungus"
+
+[quest.2203]
+title = "Badlands Reagent Run II"
+
+[quest.2203.quest_items]
+why = '''
+Badlands Reagent Run II (2203 Horde, 2501 Alliance): open the
+Thaumaturgy Vessel Lockbox (7870) for three Empty Thaumaturgy Vessels
+(7866), then use a vessel on a Scorched Guardian: each fills one Vessel
+of Dragon's Blood (QuestieDB: 7867 comes from NPC 2726). The vessels
+come first: once they're in the bags the lockbox is gone.
+'''
+
+[[quest.2203.quest_items.value]]
+item = 7866
+tip = "Use it on a Scorched Guardian (the dragons) to fill a Vessel of Dragon's Blood"
+
+[[quest.2203.quest_items.value]]
+tip = "Open it for 3 Empty Thaumaturgy Vessels"
+item = 7870
+open = true
+
+[quest.2418]
+title = "Power Stones"
+
+[quest.2418.objective_notes]
+
+[[quest.2418.objective_notes.value]]
+note = "Shadowforge dwarves, all over Uldaman"
+tip = "Drops from the Shadowforge dwarves, inside and outside the instance"
+match = "dentrium power stone"
+
+[[quest.2418.objective_notes.value]]
+note = "Shadowforge dwarves, all over Uldaman"
+tip = "Drops from the Shadowforge dwarves, inside and outside the instance"
+match = "an'alleum power stone"

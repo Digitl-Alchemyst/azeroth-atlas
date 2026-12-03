@@ -1,0 +1,13 @@
+# Ironforge: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.1360]
+title = "Reclaimed Treasures"
+
+[quest.1360.objective_notes]
+
+[[quest.1360.objective_notes.value]]
+note = "outside the instance, North Common Hall"
+tip = "Krom Stoutarm's Chest, North Common Hall, outside the instance portal"
+match = "krom stoutarm"

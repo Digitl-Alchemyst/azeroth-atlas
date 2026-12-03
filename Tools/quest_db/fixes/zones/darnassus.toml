@@ -1,0 +1,77 @@
+# Darnassus: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.3785]
+title = "Morrowgrain Research"
+
+[quest.3785.objectives]
+why = '''
+Morrowgrain: grown from the Evergreen Pouch, anywhere. The rows
+shaded north Un'Goro (Horde) and Darnassus (Alliance), where people
+happened to open the casings.
+'''
+value = [{}]
+
+[quest.3785.objective_notes]
+why = '''
+Morrowgrain: the Evergreen Pouch turns 2 soil and 1 seed into a casing
+you open, which sometimes holds Morrowgrain. The tag counts the Un'Goro
+Soil in the bags.
+'''
+
+[[quest.3785.objective_notes.value]]
+note = "grow it with the Evergreen Pouch"
+hold = true
+bagLabel = "soil"
+tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain"
+bagItem = 11018
+match = "morrowgrain"
+
+[quest.3785.quest_items]
+why = '''
+Seeping Corruption (3568, Chemist Cuely, Undercity): four vials, each
+used at its own spot. The Box of Empty Vials (10695) opens into Empty
+Vial Labeled #1-#4 (10687-10690); each is filled at its own tide pool
+off the Ruins of Eldarath. QuestieDB had only the box and the FILLED
+vials (which can't be used), so once the box was opened there was no
+button. `near` (mapId|x|y: QuestieDB's First..Fourth Tide Pool objects,
+152598 / 152604 / 152605 / 152606): the button holds the vial whose pool
+is closest, and changes as you move along the coast (Items:CheckNear).
+Morrowgrain grows in the Evergreen Herb Casing (11024) that the
+Evergreen Pouch (11020) makes; It's a Secret to Everybody's items are in
+A Small Pack (11107).
+'''
+
+[[quest.3785.quest_items.value]]
+tip = "Open it - it sometimes holds Morrowgrain"
+item = 11024
+open = true
+
+[[quest.3785.quest_items.value]]
+item = 11020
+tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing"
+
+[quest.3803]
+title = "Morrowgrain to Darnassus"
+
+[quest.3803.objective_notes]
+
+[[quest.3803.objective_notes.value]]
+note = "grow it with the Evergreen Pouch"
+hold = true
+bagLabel = "soil"
+tip = "Use the Evergreen Pouch anywhere: it takes 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds and gives an Evergreen Herb Casing. Open it - it sometimes holds Morrowgrain"
+bagItem = 11018
+match = "morrowgrain"
+
+[quest.3803.quest_items]
+
+[[quest.3803.quest_items.value]]
+tip = "Open it - it sometimes holds Morrowgrain"
+item = 11024
+open = true
+
+[[quest.3803.quest_items.value]]
+item = 11020
+tip = "Use it: 2 Un'Goro Soil and 1 Packet of Tharlendris Seeds make an Evergreen Herb Casing"

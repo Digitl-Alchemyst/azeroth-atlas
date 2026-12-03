@@ -1,0 +1,9 @@
+# Other: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.8152]
+title = "Rapid Escape"
+
+[quest.8152.start]
+value = "Argent Wayfinder|1423|32|4.04|32.99"

@@ -112,6 +112,10 @@ def main():
         if missing:
             sys.exit(f"{name}: files the game would load are missing:\n  " + "\n  ".join(missing))
 
+    problem = af.quest_db_problem()
+    if problem:
+        sys.exit("The quest database isn't what the build makes - no zip built:\n" + problem)
+
     if not args.skip_tests:
         print("Running the tests...")
         r = subprocess.run([sys.executable, str(af.ROOT / "Tools" / "tests" / "run.py")],

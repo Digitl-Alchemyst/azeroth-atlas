@@ -1,0 +1,148 @@
+# Un'Goro Crater: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.3845]
+title = "It's a Secret to Everybody"
+
+[quest.3845.objectives]
+why = '''
+It's a Secret to Everybody (3845): the three items are in A Small
+Pack (QuestieDB item 11107), which the quest gives. The row shaded
+all of Un'Goro.
+'''
+value = [{}, {}, {}]
+
+[quest.3845.objective_notes]
+
+[[quest.3845.objective_notes.value]]
+tip = "Open A Small Pack (the quest gives it) - all three items are inside"
+note = "in A Small Pack"
+hold = true
+match = "large compass"
+
+[[quest.3845.objective_notes.value]]
+tip = "Open A Small Pack (the quest gives it) - all three items are inside"
+note = "in A Small Pack"
+hold = true
+match = "curled map parchment"
+
+[[quest.3845.objective_notes.value]]
+tip = "Open A Small Pack (the quest gives it) - all three items are inside"
+note = "in A Small Pack"
+hold = true
+match = "lion-headed key"
+
+[quest.3845.quest_items]
+
+[[quest.3845.quest_items.value]]
+tip = "Open it - the Large Compass, Curled Map Parchment and Lion-headed Key are inside"
+item = 11107
+open = true
+
+[quest.4244]
+title = "Chasing A-Me 01"
+
+[quest.4244.objectives]
+why = '''
+Chasing A-Me 01 (4244): the Mithril Casing is an engineering part
+(recorded: Gadgetzan's Auction House, Thunder Bluff). The row shaded
+two spots in Orgrimmar.
+'''
+value = [{}]
+
+[quest.4244.objective_notes]
+
+[[quest.4244.objective_notes.value]]
+tip = "An engineering part: make it, or buy it at the Auction House"
+note = "engineers make it, or the Auction House"
+hold = true
+match = "mithril casing"
+
+[quest.4284]
+title = "Crystals of Power"
+
+[quest.4284.objectives]
+why = '''
+No places, notes instead (ObjectiveNotes). Emptied here, they also get
+no recorded spots (QuestCollector.lua, setByHand).
+Crystals of Power (4284): all the crystals are picked up all over the
+map. The row had red and yellow at one point each and green shaded
+widely.
+'''
+value = [{}, {}, {}, {}]
+
+[quest.4284.objective_notes]
+why = '''
+Places emptied in ManualObjectives, except the Ichor's. Crystals of
+Power: zone-wide, like the Tanaris quests (picked up all over the map).
+'''
+
+[[quest.4284.objective_notes.value]]
+note = "crystals all over Un'Goro"
+hold = true
+zone = true
+tip = "Power crystals grow all over Un'Goro Crater - pick up the red ones as you pass"
+match = "red power crystal"
+
+[[quest.4284.objective_notes.value]]
+note = "crystals all over Un'Goro"
+hold = true
+zone = true
+tip = "Power crystals grow all over Un'Goro Crater - pick up the yellow ones as you pass"
+match = "yellow power crystal"
+
+[[quest.4284.objective_notes.value]]
+note = "crystals all over Un'Goro"
+hold = true
+zone = true
+tip = "Power crystals grow all over Un'Goro Crater - pick up the green ones as you pass"
+match = "green power crystal"
+
+[[quest.4284.objective_notes.value]]
+note = "crystals all over Un'Goro"
+hold = true
+zone = true
+tip = "Power crystals grow all over Un'Goro Crater - pick up the blue ones as you pass"
+match = "blue power crystal"
+
+[quest.4491]
+title = "A Little Help From My Friends"
+
+[quest.4491.objective_notes]
+why = '''
+Follow-you escorts (their made-up lines dropped in ManualRoutes): no set
+path, so say so and what to do on the way.
+'''
+
+[[quest.4491.objective_notes.value]]
+note = "he follows you - no set path"
+tip = "Ringo follows you: lead him north to Spraggle Frock at Marshal's Refuge (43.6, 8.5). When he faints, use Spraggle's Canteen on him"
+match = "escort ringo"
+
+[quest.4491.quest_items]
+why = "The follow-you escorts' wake-up / call-back items."
+value = [{ item = 11804, tip = "Use it on Ringo when he faints" }]
+
+[quest.4491.route]
+why = '''
+Quests where the NPC follows you have no set walk to draw; the generated
+start -> destination line (approx) was made up. `false` drops it: the
+destination area stays the objective, and ObjectiveNotes say what to do
+on the way.
+A Little Help From My Friends: Ringo, Un'Goro -> Marshal's Refuge
+'''
+value = false
+
+[quest.92020]
+title = "Hol'anyee's Big Book of Big Lizards"
+
+[quest.92020.rule]
+why = '''
+Hol'anyee's Big Book of Big Lizards (Hol'anyee Marshal, Un'Goro): a
+lead-in to Mount Hyjal. No source gives a level (QuestieDB, Wowhead
+Forever, GrumpyDragonAtlas all blank); she doesn't offer it at 52.
+GrumpyDragonAtlas has Mount Hyjal's own new quests at 54 whatever their
+quest level. If she still doesn't offer it at 54, raise this to 55.
+'''
+value = "l=54"

@@ -1,0 +1,44 @@
+# Loch Modan: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.17]
+title = "Uldaman Reagent Run"
+
+[quest.17.objective_notes]
+
+[[quest.17.objective_notes.value]]
+note = "outside the instance, Uldaman's caves"
+tip = "Magenta Cap Clusters grow in the caves outside the instance portal"
+match = "magenta fungus"
+
+[quest.704]
+title = "Agmond's Fate"
+
+[quest.704.objective_notes]
+why = '''
+Dungeon objectives found all over the dungeon (or outside the instance):
+a note in the tracker and the quest list. Drop lists: QuestieDB.
+Uldaman. Outside the instance, in the Badlands caves before the portal
+(QuestieDB places these objects on the Badlands map; the outdoor map
+shows their spots):
+'''
+
+[[quest.704.objective_notes.value]]
+note = "outside the instance, Uldaman's caves"
+tip = "The urns stand in the caves outside the instance portal, in the Badlands"
+match = "carved stone urn"
+
+[quest.2501]
+title = "Badlands Reagent Run II"
+
+[quest.2501.quest_items]
+
+[[quest.2501.quest_items.value]]
+item = 7866
+tip = "Use it on a Scorched Guardian (the dragons) to fill a Vessel of Dragon's Blood"
+
+[[quest.2501.quest_items.value]]
+tip = "Open it for 3 Empty Thaumaturgy Vessels"
+item = 7870
+open = true

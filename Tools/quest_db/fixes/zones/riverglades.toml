@@ -1,0 +1,521 @@
+# Riverglades: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.93787]
+title = "Food for the Taking"
+
+[quest.93787.objectives]
+why = '''
+Food for the Taking (93787, Horde, Rog'mar): the feed satchels are
+picked up all over Meadowsbrook farm, where A Message in Blood (93786)
+is done, not one spot (checked in game). That quest's Meadowsbrook
+Farmhand area, copied: x 40.5-51, y 74-85.5.
+'''
+value = [
+    ["Feed Satchel|2548|35|45|74|10.02|3.34", "Feed Satchel|2548|35|44|74.5|25.05|3.34", "Feed Satchel|2548|35|43|75|40.08|3.34", "Feed Satchel|2548|35|42|75.5|55.11|3.34", "Feed Satchel|2548|35|41|76|65.13|3.34", "Feed Satchel|2548|35|41|76.5|70.14|3.34", "Feed Satchel|2548|35|41|77|75.15|3.34", "Feed Satchel|2548|35|41.5|77.5|70.14|3.34", "Feed Satchel|2548|35|41.5|78|75.15|3.34", "Feed Satchel|2548|35|41.5|78.5|80.16|6.68", "Feed Satchel|2548|35|41.5|79.5|85.17|3.34", "Feed Satchel|2548|35|41.5|80|90.18|3.34", "Feed Satchel|2548|35|41|80.5|95.19|3.34", "Feed Satchel|2548|35|41|81|100.2|3.34", "Feed Satchel|2548|35|40.5|81.5|105.21|10.02", "Feed Satchel|2548|35|41|83|100.2|3.34", "Feed Satchel|2548|35|42.5|83.5|80.16|3.34", "Feed Satchel|2548|35|43.5|84|65.13|3.34", "Feed Satchel|2548|35|44|84.5|55.11|3.34", "Feed Satchel|2548|35|45|85|10.02|3.34"],
+]
+
+[quest.93787.objective_notes]
+why = "Food for the Taking (93787): see ManualObjectives below."
+
+[[quest.93787.objective_notes.value]]
+note = "all over Meadowsbrook farm"
+tip = "Pick up the feed satchels lying around Meadowsbrook farm"
+match = "feed"
+
+[quest.94483]
+title = "Show Them How It's Done"
+
+[quest.94483.objectives]
+why = '''
+Show Them How It's Done (94483, Horde): the Farholde Scouts only spawn
+in two camps between Turner's Logging Camp and Wheeler's Grange; the
+data's area ran well past them (checked in game). Those two outlines,
+filled in half-percent strips: about x 43-50, y 62-68 and x 48.5-54,
+y 66-73. The data's second area by Farholde Keep (x 64.5-68,
+y 77.5-82.5) is kept as it was. Objective 1 (Farholde Priest) is left
+alone.
+'''
+
+[quest.94483.objectives.value]
+2 = [
+    "Farholde Scout|2548|35|43.25|62.5|7.51|3.34",
+    "Farholde Scout|2548|35|43.25|63|12.52|3.34",
+    "Farholde Scout|2548|35|43|63.5|20.04|3.34",
+    "Farholde Scout|2548|35|43|64|32.56|3.34",
+    "Farholde Scout|2548|35|43|64.5|52.60|3.34",
+    "Farholde Scout|2548|35|43|65|62.62|3.34",
+    "Farholde Scout|2548|35|43.25|65.5|65.13|3.34",
+    "Farholde Scout|2548|35|43.5|66|72.64|3.34",
+    "Farholde Scout|2548|35|44|66.5|85.17|3.34",
+    "Farholde Scout|2548|35|44.5|67|85.17|3.34",
+    "Farholde Scout|2548|35|45|67.5|35.07|3.34",
+    "Farholde Scout|2548|35|48.5|67.5|47.59|3.34",
+    "Farholde Scout|2548|35|48.5|68|50.10|3.34",
+    "Farholde Scout|2548|35|48.5|68.5|50.10|3.34",
+    "Farholde Scout|2548|35|48.5|69|52.60|3.34",
+    "Farholde Scout|2548|35|48.5|69.5|55.11|3.34",
+    "Farholde Scout|2548|35|48.75|70|50.10|3.34",
+    "Farholde Scout|2548|35|48.75|70.5|50.10|3.34",
+    "Farholde Scout|2548|35|48.75|71|50.10|3.34",
+    "Farholde Scout|2548|35|49|71.5|45.09|3.34",
+    "Farholde Scout|2548|35|49.25|72|37.57|3.34",
+    "Farholde Scout|2548|35|49.5|72.5|32.56|3.34",
+    "Farholde Scout|2548|35|51.25|73|10.02|3.34",
+    "Farholde Scout|2548|35|65.5|77.5|5.01|3.34",
+    "Farholde Scout|2548|35|65|78|25.05|3.34",
+    "Farholde Scout|2548|35|64.5|78.5|30.06|3.34",
+    "Farholde Scout|2548|35|64.5|79|35.07|13.36",
+    "Farholde Scout|2548|35|64.5|81|30.06|3.34",
+    "Farholde Scout|2548|35|64.5|81.5|20.04|3.34",
+    "Farholde Scout|2548|35|64.5|82|15.03|3.34",
+]
+
+[quest.94533]
+title = "Snargl's Snout"
+
+[quest.94533.objectives]
+why = '''
+Snargl's Snout (94533 Horde, 94679 Alliance), Riverglades: Snargl stands
+at 16.9, 72.4 in the Bristle Hills (checked in game); Carbonite's area
+sat north-east of him, round 25, 60.
+'''
+value = [["Snargl's Snout|2548|32|16.9|72.4"]]
+
+[quest.94556]
+title = "Jom-jom's Escape"
+
+[quest.94556.route]
+why = '''
+Jom-jom's Escape (94556, Horde): Jom-jom stands still until taken, in
+the Rotflesh Mushroom cave at 73.3, 24.8. He walks out east, round past
+76, 30.4, west along the river and north to Clugfist in Bolder'ok.
+Points: Wowhead Forever's pins for him (about +-1%), and a walk traced
+in game, lined up on the route's corners. Three ambushes, each on the
+line: 76.0, 30.3; 73.0, 32.7; 68.8, 31.3. From the last ambush to
+Bolder'ok he keeps to the road, west of a straight line.
+'''
+
+[quest.94556.route.value]
+list = [
+    "escort",
+    1,
+    "2548:73.36,24.74;74.6,26.1;74.9,27.6;75.4,27.3;76.1,26.5;76.7,26.8;77.1,28.6;77.2,29.8;77.5,30.7;76.8,30.5;75.8,30.7;75.3,31.1;74.7,31.8;74.0,32.4;73.5,32.6;72.3,32.4;68.7,31.3;68.3,30.1;67.9,28.9;67.7,27.8;67.3,26.9;66.7,26.3;66.1,25.6;66,24.7;66.1,23.2;66.2,22;66.5,20.8;66.6,19.6;65.5,17.6;64.25,15.72",
+]
+who = "Jom-jom"
+ambush = "2548:76.0,30.3;73.0,32.7;68.8,31.3"
+
+[quest.94672]
+title = "Encroaching Twilight"
+
+[quest.94672.objectives]
+why = '''
+Encroaching Twilight (94672), Riverglades: Carbonite's areas ran across
+the river where none of these spawn (the mainland south-east of
+Sunnyglade). Rebuilt from QuestieDB's spawns as 1% cells, leaving out
+everything south-east of the river line (53, 51) -> (46.5, 58.6), read
+from a marked-up screenshot with our own place names (Elbrim's Farm,
+Rog'mar, Sunnyglade, Terral's Watch) as the scale.
+Twilight Raider (256952): 211 of 261 spawns.
+Twilight Shadowmancer (254560): 138 of 138 spawns.
+Twilight Neophyte (256798): 200 of 217 spawns.
+'''
+value = [
+    ["Twilight Raider|2548|35|50|40|50.10|6.68", "Twilight Raider|2548|35|47|41|90.18|6.68", "Twilight Raider|2548|35|44|42|120.24|6.68", "Twilight Raider|2548|35|39|43|170.34|6.68", "Twilight Raider|2548|35|37|44|190.38|6.68", "Twilight Raider|2548|35|37|45|190.38|6.68", "Twilight Raider|2548|35|37|46|200.40|6.68", "Twilight Raider|2548|35|40|47|170.34|6.68", "Twilight Raider|2548|35|40|48|170.34|6.68", "Twilight Raider|2548|35|41|49|140.28|6.68", "Twilight Raider|2548|35|43|50|100.20|6.68", "Twilight Raider|2548|35|42|51|110.22|6.68", "Twilight Raider|2548|35|42|52|100.20|6.68", "Twilight Raider|2548|35|42|53|90.18|6.68", "Twilight Raider|2548|35|42|54|80.16|6.68", "Twilight Raider|2548|35|44|55|50.10|6.68", "Twilight Raider|2548|35|44|56|40.08|6.68"],
+    ["Twilight Shadowmancer|2548|35|49|41|50.10|6.68", "Twilight Shadowmancer|2548|35|45|42|90.18|6.68", "Twilight Shadowmancer|2548|35|44|43|100.20|6.68", "Twilight Shadowmancer|2548|35|41|44|130.26|6.68", "Twilight Shadowmancer|2548|35|41|45|130.26|6.68", "Twilight Shadowmancer|2548|35|41|46|130.26|6.68", "Twilight Shadowmancer|2548|35|42|47|120.24|6.68", "Twilight Shadowmancer|2548|35|42|48|120.24|6.68", "Twilight Shadowmancer|2548|35|43|49|100.20|6.68", "Twilight Shadowmancer|2548|35|43|50|90.18|6.68", "Twilight Shadowmancer|2548|35|42|51|90.18|6.68", "Twilight Shadowmancer|2548|35|42|52|90.18|6.68", "Twilight Shadowmancer|2548|35|42|53|70.14|6.68", "Twilight Shadowmancer|2548|35|42|54|70.14|6.68", "Twilight Shadowmancer|2548|35|43|55|60.12|6.68", "Twilight Shadowmancer|2548|35|43|56|40.08|6.68", "Twilight Shadowmancer|2548|35|43|57|30.06|6.68"],
+    ["Twilight Neophyte|2548|35|50|40|50.10|6.68", "Twilight Neophyte|2548|35|49|41|70.14|6.68", "Twilight Neophyte|2548|35|46|42|100.20|6.68", "Twilight Neophyte|2548|35|38|43|180.36|6.68", "Twilight Neophyte|2548|35|38|44|180.36|6.68", "Twilight Neophyte|2548|35|38|45|200.40|6.68", "Twilight Neophyte|2548|35|41|46|170.34|6.68", "Twilight Neophyte|2548|35|40|47|180.36|6.68", "Twilight Neophyte|2548|35|40|48|150.30|6.68", "Twilight Neophyte|2548|35|40|49|150.30|6.68", "Twilight Neophyte|2548|35|41|50|120.24|6.68", "Twilight Neophyte|2548|35|42|51|110.22|6.68", "Twilight Neophyte|2548|35|42|52|100.20|6.68", "Twilight Neophyte|2548|35|42|53|90.18|6.68", "Twilight Neophyte|2548|35|43|54|70.14|6.68", "Twilight Neophyte|2548|35|43|55|60.12|6.68", "Twilight Neophyte|2548|35|43|56|50.10|6.68", "Twilight Neophyte|2548|35|43|57|40.08|6.68"],
+]
+
+[quest.94679]
+title = "Snargl's Snout"
+
+[quest.94679.objectives]
+value = [["Snargl's Snout|2548|32|16.9|72.4"]]
+
+[quest.94734]
+title = "A Boar's Delight"
+
+[quest.94734.objectives]
+why = '''
+A Boar's Delight (94734), Riverglades, for Gobam: the items are spread
+out, but no row had objectives, so only the game's one marker showed.
+QuestieDB has the spawns: Sweetberry from the Freshly Picked Berries
+(object 620424, 6 bushes round 79, 36), Riverweed from the Riverweed
+plants (object 620422, 60 along the river).
+'''
+value = [
+    ["Sweetberry|2548|32|78.76|31.02", "Sweetberry|2548|32|78.85|36.3", "Sweetberry|2548|32|78.57|37.08", "Sweetberry|2548|32|79.2|37.29", "Sweetberry|2548|32|80.02|37.37", "Sweetberry|2548|32|78.92|38.08"],
+    ["Riverweed|2548|32|58.31|34.32", "Riverweed|2548|32|57.62|34.75", "Riverweed|2548|32|64.79|35.86", "Riverweed|2548|32|58.44|35.96", "Riverweed|2548|32|59.51|36.12", "Riverweed|2548|32|58.87|36.54", "Riverweed|2548|32|63.77|36.56", "Riverweed|2548|32|60.42|37.02", "Riverweed|2548|32|62.92|37.58", "Riverweed|2548|32|62.6|38.91", "Riverweed|2548|32|61.83|40.61", "Riverweed|2548|32|62.42|40.82", "Riverweed|2548|32|59.18|41.72", "Riverweed|2548|32|57.61|42.03", "Riverweed|2548|32|60.78|42.43", "Riverweed|2548|32|58.22|42.58", "Riverweed|2548|32|56.88|42.66", "Riverweed|2548|32|56.56|43.1", "Riverweed|2548|32|56.45|44.12", "Riverweed|2548|32|55.38|45.23", "Riverweed|2548|32|55.64|46.67", "Riverweed|2548|32|54.94|47.99", "Riverweed|2548|32|55.06|48.66", "Riverweed|2548|32|54.43|49.3", "Riverweed|2548|32|40.17|49.6", "Riverweed|2548|32|54.76|50.39", "Riverweed|2548|32|41.19|50.5", "Riverweed|2548|32|54.05|51.49", "Riverweed|2548|32|53.15|51.57", "Riverweed|2548|32|51.66|52.77", "Riverweed|2548|32|43.31|56.35", "Riverweed|2548|32|43.67|57.73", "Riverweed|2548|32|42.68|59.68", "Riverweed|2548|32|43.5|61.47", "Riverweed|2548|32|42.89|63.55", "Riverweed|2548|32|41.77|65.22", "Riverweed|2548|32|52.09|66.28", "Riverweed|2548|32|42.39|66.98", "Riverweed|2548|32|53.46|67.15", "Riverweed|2548|32|43.96|67.2", "Riverweed|2548|32|51.37|67.23", "Riverweed|2548|32|48.09|68.09", "Riverweed|2548|32|52.96|68.15", "Riverweed|2548|32|46.41|68.22", "Riverweed|2548|32|49.7|68.33", "Riverweed|2548|32|45.59|69.53", "Riverweed|2548|32|54.05|69.72", "Riverweed|2548|32|52.66|71.97", "Riverweed|2548|32|49.99|73.77", "Riverweed|2548|32|51.76|74.27", "Riverweed|2548|32|50|76.86", "Riverweed|2548|32|49.7|78.78", "Riverweed|2548|32|48.99|79.24", "Riverweed|2548|32|49.99|79.47", "Riverweed|2548|32|54.47|80.16", "Riverweed|2548|32|52.65|80.44", "Riverweed|2548|32|50.65|80.79", "Riverweed|2548|32|55.72|80.89", "Riverweed|2548|32|49.93|81.33", "Riverweed|2548|32|53.88|81.71"],
+]
+
+[quest.94734.objective_notes]
+why = '''
+A Boar's Delight (94734): see ManualObjectives below. The berries are
+the only Sweetberry source QuestieDB has.
+'''
+
+[[quest.94734.objective_notes.value]]
+note = "Freshly Picked Berries, 79, 36-38"
+tip = "Pick them from the Freshly Picked Berries: five round 79, 36-38, east of the Bolder'ok camp, and one at 78.8, 31.0"
+match = "sweetberry"
+
+[quest.94768]
+title = "Bring Me His Head"
+
+[quest.94768.objectives]
+why = '''
+Bring Me His Head (94768 Horde, 94890 Alliance) and Death to the
+Executioner (95433), Riverglades: each target spawns at one spot and
+stays there (checked in game): Kilgar at 26.0, 44.0 and Executioner
+Mog, who carries the Executioner's Mace, at 29.9, 41.7. The data spread
+both over the whole ogre camp.
+'''
+value = [["Kilgar's Head|2548|32|26.0|44.0"]]
+
+[quest.94890]
+title = "Bring Me His Head"
+
+[quest.94890.objectives]
+value = [["Kilgar's Head|2548|32|26.0|44.0"]]
+
+[quest.94926]
+title = "Drop the Hammer"
+
+[quest.94926.route]
+why = '''
+Drop the Hammer (94926, Alliance): Komuk (259056), whose Warmaul it
+wants, leads a group up and down Riverglades. His 138 QuestieDB
+sightings, binned along the way he walks: west from 76.3, 30.4 south of
+the river, then south past Bolder'ok's lake to 65.6, 45, and a spur
+from the north at 67.3, 28.
+'''
+
+[quest.94926.route.value]
+list = [
+    "patrol",
+    1,
+    "2548:76.3,30.4;75.4,32.4;73.5,33.1;71.5,32;69.6,32.6;67.5,32.8;65.7,33.5;65.6,34.6;66.2,36.5;65.4,38.4;65.3,39.8;65.6,41.4;66,43;65.6,45|2548:67.3,27.9;67,29.5;66.8,30.6;66.5,32.4;65.7,33.5",
+]
+who = "Komuk"
+
+[quest.94961]
+title = "Biting the Hand"
+
+[quest.94961.side]
+why = '''
+Biting the Hand (94961, then 94963), Riverglades (Fuzzle, Sunnyglade,
+47.3, 51.3): Carbonite marks both Alliance; the game offers them to
+Horde too (checked in game), and QuestieDB has no race limit.
+'''
+value = 0
+
+[quest.94961.objectives]
+why = '''
+Biting the Hand (94961), Riverglades: Twilight Finger Bones drop from
+the Twilight Raiders, Neophytes and Shadowmancers round Sunnyglade and
+the Twilight Instigators north-east (QuestieDB's drop list). Carbonite's
+area had the same faults as Encroaching Twilight's (it doesn't drop
+there): rebuilt from those four's spawns, as 1% cells, without the
+mainland south-east of the river line (see Encroaching Twilight below).
+Spawns kept: Twilight Raider 211/261, Twilight Shadowmancer 138/138, Twilight Neophyte 200/217, Twilight Instigator 31/31.
+'''
+value = [
+    ["Twilight Finger Bone|2548|35|72|23|30.06|6.68", "Twilight Finger Bone|2548|35|72|24|50.10|6.68", "Twilight Finger Bone|2548|35|72|25|60.12|6.68", "Twilight Finger Bone|2548|35|73|26|50.10|6.68", "Twilight Finger Bone|2548|35|73|27|50.10|6.68", "Twilight Finger Bone|2548|35|67|28|30.06|6.68", "Twilight Finger Bone|2548|35|73|28|50.10|6.68", "Twilight Finger Bone|2548|35|67|29|30.06|6.68", "Twilight Finger Bone|2548|35|74|29|40.08|6.68", "Twilight Finger Bone|2548|35|66|30|120.24|6.68", "Twilight Finger Bone|2548|35|66|31|120.24|6.68", "Twilight Finger Bone|2548|35|66|32|120.24|6.68", "Twilight Finger Bone|2548|35|70|33|60.12|6.68", "Twilight Finger Bone|2548|35|50|40|50.10|6.68", "Twilight Finger Bone|2548|35|47|41|90.18|6.68", "Twilight Finger Bone|2548|35|44|42|120.24|6.68", "Twilight Finger Bone|2548|35|38|43|180.36|6.68", "Twilight Finger Bone|2548|35|37|44|190.38|6.68", "Twilight Finger Bone|2548|35|37|45|210.42|6.68", "Twilight Finger Bone|2548|35|37|46|210.42|6.68", "Twilight Finger Bone|2548|35|40|47|180.36|6.68", "Twilight Finger Bone|2548|35|40|48|170.34|6.68", "Twilight Finger Bone|2548|35|40|49|150.30|6.68", "Twilight Finger Bone|2548|35|41|50|120.24|6.68", "Twilight Finger Bone|2548|35|42|51|110.22|6.68", "Twilight Finger Bone|2548|35|42|52|100.20|6.68", "Twilight Finger Bone|2548|35|42|53|90.18|6.68", "Twilight Finger Bone|2548|35|42|54|80.16|6.68", "Twilight Finger Bone|2548|35|43|55|60.12|6.68", "Twilight Finger Bone|2548|35|43|56|50.10|6.68", "Twilight Finger Bone|2548|35|43|57|40.08|6.68"],
+]
+
+[quest.94963]
+title = "Biting the Hand"
+
+[quest.94963.side]
+value = 0
+
+[quest.94963.route]
+why = '''
+Biting the Hand, part 2 (94963): an escort. Fuzzle leads you from his
+spot in Sunnyglade north, then west along the road to Fuzzle's Treasure
+(object 625582, where it's handed in). Traced from a drawing on our map,
+using our own place names as the scale (Elbrim's Farm, Sunnyglade,
+Turner's Logging Camp, Bristle Hills all land within 0.05%).
+'''
+
+[quest.94963.route.value]
+list = [
+    "escort",
+    1,
+    "2548:47.4,50.5;47.6,49.8;47.8,49.1;47.4,48.6;46.9,48.1;46.2,47.8;45.4,47.9;44.9,47.9;44.4,47.6;43.8,47.2;43.2,46.7;42.5,46.3",
+]
+who = "Fuzzle"
+
+[quest.95122]
+title = "Unchecked Expansion"
+
+[quest.95122.objectives]
+why = '''
+Unchecked Expansion (95122): both areas ran too far north. The data's
+own strips, from y 25.5 down; the tail at y 20.5-25 (and the
+bombardiers' patch at 86-91, 22.5-25) is cut.
+'''
+value = [
+    ["Eastsea Raider|2548|35|79|25.5|125.25|3.34", "Eastsea Raider|2548|35|78.5|26|135.27|3.34", "Eastsea Raider|2548|35|78|26.5|145.29|3.34", "Eastsea Raider|2548|35|77|27|155.31|3.34", "Eastsea Raider|2548|35|76|27.5|165.33|3.34", "Eastsea Raider|2548|35|75.5|28|170.34|3.34", "Eastsea Raider|2548|35|75|28.5|175.35|6.68", "Eastsea Raider|2548|35|74.5|29.5|180.36|3.34", "Eastsea Raider|2548|35|74.5|30|175.35|3.34", "Eastsea Raider|2548|35|74|30.5|180.36|3.34", "Eastsea Raider|2548|35|73.5|31|185.37|3.34", "Eastsea Raider|2548|35|72.5|31.5|195.39|10.02", "Eastsea Raider|2548|35|72.5|33|190.38|10.02", "Eastsea Raider|2548|35|72.5|34.5|185.37|3.34", "Eastsea Raider|2548|35|73|35|180.36|10.02", "Eastsea Raider|2548|35|73.5|36.5|180.36|6.68", "Eastsea Raider|2548|35|74|37.5|180.36|16.7", "Eastsea Raider|2548|35|74|40|185.37|10.02", "Eastsea Raider|2548|35|74|41.5|180.36|3.34", "Eastsea Raider|2548|35|74.5|42|55.11|3.34", "Eastsea Raider|2548|35|80.5|42|110.22|3.34", "Eastsea Raider|2548|35|75.5|42.5|25.05|3.34", "Eastsea Raider|2548|35|82|42.5|85.17|3.34", "Eastsea Raider|2548|35|83|43|50.1|3.34"],
+    ["Eastsea Bombardier|2548|35|81|25.5|105.21|3.34", "Eastsea Bombardier|2548|35|80|26|120.24|3.34", "Eastsea Bombardier|2548|35|79|26.5|40.08|3.34", "Eastsea Bombardier|2548|35|84.5|26.5|75.15|3.34", "Eastsea Bombardier|2548|35|78|27|45.09|3.34", "Eastsea Bombardier|2548|35|85|27|70.14|3.34", "Eastsea Bombardier|2548|35|77|27.5|50.1|3.34", "Eastsea Bombardier|2548|35|85.5|27.5|65.13|3.34", "Eastsea Bombardier|2548|35|76|28|55.11|3.34", "Eastsea Bombardier|2548|35|86|28|60.12|3.34", "Eastsea Bombardier|2548|35|75.5|28.5|60.12|10.02", "Eastsea Bombardier|2548|35|86.5|28.5|55.11|6.68", "Eastsea Bombardier|2548|35|87|29.5|50.1|3.34", "Eastsea Bombardier|2548|35|75|30|65.13|3.34", "Eastsea Bombardier|2548|35|87.5|30|45.09|3.34", "Eastsea Bombardier|2548|35|74.5|30.5|70.14|3.34", "Eastsea Bombardier|2548|35|87.5|30.5|50.1|3.34", "Eastsea Bombardier|2548|35|74|31|75.15|3.34", "Eastsea Bombardier|2548|35|88|31|45.09|10.02", "Eastsea Bombardier|2548|35|73.5|31.5|80.16|13.36", "Eastsea Bombardier|2548|35|88|32.5|40.08|3.34", "Eastsea Bombardier|2548|35|88|33|30.06|3.34", "Eastsea Bombardier|2548|35|73.5|33.5|85.17|6.68", "Eastsea Bombardier|2548|35|88|33.5|15.03|3.34", "Eastsea Bombardier|2548|35|73|34.5|90.18|3.34", "Eastsea Bombardier|2548|35|72.5|35|95.19|3.34", "Eastsea Bombardier|2548|35|72.5|35.5|100.2|3.34", "Eastsea Bombardier|2548|35|72|36|105.21|3.34", "Eastsea Bombardier|2548|35|71.5|36.5|110.22|3.34", "Eastsea Bombardier|2548|35|89.5|36.5|10.02|3.34", "Eastsea Bombardier|2548|35|72|37|100.2|6.68", "Eastsea Bombardier|2548|35|88.5|37|25.05|3.34", "Eastsea Bombardier|2548|35|87|37.5|40.08|3.34", "Eastsea Bombardier|2548|35|74|38|80.16|3.34", "Eastsea Bombardier|2548|35|87|38|45.09|3.34", "Eastsea Bombardier|2548|35|74.5|38.5|70.14|3.34", "Eastsea Bombardier|2548|35|87|38.5|50.1|6.68", "Eastsea Bombardier|2548|35|75|39|65.13|6.68", "Eastsea Bombardier|2548|35|87|39.5|55.11|6.68", "Eastsea Bombardier|2548|35|75|40|60.12|3.34", "Eastsea Bombardier|2548|35|75.5|40.5|55.11|3.34", "Eastsea Bombardier|2548|35|87.5|40.5|55.11|3.34", "Eastsea Bombardier|2548|35|75.5|41|50.1|3.34", "Eastsea Bombardier|2548|35|87|41|60.12|3.34", "Eastsea Bombardier|2548|35|75.5|41.5|45.09|3.34", "Eastsea Bombardier|2548|35|86.5|41.5|65.13|3.34", "Eastsea Bombardier|2548|35|75.5|42|35.07|3.34", "Eastsea Bombardier|2548|35|86|42|60.12|3.34", "Eastsea Bombardier|2548|35|76|42.5|20.04|3.34", "Eastsea Bombardier|2548|35|85.5|42.5|60.12|3.34", "Eastsea Bombardier|2548|35|85.5|43|55.11|3.34", "Eastsea Bombardier|2548|35|85.5|43.5|45.09|3.34", "Eastsea Bombardier|2548|35|86|44|10.02|3.34"],
+]
+
+[quest.95123]
+title = "A Blast Ye Scurvy Dogs!"
+
+[quest.95123.objectives]
+why = '''
+A Blast Ye Scurvy Dogs! (95123), Riverglades: the Eastsea Powder Kegs
+(object 629451, no spawns in QuestieDB; Carbonite places nothing) stand
+round the little docks and buildings on the west shore of the inlet
+north of Powderfuse Port (checked in game). Wowhead Forever's 11 pins,
+read off a screenshot (map flush with its left edge, checked on
+Bolder'ok and the Powderfuse wharf; about +-1%).
+'''
+value = [
+    ["Eastsea Powder Keg|2548|32|80.09|29.94", "Eastsea Powder Keg|2548|32|79.54|30.03", "Eastsea Powder Keg|2548|32|78.28|31.03", "Eastsea Powder Keg|2548|32|79.07|31.03", "Eastsea Powder Keg|2548|32|80.97|32.25", "Eastsea Powder Keg|2548|32|78.15|32.78", "Eastsea Powder Keg|2548|32|78.80|34.06", "Eastsea Powder Keg|2548|32|78.97|35.18", "Eastsea Powder Keg|2548|32|79.97|35.60", "Eastsea Powder Keg|2548|32|78.65|36.59", "Eastsea Powder Keg|2548|32|79.97|36.59"],
+]
+
+[quest.95124]
+title = "Admiral Lamora"
+
+[quest.95124.objectives]
+why = '''
+Admiral Lamora (95124), Riverglades: Lamora stands on the ship at 90.5,
+29.4 and her loot lies at the bottom of the ship at 90.5, 30.4 (checked
+in game). Carbonite's area spread over the coast at 87-93, 25-36;
+QuestieDB has no loot position.
+'''
+value = [["Admiral Lamora|2548|32|90.5|29.4"], ["Lamora's Loot|2548|32|90.5|30.4"]]
+
+[quest.95162]
+title = "Paletusk Harvesting"
+
+[quest.95162.objectives]
+why = '''
+Paletusk Harvesting (95162, Horde): Chunks of Boar Meat for Na'zok near
+Bolder'ok. No source lists what drops them in Riverglades (the item's
+drop list is classic boars only); the quest says "Don't bother with the
+little ones. There's not enough meat on them yet", so the grown
+paletusks. Their herd round Na'zok: QuestieDB's 195 Mature Paletusk
+(255851) spawns at x 64-88, y 14-38, as 1% cells.
+'''
+value = [
+    ["Mature Paletusk|2548|35|75|17|40.08|6.68", "Mature Paletusk|2548|35|75|18|80.16|6.68", "Mature Paletusk|2548|35|75|19|90.18|6.68", "Mature Paletusk|2548|35|75|20|90.18|6.68", "Mature Paletusk|2548|35|75|21|90.18|6.68", "Mature Paletusk|2548|35|65|22|30.06|6.68", "Mature Paletusk|2548|35|75|22|90.18|6.68", "Mature Paletusk|2548|35|65|23|30.06|6.68", "Mature Paletusk|2548|35|78|23|70.14|6.68", "Mature Paletusk|2548|35|64|24|90.18|6.68", "Mature Paletusk|2548|35|80|24|50.10|6.68", "Mature Paletusk|2548|35|63|25|110.22|6.68", "Mature Paletusk|2548|35|79|25|60.12|6.68", "Mature Paletusk|2548|35|63|26|110.22|6.68", "Mature Paletusk|2548|35|76|26|90.18|6.68", "Mature Paletusk|2548|35|63|27|110.22|6.68", "Mature Paletusk|2548|35|76|27|90.18|6.68", "Mature Paletusk|2548|35|65|28|90.18|6.68", "Mature Paletusk|2548|35|76|28|90.18|6.68", "Mature Paletusk|2548|35|65|29|90.18|6.68", "Mature Paletusk|2548|35|76|29|90.18|6.68", "Mature Paletusk|2548|35|65|30|90.18|6.68", "Mature Paletusk|2548|35|76|30|60.12|6.68", "Mature Paletusk|2548|35|64|31|180.36|6.68", "Mature Paletusk|2548|35|64|32|110.22|6.68", "Mature Paletusk|2548|35|78|32|40.08|6.68", "Mature Paletusk|2548|35|64|33|110.22|6.68", "Mature Paletusk|2548|35|78|33|30.06|6.68", "Mature Paletusk|2548|35|65|34|100.20|6.68", "Mature Paletusk|2548|35|78|34|30.06|6.68", "Mature Paletusk|2548|35|68|35|60.12|6.68", "Mature Paletusk|2548|35|78|35|30.06|6.68", "Mature Paletusk|2548|35|68|36|60.12|6.68"],
+]
+
+[quest.95162.objective_notes]
+why = "Paletusk Harvesting (95162): see ManualObjectives below."
+
+[[quest.95162.objective_notes.value]]
+note = "grown paletusks round Na'zok"
+tip = "From the Mature Paletusks in the herd round Na'zok - not the little Juveniles. More Mature Paletusks graze west of Rog'mar and north of Powderfuse Port"
+match = "chunk"
+
+[quest.95183]
+title = "Step One: Rock"
+
+[quest.95183.more_givers]
+why = '''
+Step One: Rock (95183, Horde): Wowhead Forever lists two givers,
+Gorgegut and Hamur (who also takes it in). Hamur, Bolder'ok.
+'''
+value = "263440|2548|32|67.24|21.75"
+
+[quest.95183.rule]
+why = '''
+Step One: Rock (95183, Horde, Bolder'ok): neither giver offers it to a
+Horde player who hasn't done Bolder'ok's quests yet. Every other Horde
+quest there opens after Land of Giants (95420, Chogg's head to
+Clugfist), so this is locked the same way. A guess from that pattern:
+if it still isn't offered after Land of Giants, it needs Clugfist's two
+quests too (g=95424,95425, like Bloodmaster's Ring).
+'''
+value = "s=95420;n=96026"
+
+[quest.95261]
+title = "It Takes Guts"
+
+[quest.95261.objectives]
+why = '''
+It Takes Guts (95261), objective 2: Rotflesh Mushrooms (object 630588)
+in the cave where Jom-jom is held (checked in game). Objective 1, the
+entrails, stays a note (they drop all over).
+'''
+value = { 2 = ["Rotflesh Mushroom|2548|32|73.3|24.8"] }
+
+[quest.95261.objective_notes]
+why = '''
+It Takes Guts (95261): entrails drop from beasts all over Riverglades,
+too spread out to shade; QuestieDB lists 21 Riverglades beasts. The
+mushrooms "grow in that cave by Windstead" (the quest text): the cave
+Jom-jom is held in, at 73.3, 24.8; pinned in ManualObjectives below.
+'''
+
+[[quest.95261.objective_notes.value]]
+tip = "Comes from various beasts around the area - paletusks, crawlers, crocolisks, buzzards, tallstriders, coyotes, worgs, vipers"
+note = "from various beasts around the area"
+hold = true
+match = "beast entrails"
+
+[[quest.95261.objective_notes.value]]
+note = "in the cave where Jom-jom is held"
+tip = "Rotflesh Mushrooms grow in the cave by Windstead, where Jom-jom is held (73.3, 24.8)"
+match = "rotflesh"
+
+[quest.95267]
+title = "The Monster Surfaces"
+
+[quest.95267.objectives]
+why = '''
+The Monster Surfaces (95267), Riverglades: the data shaded the whole
+murloc island chain. The quest happens at one spot: the Big Ball o'
+Bait is used on the fresh wreckage floating in the sea at 74.6, 72.2,
+which calls up the Monstrous Threshadon (checked in game).
+'''
+value = [["Fresh Wreckage|2548|32|74.6|72.2"]]
+
+[quest.95267.objective_notes]
+why = "The Monster Surfaces (95267): see ManualObjectives below."
+
+[[quest.95267.objective_notes.value]]
+note = "bait the wreckage, 74.6, 72.2"
+tip = "Use the Big Ball o' Bait on the fresh wreckage floating in the water at 74.6, 72.2 - it calls up the Monstrous Threshadon"
+match = "sea monster"
+
+[quest.95288]
+title = "Smuggler's Paradise"
+
+[quest.95288.rule]
+why = '''
+Smuggler's Paradise, Riverglades (Friz Frazzlespark): only offered
+after a lead-in, The Goblin Trader (93976, Horde) or A Few Furs for
+Friz (94928, Alliance), both of which name it as their next quest.
+QuestieDB lists no prerequisite.
+'''
+value = "s=93976,94928;n=95293"
+
+[quest.95433]
+title = "Death to the Executioner"
+
+[quest.95433.objectives]
+value = [["Executioner's Mace|2548|32|29.9|41.7"]]
+
+[quest.95951]
+title = "Fetch 'n' Fletch"
+
+[quest.95951.objectives]
+why = '''
+Fetch 'n' Fletch (95951, Horde, Rog'mar): Wood Bundles are picked up
+from Peasant Woodpiles on the ground in Turner's Logging Camp, then
+fletched into 20 Makeshift Stickin' Spears (Wowhead Forever: objective
+text, no coordinates). The piles lie in the same area as the mobs that
+drop the Woodworker's Axe: Borrowed Blades (93788)'s area, copied here.
+'''
+value = [
+    ["Peasant Woodpile|2548|35|43.5|54|10.02|3.34", "Peasant Woodpile|2548|35|43|54.5|20.04|3.34", "Peasant Woodpile|2548|35|38|55|20.04|3.34", "Peasant Woodpile|2548|35|42.5|55|25.05|3.34", "Peasant Woodpile|2548|35|37.5|55.5|75.15|6.68", "Peasant Woodpile|2548|35|37|56.5|80.16|3.34", "Peasant Woodpile|2548|35|37|57|75.15|6.68", "Peasant Woodpile|2548|35|37|58|80.16|3.34", "Peasant Woodpile|2548|35|36.5|58.5|85.17|3.34", "Peasant Woodpile|2548|35|36|59|90.18|3.34", "Peasant Woodpile|2548|35|35.5|59.5|95.19|3.34", "Peasant Woodpile|2548|35|35|60|100.2|3.34", "Peasant Woodpile|2548|35|34.5|60.5|105.21|6.68", "Peasant Woodpile|2548|35|35|61.5|100.2|6.68", "Peasant Woodpile|2548|35|35.5|62.5|95.19|6.68", "Peasant Woodpile|2548|35|36|63.5|90.18|6.68", "Peasant Woodpile|2548|35|36|64.5|85.17|3.34", "Peasant Woodpile|2548|35|36|65|90.18|3.34", "Peasant Woodpile|2548|35|36.5|65.5|90.18|3.34", "Peasant Woodpile|2548|35|36.5|66|100.2|3.34", "Peasant Woodpile|2548|35|36.5|66.5|110.22|3.34", "Peasant Woodpile|2548|35|36.5|67|115.23|3.34", "Peasant Woodpile|2548|35|37|67.5|110.22|6.68", "Peasant Woodpile|2548|35|37|68.5|105.21|3.34", "Peasant Woodpile|2548|35|37.5|69|100.2|3.34", "Peasant Woodpile|2548|35|37.5|69.5|95.19|3.34", "Peasant Woodpile|2548|35|39|70|80.16|3.34", "Peasant Woodpile|2548|35|40|70.5|65.13|3.34", "Peasant Woodpile|2548|35|41|71|55.11|3.34", "Peasant Woodpile|2548|35|41.5|71.5|45.09|3.34"],
+]
+
+[quest.95951.objective_notes]
+why = "Fetch 'n' Fletch (95951): see ManualObjectives below."
+
+[[quest.95951.objective_notes.value]]
+note = "woodpiles, Turner's Logging Camp"
+tip = "Pick up Wood Bundles from the Peasant Woodpiles on the ground in Turner's Logging Camp, then fletch them into spears"
+match = "makeshift stickin"
+
+[quest.95982]
+title = "Not My Circus"
+
+[quest.95982.side]
+why = '''
+Not My Circus, Riverglades (Jasper Geartoggle, goblin, 75.9, 52.7):
+Carbonite marks it Alliance; the game offers it to Horde too (checked
+in game), and QuestieDB has no race limit on it.
+'''
+value = 0
+
+[quest.95986]
+title = "King of the Wild Plains"
+
+[quest.95986.objectives]
+why = '''
+King of the Wild Plains (95986 Alliance, 96105 Horde): Ombassa is
+summoned with the Tallstrider Call (Wowhead Forever objective text) at
+one of four spots east of the lake south of Rog'mar. Pins read off
+Wowhead's map; 61.3, 54.3 checked in game. The data's own area covered
+the whole lion plain.
+'''
+value = [
+    ["Ombassa's Hide|2548|32|59.3|53.5", "Ombassa's Hide|2548|32|59.4|54.6", "Ombassa's Hide|2548|32|61.3|54.3", "Ombassa's Hide|2548|32|62.4|52.2"],
+]
+
+[quest.95986.objective_notes]
+why = "King of the Wild Plains: Ombassa has to be called out."
+
+[[quest.95986.objective_notes.value]]
+note = "use the Tallstrider Call"
+tip = "Use the Tallstrider Call east of the lake south of Rog'mar to call Ombassa out"
+match = "ombassa"
+
+[quest.95991]
+title = "WANTED: Ghostmaw"
+
+[quest.95991.objectives]
+why = '''
+WANTED: Ghostmaw (95991 Alliance, 95992 Horde): he spawns at one of
+several spots along the river, from north-east of Rog'mar down past
+Sunnyglade to Wheeler's Grange. The data's area covered the whole plain.
+These are Wowhead Forever's spawn pins, read off its map by eye (about
++-0.5%).
+'''
+value = [
+    ["Ghostmaw's Fang|2548|32|62.8|36.6", "Ghostmaw's Fang|2548|32|64.0|36.0", "Ghostmaw's Fang|2548|32|58.7|40.9", "Ghostmaw's Fang|2548|32|59.8|41.4", "Ghostmaw's Fang|2548|32|61.4|42.1", "Ghostmaw's Fang|2548|32|56.3|42.9", "Ghostmaw's Fang|2548|32|58.9|43.2", "Ghostmaw's Fang|2548|32|51.9|53.2", "Ghostmaw's Fang|2548|32|47.4|54.7", "Ghostmaw's Fang|2548|32|42.9|62.8", "Ghostmaw's Fang|2548|32|42.0|64.9", "Ghostmaw's Fang|2548|32|42.2|66.7", "Ghostmaw's Fang|2548|32|50.7|67.6", "Ghostmaw's Fang|2548|32|52.3|66.4", "Ghostmaw's Fang|2548|32|52.7|67.9", "Ghostmaw's Fang|2548|32|51.4|74.2"],
+]
+
+[quest.95992]
+title = "WANTED: Ghostmaw"
+
+[quest.95992.objectives]
+value = [
+    ["Ghostmaw's Fang|2548|32|62.8|36.6", "Ghostmaw's Fang|2548|32|64.0|36.0", "Ghostmaw's Fang|2548|32|58.7|40.9", "Ghostmaw's Fang|2548|32|59.8|41.4", "Ghostmaw's Fang|2548|32|61.4|42.1", "Ghostmaw's Fang|2548|32|56.3|42.9", "Ghostmaw's Fang|2548|32|58.9|43.2", "Ghostmaw's Fang|2548|32|51.9|53.2", "Ghostmaw's Fang|2548|32|47.4|54.7", "Ghostmaw's Fang|2548|32|42.9|62.8", "Ghostmaw's Fang|2548|32|42.0|64.9", "Ghostmaw's Fang|2548|32|42.2|66.7", "Ghostmaw's Fang|2548|32|50.7|67.6", "Ghostmaw's Fang|2548|32|52.3|66.4", "Ghostmaw's Fang|2548|32|52.7|67.9", "Ghostmaw's Fang|2548|32|51.4|74.2"],
+]
+
+[quest.96063]
+title = "Gaseous Gold"
+
+[quest.96063.objectives]
+why = '''
+Gaseous Gold (96063), Riverglades: Marsh Gas Vials come from clicking
+marsh gas vents on the ground in the fields south of Rog'mar, toward
+Powderfuse Port (checked in game). No source places the vents; they
+spawn across the larger of the two areas the data gave Ombassa (King of
+the Wild Plains): x 56-68, y 44-64.5.
+'''
+value = [
+    ["Marsh Gas Vial|2548|35|57.5|44|25.05|3.34", "Marsh Gas Vial|2548|35|56.5|44.5|40.08|3.34", "Marsh Gas Vial|2548|35|56|45|50.1|3.34", "Marsh Gas Vial|2548|35|56.5|45.5|110.22|3.34", "Marsh Gas Vial|2548|35|56.5|46|115.23|6.68", "Marsh Gas Vial|2548|35|57|47|105.21|3.34", "Marsh Gas Vial|2548|35|57|47.5|100.2|3.34", "Marsh Gas Vial|2548|35|57.5|48|90.18|3.34", "Marsh Gas Vial|2548|35|57|48.5|90.18|10.02", "Marsh Gas Vial|2548|35|57|50|85.17|3.34", "Marsh Gas Vial|2548|35|56.5|50.5|90.18|20.04", "Marsh Gas Vial|2548|35|56|53.5|95.19|6.68", "Marsh Gas Vial|2548|35|56|54.5|90.18|13.36", "Marsh Gas Vial|2548|35|56|56.5|85.17|10.02", "Marsh Gas Vial|2548|35|56|58|80.16|3.34", "Marsh Gas Vial|2548|35|56.5|58.5|50.1|3.34", "Marsh Gas Vial|2548|35|57|59|40.08|3.34", "Marsh Gas Vial|2548|35|57.5|59.5|30.06|3.34", "Marsh Gas Vial|2548|35|58|60|25.05|3.34", "Marsh Gas Vial|2548|35|58.5|60.5|20.04|10.02", "Marsh Gas Vial|2548|35|58|62|25.05|3.34", "Marsh Gas Vial|2548|35|58|62.5|20.04|13.36"],
+]
+
+[quest.96063.objective_notes]
+why = "Gaseous Gold (96063): see ManualObjectives below."
+
+[[quest.96063.objective_notes.value]]
+note = "click the gas vents"
+tip = "Click the marsh gas vents on the ground, in the fields between Rog'mar and Powderfuse Port"
+match = "marsh gas"
+
+[quest.96105]
+title = "King of the Wild Plains"
+
+[quest.96105.objectives]
+value = [
+    ["Ombassa's Hide|2548|32|59.3|53.5", "Ombassa's Hide|2548|32|59.4|54.6", "Ombassa's Hide|2548|32|61.3|54.3", "Ombassa's Hide|2548|32|62.4|52.2"],
+]
+
+[quest.96105.objective_notes]
+
+[[quest.96105.objective_notes.value]]
+note = "use the Tallstrider Call"
+tip = "Use the Tallstrider Call east of the lake south of Rog'mar to call Ombassa out"
+match = "ombassa"

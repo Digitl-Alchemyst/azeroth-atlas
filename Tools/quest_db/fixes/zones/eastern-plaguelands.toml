@@ -1,0 +1,44 @@
+# Eastern Plaguelands: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.5542]
+title = "Demon Dogs"
+
+[quest.5542.more_givers]
+why = '''
+Demon Dogs, Blood Tinged Skies and Carrion Grubbage are also given by
+Lord Tirion Fordring (12126) in Western Plaguelands: QuestieDB lists him
+beside Tirion at his hut (1855), and the collector (Horde) recorded all
+three from him at 53.96, 24.62. Turned in at the hut, as the rows have it.
+'''
+value = "12126|1422|32|53.95|24.45"
+
+[quest.5543]
+title = "Blood Tinged Skies"
+
+[quest.5543.more_givers]
+value = "12126|1422|32|53.95|24.45"
+
+[quest.5544]
+title = "Carrion Grubbage"
+
+[quest.5544.more_givers]
+value = "12126|1422|32|53.95|24.45"
+
+[quest.7790]
+title = "River Ends"
+
+[quest.7790.start]
+why = '''
+River Ends (7790) / Rapid Escape (8152), Eastern Plaguelands. QuestieDB
+gives the Fallen Skyborne and the Argent Wayfinder the same spot in
+Western Plaguelands (70.1, 44.1), which the import picked; their Eastern
+Plaguelands spawns match where the collector met them (8.0, 55.4 and
+4.06, 33.15).
+'''
+value = "270191|1423|32|8.0|55.47"
+
+[quest.7790.turnin]
+why = "River Ends, see ManualStartOverride"
+value = "Argent Wayfinder|1423|32|4.04|32.99"

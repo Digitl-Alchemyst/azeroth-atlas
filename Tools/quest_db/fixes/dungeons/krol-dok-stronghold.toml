@@ -1,0 +1,147 @@
+# Krol'dok Stronghold: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[dungeon.3039]
+title = "Krol'dok Stronghold"
+
+[dungeon.3039.objective_hints]
+why = '''
+Krol'dok Stronghold (instance 3039): the ears and bangles drop from
+every Twilight's Hammer cultist, Commander Zarmok among them
+(QuestieDB); the rest of the cultists have no positions.
+'''
+
+[[dungeon.3039.objective_hints.value]]
+boss = "Twilight Commander Zarmok"
+text = "Zarmok drops them - so does every Twilight's Hammer cultist in the stronghold"
+match = "cultist ear"
+
+[[dungeon.3039.objective_hints.value]]
+boss = "Twilight Commander Zarmok"
+text = "Zarmok drops them - so does every Twilight's Hammer cultist in the stronghold"
+match = "twilight bangle"
+
+[quest.94968]
+title = "Eye of Mugg"
+
+[quest.94968.dungeons]
+why = '''
+Krol'dok Stronghold (instance 3039), new to WoW Forever. Entrance:
+Riverglades, 37.5, 37.4 (QuestData.Instances). Quest list from
+ForeverDungeonJournal (Data/Dungeons.lua, "Wowhead Forever's list for
+the dungeon"). QuestieDB names the items but places none of them.
+Eye of Mugg (Horde): Overlord Mugg, last boss
+'''
+value = "3039"
+
+[quest.94968.dungeon_boss]
+why = "Eye of Mugg (Horde): \"their leader\""
+value = "Overlord Mugg"
+
+[quest.94972]
+title = "Tome of Twilight"
+
+[quest.94972.dungeons]
+why = "Tome of Twilight (Horde): from Nar'gurk"
+value = "3039"
+
+[quest.94972.dungeon_boss]
+why = "Tome of Twilight (Horde): the item, not the boss"
+value = "Nar'gurk"
+
+[quest.94973]
+title = "Krol'dok Moulding"
+
+[quest.94973.start_if_missing]
+why = '''
+Krol'dok Moulding (94973 Horde, 94980 Alliance) starts from the Krol'dok
+Moulding Tunk drops inside Krol'dok Stronghold (QuestieDB: the item;
+position, Forever Dungeon Journal 2.1.1: at his forge east of War
+Handler Ashka). The stronghold's entrance pin lists them ("Picked up
+inside the dungeon") and Tunk's pin on the dungeon map says he drops it
+(Map/DungeonPins.lua).
+'''
+value = "259256|3039|32|69.1|49.3"
+
+[quest.94975]
+title = "A Token of Vengeance"
+
+[quest.94975.objective_notes]
+why = "Krol'dok Stronghold."
+
+[[quest.94975.objective_notes.value]]
+note = "Twilight's Hammer, all over Krol'dok"
+tip = "Drops from every Twilight's Hammer cultist in Krol'dok Stronghold"
+match = "cultist ear"
+
+[quest.94975.dungeons]
+why = "A Token of Vengeance (Horde): 15 Cultist Ears"
+value = "3039"
+
+[quest.94980]
+title = "Krol'dok Moulding"
+
+[quest.94980.start_if_missing]
+value = "259256|3039|32|69.1|49.3"
+
+[quest.94982]
+title = "Eye of Mugg"
+
+[quest.94982.dungeons]
+why = "Eye of Mugg (Alliance)"
+value = "3039"
+
+[quest.94982.dungeon_boss]
+why = "Eye of Mugg (Alliance)"
+value = "Overlord Mugg"
+
+[quest.94983]
+title = "Twilight Mementos"
+
+[quest.94983.objective_notes]
+
+[[quest.94983.objective_notes.value]]
+note = "Twilight's Hammer, all over Krol'dok"
+tip = "Drops from every Twilight's Hammer cultist in Krol'dok Stronghold"
+match = "twilight bangle"
+
+[quest.94983.dungeons]
+why = "Twilight Mementos (Alliance): 8 Twilight Bangles"
+value = "3039"
+
+[quest.94984]
+title = "Tome of Twilight"
+
+[quest.94984.dungeons]
+why = "Tome of Twilight (Alliance): kill Nar'gurk"
+value = "3039"
+
+[quest.94984.dungeon_boss]
+why = "Tome of Twilight (Alliance)"
+value = "Nar'gurk"
+
+[quest.95056]
+title = "Krol'dok No More!"
+
+[quest.95056.row]
+why = "Krol'dok Stronghold, Horde"
+value = { Quest = "Krol'dok No More!|2|42|40|0|0|0" }
+
+[quest.95056.dungeons]
+why = "Krol'dok No More!, Krol'dok Stronghold"
+value = "3039"
+
+[quest.96771]
+title = "Vengeance of the Highborne"
+
+[quest.96771.objective_notes]
+
+[[quest.96771.objective_notes.value]]
+note = "up the ramp toward Nar'gurk"
+tip = "Zalfan Moonshadow paths up the ramp toward Nar'gurk (Forever Dungeon Journal) - his pin is on the dungeon map"
+match = "zalfan"
+
+[quest.96771.dungeons]
+why = "Vengeance of the Highborne (Alliance): Zalfan Moonshadow"
+value = "3039"

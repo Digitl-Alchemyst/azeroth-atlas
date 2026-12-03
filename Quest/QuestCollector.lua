@@ -15,9 +15,11 @@
 -- recorded; what was recorded is still used, and /aatlas collect and the
 -- settings page say it's off.
 --
--- The stores, merged here (Sources), shipped first:
---   * Quest/Data/QuestDBCollected.lua: every import so far (ours and
---     testers'), built by Tools/import_collected.py;
+-- What everyone recorded so far (ours and testers', imported by
+-- Tools/import_collected.py into Tools/quest_db/recordings) is applied by
+-- the quest database build (Tools/quest_db/build.py runs this same code
+-- on it, with QuestData.Collected set) and ships in the database itself.
+-- In game the stores are the player's own, merged here (Sources):
 --   * AzerothAtlasDB.global.QuestCollect: what this addon recorded itself
 --     before 2026-12-02, read but no longer written;
 --   * the Collector's AzerothAtlasCollectorDB.QuestCollect. Its dungeon
@@ -99,15 +101,16 @@ local function isStore(s)
     return type(s) == "table" and type(s.quests) == "table"
 end
 
--- The stores that feed the map: what ships with the addon, then the player's own.
+-- The stores that feed the map: the player's own (QuestData.Collected,
+-- everyone's recordings, only exists while the build runs).
 -- `always`: the player's own recordings even with "Use what was recorded"
 -- off. Drop rates take them always (2026-12-02: the switch had been left off
 -- and A Sampling of Putrescence never got a rate); it's there to compare quest
 -- spots on the map with and without recordings, not to hide drop rates.
 function Collector:Sources(always)
     local list = {}
-    local shipped = QuestData.Collected
-    if isStore(shipped) then list[#list + 1] = shipped end
+    local everyone = QuestData.Collected      -- only while the database is built
+    if isStore(everyone) then list[#list + 1] = everyone end
     if always or Q.Core:Opt("UseCollected") ~= false then
         local old = self:OldStore()
         if old then list[#list + 1] = old end
@@ -135,6 +138,9 @@ end
 -- players do).
 function Collector:FactionDid(questID, side)
     if not side then return false end
+    -- Everyone's recordings: the build's RecordedSides ("A", "H", "AH").
+    local everyone = (QuestData.RecordedSides or {})[questID]
+    if everyone and everyone:find(side, 1, true) then return true end
     for _, store in ipairs(self:Sources()) do
         local e = store.quests[questID]
         if type(e) == "table" and type(e.side) == "table" and e.side[side] then return true end
@@ -409,12 +415,13 @@ local function placedByText(questID, text)
     return matchesText((QuestData.ManualObjectivesByText or {})[questID], text)
 end
 
--- Hand data wins. Nothing recorded is added to an objective QuestDBManual's
--- ManualObjectives sets (even emptied: some are emptied on purpose), nor to
--- one whose ObjectiveNotes entry says it's zone-wide (`zone`).
+-- Hand data wins. Nothing recorded is added to an objective the hand fixes
+-- place (fixes field `objectives`, even emptied: some are emptied on
+-- purpose; the build lists them in HandObjectives), nor to one whose
+-- ObjectiveNotes entry says it's zone-wide (`zone`).
 local function setByHand(questID, index, text)
-    local manual = (QuestData.ManualObjectives or {})[questID]
-    if type(manual) == "table" and manual[index] ~= nil then return true end
+    local hand = (QuestData.HandObjectives or {})[questID]
+    if type(hand) == "table" and hand[index] then return true end
     return matchesText((QuestData.ObjectiveNotes or {})[questID], text, "zone")
 end
 
@@ -518,7 +525,8 @@ local function knownRoom(instanceID, room)
     return nil
 end
 
--- Does a hand-made dungeon table already say where this objective is?
+-- Does a dungeon table already say where this objective is? (Hand-made,
+-- or rooms everyone recorded, which the build marks _recorded.)
 local function curatedInDungeon(instanceID, text)
     for _, key in ipairs({ "DungeonObjectiveRooms", "DungeonObjectiveHints", "DungeonObjectiveAreas" }) do
         local defs = QuestData[key] and QuestData[key][instanceID]
@@ -531,8 +539,12 @@ end
 
 -- Recorded dungeon rooms become QuestData.DungeonObjectiveRooms entries
 -- (shaded on the dungeon map by Map/DungeonRooms.lua), for objectives no
--- hand-made entry places. Entries made here carry _collected = questID,
--- so applying again replaces them.
+-- hand-made entry places - nor one the hand fixes describe in words (an
+-- ObjectiveNotes or ManualObjectivesByText entry: 2026-11-29, user: "no
+-- need to mark these 2 on the map ... just note on the tracker", Fetish
+-- of Hakkar and Atal'ai Haze, drops from all over the Sunken Temple).
+-- Entries made here carry _collected = questID, so applying again
+-- replaces them.
 function Collector:ApplyRooms(questID, c)
     local all = QuestData.DungeonObjectiveRooms
     if type(all) ~= "table" then
@@ -546,7 +558,9 @@ function Collector:ApplyRooms(questID, c)
     end
     for _, o in pairs(c and c.obj or {}) do
         local text = type(o.text) == "string" and o.text:lower() or ""
-        if text ~= "" and o.rooms and next(o.rooms) then
+        local described = placedByText(questID, o.text)
+            or matchesText((QuestData.ObjectiveNotes or {})[questID], o.text)
+        if text ~= "" and o.rooms and next(o.rooms) and not described then
             local list = {}
             for key, n in pairs(o.rooms) do
                 local id, room = tostring(key):match("^(%d+)|(.+)$")
@@ -573,11 +587,18 @@ end
 -- { [npcID] = true } for the mobs an objective (by its text) was
 -- recorded coming from, at least half the time - the boss that drops a
 -- dungeon quest item (Map/DungeonPins.lua lights that boss up). nil if none.
+-- Everyone's recordings: the build's ObjectiveSources; then the player's own.
 function Collector:SourceNpcs(questID, text)
-    local c = self:Combined(questID)
-    if not c or type(text) ~= "string" then return nil end
+    if type(text) ~= "string" then return nil end
     local want = self.CleanText(text):lower()
     local out
+    local baked = (QuestData.ObjectiveSources or {})[questID]
+    for _, id in ipairs(baked and baked[want] or {}) do
+        out = out or {}
+        out[id] = true
+    end
+    local c = self:Combined(questID)
+    if not c then return out end
     for _, o in pairs(c.obj) do
         if type(o.text) == "string" and o.text:lower() == want then
             local total = 0

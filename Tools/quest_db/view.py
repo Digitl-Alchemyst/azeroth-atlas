@@ -21,13 +21,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parent
 TESTS = ROOT / "Tools" / "tests"
 
-# The quest data files the game loads, in Quest/Quest.xml's order.
+# The quest data files the game loads, in Quest/Quest.xml's order: the
+# quest database (built by build.py), then the dungeon side's own.
 DATA_FILES = [
     "Quest/Data/QuestDB1.lua", "Quest/Data/QuestDB2.lua", "Quest/Data/QuestDB3.lua",
     "Quest/Data/QuestDB4.lua", "Quest/Data/QuestDB5.lua", "Quest/Data/QuestDB6.lua",
-    "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBImported.lua", "Quest/Data/QuestDBRules.lua",
-    "Quest/Data/QuestDBRoutes.lua", "Quest/Data/QuestDBChains.lua", "Quest/Data/QuestDBDropRates.lua",
-    "Quest/Data/QuestDBWowhead.lua", "Quest/Data/QuestDBManual.lua", "Quest/Data/QuestDBCollected.lua",
+    "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBRoutes.lua",
+    "Quest/Data/QuestDBChains.lua", "Quest/Data/QuestDBDropRates.lua", "Quest/Data/QuestDBSteps.lua",
+    "Quest/Data/QuestDBDungeons.lua",
     "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonQuestsDGF.lua",
     "Quest/Data/DungeonMobData.lua", "Quest/Data/QuestieObjectiveIds.lua",
 ]

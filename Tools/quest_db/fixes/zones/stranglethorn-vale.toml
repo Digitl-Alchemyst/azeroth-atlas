@@ -1,0 +1,29 @@
+# Stranglethorn Vale: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Converted from Quest/Data/QuestDBManual.lua
+# on 2026-12-02; edit here, then run python Tools/quest_db/build.py.
+
+[quest.95326]
+title = "The Big Payback"
+
+[quest.95326.objectives]
+why = '''
+The Big Payback (95326), Stranglethorn: the Venture Co. Agent is only in
+the house at 42.4, 20.4 (checked in game); the data's area spread over
+the whole camp north of it.
+'''
+value = [["Venture Co. Agent|1434|32|42.4|20.4"]]
+
+[quest.95326.objective_notes]
+why = "The Big Payback (95326): see ManualObjectives below."
+
+[[quest.95326.objective_notes.value]]
+note = "Venture Co. Agent, house at 42.4, 20.4"
+tip = "The Venture Co. Agent is only in the house at 42.4, 20.4"
+match = "ruzzgot"
+
+[quest.96078]
+title = "A Tale Spun Around the Fire"
+
+[quest.96078.start_if_missing]
+why = "Kin'weelay, Grom'gol"
+value = "2519|1434|32|32.3|27.7"
