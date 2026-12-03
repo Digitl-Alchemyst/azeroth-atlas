@@ -47,16 +47,31 @@ title = "The Temple of Atal'Hakkar"
 
 [quest.1445.objectives]
 why = '''
-Fetish of Hakkar drops from the Atal'ai trolls all over the Sunken Temple: no
-spot on any map, just the tracker note below (user, 2026-11-29: "no need
-to mark these 2 on the map ... just note on the tracker"; 2026-12-02: "make
-sure those sunken temple quest remain how we have them hidden from map and
-only noted"). Held to the imported entry, which places nothing, so no
-recorded spot or room is added to it - by the build, or in game by a
-player's own recordings (players' recordings had put 11 spots on the
-Swamp of Sorrows map and 3 rooms on the temple's).
+Fetish of Hakkar drops from the Atal'ai trolls all over the Sunken Temple:
+nothing on the temple's map, just the tracker note below (user, 2026-11-29:
+"no need to mark these 2 on the map ... just note on the tracker";
+2026-12-02: "make sure those sunken temple quest remain how we have them
+hidden from map and only noted"). It drops outside too: the 11 spots
+players recorded round the temple's ruins on the Swamp of Sorrows map are
+kept (user, 2026-12-02, QuestDataSuggestions: "these items are collected
+both inside and outside"). Held to exactly those, so no recorded room or
+new spot is added - by the build, or in game by a player's own recordings
+(the recordings had also put 3 rooms on the temple's map).
 '''
-value = [["Fetish of Hakkar|1435|32|0|0|5.01|3.34"]]
+value = [[
+    "Fetish of Hakkar|1435|32|0|0|5.01|3.34",
+    "Fetish of Hakkar|1435|35|80.5|46|5.01|3.34",
+    "Fetish of Hakkar|1435|35|76.5|38.5|5.01|3.34",
+    "Fetish of Hakkar|1435|35|77|37.5|5.01|3.34",
+    "Fetish of Hakkar|1435|35|77|38.5|5.01|3.34",
+    "Fetish of Hakkar|1435|35|77|40.5|5.01|3.34",
+    "Fetish of Hakkar|1435|35|78.5|49|5.01|3.34",
+    "Fetish of Hakkar|1435|35|79|41|5.01|3.34",
+    "Fetish of Hakkar|1435|35|79|49|5.01|3.34",
+    "Fetish of Hakkar|1435|35|79.5|42|5.01|3.34",
+    "Fetish of Hakkar|1435|35|80|48|5.01|3.34",
+    "Fetish of Hakkar|1435|35|80.5|46.5|5.01|3.34",
+]]
 
 [quest.1445.objective_notes]
 why = '''

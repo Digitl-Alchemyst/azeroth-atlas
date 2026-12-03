@@ -896,8 +896,18 @@ do
         end
         return n
     end
+    -- Fetish of Hakkar drops outside too: the 11 spots recorded round the
+    -- temple's ruins on the Swamp of Sorrows map stay (user, 2026-12-02:
+    -- "these items are collected both inside and outside"). Atal'ai Haze: none.
+    local OUTSIDE = { [1445] = 11, [4143] = 0, [4146] = 0 }
+    local function outside(q)
+        for _, s in ipairs(C.Quests[q].Objectives[1] or {}) do
+            if select(2, strsplit("|", s)) ~= "1435" then return false end
+        end
+        return true
+    end
     for _, q in ipairs({ 1445, 4143, 4146 }) do
-        check("Sunken Temple " .. q .. ": no spot on any map", spots(q) == 0, spots(q))
+        check("Sunken Temple " .. q .. ": its outdoor spots only", spots(q) == OUTSIDE[q] and (q ~= 1445 or outside(q)), spots(q))
         check("Sunken Temple " .. q .. ": the tracker note", QD.ObjectiveNotes[q] and QD.ObjectiveNotes[q][1].note ~= nil)
         local note = C:ObjectiveNote(q, (q == 1445 and "Fetish of Hakkar" or "Atal'ai Haze") .. ": 0/5")
         check("Sunken Temple " .. q .. ": the tracker shows the note", note and note.note:find("all over the temple", 1, true) ~= nil,
@@ -915,7 +925,7 @@ do
                 rooms = { ["109|Hall of Serpents"] = 9 } } } },
     } }
     K:Apply(1445); K:Apply(4146)
-    check("Sunken Temple: a player's recorded spots stay off the map", spots(1445) == 0 and spots(4146) == 0, spots(1445) .. "/" .. spots(4146))
+    check("Sunken Temple: a player's recording adds no spot", spots(1445) == 11 and spots(4146) == 0, spots(1445) .. "/" .. spots(4146))
     check("Sunken Temple: a player's recorded rooms stay off the map", rooms() == 0, rooms())
     QD.Collected = nil
     K:Apply(1445); K:Apply(4146)
