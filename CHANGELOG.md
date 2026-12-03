@@ -29,6 +29,21 @@ Work toward 2.0.0, on the `dev/2.0.0` branch.
   "Use what was recorded for quest spots on the map and arrow" and drop
   rates ignore it (`Collector:Sources(true)` in `DropRates`). 1,495
   checks pass.
+- **2026-12-02: Recorded drop rates are baked into the shipped table.**
+  User: "the goal of the collector is to use live play data to refine our
+  quest database ... we should only use live collector data as a fall back
+  for when data does not exist". `Tools/gen_drop_rates.py` now reads the
+  archived recordings (`Tools/collected`) after Wowhead and cmangos: an
+  item nothing has a rate for gets the recorded one from 5 corpses, and
+  a rate the recordings put 1.5x off over 20 corpses is replaced. 14 new
+  (A Sampling of Putrescence: Bear Organs 64%, Wolf Organs 53%) and 7
+  corrected (Theradric Crystal Carving 6.2% -> 78%, Fetish of Hakkar
+  10% -> 47%, Troll Temper 12% -> 33%, White Ravasaur Claw 13% -> 36%,
+  Dinosaur Bone 19% -> 31%, Thick Yeti Fur 61% -> 38%, Encrypted
+  Twilight Text 33% -> 19%). `import_collected.py` runs it after every
+  import, before the report. In game the shipped rate always wins: the
+  live "~" override from 20 corpses is gone (`Catalog:WithDropRate`).
+
 - **2026-12-02: The Collector records; Azeroth Atlas uses what it records.**
   User: "we want the collector as a side app like how questie does trace,
   it should be bundled with the map addon on release". The recording code

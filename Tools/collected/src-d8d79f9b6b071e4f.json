@@ -751,6 +751,17 @@
 "4146": true
 }
 },
+"Blood Amber": {
+"m": {
+"7154": {
+"d": 0,
+"k": 3
+}
+},
+"q": {
+"4102": true
+}
+},
 "Blood Red Bandana": {
 "id": 274028,
 "m": {
@@ -952,6 +963,33 @@
 },
 "q": {
 "4284": true
+}
+},
+"Book of Incantations": {
+"m": {
+"7086": {
+"d": 0,
+"k": 1
+},
+"7110": {
+"d": 0,
+"k": 1
+},
+"7112": {
+"d": 0,
+"k": 1
+},
+"7125": {
+"d": 0,
+"k": 1
+},
+"7154": {
+"d": 0,
+"k": 3
+}
+},
+"q": {
+"7441": true
 }
 },
 "Brilliantly Polished Bangle": {
@@ -1248,10 +1286,6 @@
 "d": 0,
 "k": 6
 },
-"6520": {
-"d": 0,
-"k": 1
-},
 "6557": {
 "d": 0,
 "k": 12
@@ -1263,6 +1297,10 @@
 "7092": {
 "d": 0,
 "k": 10
+},
+"7154": {
+"d": 0,
+"k": 3
 },
 "7269": {
 "d": 0,
@@ -2236,10 +2274,6 @@
 "d": 0,
 "k": 6
 },
-"6520": {
-"d": 0,
-"k": 1
-},
 "6557": {
 "d": 0,
 "k": 12
@@ -2251,6 +2285,10 @@
 "7092": {
 "d": 0,
 "k": 10
+},
+"7110": {
+"d": 0,
+"k": 1
 },
 "7269": {
 "d": 0,
@@ -3131,10 +3169,6 @@
 "d": 0,
 "k": 6
 },
-"6520": {
-"d": 0,
-"k": 1
-},
 "6527": {
 "d": 0,
 "k": 5
@@ -3146,6 +3180,10 @@
 "6555": {
 "d": 0,
 "k": 2
+},
+"7154": {
+"d": 0,
+"k": 3
 },
 "7246": {
 "d": 0,
@@ -4227,6 +4265,33 @@
 "4292": true
 }
 },
+"Lethtendris's Web": {
+"m": {
+"7086": {
+"d": 0,
+"k": 1
+},
+"7110": {
+"d": 0,
+"k": 1
+},
+"7112": {
+"d": 0,
+"k": 1
+},
+"7125": {
+"d": 0,
+"k": 1
+},
+"7154": {
+"d": 0,
+"k": 3
+}
+},
+"q": {
+"7489": true
+}
+},
 "Maraudine Key Fragment": {
 "id": 6077,
 "m": {
@@ -4503,10 +4568,6 @@
 "d": 0,
 "k": 6
 },
-"6520": {
-"d": 0,
-"k": 1
-},
 "6557": {
 "d": 0,
 "k": 12
@@ -4518,6 +4579,10 @@
 "7092": {
 "d": 0,
 "k": 10
+},
+"7154": {
+"d": 0,
+"k": 3
 },
 "7269": {
 "d": 0,
@@ -4748,6 +4813,28 @@
 },
 "q": {
 "4294": true
+}
+},
+"Putrescent Bear Organs": {
+"m": {
+"7154": {
+"d": 0,
+"k": 3
+}
+},
+"q": {
+"86577": true
+}
+},
+"Putrescent Wolf Organs": {
+"m": {
+"7154": {
+"d": 0,
+"k": 3
+}
+},
+"q": {
+"86577": true
 }
 },
 "Ravasaur Pheromone Gland": {
@@ -5579,10 +5666,6 @@
 "d": 0,
 "k": 6
 },
-"6520": {
-"d": 0,
-"k": 1
-},
 "6527": {
 "d": 0,
 "k": 5
@@ -5594,6 +5677,10 @@
 "6555": {
 "d": 0,
 "k": 2
+},
+"7154": {
+"d": 0,
+"k": 3
 },
 "7246": {
 "d": 0,
@@ -5894,10 +5981,6 @@
 "d": 0,
 "k": 6
 },
-"6520": {
-"d": 0,
-"k": 1
-},
 "6557": {
 "d": 0,
 "k": 12
@@ -5909,6 +5992,10 @@
 "7092": {
 "d": 0,
 "k": 10
+},
+"7154": {
+"d": 0,
+"k": 3
 },
 "7269": {
 "d": 0,
@@ -7032,10 +7119,13 @@
 "npc:10658": "Winna's Kitten",
 "npc:10880": "Warcaller Gorlach",
 "npc:10881": "Bluff Runner Windstrider",
+"npc:10920": "Kelek Skykeeper",
+"npc:10921": "Taronn Redfeather",
 "npc:10922": "Greta Mosshoof",
 "npc:11044": "Doctor Martin Felben",
 "npc:11516": "Timbermaw Warder",
 "npc:11552": "Timbermaw Mystic",
+"npc:11554": "Grazle",
 "npc:11558": "Kernda",
 "npc:11559": "Outcast Necromancer",
 "npc:11561": "Undead Ravager",
@@ -7099,6 +7189,7 @@
 "npc:2459": "Mortimer Montague",
 "npc:247972": "Celegosa",
 "npc:2501": "\"Sea Wolf\" MacKinley",
+"npc:251913": "Aedi Thriceforged",
 "npc:252711": "Decrepit Pylon Protector",
 "npc:253066": "Umarak",
 "npc:253139": "Gorhak",
@@ -7182,12 +7273,14 @@
 "npc:4466": "Vilebranch Scalper",
 "npc:4485": "Belgrom Rockmaul",
 "npc:4544": "Krueg Skullsplitter",
+"npc:4549": "William Montague",
 "npc:4550": "Ophelia Montague",
 "npc:4551": "Michael Garrett",
 "npc:4553": "Ronald Burch",
 "npc:4558": "Lauren Newcomb",
 "npc:4559": "Timothy Weldon",
 "npc:4604": "Abigail Sawyer",
+"npc:4610": "Algernon",
 "npc:4654": "Maraudine Scout",
 "npc:4655": "Maraudine Wrangler",
 "npc:4656": "Maraudine Mauler",
@@ -7312,8 +7405,14 @@
 "npc:6930": "Innkeeper Karakul",
 "npc:6987": "Malton Droffers",
 "npc:7010": "Zilzibin Drumlore",
+"npc:7086": "Cursed Ooze",
 "npc:7092": "Tainted Ooze",
+"npc:7109": "Jadefire Felsworn",
+"npc:7110": "Jadefire Shadowstalker",
+"npc:7112": "Jaedenar Cultist",
 "npc:7113": "Jaedenar Guardian",
+"npc:7125": "Jaedenar Hound",
+"npc:7154": "Deadwood Gardener",
 "npc:7311": "Uthel'nay",
 "npc:7407": "Chief Engineer Bilgewhizzle",
 "npc:7408": "Spigot Operator Luglunket",
@@ -7405,6 +7504,7 @@
 "npc:9376": "Blazerunner",
 "npc:9460": "Gadgetzan Bruiser",
 "npc:9528": "Arathandris Silversky",
+"npc:9529": "Maybess Riverbreeze",
 "npc:9618": "Karna Remtravel",
 "npc:9619": "Torwa Pathfinder",
 "npc:9620": "Dreka'Sur",
@@ -7450,12 +7550,16 @@
 "obj:164958": "Bloodpetal Sprout",
 "obj:166863": "Fresh Threshadon Carcass",
 "obj:174598": "Corrupted Songflower",
+"obj:174604": "Corrupted Windblossom",
 "obj:174682": "Beware of Pterrordax",
 "obj:174848": "Testing Equipment",
 "obj:175265": "Testing Equipment",
 "obj:175889": "Ancient Egg",
 "obj:176583": "Golden Sansam",
 "obj:176584": "Dreamfoil",
+"obj:176637": "Gromsblood",
+"obj:176639": "Dreamfoil",
+"obj:176642": "Arthas' Tears",
 "obj:2045": "Stranglekelp",
 "obj:2866": "Firebloom",
 "obj:30854": "Atal'ai Artifact",
@@ -9602,6 +9706,19 @@
 }
 }
 },
+"4102": {
+"side": {
+"H": true
+},
+"start": {
+"npc:9529": {
+"map": 1448,
+"n": 1,
+"x": 46.7609167098999,
+"y": 82.95220136642456
+}
+}
+},
 "4118": {
 "finish": {
 "obj:174598": {
@@ -9786,6 +9903,19 @@
 "n": 2,
 "x": 45.53003311157227,
 "y": 8.856308460235596
+}
+},
+"side": {
+"H": true
+}
+},
+"4221": {
+"finish": {
+"obj:174604": {
+"map": 1448,
+"n": 1,
+"x": 38.91204595565796,
+"y": 59.04725790023804
 }
 },
 "side": {
@@ -10614,6 +10744,16 @@
 }
 },
 "4505": {
+"obj": {
+"1": {
+"cells": {
+"1448064133": 1
+},
+"src": {},
+"text": "Filled Flasket",
+"type": "item"
+}
+},
 "side": {
 "H": true
 },
@@ -10852,9 +10992,22 @@
 "start": {
 "npc:10922": {
 "map": 1448,
+"n": 3,
+"x": 51.1543611685435,
+"y": 82.10708896319072
+}
+}
+},
+"5156": {
+"side": {
+"H": true
+},
+"start": {
+"npc:10921": {
+"map": 1448,
 "n": 1,
-"x": 51.12703442573547,
-"y": 82.17703700065613
+"x": 50.94938278198242,
+"y": 81.72956705093384
 }
 }
 },
@@ -11479,6 +11632,33 @@
 "H": true
 }
 },
+"8460": {
+"obj": {
+"3": {
+"cells": {
+"1448097179": 1,
+"1448098177": 1,
+"1448099177": 1
+},
+"src": {
+"npc:7154": 3
+},
+"text": "Deadwood Gardener slain",
+"type": "monster"
+}
+},
+"side": {
+"H": true
+},
+"start": {
+"npc:11554": {
+"map": 1448,
+"n": 1,
+"x": 50.91599225997925,
+"y": 84.91149544715881
+}
+}
+},
 "8461": {
 "side": {
 "H": true
@@ -11489,6 +11669,19 @@
 "n": 1,
 "x": 64.76435661315918,
 "y": 8.208221197128296
+}
+}
+},
+"86577": {
+"side": {
+"H": true
+},
+"start": {
+"npc:10920": {
+"map": 1448,
+"n": 2,
+"x": 51.08445882797241,
+"y": 81.80103302001953
 }
 }
 },

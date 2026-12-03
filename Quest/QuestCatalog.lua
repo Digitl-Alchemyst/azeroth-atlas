@@ -1457,12 +1457,12 @@ end
 -- DropRateText: the objective line with its item's drop rate after the
 -- item's name ("Undamaged Venom Sac (10%): 3/10"), or unchanged when
 -- there's no rate. Rates: QuestDBDropRates.lua (QuestieDB's Wowhead drop
--- tables, median over the mobs that drop it).
+-- tables, median over the mobs that drop it, refined by players' Collector
+-- recordings); a player's own recordings only fill what it lacks.
 local DROP_COLOR = "|cffff9933"
 local dropCache = {}
 -- A sure drop (boss and unique items): no rate shown.
 local SURE_DROP = 99.5
-local TRUSTED_LOOTS, TRUSTED_RATIO = 20, 1.5
 local function sureDrop(rate)
     local n = tonumber((tostring(rate):gsub("^~", "")))
     return n ~= nil and n >= SURE_DROP
@@ -1482,17 +1482,10 @@ function Catalog:WithDropRate(questID, text)
     for _, e in ipairs(list or EMPTY) do
         local s, en = text:find(e[1], 1, true)
         if s then
+            -- The shipped rate always wins. Forever often drops quest items far
+            -- more than Wowhead says; those corrections are baked into the table
+            -- from players' recordings (Tools/gen_drop_rates.py), never made live.
             local rate = e[2]
-            -- Forever often drops quest items far more than Wowhead says. A recorded
-            -- rate from TRUSTED_LOOTS corpses or more that's 1.5x off wins, marked "~".
-            if Q.Collector and Q.Collector.DropRateFor then
-                local seen, _, _, raw, loots = Q.Collector:DropRateFor(questID, text)
-                local shipped = tonumber(rate)
-                if seen and loots and loots >= TRUSTED_LOOTS and shipped and shipped > 0 and raw > 0
-                   and (raw / shipped >= TRUSTED_RATIO or shipped / raw >= TRUSTED_RATIO) then
-                    rate = seen
-                end
-            end
             if sureDrop(rate) then return text end
             return text:sub(1, en) .. " " .. DROP_COLOR .. "(" .. rate .. "%)|r" .. text:sub(en + 1)
         end

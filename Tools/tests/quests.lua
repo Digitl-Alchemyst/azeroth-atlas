@@ -875,18 +875,17 @@ do
     check("It's a Secret to Everybody: no places, open the pack", #(C.Quests[3845].Objectives[2] or {}) == 0 and QD.ManualQuestItems[3845][1].item == 11107)
     check("Chasing A-Me 01: no places, a note", #(C.Quests[4244].Objectives[1] or {}) == 0 and C:ObjectiveNote(4244, "Mithril Casing: 0/1") ~= nil)
     check("The Ichor of Undeath: Azshara point kept, with a note", #C.Quests[8256].Objectives[1] >= 1 and C:ObjectiveNote(8256, "Ichor of Undeath: 0/1") ~= nil)
-    -- 7: a recorded rate from 20+ corpses that's 1.5x off wins.
+    -- 7: recordings refine the shipped table (Tools/gen_drop_rates.py); a
+    -- player's live ones never overrule it.
     local real = K.DropRateFor
-    K.DropRateFor = function() return "~78", 1, 25, 78, 32 end
+    K.DropRateFor = function() return "~12", 1, 25, 12, 400 end
     local line = C:WithDropRate(7028, "Theradric Crystal Carving: 0/15")
-    K.DropRateFor = function() return "~8", 1, 25, 8, 32 end
-    local close = C:WithDropRate(7028, "Theradric Crystal Carving: 0/15")
-    K.DropRateFor = function() return "~78", 1, 25, 78, 12 end
-    local few = C:WithDropRate(7028, "Theradric Crystal Carving: 0/15")
     K.DropRateFor = real
-    check("7: recorded 78% from 32 corpses beats Wowhead's 6.2%", line:find("(~78%)", 1, true) ~= nil, line)
-    check("7: Wowhead's kept when the recording is close", close:find("(6.2%)", 1, true) ~= nil, close)
-    check("7: Wowhead's kept under 20 corpses", few:find("(6.2%)", 1, true) ~= nil, few)
+    check("7: Theradric Crystal Carving ships Forever's 78%, not Wowhead's 6.2%", line:find("(78%)", 1, true) ~= nil, line)
+    check("7: a live recording doesn't overrule it", not line:find("~", 1, true), line)
+    check("7: A Sampling of Putrescence ships its recorded rates",
+        C:WithDropRate(86577, "Putrescent Bear Organs: 0/8"):find("(64%)", 1, true) ~= nil
+        and C:WithDropRate(86577, "Putrescent Wolf Organs: 0/8"):find("(53%)", 1, true) ~= nil)
 end
 
 print(("%d passed, %d failed"):format(pass, fail))

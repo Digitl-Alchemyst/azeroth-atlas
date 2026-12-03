@@ -70,7 +70,7 @@ flowchart LR
 | `QuestDBRules.lua` | 280 KB | `gen_quest_rules.py` (called by `gen_quest_data.py`) | Pickup rules, start items, patrols, quest items |
 | `QuestDBChains.lua` | 108 KB | `gen_quest_chains.py` | Chains: "part 2 of 5" |
 | `QuestDBRoutes.lua` | 13 KB | `gen_escort_routes.py` (+ `import_escort_paths.py`) | Escort and patrol paths |
-| `QuestDBDropRates.lua` | 53 KB | `gen_drop_rates.py` | How often an objective item drops |
+| `QuestDBDropRates.lua` | 53 KB | `gen_drop_rates.py` | How often an objective item drops: Wowhead's, then cmangos', refined by players' recordings (rates nothing else has, and Forever's own where it's far off Wowhead) |
 | `QuestDBWowhead.lua` | 3 KB | `wowhead_quests.py` → `gen_wowhead_side.py` | Faction per quest, checked on Wowhead |
 | `QuestDBCollected.lua` | 182 KB | `import_collected.py` | What players recorded: givers, spots, drops, faction |
 | `QuestDBManual.lua` | 158 KB | **by hand** | Every fix no source gets right ([page 7](07-Quest-System.md#who-wins-when-the-data-disagrees)) |
@@ -122,7 +122,7 @@ sequenceDiagram
     participant Col as Collector addon
     participant SV as SavedVariables (disk)
     participant Py as import_collected.py
-    participant Repo as QuestDBCollected.lua
+    participant Repo as QuestDBCollected.lua<br/>QuestDBDropRates.lua
 
     You->>Col: pick up, kill, loot, hand in
     Col->>Col: giver spots, objective cells,<br/>drop counts, faction
@@ -131,9 +131,12 @@ sequenceDiagram
     Py->>SV: read (parsed, never run)
     Py->>Py: archive Tools/collected/<source>.json
     Py->>Repo: merge every archive
+    Py->>Repo: gen_drop_rates.py: recorded drop rates baked in
     Py->>Py: Docs/CollectedReport.md: what disagrees with the data
     Repo-->>You: shipped in the next release
 ```
+
+The recordings are there to refine the shipped data, so a new player gets what others recorded. Drop rates are baked into `QuestDBDropRates.lua`: an item nothing else has a rate for gets the recorded one from 5 corpses of the mobs that dropped it, and a Wowhead rate the recordings put 1.5x or more off over 20 corpses is replaced. In game, a player's own recordings only fill what the shipped data lacks (the "~" rate); they never overrule it.
 
 The report is where the `QuestDataSuggestions*.md` files came from: recordings that disagree with the data become suggestions for you to review, and accepted ones become `QuestDBManual` entries.
 

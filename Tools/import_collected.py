@@ -22,7 +22,10 @@ Three steps:
   2. Every archive is merged (counts added up, positions averaged) into
      Quest/Data/QuestDBCollected.lua, which ships with the addon and is
      applied in game exactly like a player's own recordings.
-  3. Docs/CollectedReport.md lists what the recordings say about the
+  3. Tools/gen_drop_rates.py is run, which bakes the recorded drop rates
+     into Quest/Data/QuestDBDropRates.lua: rates for items nothing else
+     has, and corrections where Forever is far off Wowhead.
+  4. Docs/CollectedReport.md lists what the recordings say about the
      shipped data, for a person to review: quests no source has, givers and
      turn-ins it has no position for or puts somewhere else, objectives it
      can't place, dungeon objectives it doesn't know are in a dungeon, and
@@ -49,7 +52,7 @@ REPORT = os.path.join(ROOT, "Docs", "CollectedReport.md")
 DEFAULT_WTF = r"G:\World of Warcraft\_forever_\WTF"
 CELL = 2                    # cells per zone percent (QuestCollector.lua)
 FAR_PERCENT = 2.0           # a giver this far (zone %) from the data's is "somewhere else"
-MIN_LOOTS = 8               # corpses before a drop rate is compared with Wowhead's (the addon shows one from 8)
+MIN_LOOTS = 8               # corpses before the report compares a drop rate with Wowhead's (gen_drop_rates.py bakes from 5; 20 to replace one)
 
 
 def lua_runtime():
@@ -822,7 +825,7 @@ def report(merged, labels):
                      " half the time is lit up on the dungeon map from the recordings alone; rooms are shaded"
                      " unless a hand-made entry already places the objective.")
     lines += section("Drop rates", drops,
-                     "From %d corpses up; items Wowhead has no rate for, or a rate %s apart from it." % (MIN_LOOTS, "1.5x"))
+                     "From %d corpses up; items Wowhead has no rate for, or a rate %s apart from it. gen_drop_rates.py already baked the ones from 20 corpses (and any Wowhead lacks, from 5); these need more." % (MIN_LOOTS, "1.5x"))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     with open(REPORT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
@@ -864,9 +867,17 @@ def main():
     labels = [label for label, _ in stores]
     merged = merge(stores)
     write_lua(merged, labels)
-    counts = report(merged, labels)
     print("wrote %s: %d quests, %d items from %d source(s)" % (
-        os.path.relpath(OUT, ROOT), len(merged["quests"]), len(merged["drops"]), len(stores)))
+        os.path.relpath(OUT, ROOT), len(merged["quests"]), len(merged["drops"]), len(stores)), flush=True)
+    # The recordings refine the shipped drop rates too (2026-12-02): the
+    # table every new player gets, not only the "~" a player's own
+    # recordings show live. Before the report, which compares with it.
+    print("regenerating drop rates (Tools/gen_drop_rates.py):", flush=True)
+    import subprocess
+    done = subprocess.run([sys.executable, "-I", os.path.join(HERE, "gen_drop_rates.py")])
+    if done.returncode != 0:
+        print("  gen_drop_rates.py failed - run it by hand (it needs the installed QuestieDB)")
+    counts = report(merged, labels)
     print("wrote %s: %s" % (os.path.relpath(REPORT, ROOT), ", ".join("%s %d" % kv for kv in counts.items())))
 
 
