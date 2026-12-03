@@ -217,7 +217,7 @@ The report lists what the recordings disagree with, for you to review; what you 
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,936 checks pass** as of 2026-12-03.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,940 checks pass** as of 2026-12-03.
 
 ```mermaid
 flowchart LR

@@ -1018,6 +1018,24 @@ do
     reset()
 end
 
+-- 2026-12-03 (user, in Shadow Hold: "the path she goes deeper into the cave
+-- to get her gear then back out ... the ambush happens 37.5 52.9 ... then
+-- the line goes all teh way back to where the quest starts but extends all
+-- the rest of the way out of the cave into felwood"): Rescue From Jaedenar's
+-- hand-traced route (fixes/zones/felwood.toml).
+do
+    local rt = C:GetRoute(5203)
+    local p = rt and rt.paths[1]
+    local function at(k, x, y) return p and math.abs(p[k * 2 - 1] - x) < 0.01 and math.abs(p[k * 2] - y) < 0.01 end
+    local gear
+    for k = 1, p and p.n or 0 do if at(k, 37.79, 52.8) then gear = k end end
+    check("Rescue From Jaedenar: an escort from Arko'narin's cell", rt and rt.kind == "escort" and #rt.paths == 1 and at(1, 36.21, 55.54))
+    check("... in to her gear, and back to the cell", gear and at(gear * 2 - 1, 36.21, 55.54), gear)
+    check("... then out through Shadow Hold's doorway into Felwood", p and at(p.n - 2, 35.37, 58.44) and at(p.n, 35.5, 59.0), p and p.n)
+    check("... one ambush, the 3 Legionnaires by her gear", rt and rt.ambush and #rt.ambush == 1
+        and rt.ambush[1].x == 37.5 and rt.ambush[1].y == 52.9)
+end
+
 -- 2026-12-03 (user: "fold the routing into the cave entrance until the map
 -- opens either by entering or by clicking it open then show the quest
 -- otherwise the quest should just sit at a point on the entrance"). The

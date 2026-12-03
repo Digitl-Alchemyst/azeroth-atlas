@@ -9,6 +9,16 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-03: Rescue From Jaedenar's escort, in and back out.** User:
+  "the path she goes deeper into the cave to get her gear then back out
+  ... the ambush happens 37.5 52.9 ... then the line goes all teh way back
+  to where the quest starts but extends all the rest of the way out of
+  the cave into felwood". Arko'narin's line stopped at her gear, with its
+  one ambush mark on her cell. It now runs in to her gear, marks the
+  ambush (3 Legionnaires) at 37.5, 52.9, comes back to her cell and goes
+  on down Shadow Hold's corridors and out of the doorway, ending in
+  Felwood where the quest completes. The way out is traced through the
+  middle of the cave's own floor plan. A hand fix (`route`).
 - **2026-12-03: The Shrine of the Deceiver's pin, and closing a built cave
   from its pin.** User: "Shrine of the Deceiver does not have a cave icon
   on the map". Its pin was there, but under Shadow Hold's: the Shadow Hold

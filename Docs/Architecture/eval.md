@@ -88,10 +88,10 @@ Measured on 2026-12-02 and 2026-12-03: compiled under Lua 5.1 (the game's versio
 | --- | --- |
 | Code | 82 files, about 43,000 lines |
 | Generated data | 47 files, about 82,000 lines, 8.2 MB (the quest half built by `Tools/quest_db/build.py`) |
-| Hand fixes | 39 TOML files, 288 fixes, each with its reason |
+| Hand fixes | 39 TOML files, 289 fixes, each with its reason |
 | Biggest files | `MinimapEngine.lua` 6,328 lines; `DungeonJournal.lua` 2,497; `UI/Window.lua` 2,019; `QuestCatalog.lua` 1,705 |
 | Longest functions (comments included) | `MinimapEngine:Update` 323 lines; `Tracker:Render` 297; `MinimapWindow:Open` 244 |
 | File-level variables (limit 200) | `MinimapEngine.lua` 169; `DungeonPins.lua` 81; `QuestCatalog.lua` 74 |
 | Memory once loaded | Quest and dungeon data 18.7 MB; map data 3.4 MB |
 | Saved data (`AzerothAtlas.lua` in the game's WTF folder) | 737 KB: GatherMate2 import 325, Forever Dungeon Journal snapshot 178, quest recordings 140, characters 67, error log 16 |
-| Automated tests | 1,936 checks pass |
+| Automated tests | 1,940 checks pass |

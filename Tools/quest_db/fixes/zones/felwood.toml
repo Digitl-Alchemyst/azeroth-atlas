@@ -57,3 +57,33 @@ it before she takes the quest, and it despawns if you take too long.
 note = "click the cat at Winna first"
 tip = "Open Winna's Kitten Carrier beside the corrupted moonwell in the Ruins of Constellas (32.6, 66.6; the path in starts around 37, 68). The kitten turns into a green saber and follows you; it doesn't fight or draw aggro, so you can mount up and ride out. At Winna, click the cat to talk to it first, then hand the quest in. Be quick: it despawns after a while."
 match = "return the corrupted cat"
+
+[quest.5203]
+title = "Rescue From Jaedenar"
+
+[quest.5203.route]
+why = '''
+Rescue From Jaedenar (5203): the user, 2026-12-03, in Shadow Hold: "you
+pick up the quest shortly into the cave ... the path she goes deeper into
+the cave to get her gear then back out ... the ambush happens 37.5 52.9
+she gets her gear at the end of the line from when you start the quest
+and the abush is 3 legionaires that come at that point after she gets the
+gear, then the line goes all teh way back to where the quest starts but
+extends all the rest of the way out of the cave into felwood".
+In: AzerothCore's scripted walk for Captured Arko'narin, from her cell
+(36.21, 55.54) to her gear (37.79, 52.8), unchanged; AzerothCore puts its
+ambush at her cell, which the user's reading replaces. Back: the same
+walk reversed to her cell. Out: traced down the middle of the cave's own
+corridors (Shadow Hold's built map, Map/Data/CaveMapsBuilt.lua) to its
+doorway (35.37, 58.44; the user stood there), then out to the middle of
+the quest's "out of Shadow Hold" area (35.5, 59.0).
+'''
+
+[quest.5203.route.value]
+list = [
+    "escort",
+    1,
+    "1448:36.21,55.54;36.29,55.84;36.68,55.91;36.6,55;37.61,54.7;37.58,54.32;37.79,54.02;38.36,54.11;38.41,54.49;38.3,54.63;38.06,54.59;37.61,53.91;37.13,53.97;37.01,53.68;37.37,53.16;37.79,52.8;37.37,53.16;37.01,53.68;37.13,53.97;37.61,53.91;38.06,54.59;38.3,54.63;38.41,54.49;38.36,54.11;37.79,54.02;37.58,54.32;37.61,54.7;36.6,55;36.68,55.91;36.29,55.84;36.21,55.54;36.21,56.08;36.14,56.29;35.58,57.13;35.51,57.65;35.44,57.75;35.44,58.27;35.37,58.44;35.41,58.66;35.5,59",
+]
+who = "Captured Arko'narin"
+ambush = "1448:37.5,52.9"
