@@ -168,8 +168,8 @@ end
 -- QuestData.DungeonObjectiveRooms ties to a room of this dungeon: the same
 -- soft disc as "You are in ...", drawn under the icons. { match =
 -- lower-case objective text, room = room name, text = where exactly }
--- (Quest/Data/QuestDBManual.lua). withItem / withoutItem work as on
--- ManualObjectivesByText: only while that item is in / out of the bags.
+-- (hand fix objective_rooms, Tools/quest_db/fixes). withItem / withoutItem
+-- work as on objective_steps: only while that item is in / out of the bags.
 function MinimapEngine:GetQuestRoomPins(level, place, zw)
     local pts = {}
     local instanceID = self.DungeonInstance

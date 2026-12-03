@@ -40,7 +40,7 @@ QUEST_FILES = [
     "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua", "Quest/QuestItems.lua",
 ]
 DUNGEON_FILES = ["Util/Group.lua"] + QUEST_FILES + [
-    "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonQuestsDGF.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",
+    "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",
     "Quest/DungeonIndex.lua", "Quest/DungeonPlan.lua", "Quest/DungeonFocus.lua", "Quest/DungeonRun.lua", "Quest/DungeonPodium.lua", "Quest/DungeonWishlist.lua", "Quest/DungeonRares.lua", "Quest/DungeonRoute.lua",
 ]
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves

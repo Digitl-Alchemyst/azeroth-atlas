@@ -5,9 +5,10 @@
 --   Index:List()        every dungeon and wing, by level (Quest/Data/DungeonList.lua,
 --                       from the game's GroupFinderActivity table)
 --   Index:Get(id)       one entry by activity id
---   Index:Goals(e)      the quests for it: done inside it (Catalog:GetQuestDungeon),
---                       the ones Forever Dungeon Journal lists for it, the ones
---                       picked up inside, and QuestDBManual's DungeonQuestsExtra
+--   Index:Goals(e)      the quests for it, as the quest database build worked
+--                       them out (QuestData.DungeonGoals): done inside it, the
+--                       ones Forever Dungeon Journal and Dungeon Questie list for
+--                       it, the ones picked up inside
 --   Index:Chain(id)     the quests that must be done before one, first step first
 --   Index:Bosses(e)     bosses and rares, with loot (Quest/Data/DungeonLootData.lua)
 --   Index:ForInstance() the entry for the dungeon the player is standing in
@@ -179,90 +180,36 @@ function Index:ByKey()
     return byKey
 end
 
-local function fdjQuestIds(e)
-    local ids = {}
-    for _, q in ipairs((e.data and e.data.quests) or EMPTY) do ids[q.id] = q end
-    -- The older in-game snapshot (Map/Data/DungeonJournalData.lua) too.
-    local snap = AzerothAtlas.DungeonJournal and AzerothAtlas.DungeonJournal.DB
-    for _, q in ipairs((snap and snap[e.fdj] and snap[e.fdj].quests) or EMPTY) do
-        if q.id and not ids[q.id] then ids[q.id] = { id = q.id } end
-    end
-    return ids
-end
-
--- The quests for a dungeon entry: { questID, ... } sorted, and a set.
--- Every faction's - DungeonPlan leaves out the other side's.
+-- The quests for a dungeon entry: { questID, ... } in the journal's order,
+-- and a set. Every faction's - DungeonPlan leaves out the other side's.
+-- Worked out by the quest database build (Tools/quest_db/apply.lua,
+-- BUILD.dungeons: Forever Dungeon Journal's lists, quests done or picked
+-- up inside, Dungeon Questie's reviewed lists).
 function Index:Goals(e)
     local Catalog = Q.Catalog
     if not e or not (Catalog and Catalog.Ready) then return EMPTY, EMPTY end
-    if e.goals and e.goalsCount == Catalog.Count then return e.goals, e.goalSet end
-    local set = {}
-    local function add(id)
-        if id and Catalog.Quests[id] and not Catalog:IsBlacklisted(id) then set[id] = true end
+    if e.goals then return e.goals, e.goalSet end
+    local list, set = {}, {}
+    for _, id in ipairs((questData().DungeonGoals or EMPTY)[e.id] or EMPTY) do
+        list[#list + 1] = id
+        set[id] = true
     end
-    for id in pairs(fdjQuestIds(e)) do add(id) end
-    -- Done inside, or picked up inside. A dungeon with wings: what Forever
-    -- Dungeon Journal files under another wing stays there; the rest is
-    -- listed under every wing ("unknown wing" quests are shared).
-    local claimed = {}
-    for _, w in ipairs(e.wings or EMPTY) do
-        if w ~= e then
-            for id in pairs(fdjQuestIds(w)) do claimed[id] = true end
-        end
-    end
-    if e.key then
-        for _, id in ipairs(self:ByKey()[e.key] or EMPTY) do
-            if not claimed[id] then add(id) end
-        end
-        for _, id in ipairs((Catalog.GiversByDungeon and Catalog.GiversByDungeon[e.key]) or EMPTY) do
-            if not claimed[id] then add(id) end
-        end
-    end
-    -- Dungeon Questie's reviewed lists (Quest/Data/DungeonQuestsDGF.lua): this
-    -- dungeon's or wing's, and, for a dungeon it doesn't split into wings (Dire
-    -- Maul, Stratholme), the whole dungeon's minus what FDJ files under
-    -- another wing.
-    local dgf = questData().DGF
-    if dgf then
-        for _, id in ipairs((dgf.ByActivity and dgf.ByActivity[e.id]) or EMPTY) do add(id) end
-        for _, id in ipairs((dgf.ByInstance and dgf.ByInstance[e.inst]) or EMPTY) do
-            if not claimed[id] then add(id) end
-        end
-    end
-    local extra = questData().DungeonQuestsExtra
-    for _, id in ipairs((extra and (extra[e.id] or extra[e.fdj])) or EMPTY) do add(id) end
-    local skip = questData().DungeonQuestsSkip
-    for _, id in ipairs((skip and (skip[e.id] or skip[e.fdj])) or EMPTY) do set[id] = nil end
-
-    local list = {}
-    for id in pairs(set) do list[#list + 1] = id end
-    -- A chain page: its own order.
-    local order = {}
-    if e.chain then
-        for i, q in ipairs((e.data and e.data.quests) or EMPTY) do order[q.id] = order[q.id] or i end
-    end
-    table.sort(list, function(a, b)
-        if e.chain and order[a] and order[b] and order[a] ~= order[b] then return order[a] < order[b] end
-        local ha, hb = Catalog:GetHeader(a), Catalog:GetHeader(b)
-        if ha.level ~= hb.level then return ha.level < hb.level end
-        return a < b
-    end)
-    e.goals, e.goalSet, e.goalsCount = list, set, Catalog.Count
+    e.goals, e.goalSet = list, set
     return list, set
 end
 
--- FDJ's text for where a quest is picked up ("Thom Filch, by the bridge"), if any.
+-- Where a quest is picked up, in words: Forever Dungeon Journal's for this
+-- entry ("Thom Filch, by the bridge"), else Dungeon Questie's - or nil.
 function Index:PickupText(e, questID)
-    local q = e and fdjQuestIds(e)[questID]
-    if q and q.pickup then return q.pickup end
+    local fdj = e and (questData().DungeonPickups or EMPTY)[e.id]
+    if fdj and fdj[questID] then return fdj[questID] end
     local d = self:DGFQuest(questID)
     return d and d.pickup or nil
 end
 
 -- Dungeon Questie's record of a quest: { pickup, pin = { map, x, y, giver }, prereqs }.
 function Index:DGFQuest(questID)
-    local dgf = questData().DGF
-    return dgf and dgf.Quests and dgf.Quests[questID] or nil
+    return (questData().DungeonQuests or EMPTY)[questID]
 end
 
 -- A place in words, "Zone - Subzone": the zone map's name and the subzone
@@ -413,7 +360,7 @@ function Index:Chain(questID)
     local hit = chainCache[questID]
     if hit then return hit end
     local list = {}
-    local fixed = lootData().PrereqChains and lootData().PrereqChains[questID]
+    local fixed = (questData().UnlockChains or EMPTY)[questID]
     if fixed then
         -- What the quest data says comes before FDJ's first step too: FDJ
         -- leaves out "optional" introductory quests the game still asks for

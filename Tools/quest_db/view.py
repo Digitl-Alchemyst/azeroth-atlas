@@ -29,7 +29,7 @@ DATA_FILES = [
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBRoutes.lua",
     "Quest/Data/QuestDBChains.lua", "Quest/Data/QuestDBDropRates.lua", "Quest/Data/QuestDBSteps.lua",
     "Quest/Data/QuestDBDungeons.lua",
-    "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonQuestsDGF.lua",
+    "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua",
     "Quest/Data/DungeonMobData.lua", "Quest/Data/QuestieObjectiveIds.lua",
 ]
 MAP_DATA = ["Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/Data/DungeonJournalData.lua"]

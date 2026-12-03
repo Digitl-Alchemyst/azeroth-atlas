@@ -102,6 +102,23 @@ def check():
     ok("routes: a false route removes the generated one", no_route and all(built["Routes"][k] is None for k in no_route),
        no_route)
 
+    # The Dungeon Journal's lists are built here too: Wailing Caverns (796)
+    # lists Dungeon Questie's 1489; hand fixes add The Defias Brotherhood (166)
+    # and take 1489 off.
+    goals = built["DungeonGoals"]
+    wc = set(goals[796].values()) if goals and goals[796] is not None else set()
+    Index = lua.eval("AzerothAtlas.Modules.Quest.DungeonIndex")
+    entries = len(list(Index.List(Index).values())) + len(list(Index.Chains(Index).values()))
+    ok("every journal entry's list reaches the database", 1489 in wc and len(list(goals.keys())) == entries,
+       (len(list(goals.keys())), entries))
+    hand = B.Build(fixes=fx + [F.Fix("journal_add", 166, [796], "test", "test"),
+                               F.Fix("journal_drop", 1489, [796], "test", "test")])
+    hw = set(hand.lua.eval("AzerothAtlas.QuestData.DungeonGoals")[796].values())
+    ok("journal_add lists a quest under an entry", 166 in hw)
+    ok("journal_drop takes one off", 1489 not in hw and hw - {166} == wc - {1489})
+    bad = B.Build(fixes=fx + [F.Fix("journal_add", 166, [123456, "chain:Nope"], "test", "test")]).check_fixes()
+    ok("journal fixes name real entries", len([e for e in bad if "journal_add" in e]) == 2, bad)
+
     # Who players were recorded as stays as recorded (not folded into the side).
     sides = built["RecordedSides"]
     ok("recorded factions reach the database", sides is not None and len(list(sides.keys())) > 100)

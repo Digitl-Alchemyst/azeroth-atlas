@@ -11,7 +11,7 @@
 -- A quest the game already lists on the tooltip isn't added twice.
 -- Answers are cached per name until the quest log changes. A mob that only
 -- DROPS a quest item isn't matched by name; the ones a hand-placed step
--- lists (QuestDBManual's `drops`, Catalog:ManualDrops) say which quest
+-- lists (objective_steps' `drops`, Catalog:ManualDrops) say which quest
 -- wants what they drop: "Khan Hratha: drops War Horn Mouthpiece".
 -- Settings > Quests: QuestTooltips.
 ---------------------------------------------------------------------------------------

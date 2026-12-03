@@ -388,7 +388,7 @@ List.IsDaily = isDaily
 -- (Gfx/QuestChain.tga, Tools/make_chain_icon.py) after the title; the
 -- dungeon's name is in the row's tooltip. Settings > Quests, "Flag quest
 -- chains..." (ListShowDungeon). Quests done in a dungeon themselves aren't
--- flagged; ones done outside get a note (QuestDBManual's ObjectiveNotes).
+-- flagged; ones done outside get a note (hand fix objective_notes).
 local CHAIN_ICONS
 local function chainIcons()
     if not CHAIN_ICONS then

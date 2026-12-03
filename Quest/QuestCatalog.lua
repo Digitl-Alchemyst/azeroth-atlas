@@ -165,8 +165,8 @@ end
 -- The quest blacklist
 ---------------------------------------------------------------------------------------
 
--- Questie's blacklist as it applies on this server (generated into
--- Quest/Data/QuestDBImported.lua): duplicates, quests not in the game,
+-- Questie's blacklist as it applies on this server (seed QuestDBImported.lua,
+-- less the hand fixes' `keep`, built into Quest/Data/QuestDBExtras.lua): duplicates, quests not in the game,
 -- quests from another expansion. Never offered on the map.
 local blacklist
 function Catalog:IsBlacklisted(questID)
@@ -349,7 +349,7 @@ function Catalog:GetInstanceEntrance(zone)
 end
 
 -- Every way into an instance: { { name, owner, wx, wy }, ... }, the main
--- entrance first, then QuestDBManual's ExtraEntrances (Uldaman's back
+-- entrance first, then the hand fixes' ExtraEntrances (Uldaman's back
 -- entrance). Empty if unknown.
 local entranceLists = {}
 function Catalog:GetInstanceEntrances(zone)
@@ -581,7 +581,7 @@ end
 --   geo.dungeons  { instanceId, ... } when it is found inside dungeons;
 --                 each id is one GetInstanceEntrance knows
 -- Hand-placed objectives can be matched by the objective's text in the
--- quest log (QuestDBManual's ManualObjectivesByText), for quests whose
+-- quest log (hand fix objective_steps: ManualObjectivesByText), for quests whose
 -- objective order no source gives. Only for quests in the log.
 local ManualObjectivesByText = QuestData.ManualObjectivesByText or {}
 
@@ -807,7 +807,7 @@ function Catalog:GetObjectiveGeo(questID, objIndex, ahead)
             list = byText
         end
     end
-    -- A quest QuestDBManual.lua says is done inside a dungeon gets a
+    -- A quest the hand fixes say is done inside a dungeon gets a
     -- location-less geo naming that dungeon, so routing and the pins
     -- send the player to its entrance instead of back to the giver.
     local inside = row and QuestDungeons[questID]
@@ -1252,7 +1252,7 @@ end
 -- What to say about one of a quest's objectives, matched by name in the
 -- objective's text ("Advanced Target Dummy: 0/1"):
 --   note     short text for the tracker / list ("craft or AH", "vendor",
---            or a hand-written hint from QuestDBManual's ObjectiveNotes)
+--            or a hand-written hint, hand fix objective_notes)
 --   hold     true: while it's unfinished, routing doesn't fall back to the
 --            quest giver (there's nothing there to go back for)
 -- nil when nothing is known about it.
@@ -1308,8 +1308,8 @@ function Catalog:ObjectiveNote(questID, text)
 end
 
 -- Turned in inside a dungeon? The instance ids its turn-in is in
--- (GetEndpointDungeons) and where in there, in words (QuestDBManual's
--- TurnInNotes); nil when it's turned in outside.
+-- (GetEndpointDungeons) and where in there, in words (hand fix
+-- turnin_note: TurnInNotes); nil when it's turned in outside.
 function Catalog:TurnInInside(questID, key)
     local list = questID and self:GetEndpointDungeons(questID, true)
     if not (list and list[1]) then return nil end
@@ -1325,8 +1325,8 @@ function Catalog:TurnInNote(questID)
     return (QuestData.TurnInNotes or EMPTY)[questID]
 end
 
--- True when every unfinished objective has a `zone` note (QuestDBManual's
--- ObjectiveNotes): found all over a zone, so the game's marker for it is
+-- True when every unfinished objective has a `zone` note (hand fix
+-- objective_notes): found all over a zone, so the game's marker for it is
 -- just the nearest bit of the zone. The map draws no pin for it, and
 -- auto-routing takes it only when no other quest has somewhere to go.
 function Catalog:IsZoneWide(questID, objectives)
@@ -1447,7 +1447,7 @@ end
 -- away (50 steps at most).
 local chainCache = {}
 
--- Hand-written chains (QuestDBManual.lua's ManualChains) come first: the
+-- Hand-written chains (hand fixes, fixes/chains.toml: ManualChains) come first: the
 -- generated links miss most of Forever's new chains. A quest in two chains
 -- keeps the first one's numbers.
 local manualChain
@@ -1527,7 +1527,7 @@ function Catalog:GetChainPart(questID)
 end
 
 -- The dungeon a quest is done in: instance id, name, or nil. From
--- QuestDBManual's QuestDungeons, objectives inside an instance
+-- the hand fixes' QuestDungeons, objectives inside an instance
 -- (ObjectiveDungeons, or an objective row on the instance's own map), and a
 -- pickup or turn-in inside one.
 local function instanceName(id)
@@ -1587,7 +1587,7 @@ end
 
 -- The dungeon a quest's chain leads to, for a quest that isn't done in it
 -- itself: instance id, name - or nil. The first dungeon quest further on
--- in its chain: QuestDBManual's ManualChains, else the rows' next quests.
+-- in its chain: the hand fixes' ManualChains, else the rows' next quests.
 function Catalog:GetChainDungeon(questID)
     local hit = chainDungeonCache[questID]
     if hit == nil then

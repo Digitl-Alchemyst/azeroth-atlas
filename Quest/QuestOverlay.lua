@@ -362,7 +362,7 @@ end
 -- badge. Different objectives in different places are steps: each
 -- objective's areas get its number, and a dotted line joins one objective
 -- to the next where they lie apart (the nearest two of their areas; none
--- where they touch or overlap). QuestData.StepQuests (QuestDBManual.lua)
+-- where they touch or overlap). QuestData.StepQuests (hand fix map_steps)
 -- marks the few quests whose one objective is two places in turn (Kodo
 -- Roundup: tame a kodo here, lead it there): "1a" -> "1b".
 ---------------------------------------------------------------------------------------

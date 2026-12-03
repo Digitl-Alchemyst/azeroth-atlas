@@ -30,9 +30,6 @@
          (Tools\import_fdj_loot.py, from Forever Dungeon Journal). -->
     <Script file="Data\DungeonList.lua" />
     <Script file="Data\DungeonLootData.lua" />
-    <!-- Dungeon Questie's reviewed dungeon quest lists, prerequisites and
-         giver pins (Tools\import_dgf_quests.py). -->
-    <Script file="Data\DungeonQuestsDGF.lua" />
     <Script file="Data\DungeonMobData.lua" />
     <!-- Each quest objective's target id in Questie's numbering, sent with
          our progress to Questie users (Tools\gen_questie_objective_ids.py). -->

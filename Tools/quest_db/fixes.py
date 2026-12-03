@@ -61,6 +61,9 @@ KINDS = {
     # Quests and dungeons.
     "dungeons": ("quest", "QuestDungeons", "instance ids the objectives are done inside, \"280\" or \"230,231\""),
     "dungeon_boss": ("quest", "DungeonQuestBosses", "the boss that drops its item, when the text doesn't name it"),
+    "journal_add": ("quest", "JournalAdd", "Dungeon Journal entries that list it although no source does: "
+                    "activity ids (Quest/Data/DungeonList.lua) or \"chain:<page name>\""),
+    "journal_drop": ("quest", "JournalDrop", "Dungeon Journal entries that must not list it (same ids)"),
     # NPCs.
     "name_if_missing": ("npc", "Names", "the NPC's name, when the data has none"),
     "position": ("npc", "ManualNpcPositions", "where it really stands, for every quest it gives or takes: \"mapId|x|y\""),
@@ -259,10 +262,12 @@ def _coord(x):
 
 
 def check(fixes, known):
-    """Errors in the fixes. known: {"quests": set, "maps": set, "instances": set}."""
+    """Errors in the fixes. known: {"quests": set, "maps": set, "instances": set,
+    "journal": set of Dungeon Journal entry ids}."""
     errors = []
     seen = {}
     quests, maps, instances = known["quests"], known["maps"], known["instances"]
+    journal = known.get("journal", set())
     added = {f.key for f in fixes if f.kind == "row"}
 
     def err(f, msg):
@@ -383,6 +388,12 @@ def check(fixes, known):
             for i in str(v).split(","):
                 if not (i.isdigit() and int(i) in instances):
                     err(f, "unknown instance %r" % i)
+        elif f.kind in ("journal_add", "journal_drop"):
+            if not isinstance(v, list) or not v:
+                err(f, "expected a list of Dungeon Journal entries")
+            for e in (v if isinstance(v, list) else []):
+                if e not in journal:
+                    err(f, "no Dungeon Journal entry %r (an activity id, or \"chain:<page name>\")" % (e,))
         elif f.kind == "position":
             m = POSITION.match(str(v))
             if not m or int(m.group(1)) not in maps or not (_coord(m.group(2)) and _coord(m.group(3))):

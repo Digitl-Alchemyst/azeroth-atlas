@@ -30,6 +30,8 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `turnin_note` | quest | `TurnInNotes` | a note on where it's handed in |
 | `dungeons` | quest | `QuestDungeons` | instance ids the objectives are done inside, "280" or "230,231" |
 | `dungeon_boss` | quest | `DungeonQuestBosses` | the boss that drops its item, when the text doesn't name it |
+| `journal_add` | quest | `JournalAdd` | Dungeon Journal entries that list it although no source does: activity ids (Quest/Data/DungeonList.lua) or "chain:<page name>" |
+| `journal_drop` | quest | `JournalDrop` | Dungeon Journal entries that must not list it (same ids) |
 | `name_if_missing` | npc | `Names` | the NPC's name, when the data has none |
 | `position` | npc | `ManualNpcPositions` | where it really stands, for every quest it gives or takes: "mapId\|x\|y" |
 | `patrol` | npc | `ManualPatrols` | the path it walks: "mapId:x,y;x,y;..." |

@@ -47,7 +47,8 @@ K:Start()
 check("the old switch carried over", R:IsRecording() == false and HOPTS.CollectData == nil)
 R:SetRecording(true)
 check("recording through the Collector", K:Recording() and K:OffReason() == nil)
--- Whatever Quest/Data/QuestDBCollected.lua ships with stays out of the way.
+-- Everyone's recordings are only loaded while the database is built
+-- (QD.Collected); if a test set them, they stay out of the way.
 local SHIPPED = QD.Collected
 QD.Collected = nil
 K:Reapply()

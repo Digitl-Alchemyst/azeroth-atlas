@@ -164,7 +164,7 @@ function Items:GetItem(q)
     if cached ~= nil then return cached or nil end
 
     local found = false
-    -- QuestDBManual's ManualQuestItems: the quest's items in the order to use
+    -- Hand fix quest_items (ManualQuestItems): the quest's items in the order to use
     -- them (Badlands Reagent Run II: open the box, then use the vessels on the
     -- dragons). The first one in the bags wins, so the button follows the bags
     -- (BAG_UPDATE) from step to step. Asked before the client's own item,
@@ -491,7 +491,7 @@ function Items:Start()
 
     local function refresh()
         self.Queued = false
-        -- A hand-placed objective that depends on the bags (QuestDBManual's
+        -- A hand-placed objective that depends on the bags (objective_steps'
         -- withItem / withoutItem) moves the map and routing on when that
         -- item comes or goes.
         if Q.Catalog and Q.Catalog.CheckItemConditions then Q.Catalog:CheckItemConditions() end

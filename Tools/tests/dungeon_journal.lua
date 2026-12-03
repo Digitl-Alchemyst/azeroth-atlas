@@ -60,7 +60,10 @@ local dmWing
 for _, e in ipairs(list) do if e.inst == 429 then dmWing = e break end end
 local _, dmSet = Index:Goals(dmWing)
 local dmAny = false
-for _, id in ipairs(AzerothAtlas.QuestData.DGF.ByInstance[429]) do if dmSet[id] then dmAny = true end end
+-- Dungeon Questie's whole-Dire Maul list (seed DungeonQuestsDGF.lua, ByInstance[429]).
+for _, id in ipairs({ 5518, 5525, 5526, 5528, 7441, 7461, 7463, 7481, 7482, 7488, 7489, 7507, 7703 }) do
+    if dmSet[id] then dmAny = true end
+end
 check("whole-dungeon list reaches a Dire Maul wing", dmAny)
 check("pickup text from Dungeon Questie", Index:PickupText(wc, 5728) ~= nil or Index:DGFQuest(5728).pickup ~= nil)
 local pm, px, py = Index:PickupPin(5728)

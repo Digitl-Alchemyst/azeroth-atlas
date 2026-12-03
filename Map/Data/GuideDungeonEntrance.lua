@@ -32,8 +32,8 @@ local RAW_INSTANCES = {
     { "Gnomeregan",                   1426, 24.38, 39.8 },
     { "Blackfathom Deeps",            1440, 14.15, 13.9 },
     { "Uldaman",                      1418, 44.44, 12.19 },
-    -- The back entrance, checked in game. Also in QuestDBManual.lua's
-    -- ExtraEntrances, for routing.
+    -- The back entrance, checked in game. Also a hand fix (more_entrances,
+    -- Tools/quest_db/fixes/dungeons/uldaman.toml), for routing.
     { "Uldaman (back entrance)",      1418, 67.8,  44.2 },
     { "Dire Maul",                    1444, 62.0, 33.3 },
     { "Blackrock Depths",             1428, 32.5, 30.0 },

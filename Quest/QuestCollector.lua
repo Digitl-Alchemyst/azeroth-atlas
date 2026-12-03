@@ -397,7 +397,7 @@ local function knownDungeon(questID, index, inst)
 end
 
 -- Is this objective (by its recorded text) placed by hand in
--- QuestDBManual's ManualObjectivesByText? Those quests' objective order
+-- the hand fixes' ManualObjectivesByText? Those quests' objective order
 -- differs between the data and the log, and hand-placed spots are checked
 -- ones: they win, nothing recorded is added by index.
 local function matchesText(entries, text, flag)

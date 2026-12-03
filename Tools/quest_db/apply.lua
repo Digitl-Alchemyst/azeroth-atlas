@@ -13,6 +13,8 @@
 --   BUILD.recorded() what the recordings decided that isn't in a row:
 --                    who did each quest, the mobs an objective drops
 --                    from, recorded rooms
+--   BUILD.dungeons() the Dungeon Journal's quests: each entry's list,
+--                    pickup words and pins, unlock chains
 --   BUILD.FACTS(id)  one quest's facts, for build.py --why
 
 local AzerothAtlas = _G.AzerothAtlas
@@ -257,6 +259,126 @@ function BUILD.recorded()
             if d._collected then d._recorded, d._collected = d._collected, nil end
         end
     end
+end
+
+---------------------------------------------------------------------------------------
+-- The Dungeon Journal's quests
+--
+-- Which quests each journal entry (dungeon, wing, chain page) lists, and
+-- what it says about where they're picked up. Until 2026-12-02
+-- DungeonIndex:Goals worked this out at every login from five sources;
+-- the same code runs here, once:
+--   * Forever Dungeon Journal's list for the entry (Quest/Data/DungeonLootData.lua,
+--     and the older in-game snapshot, Map/Data/DungeonJournalData.lua);
+--   * quests done inside it (Catalog:GetQuestDungeon) and picked up inside
+--     (Catalog.GiversByDungeon) - for a dungeon with wings, not the ones
+--     FDJ files under another wing;
+--   * Dungeon Questie's reviewed lists (seed DungeonQuestsDGF.lua), by wing
+--     and by whole dungeon;
+--   * last, the hand fixes journal_add / journal_drop (JournalAdd /
+--     JournalDrop: quest -> entry ids).
+-- Written: DungeonGoals[entry id] (sorted as the journal shows them),
+-- DungeonPickups[entry id][questID] (FDJ's words), DungeonQuests[questID]
+-- (Dungeon Questie's pickup words, giver pin and reviewed prerequisites)
+-- and UnlockChains[questID] (FDJ's "required to unlock" chains).
+---------------------------------------------------------------------------------------
+
+function BUILD.dungeons()
+    local Q = AzerothAtlas.Modules.Quest
+    local Index, Catalog = Q.DungeonIndex, Q.Catalog
+    local loot = AzerothAtlas.DungeonLoot or EMPTY
+    local snap = AzerothAtlas.DungeonJournal and AzerothAtlas.DungeonJournal.DB
+    local dgf = QuestData.DGF or EMPTY
+    local function fdjQuests(e)
+        local ids = {}
+        for _, q in ipairs((e.data and e.data.quests) or EMPTY) do ids[q.id] = q end
+        for _, q in ipairs((snap and snap[e.fdj] and snap[e.fdj].quests) or EMPTY) do
+            if q.id and not ids[q.id] then ids[q.id] = { id = q.id } end
+        end
+        return ids
+    end
+    local entries = {}
+    for _, e in ipairs(Index:List()) do entries[#entries + 1] = e end
+    for _, e in ipairs(Index:Chains()) do entries[#entries + 1] = e end
+    local byKey = Index:ByKey()
+    local handAdd, handDrop = {}, {}
+    for name, into in pairs({ JournalAdd = handAdd, JournalDrop = handDrop }) do
+        for qid, ids in pairs(QuestData[name] or EMPTY) do
+            for _, id in ipairs(ids) do
+                into[id] = into[id] or {}
+                into[id][qid] = true
+            end
+        end
+    end
+    local goals, pickups = {}, {}
+    BUILD.JournalWhy = {}   -- [entry id][questID] = { source, ... }, for --why
+    for _, e in ipairs(entries) do
+        local set, why = {}, {}
+        BUILD.JournalWhy[e.id] = why
+        local function add(id, source)
+            if id and Catalog.Quests[id] and not Catalog:IsBlacklisted(id) then
+                set[id] = true
+                why[id] = why[id] or {}
+                table.insert(why[id], source)
+            end
+        end
+        local mine = fdjQuests(e)
+        for id in pairs(mine) do add(id, "Forever Dungeon Journal lists it") end
+        -- Done inside, or picked up inside. A dungeon with wings: what Forever
+        -- Dungeon Journal files under another wing stays there; the rest is
+        -- listed under every wing ("unknown wing" quests are shared).
+        local claimed = {}
+        for _, w in ipairs(e.wings or EMPTY) do
+            if w ~= e then
+                for id in pairs(fdjQuests(w)) do claimed[id] = true end
+            end
+        end
+        if e.key then
+            for _, id in ipairs(byKey[e.key] or EMPTY) do
+                if not claimed[id] then add(id, "done inside (Catalog:GetQuestDungeon)") end
+            end
+            for _, id in ipairs((Catalog.GiversByDungeon and Catalog.GiversByDungeon[e.key]) or EMPTY) do
+                if not claimed[id] then add(id, "picked up inside") end
+            end
+        end
+        -- Dungeon Questie's lists: this dungeon's or wing's, and, for a dungeon
+        -- it doesn't split into wings (Dire Maul, Stratholme), the whole
+        -- dungeon's minus what FDJ files under another wing.
+        for _, id in ipairs((dgf.ByActivity and dgf.ByActivity[e.id]) or EMPTY) do
+            add(id, "Dungeon Questie lists it here")
+        end
+        for _, id in ipairs((dgf.ByInstance and dgf.ByInstance[e.inst]) or EMPTY) do
+            if not claimed[id] then add(id, "Dungeon Questie lists it for the whole dungeon") end
+        end
+        for id in pairs(handAdd[e.id] or EMPTY) do add(id, "hand fix journal_add") end
+        for id in pairs(handDrop[e.id] or EMPTY) do
+            set[id] = nil
+            why[id] = { "taken off by hand fix journal_drop" }
+        end
+        local list = {}
+        for id in pairs(set) do list[#list + 1] = id end
+        -- A chain page: its own order; else by level.
+        local order = {}
+        if e.chain then
+            for i, q in ipairs((e.data and e.data.quests) or EMPTY) do order[q.id] = order[q.id] or i end
+        end
+        table.sort(list, function(a, b)
+            if e.chain and order[a] and order[b] and order[a] ~= order[b] then return order[a] < order[b] end
+            local ha, hb = Catalog:GetHeader(a), Catalog:GetHeader(b)
+            if ha.level ~= hb.level then return ha.level < hb.level end
+            return a < b
+        end)
+        goals[e.id] = list
+        for id, q in pairs(mine) do
+            if q.pickup then
+                pickups[e.id] = pickups[e.id] or {}
+                pickups[e.id][id] = q.pickup
+            end
+        end
+    end
+    QuestData.DungeonGoals, QuestData.DungeonPickups = goals, pickups
+    QuestData.DungeonQuests = dgf.Quests or {}
+    QuestData.UnlockChains = loot.PrereqChains or {}
 end
 
 ---------------------------------------------------------------------------------------
