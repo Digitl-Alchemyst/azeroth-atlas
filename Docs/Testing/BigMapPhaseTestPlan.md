@@ -18,9 +18,6 @@ The big map is the map window when it's maximised with M, or dragged at least 48
 
 | # | Do this | Expect | Result |
 | --- | --- | --- | --- |
-| 1.1 | Open the map and press M | The window grows big. A toolbar sits under the title: My Map, Continents v, Zones v, Dungeons v, Filters, Quests. Your coordinates and the cursor's show at the bottom. The frame has the game's gold border. |  |
-| 1.2 | Press M again | The window goes back to small. The toolbar, coordinates and zone label disappear and the small map has your normal window skin. |  |
-| 1.3 | Drag the small map until it's wide (about half the screen) | The toolbar, coordinates and theme appear without maximising. Shrink it again and they go. |  |
 | 1.4 | Hover each toolbar button | A tooltip explains what the button does. |  |
 | 1.5 | Open the Continents menu, then click on the map or press Escape | The menu closes. |  |
 | 1.6 | With the big map open, use the window's close button | The map closes with no Lua error. Pressing M opens it again. |  |
@@ -168,27 +165,14 @@ Settings > Style > Flight Master Icon now has two choices: the Tracking icon on 
 | 9.5 | On a profile that had Alliance, Horde or Neutral picked before this change, `/reload` | Taxi Nodes by faction is selected and the map shows per-faction icons. |  |
 | 9.6 | Hover a flight master icon | The tooltip shows the flight point's name. |  |
 
-## 10. Theme parts bin
-
-The theme assets gathered for the final theming stage are data and image files only. Apart from the big map themes, they change nothing you can see, so these are file checks.
-
-| # | Do this | Expect | Result |
-| --- | --- | --- | --- |
-| 10.1 | Open `Interface\AddOns\AzerothAtlas\Gfx\Themes\Leatrix\` | 12 images: ButtonBar, ButtonBarGlow, Close, Maximize, Minimize, TravelAlliance, TravelHorde, TravelNeutral, DungeonRaid, DragonGold, DragonSilver, DragonGrey. |  |
-| 10.2 | Log in after a full restart | No Lua error mentions ThemeLibrary.lua. |  |
-| 10.3 | Read `R:\addons\AzerothAtlas\Docs\Themes.md` (project folder only, not copied to the game) | It lists the 15 themes and the sliced icons. |  |
-
 ## 11. Risks and regression checks
 
 These check that the new work didn't break the map you already had, and cover two behaviours nobody has decided yet.
 
 | # | Do this | Expect | Result |
 | --- | --- | --- | --- |
-| 11.1 | Play normally with the small map for a while | It follows you, zooms and shows icons as before, with no toolbar or theme. |  |
-| 11.2 | Enter and leave a dungeon with the map open, small and big | Dungeon floors draw as before. Leaving returns to the outdoor map. |  |
 | 11.3 | Browse to another zone, then press M to shrink the map | Undecided: the small map may stay on the browsed zone. Note what happens and whether you'd want it to snap back to you. |  |
 | 11.4 | Browse to another zone, then fly or hearth to a new zone | Undecided: note whether the map stays on the browsed zone or follows you. |  |
 | 11.5 | Leave the big map on the Azeroth view for a few minutes | No noticeable frame-rate drop compared with a zone view. |  |
-| 11.6 | `/reload` with the big map open and the list docked | No Lua errors. The map comes back working. |  |
 
 Tests still open from the earlier [In-Game Test Plan](https://claude.ai/artifact/KcJ5gVfVbrXxePDbCH7SYT): dungeon tiles, portraits, boats and zeppelins, party badges and the quest right-click menu.

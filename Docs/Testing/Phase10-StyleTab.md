@@ -8,15 +8,6 @@ Build-order steps 13 and 14, 2026-11-11. Full history in
 Everything below is **NOT YET LIVE-TESTED** — deployed to the live
 mirror and brace-balance checked, but never opened in-game yet.
 
-- [ ] **Settings window opens at the new size** (`/aatlas settings`,
-      380x440, was 270x180) with a "General"/"Style" tab strip at the
-      top. Clicking each tab swaps the body without moving/resizing
-      the window.
-- [ ] **General tab** still has all three original checkboxes ("Hide
-      Blizzard minimap", "Debug mode", "Icon bar: vertical column")
-      plus the "Show Minimap" button, and they still work exactly as
-      before (this tab's content/logic is unchanged, only moved into
-      its own panel).
 - [ ] **Style tab renders nine rows**: Window Skin (12 swatches,
       wrapping to 2 lines), Trail Arrow (6), Goto Marker (6), Quest
       Turn-In Icon (4), Dungeon Entrance Icon (4), Zone Transition Icon

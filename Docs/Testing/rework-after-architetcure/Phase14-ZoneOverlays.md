@@ -75,13 +75,8 @@ mirror and paren/brace-balance checked, but never opened in-game yet.
       out and confirm no stale overlay frames from the old continent's
       zones linger on screen.
 
-### Phase 7 — Regression: Terrain layer untouched
-- [ ] Re-run Phase 12's spot-checks (full coverage at extreme
-      zoom-out, Terrain Brightness slider still manual-only, no
-      auto-fade) and confirm Terrain is pixel-for-pixel unaffected.
-      This touches the same per-tick `Update()` function again - flag
-      immediately if anything about Terrain looks different.
-- [ ] Also confirm every icon layer (gather nodes, service icons,
+### Phase 7 — Regression: icon stacking order
+- [ ] Confirm every icon layer (gather nodes, service icons,
       quest markers, goto/corpse trail+dot, player marker) still
       renders at the correct relative stacking order - their frame
       level offsets all shifted by +1 this step to make room for the

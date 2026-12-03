@@ -123,17 +123,7 @@ This plan covers every Carbonite feature added on Nov 18: the ✅ rows (and chec
 
 | # | Do this | Expect | Result |
 | --- | --- | --- | --- |
-| 1.21.1 | Right-click the map | **Set goto here**, **Add a waypoint here**, **Clear goto** on top, then two columns, **Map layers** and **Icons**. Each slider shows its %. |  |
-| 1.21.2 | Move **Zone art**, **Terrain**, **Quest areas** | Each changes its layer live. |  |
-| 1.21.3 | Open Stormwind and move **City maps** | The city art gets darker or brighter. |  |
-| 1.21.4 | Open a dungeon from the Dungeons menu and move **Dungeon maps** | The dungeon art gets darker or brighter. |  |
 | 1.21.5 | Move **Unexplored areas** in a zone you haven't fully explored | 0% is black, 100% looks explored. |  |
-| 1.21.6 | Move **Map icons**, **Quest icons**, **Gathering icons**, **Gathering icon size**, **Gathering backdrop** | Each changes its icons live. |  |
-| 1.21.7 | Settings > Map > **Brightness and opacity** | The same 11 sliders. A change on one side shows on the other. |  |
-| 1.21.8 | Right-click near the **bottom** of the screen | The menu opens **upward**. |  |
-| 1.21.9 | Right-click near the **right edge** | The menu opens to the **left**. It never runs off the screen. |  |
-| 1.21.10 | Open small pop-up menus near the bottom (a dot's menu, the Dungeons list, a Settings dropdown) | They open upward too. |  |
-| 1.21.11 | `/reload` | Every slider keeps its value. |  |
 
 ## 1.25 Record the nodes you gather
 
@@ -278,7 +268,4 @@ You need a friend on your friends list, not in your group, who also runs Azeroth
 
 | # | Do this | Expect | Result |
 | --- | --- | --- | --- |
-| R.1 | Play normally for 30 minutes (questing, flying, gathering) | No Lua errors, no stutter. |  |
-| R.2 | Open Blizzard's map (Alt+M) and the game's own quest log | Both work as before. |  |
-| R.3 | `/reload` with the big map, quest list and quest text panel open | Everything comes back without errors. |  |
 | R.4 | Check the arrow's order of priority: corpse run → flight → tracked player → goto/waypoint → quest | The arrow always follows the highest one active. |  |

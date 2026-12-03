@@ -73,6 +73,8 @@ Kept as history. Steps A–C and F belong to the minimap phase. Step D is covere
 
 ## Step A — Close out Phase 8 testing formally
 
+**Done 2026-12-02:** passed in game (test plan M-E-01 and M-E-02), and `Phase8-WorldArtCanvas.md` was deleted.
+
 **Phases 5 (Zoom), 6 (Pan-drag), and 7 (Resize) confirmed passing live
 by the user, 2026-11-10** — see `CHANGELOG.md`'s step 9n entry (their
 own `Docs/Testing/Phase*.md` checklists were deleted once confirmed -

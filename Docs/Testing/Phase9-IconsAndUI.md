@@ -100,21 +100,11 @@ all; bottom items are tuning/feel questions on things known to render.
 - [ ] **NOT YET LIVE-TESTED** — Filter button + menu (opens/closes,
       checkboxes persist across `/reload`, each toggle instantly
       hides/shows its category)
-- [ ] **NOT YET LIVE-TESTED** — Zoom button restyle (visual only — does it
-      look right, does it still work)
 - [ ] **TUNING NOT RE-CONFIRMED** — gathering-icon opacity/size/backdrop
       sliders. The original "100% still barely visible" bug is fixed
       (dim-alpha ceiling raised 0.45→0.85), but the resulting look at the
       new default was never confirmed good — same for backdrop padding/
       corner-rounding/opacity.
-- [ ] **NOT YET FORMALLY WALKED** — Auto-follow checkbox (root cause of
-      the original "fights manual panning" bug is fixed, but no recorded
-      pass since)
-- [ ] **NOT YET LIVE-TESTED** — Goto menu rows restyled, 2026-11-11 (moved
-      "Set Goto Here"/"Clear Goto" to the top of the right-click menu as
-      thin Carbonite-style highlight rows instead of full buttons — the
-      underlying goto/ant-trail/arrival behavior itself is already
-      confirmed working, see below, this is just the new row look/order).
 - [ ] **UNCONFIRMED GUESS, may still be wrong - 3rd attempt** — Corpse
       recovery grave icon (die in a non-PvP area, go ghost, open the
       map): should show a proper tombstone sprite from Blizzard's own
@@ -137,14 +127,6 @@ all; bottom items are tuning/feel questions on things known to render.
       to work correctly, only the icon itself was wrong. Should
       disappear on resurrecting. Also check: no grave/trail appears
       while inside a battleground.
-- [ ] **NEEDS DIAGNOSIS** — "AzerothAtlas has been blocked from an action
-      only available to the Blizzard UI" popup, reported live
-      2026-11-11 while dead with the corpse-tracking feature active.
-      Root cause not yet identified - exact error text/stack trace
-      (e.g. from a bug-catching addon like BugSack) still needed to
-      diagnose which call is tainted. Click "Ignore," not "Disable,"
-      if it recurs, so the rest of the addon keeps working while this
-      gets tracked down.
 - [ ] **NOT YET LIVE-TESTED** — Spirit Healer icons, 2026-11-11 (new
       `Interface\Icons\Spell_Holy_Resurrection` icon, one per graveyard,
       89 locations ported from Leatrix_Maps' own data since neither

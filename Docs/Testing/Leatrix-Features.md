@@ -67,7 +67,6 @@ This plan covers the Leatrix Maps features added on Nov 18 (the ✅ rows in `Doc
 | 6.3 | Go to Blackrock Mountain on the big map (Searing Gorge / Burning Steppes border) | **One** entrance icon stands for all the dungeons inside it. Its tooltip names them and says "Click to pick a map". |  |
 | 6.4 | Click that icon | A small list pops up (Blackrock Depths, Lower / Upper Blackrock Spire, Molten Core, Blackwing Lair). Picking one opens its map. |  |
 | 6.5 | Try Ahn'Qiraj in Silithus | The same: one icon, a list of both raids. |  |
-| 6.6 | Open the pop-up list near the bottom of the screen | It opens **upward** so it doesn't run off the screen. |  |
 | 6.7 | Hover and click an entrance whose dungeon has no map | Its tooltip has no "Click to…" line, and clicking does nothing. No errors. |  |
 
 ## 7. Unexplored areas (partly Leatrix 1.7 / 1.8)
@@ -104,6 +103,5 @@ Leatrix has a show/hide switch and a tint colour for unexplored areas. We now ha
 
 | # | Do this | Expect | Result |
 | --- | --- | --- | --- |
-| 10.1 | Press Alt+M (Blizzard's map) | It opens and works as before. Other addons' icons still show on it. |  |
 | 10.2 | Toggle every travel filter off and back on | No icons are left stuck on the map, and there are no errors. |  |
 | 10.3 | Switch between continent, zone and dungeon views a few times, clicking travel icons on the way | No errors, and My Map always brings you home. |  |

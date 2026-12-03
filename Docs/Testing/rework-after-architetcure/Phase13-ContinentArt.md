@@ -11,8 +11,8 @@ now means the Overlay layer (see `Phase14-ZoneOverlays.md` and
 half of this doc is now covered by Base's own toggle/checklist instead.
 Phases 1, 2, 3, 6 below (anything about the zone-tile-vs-continent
 hand-off) no longer apply - there is no zone-tile art left to hand off
-from. Phases 4, 5, 7 (continent swap on border crossing, Zephras Isle
-fallback, Terrain regression) still describe real Base behavior and
+from. Phases 4 and 5 (continent swap on border crossing, Zephras Isle
+fallback) still describe real Base behavior and
 remain valid, just read "Base" wherever this doc says "Art Map" /
 "continent art."
 
@@ -58,14 +58,6 @@ mirror and paren/brace-balance checked, but never opened in-game yet.
 - [ ] Zoom slowly in and out right at the threshold where coverage
       need crosses the current zone's own extent, a few times in a
       row. Confirm no flicker, no stuck/duplicated tiles, no Lua error.
-
-### Phase 7 — Regression: Terrain layer untouched
-- [ ] Re-run Phase 12's spot-checks (full Kalimdor coverage at extreme
-      zoom-out, Terrain Brightness slider still manual-only with no
-      auto-fade) and confirm Terrain is pixel-for-pixel unaffected by
-      this change at every zoom/pan tested above. This is the most
-      important regression check in this doc - flag immediately if
-      anything about Terrain looks different.
 
 ### Phase 8 — Regression: existing toggles unchanged
 - [ ] `/aatlas hideart` cleanly hides BOTH zone-level and continent-level

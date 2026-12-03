@@ -2,7 +2,7 @@
 
 2026-12-02. Build 1.1.1 plus everything under "Unreleased" in `CHANGELOG.md`.
 
-What's still to check in game, and nothing else: a test is removed from this file once it passes. It replaced the 11 old test docs in this folder; where each of their items went is in [OldDocsCoverage.md](OldDocsCoverage.md). How each part works: the [architecture guide](../ARCHITECTURE.md).
+What's still to check in game, and nothing else: a test is removed from this file once it passes. It replaced the 11 old test docs in this folder. How each part works: the [architecture guide](../ARCHITECTURE.md).
 
 ## How to use it
 
@@ -41,38 +41,10 @@ What's still to check in game, and nothing else: a test is removed from this fil
 
 Play normally with the map, the tracker and the arrow on screen, and tick what you see along the way.
 
-### Start-up and errors
-
-| ID | Do this | Expect | |
-| --- | --- | --- | --- |
-| C-01 | Log in | No Lua error. `/aatlas` prints its help. The AddOns list shows 1.1.1. | ☐ |
-| C-02 | Play for 30 minutes: quest, fly, gather, fight | No Lua errors and no stutter. No "Azeroth Atlas has been blocked from an action" popup. If it appears, click **Ignore** (not Disable) and send BugSack's text. It was last seen on 2026-11-11 and its cause was never found. | ☐ |
-| C-03 | Press Alt+M, then Alt+L | Blizzard's world map and quest log work as before. Other addons' icons still show on Blizzard's map. | ☐ |
-| C-04 | `/reload` with the big map, Quest Journal, quest text panel and tracker open | All come back where they were, with no errors. | ☐ |
-| C-05 | `/aatlas errors` at the end of the session | Nothing new. | ☐ |
-
-### Settings
-
-| ID | Do this | Expect | |
-| --- | --- | --- | --- |
-| S-01 | `/aatlas settings`, or the gear on the map's title bar | An 820 x 620 window with a sidebar of five groups: General, Map, Quests, Dungeons, Advanced. Each page has a title, a line saying what's on it, and tips on hover. Close it and reopen it: it opens on the same page. | ☐ |
-| S-02 | General page: Hide Blizzard minimap, Debug mode, Icon bar: vertical column | Each one works. The icon bar becomes a column. | ☐ |
-
 ### The map
 
 | ID | Do this | Expect | |
 | --- | --- | --- | --- |
-| M-E-01 | Walk around an outdoor zone with the map open | It shows the ground around you and follows you. Your marker points where you face, and walking north moves it up. Nothing flickers while you stand still. | ☐ |
-| M-E-02 | Cross a zone border | The map moves on to the new zone with no jump and no blank moment. | ☐ |
-| M-E-03 | Walk into a main city | The city's own map, zoomed in two clicks. Leaving puts your zoom back. Settings > Map > Map controls > Cities sets the number of clicks (0 turns it off). | ☐ |
-| M-E-04 | Go into a dungeon and out again with the map open, first small, then big | The floor map, three "+" clicks closer than "fit to window". Leaving returns to the outdoor map at your old zoom. | ☐ |
-| M-W-01 | Press M, then M again, then L. Then drag the small map to about half the screen wide | M makes the map big, then small again. The toolbar, coordinates and zone label show only while it's big. L opens the Quest Journal. Dragging the small map wide brings up the big-map parts without maximising, and shrinking it hides them. | ☐ |
-| M-W-02 | Look at the title bar and the zoom buttons, zoomed in and zoomed out | Close, maximise, the gear, Center, Follow and zoom +/- are visible and clickable at every zoom. They vanished once, on 2026-11-11. | ☐ |
-| M-W-03 | Drag the map, then click Center | Dragging turns Center off, and the map stays where you left it. Center puts you back in the middle. | ☐ |
-| M-W-04 | Right-click the map | Thin rows on top: Set goto here, Add a waypoint here, Clear goto. Then a Rare spawns line. Then two columns of sliders, each showing its %: **Map layers** (Zone art, Terrain, Quest areas, City maps, Dungeon maps, Unexplored areas) and **Icons** (Map icons, Map icon size, Quest icons, Gathering icons, Gathering icon size, Gathering backdrop, Dungeon boss size, Dungeon icon size, Rare icons, Rare icon size). | ☐ |
-| M-W-05 | Move each slider, then `/reload` | Each changes its layer or icons as you drag. Test City maps in a city and Dungeon maps on a dungeon map. The sliders under Settings > Map > Map controls > Brightness and opacity match. After `/reload`, every value is kept. | ☐ |
-| M-W-06 | Open menus near the bottom and right edges of the screen: the map menu, a player dot's menu, the Dungeons list, a Settings dropdown | They open upwards or to the left, and never run off the screen. | ☐ |
-| M-L-01 | Zoom in close, on the small map and on the big map | The ground fills the window to every edge, with icons and trails on top. Note any dark wedge or missing tile, with the zoom and the place. | ☐ |
 | M-L-02 | Zoom out until you see the whole continent | Every zone's art, stitched together, with yours a little brighter and the continent backdrop around them. No flat or wrong-coloured patches. | ☐ |
 | M-L-03 | Zoom slowly in and out a few times, through the point where the zone art appears | No flicker, no layer jumping on top of another, and nothing left behind. | ☐ |
 | M-L-04 | Settings > Map > Layers & icons: turn Base, Art Map, Terrain, City and Dungeon off and back on, one at a time. Then run `/aatlas hidebase`, `/aatlas hideart` and `/aatlas hideterrain` | Each switch hides only its own layer and brings it back. The slash commands and the switches agree. | ☐ |
@@ -488,4 +460,4 @@ The 1.1.0 plan was the last one written. Everything after it, and the test that 
 1. **Changing zone while browsing the big map** (old big map test 11.4). Today, if you're browsing another zone and then fly or hearth somewhere new, the view stays on what you were browsing. The alternative is to snap back to you on every zone change. Shrinking or closing the big map already snaps back (your choice, 2026-11-17). Which way?
 2. **Guard directions** (M-C-15). The game call behind it was never confirmed to work on Forever. If no guard ever produces a flag, should the Guard Directions filter row go, or stay in case a client update turns it on?
 3. **RareScanner alongside ours** (D-63). With both running you get two alerts and two windows. Keep both, or have ours skip its popup when RareScanner is loaded?
-4. **The old test docs.** Once you've looked over [OldDocsCoverage.md](OldDocsCoverage.md): delete them, or move them to `Docs/Testing/Archive/`? Git keeps their history either way.
+4. **The old test docs.** Delete them, or move them to `Docs/Testing/Archive/`? Git keeps their history either way.

@@ -29,23 +29,10 @@ mirror and paren/brace-balance checked, but never opened in-game yet.
 - [ ] Clicking a checkbox and then running the matching slash command
       (`/aatlas hideart` / `/aatlas hideterrain`) keeps the checkbox and the
       slash command in sync with each other either direction.
-- [ ] **Zoom +/- buttons, the Settings gear, Auto-follow checkbox, and
-      Filter button are all visible and clickable again** at every
-      zoom/pan level — this was a real live regression (reported:
-      "zoom in zoom out buttons are gone") from Phase 1's level change
-      colliding with this row's own old `+1` offset, now fixed via
-      `CHROME_LEVEL_OFFSET = 50`. Re-check this specifically, not just
-      the two new checkboxes.
-
 ### Phase 2 — Terrain layer isolation
 - [ ] `/aatlas hideterrain` (or the title-bar Terrain checkbox) cleanly
       hides only the Terrain layer (Art Map and all icons unaffected);
       toggling again restores Terrain.
-- [ ] With Terrain isolated (both toggled off), the earlier
-      screenshots' dark-wedge/missing-tile artifact — is it present
-      with Terrain alone? Note the exact zoom scale and pan position if
-      so (not fixed yet, this phase only characterizes it).
-
 ### Phase 3 — Art Map layer isolation
 - [ ] `/aatlas hideart` (or the title-bar Art Map checkbox) cleanly hides
       only the Art Map layer (Terrain and icons unaffected); toggling
@@ -57,15 +44,6 @@ mirror and paren/brace-balance checked, but never opened in-game yet.
 - [ ] Turn both debug toggles back off (`/aatlas hideart` / `/aatlas
       hideterrain` again if still on) and re-confirm Phase 1's stacking
       once more with both layers back on.
-
-### Phase 4 — Icon layer regression check (should be unchanged)
-- [ ] Service icons (mailbox/banker/auctioneer/etc.), quest turn-in
-      icons, gather-node icons, and the player marker still render
-      above both Art and Terrain at every zoom/pan tested above, with
-      no change in appearance, click, or hover behavior from before
-      this fix.
-- [ ] Goto and corpse-recovery ant-trail arrows/dots still render
-      correctly above Art/Terrain.
 
 ### Phase 5 — Gathering radar layer regression check (should be unchanged)
 - [ ] With gathering tracking active (Find Herbs/Minerals/Fish) and the

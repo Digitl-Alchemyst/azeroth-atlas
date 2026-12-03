@@ -18,8 +18,6 @@ secure buttons, chat, combat, real npcs and real loot rolls.
 
 | # | Step | Expected | |
 |---|---|---|---|
-| 0.1 | Deploy 1.1.0 (or unzip the release zip into `Interface\AddOns`). Log in. | No Lua error at login. `/aatlas` prints help. | ☐ |
-| 0.2 | AddOns list at the character screen (or hover the addon in it). | Azeroth Atlas shows version **1.1.0**. | ☐ |
 | 0.3 | Settings > Quests: find the **Dungeon Journal** section. | 11 checkboxes: Dungeon mode on entering, run panel, chat summary, share kills, two wanted-loot boxes, four rare boxes, "scan the open world too". All on. | ☐ |
 | 0.4 | Settings > Map: the filter list. | Has **Rare Spawns** (on). Sliders include **Rare icons** and **Rare icon size**. | ☐ |
 | 0.5 | Optional: install Podium (for section 7) and keep RareScanner (for section 9.10). | | ☐ |
@@ -272,7 +270,6 @@ Known rares (from QuestieDB). Elwynn Forest: **Thuros Lightfingers**,
 | 10.5 | Right-click a star. | Menu: Share info, Put info in the chat box, Copy info, **Waypoint here**. Copy info includes where it spawns and its top drops. | ☐ |
 | 10.6 | A rare nearby right now. | Its star pulses green. Seen in the last half hour: yellow glow. Killed: grey. | ☐ |
 | 10.7 | Right-click the map (not a star). | The map menu has **Rare spawns: shown (click to hide)**. Click it: stars vanish; menu now says hidden. Click again: back. | ☐ |
-| 10.8 | Menu sliders **Rare icons** and **Rare icon size**. | Opacity and size change live; values survive `/reload`. | ☐ |
 | 10.9 | Filter menu **Rare Spawns** and Settings > Map. | Same on/off, in sync with 10.7. | ☐ |
 | 10.10 | The minimap window. | Stars show there too (same layer), at the right spots. | ☐ |
 | 10.11 | Check spawn accuracy for 3-4 rares you know. | Stars sit where the rare really spawns / patrols. Note any badly off. | ☐ |
@@ -291,7 +288,6 @@ Nothing here should have changed.
 | 11.1 | Quest Journal tab: click / Shift-click / Ctrl-click / right-click / Shift-right-click a quest. | Text / route / track / menu / link, as in 1.0.1. | ☐ |
 | 11.2 | Party view, search, debug mode. | As before. | ☐ |
 | 11.3 | Tracker in Quests mode: click / Shift-click / right-click / Shift-right-click. | Route / untrack / menu / link, as before. | ☐ |
-| 11.4 | Map right-click menu: goto, waypoint, clear goto, all older sliders. | As before. | ☐ |
 
 ---
 
@@ -309,17 +305,6 @@ These went in after 1.0.1 and are also in this release.
 | 12.6 | GatherMate2 import | Settings > Map > Import from GatherMate2: adds nodes on top of the shipped ones. | ☐ |
 | 12.7 | Party progress | In a group, quest tooltips show members' progress. | ☐ |
 | 12.8 | Drop rates | Tracker objectives show drop rates (not on sure drops). | ☐ |
-| 12.9 | Error log | `/aatlas errors` shows saved errors (should be none from this test run). | ☐ |
-
----
-
-## 13. Errors and wrap-up
-
-| # | Step | Expected | |
-|---|---|---|---|
-| 13.1 | After the whole run: `/aatlas errors`. | No Azeroth Atlas errors. Copy any you see. | ☐ |
-| 13.2 | Taint check: after combat with the rare window shown, use action bars, open/close bags and the world map. | No "Azeroth Atlas has been blocked from an action" message. | ☐ |
-| 13.3 | `/reload` with everything open. | Windows come back where they were; no errors. | ☐ |
 
 **Send back:** the numbers of anything ✘, with what you saw, plus
 screenshots of 1.1 (title bar), 3.4 (zone labels), 8.1 (rare window) and

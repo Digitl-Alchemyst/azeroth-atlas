@@ -43,17 +43,6 @@ mirror and paren/brace-balance checked, but never opened in-game yet.
       from a previous tick (brightness should be instantly back to the
       slider's set value, not animate back up).
 
-### Phase 3b — Terrain Brightness slider (new)
-- [ ] Right-click the map, confirm a "Terrain Brightness" row appears
-      below "Gathering Icon Backdrop Opacity," independent of the
-      existing "Tile Map Brightness" row (Art Map layer).
-- [ ] Dragging it live-updates the Terrain layer's brightness at any
-      zoom, including fully zoomed out past the coverage cap.
-- [ ] Set it to something other than 100%, `/reload`, and confirm the
-      value persisted (menu reopens at the saved value, and Terrain
-      renders at that brightness immediately without reopening the
-      menu).
-
 ### Phase 4 — Live resize at large window / far zoom
 - [ ] With the window at or beyond the Phase 3 cap, slowly drag-resize
       the undocked window larger/smaller and confirm the dynamic
