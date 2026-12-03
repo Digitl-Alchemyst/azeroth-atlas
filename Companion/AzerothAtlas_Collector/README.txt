@@ -1,8 +1,9 @@
 Azeroth Atlas Collector
 =======================
 
-A small addon that records quest data while you play, to help improve
-Azeroth Atlas's quest map. It has no window and no map - it just notes:
+A small addon that records quest data while you play, to improve
+Azeroth Atlas's quest locations. It has no window and no map - it just
+notes:
 
   - where quest givers and turn-ins stand
   - where objectives get done (and, in dungeons, which room)
@@ -10,12 +11,18 @@ Azeroth Atlas's quest map. It has no window and no map - it just notes:
 
 No character names are stored.
 
+It comes with Azeroth Atlas (both folders are in the same download) and
+records while you use it; Azeroth Atlas puts what it records on its map
+straight away. It also runs on its own, without Azeroth Atlas.
+
 Install
 -------
 Put the "AzerothAtlas_Collector" folder in:
   World of Warcraft\_forever_\Interface\AddOns\
-Turn it on in the AddOns list at character select. When you log in, chat
-says "Azeroth Atlas Collector: recording quest data".
+(Azeroth Atlas's download already holds it - copy both folders.) Make
+sure it's ticked in the AddOns list at character select. On its own,
+chat says "Azeroth Atlas Collector: recording quest data" when you log
+in; with Azeroth Atlas, type /aatlas collect to see what it has.
 
 Then just quest as normal. Everything is saved on its own as you play.
 
@@ -34,5 +41,4 @@ Commands
   /aacollect off | on   pause or resume recording
   /aacollect clear yes  forget everything recorded
 
-If you also have the full Azeroth Atlas addon turned on, the collector
-stays off by itself (Azeroth Atlas records the same data already).
+With Azeroth Atlas, /aatlas collect and Settings > Debug do the same.

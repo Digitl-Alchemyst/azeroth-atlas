@@ -13,7 +13,7 @@ Every piece is a table on `AzerothAtlas.Modules.Quest`, written `Q` in the code 
 | Module | `Core` | `Quest.lua` | Options (`Opt`, `SetOpt`), per-character tables (`Char`), start-up, `/aatlas quest` and `/aatlas dungeon` |
 | Knowledge | `Catalog` | `QuestCatalog.lua` | Every quest: name, level, giver, turn-in, objective areas, chains, dungeon links; applies the hand fixes; "is it available to me?" |
 | | `Rules` | `QuestRules.lua` | Pickup rules: prerequisites, exclusions, level, race and faction, class, profession, reputation, start items |
-| | `Collector` | `QuestCollector.lua` | Records what you see while questing; merges the shipped and your own recordings into the catalogue |
+| | `Collector` | `QuestCollector.lua` | Merges the shipped recordings and yours (made by the Collector addon) into the catalogue |
 | Live state | `Api` | `QuestApi.lua` | One wrapper over the game's quest-log calls (old and new APIs) |
 | | `State` | `QuestState.lua` | A cache of your quest log: which quests, objectives, progress, watched or not |
 | | `Party` | `QuestParty.lua` | Your group's quests and progress, shared between Azeroth Atlas users |
@@ -78,7 +78,6 @@ flowchart TD
     S -->|"QUEST_STATE_CHANGED"| P["Pins, Overlay<br/>rebuild (the map picks them up within 2 s)"]
     S -->|"QUEST_STATE_CHANGED"| N["Notify: progress messages, sound"]
     S -->|"QUEST_STATE_CHANGED"| I["Items: buttons"]
-    S -->|"QUEST_STATE_CHANGED"| C["Collector: record"]
     S -->|"QUEST_STATE_CHANGED"| D["DungeonFocus, DungeonPlan, Journal"]
     S -->|"QUEST_STATE_CHANGED"| Q["Party: send your log to the group"]
     R -->|"QUEST_ROUTE_CHANGED"| T
@@ -218,7 +217,7 @@ Menus open on right-click only, never left-click.
 
 ## Recording, debug and export
 
-- **Collector** records, while you play: where givers and turn-ins stand, where objective progress happens (grid cells), what drops what and how often, and your faction. It saves to `global.QuestCollect` and merges recordings into the catalogue at once (`QUEST_CATALOG_READY`). The offline side is on [page 10](10-Data-and-Tools.md#the-recording-loop).
+- **Recording** is the Azeroth Atlas Collector addon's (`Companion/AzerothAtlas_Collector`), installed with this one, as QuestieTrace is with Questie. It records, while you play: where givers and turn-ins stand, where objective progress happens (grid cells), what drops what and how often, and your faction, into its own file, `SavedVariables\AzerothAtlas_Collector.lua`. `Collector` here lends it the map you're on (caves included), hears each new recording, and merges it into the catalogue at once (`QUEST_CATALOG_READY`). Without the Collector enabled nothing new is recorded, and `/aatlas collect` and Settings > Debug say so. What this addon recorded itself before 2026-12-02 (in `global.QuestCollect`) is still read. The offline side is on [page 10](10-Data-and-Tools.md#the-recording-loop).
 - **Debug mode** (Settings > Debug) picks a region and zone and simulates having its quests, so pins, areas and the tracker can be checked without playing them. Simulated quests are flagged (`q.simulated`).
 - **Export** writes recordings into the `AzerothAtlas_Export` companion addon's saved file (load-on-demand), so the export is a small file without your settings.
 
@@ -227,4 +226,5 @@ Menus open on right-click only, never left-click.
 - **Map data arrives late.** For the first seconds after login the catalogue is still loading. Anything that asks the catalogue must cope with "not loaded yet" and redraw on `QUEST_CATALOG_READY`.
 - **Fix logic lives in three files.** `ApplyManual` (catalogue), `applyObjectives` (collector) and `Rules:Check` each apply part of the precedence above. The [main guide's health check](../ARCHITECTURE.md#health-check) suggests baking it at build time.
 - **`State` is the only reader of the quest log.** Keep it that way; everything else should ask `State` or `Api`, so simulated quests (debug mode) and Dungeon-mode filtering keep working.
-- **Names.** `List` is the Quest Journal; `QuestCollector` and the standalone Collector addon share code by copy, not by import.
+- **Names.** `List` is the Quest Journal. `QuestCollector` puts recordings on the map; the Collector addon makes them.
+- **The Collector's dungeon ids are the game's** (`instRaw`). `Combined` turns them into the catalogue's keys with `Catalog:InstanceKey`, and `Tools/import_collected.py` does the same with its own copy of `INSTANCE_ALIAS`: change both together.

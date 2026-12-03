@@ -149,7 +149,7 @@ flowchart TB
 | `Map/` | The map: engine, window, big map, menus, layers, pins, travel, waypoints, player dots | a map library |
 | `Quest/` | Quests, navigation and the Dungeon Journal | the app's features |
 | `Settings/` | The options window | settings page |
-| `Companion/` | Two small separate addons: **Collector** (recording without the map) and **Export** (holds the export) | satellite packages |
+| `Companion/` | Two small separate addons, shipped in the same zip: **Collector** (records the quest data; also runs alone) and **Export** (holds the export) | satellite packages |
 | `Tools/` | Python generators, importers, the Wowhead reader, the test suite | build scripts + tests |
 | `Docs/` | This guide, the test plan, themes, roadmap. Not shipped. | docs |
 | `Gfx/`, `Snd/` | Images and sounds | assets |
@@ -212,7 +212,7 @@ The addon is driven two ways. **Events** say "something changed" and are handled
 | --- | --- | --- |
 | `AZEROTHATLAS_LOADED` / `_INITIALIZE` / `_ENABLE` | Bootstrap | Saved data, skins, slash commands, error log, modules |
 | `QUEST_CATALOG_READY` | Catalog, Collector | Catalog, Routing, Pins, Overlay, Tracker, List, Tooltips, Debug, DungeonIndex, DungeonPlan, DungeonFocus, DungeonJournal |
-| `QUEST_STATE_CHANGED` | State, DungeonFocus | Routing, Pins, Overlay, Tracker, List, Details, Items, Notify, Tooltips, Party, Collector, DungeonFocus, DungeonJournal |
+| `QUEST_STATE_CHANGED` | State, DungeonFocus | Routing, Pins, Overlay, Tracker, List, Details, Items, Notify, Tooltips, Party, DungeonFocus, DungeonJournal |
 | `QUEST_OPTION_CHANGED` | Quest Core, Settings, Pins | Routing, Pins, Overlay, Tracker, List, Details, HUD, SuperTrack, TrackerHider, Collector, Settings |
 | `QUEST_ROUTE_CHANGED` | Routing | Tracker, List, Details, Pins, Overlay, Items, SuperTrack |
 | `QUEST_PARTY_CHANGED` | Party | Tracker, List, Details |
@@ -305,7 +305,7 @@ The full map is on [page 1](Architecture/01-Core.md#saved-data-azerothatlasdb).
 | 4 | **In-game behaviour has no automated check**, and 11 test docs drifted from the code. | Features stay "untested" for weeks; old docs test things that no longer exist. | One living [test plan](Testing/TestPlan.md); retire old docs once mapped. Since 2026-12-02 the offline tests also check the code itself for stray globals, typos and broken lookups ([page 10](Architecture/10-Data-and-Tools.md#tests)). |
 | 5 | **Very large files.** `MinimapEngine.lua` 6,300 lines, `DungeonJournal.lua` 2,500, `UI/Window.lua` 2,000, `QuestCatalog.lua` 1,800. | Slow to change safely. Lua 5.1 allows at most 200 locals per function, a file's top level included: `MinimapEngine.lua` has 168 and gained about 30 in two weeks, so it fills in two to three weeks of map work. The tests would catch it, but it would block a release. | Split `MinimapEngine.lua` soon, along its existing seams; split the others when next touched. No big-bang refactor. The test run prints the room left. |
 | 6 | **Map ↔ Quest coupling has no contract.** The engine reaches into Quest pieces by name at call time. | Renaming a quest piece silently blanks a map layer (the `pcall` hides it). | When next touched, let Quest **register** its map providers with the engine (a small interface), as the dungeon and rare pins almost do. Meanwhile the tests' lookups check fails on any name that isn't registered. |
-| 7 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. The standalone Collector copies `QuestCollector`'s code. | Rendering order not promised; drift between copies. | Test item M-L-09 checks the first. Share collector code through one file both load. |
+| 7 | **Small known defects found while writing this guide.** Quest areas share frame level +4 with city and dungeon art. | Rendering order not promised. | Test item M-L-09 checks it. |
 | 8 | **Third-party data and licences.** Carbonite (GPL-3.0) code and data, Leatrix art, FDJ snapshot, Dungeon Questie, GatherMate2 data, vMaNGOS, Wowhead-derived facts, Questie's message format (GPL-3.0; our reader and writer are written from the format, not copied). | Must be settled before a public release. | One `THIRD_PARTY.md`: source, licence, permission, files. |
 | 9 | **Web scraping.** The Wowhead reader needs CAPTCHAs and may break. | Not something to depend on. | Keep it an optional offline check whose output is a source snapshot. |
 

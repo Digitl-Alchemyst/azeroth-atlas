@@ -1,12 +1,12 @@
 ---------------------------------------------------------------------------------------
 -- Azeroth Atlas Collector | Collector.lua
 --
--- 2026-11-25 (user: "copy the data collection parts only into a separate
--- addon. my brother cant run the full addon but he can run the collector
--- packaged separately and help us collect data").
---
--- The recording half of Azeroth Atlas's Quest/QuestCollector.lua, on its
--- own: no map, no tracker, no quest database. It records, while you quest:
+-- Records quest data while you quest, to improve Azeroth Atlas's quest
+-- locations. The only recorder: Azeroth Atlas ships with this addon
+-- (both folders in one release zip, like Questie and QuestieTrace) and
+-- reads what it records (Quest/QuestCollector.lua); it can also run on
+-- its own, with no map and no tracker (2026-11-25, for players who can't
+-- run the full addon). It records:
 --   * givers and turn-ins - the NPC or object and where you stand;
 --   * objective spots - where you are when an objective's count goes up,
 --     what it came from (the corpse or object looted, the mob fought),
@@ -17,16 +17,34 @@
 --
 -- Everything goes into this addon's own SavedVariables file:
 --   WTF\Account\<ACCOUNT>\SavedVariables\AzerothAtlas_Collector.lua
--- which the game writes on logout or /reload. Send that file; Azeroth
--- Atlas's Tools/import_collected.py reads it (as data, never running it).
+-- which the game writes on logout or /reload. That file is the data:
+-- Azeroth Atlas's Tools/import_collected.py reads it (as data, never
+-- running it) and bakes it into the addon's shipped quest data.
 --
--- The store has the same shape as Azeroth Atlas's
--- AzerothAtlasDB.global.QuestCollect (see QuestCollector.lua), with two
--- differences the import tool knows about: `inst` holds the game's own
--- instance ids (instRaw = true), and every quest keeps its name and level
--- (there's no database here to say which quests are new).
+-- The store (AzerothAtlasCollectorDB.QuestCollect):
+--   version = 1, id = random (so a re-import replaces, never adds twice),
+--   instRaw = true (`inst` holds the game's own instance ids),
+--   quests = { [questID] = {
+--       name =, level =                 from the quest log
+--       side = { A = true, H = true }   the factions that had it
+--       start / finish = { ["npc:123" | "obj:45"] = { map=, x=, y=, n= } }
+--       startItem = true                picked up from an item
+--       obj = { [index] = {
+--           text =, type =              the objective, counts stripped
+--           cells = { [cellKey] = count }   CellKey below
+--           src = { ["npc:123" | "obj:45"] = count }   what each tick came from
+--           inst = { [instanceID] = count }   ticks inside a dungeon
+--           rooms = { ["instanceID|room"] = count }
+--       } },
+--   } },
+--   drops = { [itemName] = { id = itemID, q = { [questID] = true },
+--                            m = { [npcID] = { k = looted, d = dropped } } } },
+--   names = { ["npc:123"] = "Kobold Vermin", ["obj:45"] = "Battered Chest" },
 --
--- Keep the recording code in step with Quest/QuestCollector.lua.
+-- What Azeroth Atlas hooks in, when it's loaded:
+--   Collector.MapForPlayer   its own "which map are you on" (caves too)
+--   Collector:Listen(fn)     fn(what, questID) after each new recording:
+--                            "quest", "side", "drops", or "cleared"
 ---------------------------------------------------------------------------------------
 
 local Collector = {}
@@ -61,6 +79,25 @@ local function isDead(unit)
     return dead and true or false
 end
 
+local function atlasLoaded()
+    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    return loaded and loaded("AzerothAtlas") and true or false
+end
+
+---------------------------------------------------------------------------------------
+-- Who's listening (Azeroth Atlas, to put new recordings on the map)
+---------------------------------------------------------------------------------------
+
+local listeners = {}
+
+function Collector:Listen(fn)
+    listeners[#listeners + 1] = fn
+end
+
+local function tell(what, questID)
+    for _, fn in ipairs(listeners) do pcall(fn, what, questID) end
+end
+
 ---------------------------------------------------------------------------------------
 -- The store: AzerothAtlasCollectorDB.QuestCollect
 ---------------------------------------------------------------------------------------
@@ -86,10 +123,31 @@ function Collector:Store()
     return s
 end
 
-local function recording()
-    return Collector.Active and not (AzerothAtlasCollectorDB and AzerothAtlasCollectorDB.off)
+-- Switched on (the player can pause it)?
+function Collector:IsRecording()
+    return not (type(AzerothAtlasCollectorDB) == "table" and AzerothAtlasCollectorDB.off)
 end
 
+function Collector:SetRecording(on)
+    AzerothAtlasCollectorDB = type(AzerothAtlasCollectorDB) == "table" and AzerothAtlasCollectorDB or {}
+    AzerothAtlasCollectorDB.off = not on or nil
+end
+
+local function recording()
+    return Collector.Active and Collector:IsRecording()
+end
+
+-- Forgets everything recorded.
+function Collector:Clear()
+    AzerothAtlasCollectorDB = type(AzerothAtlasCollectorDB) == "table" and AzerothAtlasCollectorDB or {}
+    AzerothAtlasCollectorDB.QuestCollect = newStore()
+    self.Last = {}
+    self:Store()
+    tell("cleared")
+end
+
+-- cellKey = map * 1e6 + column * 1000 + row; a cell is 1 / CELL percent
+-- square. Azeroth Atlas decodes it (Collector.DecodeCell there).
 function Collector.CellKey(map, x, y)
     local cx, cy = floor(x * CELL), floor(y * CELL)
     if cx < 0 then cx = 0 elseif cx > 999 then cx = 999 end
@@ -106,6 +164,7 @@ function Collector.CleanText(text)
     return text
 end
 
+-- How far along an objective is, as a number that only goes up.
 local function progress(o)
     if type(o.numFulfilled) == "number" then return o.numFulfilled end
     local n = type(o.text) == "string" and o.text:match("(%d+)%s*/%s*%d+")
@@ -152,24 +211,40 @@ function Collector.DungeonRoom()
     return id .. "|" .. text:gsub("|", "/")
 end
 
--- map, x, y (0-100) on the zone you're in, and the instance id inside a
--- dungeon. Caves and other small maps go up to their zone; continent maps
--- are no use (UIMapType: 0-2 world/continent, 3 zone, 4+ smaller).
-local function playerPlace()
-    local inst = instanceID()
-    if not C_Map or not C_Map.GetPlayerMapPosition then return nil, nil, nil, inst end
+-- The map to record on, or nil. With Azeroth Atlas loaded, the map it
+-- shows you (cave maps included, and the zone under you in caves the game
+-- reports as the continent). On its own: the game's map, with caves and
+-- other small maps taken up to their zone. Never a continent or world map
+-- (UIMapType: 0-2 world/continent, 3 zone, 4+ smaller).
+local function recordMap()
+    if Collector.MapForPlayer then
+        local ok, map = pcall(Collector.MapForPlayer)
+        if not ok or not map or map == 0 or secret(map) then return nil end
+        local kind = mapType(map)
+        if kind and kind < 3 then return nil end
+        return map
+    end
     local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     if MapUtil and MapUtil.GetDisplayableMapForPlayer then
         local ok, m = pcall(MapUtil.GetDisplayableMapForPlayer)
         if ok and m then map = m end
     end
     for _ = 1, 4 do
-        if not map or map == 0 or secret(map) then return nil, nil, nil, inst end
+        if not map or map == 0 or secret(map) then return nil end
         local kind, parent = mapType(map)
-        if kind and kind < 3 then return nil, nil, nil, inst end
+        if kind and kind < 3 then return nil end
         if kind == nil or kind == 3 or not parent or parent == 0 then break end
         map = parent
     end
+    return map
+end
+
+-- map, x, y (0-100) where you stand, and the instance id inside a dungeon.
+local function playerPlace()
+    local inst = instanceID()
+    if not C_Map or not C_Map.GetPlayerMapPosition then return nil, nil, nil, inst end
+    local map = recordMap()
+    if not map then return nil, nil, nil, inst end
     local ok, pos = pcall(C_Map.GetPlayerMapPosition, map, "player")
     if not ok or not pos then return nil, nil, nil, inst end
     local x, y = pos:GetXY()
@@ -182,6 +257,7 @@ local function faction()
     return f == "Alliance" and "A" or (f == "Horde" and "H" or nil)
 end
 
+-- The quest's entry, with your faction noted on it.
 local function questEntry(store, questID)
     local e = store.quests[questID]
     if not e then
@@ -189,9 +265,13 @@ local function questEntry(store, questID)
         store.quests[questID] = e
     end
     local side = faction()
-    if side then
+    if side and not (e.side and e.side[side]) then
         e.side = e.side or {}
         e.side[side] = true
+        -- Azeroth Atlas lets a faction that did a quest beat a race limit
+        -- in its data (QuestRules.lua).
+        Collector.SideSerial = (Collector.SideSerial or 0) + 1
+        tell("side", questID)
     end
     return e
 end
@@ -250,6 +330,7 @@ function Collector:RecordEndpoint(questID, useEnd)
         if type(title) == "string" and title ~= "" and not secret(title) then e.name = title end
     end
     if not kind then
+        -- No NPC or object: a quest started from an item in the bags.
         if not useEnd and type(guid) ~= "string" then e.startItem = true end
         return
     end
@@ -265,11 +346,13 @@ function Collector:RecordEndpoint(questID, useEnd)
     if not p or p.map ~= map then
         list[key] = { map = map, x = x, y = y, n = 1 }
     else
+        -- Averaged: the NPC stands still, where you stand to talk varies.
         local w = math.min(p.n, 20)
         p.x = (p.x * w + x) / (w + 1)
         p.y = (p.y * w + y) / (w + 1)
         p.n = p.n + 1
     end
+    tell("quest", questID)
 end
 
 ---------------------------------------------------------------------------------------
@@ -381,6 +464,7 @@ local function lootBySource()
                     end
                 end
             else
+                -- A client without GetLootSourceInfo loots one corpse at a time.
                 local guid = UnitGUID and UnitGUID("target")
                 if not isDead("target") then guid = nil end
                 guid = guid or "unknown"
@@ -406,6 +490,7 @@ function Collector:OnLoot()
             for lname in pairs(items) do
                 if wanted[lname] then wantedKey = key end
             end
+            -- A corpse is counted once, however often its loot is opened.
             if kind == "npc" and store and not looted[guid] then
                 looted[guid] = true
                 lootedCount = lootedCount + 1
@@ -421,7 +506,9 @@ function Collector:OnLoot()
                     if type(got) == "number" then d.id = got end
                     local m = d.m[id]
                     if not m then
-                        -- Full: forget the least-looted mob that never dropped it.
+                        -- Full: every corpse counts for every unfinished item,
+                        -- so the list fills with mobs that never drop it. Make
+                        -- room by forgetting the least-looted one that never has.
                         local count, spare = 0, nil
                         for npc, x in pairs(d.m) do
                             count = count + 1
@@ -440,6 +527,7 @@ function Collector:OnLoot()
                         m.k = m.k + 1
                         if got then m.d = m.d + 1 end
                     end
+                    for _, qid in ipairs(w.quests) do tell("drops", qid) end
                 end
             end
         end
@@ -493,6 +581,7 @@ function Collector:RecordTick(questID, index, o, delta)
     end
     local src = self:TickSource(rec.type, rec.text)
     if src then rec.src[src] = (rec.src[src] or 0) + delta end
+    tell("quest", questID)
 end
 
 function Collector:Scan()
@@ -505,14 +594,18 @@ function Collector:Scan()
         seen[id] = true
         if rec then
             local e = questEntry(self:Store(), id)
+            local named = e.name ~= nil
             if type(q.title) == "string" and q.title ~= "" and not secret(q.title) then e.name = q.title end
             if type(q.level) == "number" and q.level > 0 then e.level = q.level end
+            -- A quest Azeroth Atlas's data doesn't have gets a row from this.
+            if not named and e.name then tell("quest", id) end
         end
         local prev = self.Last[id]
         local cur = {}
         for i, o in ipairs(q.objectives) do
             -- The highest count seen this session: a count that dips and
-            -- comes back isn't counted twice.
+            -- comes back isn't counted twice. Keyed by the objective's text
+            -- too, so a quest whose objectives change part-way starts afresh.
             local p, text = progress(o), self.CleanText(o.text)
             local before = prev and prev[i]
             if before and before.text ~= text then before = nil end
@@ -560,23 +653,16 @@ end
 function Collector:Slash(msg)
     local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if cmd == "" or cmd == "status" then
-        if not self.Active then
-            say("off - Azeroth Atlas itself is running and records this already.")
-            return
-        end
         local c = self:Counts()
         say("recording %s. %d quests, %d givers / turn-ins, %d objective spots, %d dungeon rooms, %d items from %d looted corpses.",
-            recording() and "on" or "paused", c.quests, c.givers, c.spots, c.rooms, c.items, c.loots)
+            self:IsRecording() and "on" or "paused", c.quests, c.givers, c.spots, c.rooms, c.items, c.loots)
         say("to send it: log out (or /reload), then send WTF\\Account\\<your account>\\SavedVariables\\AzerothAtlas_Collector.lua")
     elseif cmd == "on" or cmd == "off" then
-        AzerothAtlasCollectorDB = AzerothAtlasCollectorDB or {}
-        AzerothAtlasCollectorDB.off = cmd == "off" or nil
+        self:SetRecording(cmd == "on")
         say("recording %s", cmd == "off" and "paused" or "on")
     elseif cmd == "clear" then
         if arg == "yes" then
-            AzerothAtlasCollectorDB = AzerothAtlasCollectorDB or {}
-            AzerothAtlasCollectorDB.QuestCollect = newStore()
-            self.Last = {}
+            self:Clear()
             say("recorded data cleared")
         else
             say("this forgets everything recorded - /aacollect clear yes")
@@ -600,33 +686,31 @@ local function guarded(fn, ...)
     end
 end
 
-local function fullAddonRunning()
-    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-    return loaded and loaded("AzerothAtlas") and true or false
-end
-
 local frame = CreateFrame("Frame")
 Collector.Frame = frame
-frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", function(self, event, a1, a2)
-    if event == "PLAYER_LOGIN" then
-        if fullAddonRunning() then
-            -- Both recording would count everything twice.
-            Collector.Active = false
-            say("Azeroth Atlas is running and records quest data itself - the collector stays off.")
-            return
-        end
-        Collector.Active = true
-        Collector:Store()
-        for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_WATCH_UPDATE", "QUEST_DETAIL",
-                             "QUEST_PROGRESS", "QUEST_COMPLETE", "LOOT_READY", "LOOT_OPENED", "PLAYER_TARGET_CHANGED",
-                             "UNIT_SPELLCAST_SENT" }) do
-            pcall(self.RegisterEvent, self, e)
-        end
-        local c = Collector:Counts()
+
+function Collector:Start()
+    if self.Active then return end
+    self.Active = true
+    self:Store()
+    for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_WATCH_UPDATE", "QUEST_DETAIL",
+                         "QUEST_PROGRESS", "QUEST_COMPLETE", "LOOT_READY", "LOOT_OPENED", "PLAYER_TARGET_CHANGED",
+                         "UNIT_SPELLCAST_SENT" }) do
+        pcall(frame.RegisterEvent, frame, e)
+    end
+    -- On its own it says so at login; beside Azeroth Atlas, /aatlas collect does.
+    if not atlasLoaded() then
+        local c = self:Counts()
         say("recording quest data (%d quests so far). /aacollect for more.", c.quests)
-        Collector.ScanQueued = true
-        C_Timer.After(2, function() Collector.ScanQueued = false; guarded(Collector.Scan, Collector) end)
+    end
+    self.ScanQueued = true
+    C_Timer.After(2, function() Collector.ScanQueued = false; guarded(Collector.Scan, Collector) end)
+end
+
+frame:RegisterEvent("PLAYER_LOGIN")
+frame:SetScript("OnEvent", function(_, event, a1, a2)
+    if event == "PLAYER_LOGIN" then
+        guarded(Collector.Start, Collector)
         return
     end
     if not Collector.Active then return end

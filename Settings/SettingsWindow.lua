@@ -1465,22 +1465,28 @@ local function buildDebug(content, panel)
     if Collector then
         y = y - 6
         y = addHeader(content, y, "Recorded quest data")
+        -- The recording is the Azeroth Atlas Collector addon's (shipped beside
+        -- this one); its switch is its own.
         addCheckbox(content, y, "Record quest data as you play (givers, objective spots, drop rates)",
-            function() return Core:Opt("CollectData") ~= false end,
-            function(value) Core:SetOpt("CollectData", value) end)
+            function() return Collector:Recording() end,
+            function(value) Collector:SetRecording(value) end,
+            "Done by the Azeroth Atlas Collector addon, installed with this one. It writes SavedVariables\\AzerothAtlas_Collector.lua: the file that improves quest locations.")
         y = y - 26
-        addCheckbox(content, y, "Use what was recorded on the map, arrow and tracker",
+        addCheckbox(content, y, "Use what was recorded for quest spots on the map and arrow",
             function() return Core:Opt("UseCollected") ~= false end,
-            function(value) Core:SetOpt("UseCollected", value) end)
+            function(value) Core:SetOpt("UseCollected", value) end,
+            "Off: quest givers, turn-ins and objective spots come only from the shipped data, to compare. Drop rates on the tracker always use your recordings.")
         y = y - 28
         local status = text(y, "", "GameFontHighlightSmall")
-        y = y - 44
+        y = y - 58          -- room for the "Collector isn't enabled" line too
         button(4, y, 164, "Show in chat", function() Collector:Slash("status") end,
             "What has been recorded, and how many quests it improved. (/aatlas collect)")
         local clear = button(172, y, 164, "Clear recorded data", nil)
         local armed = false
         local function refresh()
-            status:SetText("Recorded by every character: " .. Collector:StatusText()
+            local why = Collector:OffReason()
+            status:SetText((why and ("|cffff8040" .. why .. "|r\n") or "")
+                .. "Recorded by every character: " .. Collector:StatusText()
                 .. ". Quests improved on the map: " .. Collector:Improved() .. ".")
             armed = false
             clear:SetText("Clear recorded data")

@@ -21,8 +21,11 @@ GAME_DIRS = ["Core", "Compat", "Locales", "Util", "UI", "Map", "Quest",
 RELEASE_ONLY_DIRS = ["Docs", "Screenshots"]
 
 # Companion addons shipped beside the main one, each as its own folder
-# (Companion/<name> in the repo). The Collector is handed out separately.
-COMPANIONS = ["AzerothAtlas_Export"]
+# (Companion/<name> in the repo). The Collector records the quest data
+# (Azeroth Atlas only reads it), so deploy installs it even where it
+# isn't yet; the others are only updated where already installed.
+COMPANIONS = ["AzerothAtlas_Collector", "AzerothAtlas_Export"]
+ALWAYS_INSTALL = {"AzerothAtlas_Collector"}
 
 SKIP_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", "__pycache__", ".git", ".claude"}
 SKIP_SUFFIXES = (".swp", ".pyc", ".tmp", ".bak")

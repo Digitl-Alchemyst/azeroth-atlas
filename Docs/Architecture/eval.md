@@ -80,7 +80,6 @@ Today the game assembles each quest at login from about 20 override tables, and 
 | Item | Why | More |
 | --- | --- | --- |
 | A declared way for quest code to hand pins to the map | Today the map looks quest parts up by name. The tests catch a broken name, but a declared hand-off would be clearer | [Hub](../ARCHITECTURE.md#how-the-parts-reach-each-other) |
-| One shared file for the collector code | It's copied into the companion addon and can drift | [Page 10](10-Data-and-Tools.md#the-companion-addons-companion) |
 | A `THIRD_PARTY.md`: sources, licences, permissions | Must be settled before any public release | [Hub, risk 8](../ARCHITECTURE.md#risks-most-important-first) |
 
 ## What I'd leave alone
@@ -109,4 +108,4 @@ Measured on 2026-12-02: compiled under Lua 5.1 (the game's version), data loaded
 | File-level variables (limit 200) | `MinimapEngine.lua` 168; `DungeonPins.lua` 81; `QuestCatalog.lua` 79 |
 | Memory once loaded | Quest and dungeon data 18.7 MB; map data 3.4 MB |
 | Saved data (`AzerothAtlas.lua` in the game's WTF folder) | 737 KB: GatherMate2 import 325, Forever Dungeon Journal snapshot 178, quest recordings 140, characters 67, error log 16 |
-| Automated tests | 1,403 checks pass |
+| Automated tests | 1,495 checks pass |

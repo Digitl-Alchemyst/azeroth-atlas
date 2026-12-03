@@ -33,7 +33,7 @@ What's still to check in game, and nothing else: a test is removed from this fil
 - **Before you start:** run `npm run deploy` so the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` is new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
 - **Lua errors:** turn them on with `/console scriptErrors 1`, or use BugSack. A red error counts as a fail for the step you were on. At the end of each session, run `/aatlas errors`.
 - **Quest problems:** `/aatlas quest dump <questID>`, and paste the lines.
-- **Automated tests:** `python Tools/tests/run.py` runs 1,403 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
+- **Automated tests:** `python Tools/tests/run.py` runs 1,495 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
 
 ---
 
@@ -305,7 +305,7 @@ Wailing Caverns is a good place to start (levels 17 to 25). Maraudon and Zul'Far
 
 | ID | Do this | Expect | |
 | --- | --- | --- | --- |
-| R-01 | Settings > Advanced > Debug: check "Record quest data as you play" and "Use what was recorded on the map, arrow and tracker" | Both on. | ☐ |
+| R-01 | Settings > Advanced > Debug: check "Record quest data as you play" and "Use what was recorded for quest spots on the map and arrow" | Both on. With the second off, recorded drop rates ("~") still show on the tracker. | ☐ |
 | R-02 | `/aatlas export`, then `/reload` | A chat line confirms it. After the reload, `AzerothAtlas_Export.lua` is in your SavedVariables folder. | ☐ |
 | R-03 | Settings > Advanced > Debug > Quest debug mode: pick a region and a zone, simulate its quests, then stop | Pins, areas and tracker rows appear for the simulated quests. Stopping clears them. | ☐ |
 | R-04 | Look up a quest on the Debug page, or run `/aatlas quest dump <id>` | Its giver, turn-in, objectives and rules, readable. | ☐ |
@@ -377,7 +377,7 @@ Rares don't spawn every time. In dungeons, try Wailing Caverns (Deviate Faerie D
 | D-64 | With Podium installed, finish a dungeon until Podium shows its awards. Hover the run. Do 6 or more runs. Then play without Podium | Within a few seconds the Runs tab shows your award. Hover lists everyone's award, with the stat. Every run keeps its award (Podium itself keeps only 5). Without Podium: no errors, and simply no awards. | ☐ |
 | N-16 | Enable the real TomTom | No errors. TomTom keeps its own arrow, and ours stays out of its way. | ☐ |
 | N-17 | With the real TomTom disabled, a group member or guildmate sends you a TomTom waypoint (TomTom's right-click menu > Send waypoint to). Then turn the real TomTom on and have them send another | A chat line "(name) sent a waypoint: ...", and it's in your waypoint list; the arrow stays on your current goto. With TomTom on, TomTom takes it and we don't add a second. Untick "Take waypoints TomTom users send" (Settings > Map): nothing added. | ☐ |
-| R-05 | A tester runs the Azeroth Atlas Collector companion without the main addon, then with it | Alone, it records quest data. With Azeroth Atlas running, it turns itself off. | ☐ |
+| R-05 | Run Azeroth Atlas with the Collector (installed with it). Do a quest objective, talk to a giver, loot a quest item. `/aatlas collect`, then `/reload`. Then a tester runs the Collector without Azeroth Atlas | `/aatlas collect` says recording is on, counts what you did, and names `AzerothAtlas_Collector.lua`; after the reload that file is in `WTF\Account\<account>\SavedVariables`. A new giver or spot shows on the map within a couple of seconds. Settings > Debug's "Record quest data" box pauses and resumes it. Alone, it records too and says so at login. Disable the Collector in the AddOns list: Azeroth Atlas says at login and in Settings > Debug that nothing is being recorded. | ☐ |
 
 ### 3.6 Sunken Temple (a run; D-65 needs a priest)
 
@@ -452,6 +452,7 @@ The 1.1.0 plan was the last one written. Everything after it, and the test that 
 | A recorded faction beats QuestieDB; factions checked on Wowhead | 2026-12-02 | Q-35, Q-46 |
 | Questie users' progress read, ours sent to them (opt-in); RareScanner spawns and respawn times; TomTom users' waypoints | 2026-12-02 | Q-49, Q-50, D-72, N-17 |
 | Your recordings and the collector's applied (givers, drop rates "~", Morrowgrain, Plaguelands, battleground quests) | 2026-12-02 | Q-09, Q-38, Q-42 to Q-44, Q-47 |
+| The Collector is the one recorder, installed with the addon; the addon puts what it records on the map | 2026-12-02 | R-05 |
 
 ---
 

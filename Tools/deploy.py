@@ -6,8 +6,9 @@
 Copies only what the game loads (see addon_files.py): no docs,
 screenshots, tools or git files. Only changed files are copied. Files
 in the game copy that are no longer in the repo are removed, so the
-game folder matches the repo exactly. Companion addons (the Export
-addon) are updated too, but only if already installed.
+game folder matches the repo exactly. The Collector companion is
+installed and kept up to date; the Export companion is updated only if
+already installed.
 
 The AddOns folder defaults to WoW Forever's; set AZEROTHATLAS_ADDONS
 or pass --addons to use another.
@@ -94,7 +95,7 @@ def main():
 
     jobs = [(af.ADDON, af.ROOT, af.game_files(), "AzerothAtlas.toc")]
     for name in af.COMPANIONS:
-        if (addons / name).is_dir():
+        if (addons / name).is_dir() or name in af.ALWAYS_INSTALL:
             jobs.append((name, af.companion_dir(name), af.companion_files(name), name + ".toc"))
         else:
             print(f"{name}: not installed in the game, skipped")

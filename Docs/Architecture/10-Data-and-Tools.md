@@ -119,7 +119,7 @@ Players improve the data by playing:
 ```mermaid
 sequenceDiagram
     participant You as You or a tester (in game)
-    participant Col as QuestCollector / Collector addon
+    participant Col as Collector addon
     participant SV as SavedVariables (disk)
     participant Py as import_collected.py
     participant Repo as QuestDBCollected.lua
@@ -127,7 +127,7 @@ sequenceDiagram
     You->>Col: pick up, kill, loot, hand in
     Col->>Col: giver spots, objective cells,<br/>drop counts, faction
     Col->>SV: written at logout or /reload
-    Note over SV: AzerothAtlas.lua, AzerothAtlas_Export.lua,<br/>or AzerothAtlas_Collector.lua
+    Note over SV: AzerothAtlas_Collector.lua (also AzerothAtlas_Export.lua,<br/>and AzerothAtlas.lua for recordings before 2026-12-02)
     Py->>SV: read (parsed, never run)
     Py->>Py: archive Tools/collected/<source>.json
     Py->>Repo: merge every archive
@@ -141,12 +141,12 @@ The report is where the `QuestDataSuggestions*.md` files came from: recordings t
 
 | Addon | What | Why separate |
 | --- | --- | --- |
-| **Azeroth Atlas Collector** (`AzerothAtlas_Collector`, 658 lines) | Records quest data with no map and no tracker; turns itself off if Azeroth Atlas is running | For testers who don't want the full addon. Shares recording code with `QuestCollector.lua` **by copy** |
+| **Azeroth Atlas Collector** (`AzerothAtlas_Collector`) | The one quest data recorder. Writes `AzerothAtlas_Collector.lua`, the file `import_collected.py` reads. Azeroth Atlas loads it first (`OptionalDeps`), lends it the map you're on and puts each new recording on the map (`Quest/QuestCollector.lua`) | Like QuestieTrace beside Questie: shipped and installed with the addon, and also runs on its own for testers who can't run the full addon. One copy of the recording code |
 | **Azeroth Atlas (export)** (`AzerothAtlas_Export`, load-on-demand) | Only a SavedVariables table | The export lands in a small file of its own, without your settings |
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,473 checks pass** as of 2026-12-02.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,491 checks pass** as of 2026-12-02.
 
 ```mermaid
 flowchart LR
@@ -161,11 +161,11 @@ flowchart LR
 | `quests.lua` | Catalogue, rules, factions, hand fixes, routing, suggestions applied |
 | `dungeon_journal.lua` | Index, plan, focus, run recorder parsing, wishlist, rares, Podium, journal pages |
 | `dungeon_pins.lua`, `dungeon_maps.lua` | Dungeon pins and floors |
-| `collector.lua` | Recording and merging |
+| `collector.lua` | The Collector recording beside the addon, and the addon merging it onto the map |
 | `caves.lua`, `battlegrounds.lua` | Cave and battleground maps |
 | `gather.lua`, `rare_pins.lua` | Gather and rare pins |
 | `debug.lua`, `errorlog.lua`, `settings.lua` | Debug mode, error log, settings pages |
-| `standalone.lua` | The Collector companion |
+| `standalone.lua` | The Collector on its own, and its hooks |
 | `party.lua`, `questie.lua`, `waypoints.lua` | Addon messages: our `Q` and `O`, Questie's format (against bytes Questie wrote), TomTom waypoints; RareScanner's are in `dungeon_journal.lua` ([page 11](11-Addon-Messages.md)) |
 | `static_checks.py`: globals | Every file compiled under Lua 5.1 and its bytecode read: no global writes except ours and key bindings, no lower-case global reads that aren't Lua's, WoW's or ours (a missing `local` or a typo). Also notes the room left under Lua's 200-locals limit |
 | `static_checks.py`: lookups | Every `Modules.Quest/Map/Settings` name one part looks up is registered by some file, so a rename can't quietly blank a feature |
@@ -192,7 +192,7 @@ The scripts live in `Tools/` and run from `package.json` in the addon root. They
 | Command | Script | Does |
 | --- | --- | --- |
 | `npm test` | `Tools/tests/run.py` | All automated tests |
-| `npm run deploy` | `Tools/deploy.py` | Copies what the game loads into `G:\...\AddOns\AzerothAtlas`: only changed files, and removes files no longer in the repo. Updates `AzerothAtlas_Export` if it's installed. Says whether `/reload` is enough or new files need a restart |
+| `npm run deploy` | `Tools/deploy.py` | Copies what the game loads into `G:\...\AddOns\AzerothAtlas`: only changed files, and removes files no longer in the repo. Installs and updates `AzerothAtlas_Collector`; updates `AzerothAtlas_Export` if it's installed. Says whether `/reload` is enough or new files need a restart |
 | `npm run deploy:dry` | `Tools/deploy.py --dry-run` | Lists what deploy would change |
 | `npm run release` | `Tools/release.py` | Runs the tests, then builds `dist/AzerothAtlas-<version>.zip` and checks every entry |
 | `npm run release:dev` | `Tools/release.py --dev` | A test build named after the commit (`-dev-<commit>`, plus `-dirty` with uncommitted changes) |
@@ -204,11 +204,12 @@ Which files ship is decided in one place, `Tools/addon_files.py`, as allow-lists
 | `AzerothAtlas.toc`, `Bindings.xml` | yes | yes |
 | `Core`, `Compat`, `Locales`, `Util`, `UI`, `Map`, `Quest`, `Settings`, `Libs`, `Gfx`, `Snd` | yes | yes |
 | `Docs`, `Screenshots` | no | yes |
+| `Companion/AzerothAtlas_Collector` | as its own addon folder, always | as its own top folder |
 | `Companion/AzerothAtlas_Export` | as its own addon folder, if installed | as its own top folder |
 | `.git`, `.claude`, `Tools`, root notes (`README.md`, `CHANGELOG.md`), `package.json`, `dist/` | no | no |
 
 - **Both check the load list first.** Every file the `.toc` and its `.xml` lists load must be in the set, or nothing is copied or zipped.
-- **A shipped zip is never rebuilt.** `release` stops if `AzerothAtlas-<version>.zip` exists in `dist/` or beside the repo (where zips up to 1.1.1 were kept). Bump `## Version` in `AzerothAtlas.toc` first. It warns if the companion's version or the changelog doesn't match.
+- **A shipped zip is never rebuilt.** `release` stops if `AzerothAtlas-<version>.zip` exists in `dist/` or beside the repo (where zips up to 1.1.1 were kept). Bump `## Version` in `AzerothAtlas.toc` first. It warns if a companion's version or the changelog doesn't match.
 - **New files need a full client restart.** `/reload` doesn't pick up files added to the `.toc` or `.xml` lists; deploy lists them when it copies any.
 - **Another game folder:** set `AZEROTHATLAS_ADDONS`, or pass `--addons`.
 - **Changelog**: work after a release goes under "Unreleased"; a shipped version's section and zip stay as they were.

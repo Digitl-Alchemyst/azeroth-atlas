@@ -9,6 +9,61 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-02: Recorded drop rates show after 5 corpses, not 8.** User,
+  in Felwood: "No drop rate on quest", then "i am running collector and
+  we can start with that data for drop rates". Items no source has a
+  rate for (Forever's A Sampling of Putrescence: neither Questie nor
+  Wowhead knows the organs) only get one from the Collector's
+  recordings; it now shows as "~40%" after 5 looted corpses of the mobs
+  that drop it (`MIN_LOOTS`, `Quest/QuestCollector.lua`). Shipped rates
+  are still only overruled from 20 corpses. Cleansing Felwood's Blood
+  Amber stays without a rate: Questie's own correction says it always
+  drops.
+- **2026-12-02: Drop rates use your recordings even with "Use what was
+  recorded" off.** User, after finishing A Sampling of Putrescence: "the
+  fall back of using collected data as it arrives to determine drop rate
+  never went off". The Collector had it (bear organs 8 from 13 Angerclaw,
+  wolf organs 10 from 19 Felpaw), but that switch was off in the shared
+  Default profile, and it hid every recording, drop rates included. It's
+  for comparing quest spots with and without recordings, so it's now
+  "Use what was recorded for quest spots on the map and arrow" and drop
+  rates ignore it (`Collector:Sources(true)` in `DropRates`). 1,495
+  checks pass.
+- **2026-12-02: The Collector records; Azeroth Atlas uses what it records.**
+  User: "we want the collector as a side app like how questie does trace,
+  it should be bundled with the map addon on release". The recording code
+  was in two places: `Quest/QuestCollector.lua` and a copy in the
+  Collector addon, which turned itself off when Azeroth Atlas ran. Now
+  there is one copy, in `Companion/AzerothAtlas_Collector/Collector.lua`:
+  - **The Collector ships in the release zip** as its own folder beside
+    `AzerothAtlas/`, and `npm run deploy` installs it. It records whether
+    or not Azeroth Atlas is running, into
+    `SavedVariables\AzerothAtlas_Collector.lua`: the data file
+    `Tools/import_collected.py` reads to improve quest locations. It still
+    runs on its own for testers who can't run the full addon.
+  - **Azeroth Atlas loads it first** (`## OptionalDeps`), lends it the map
+    you're on (cave maps included, as before), and puts each new recording
+    on the map within a couple of seconds, as before.
+    `Quest/QuestCollector.lua` keeps only the merging and applying (932
+    lines, from 1,357).
+  - **Nothing recorded is lost.** What Azeroth Atlas recorded itself
+    (`AzerothAtlasDB.global.QuestCollect`) is still read on the map, still
+    imported, and exported when the Collector has nothing yet.
+  - **The switch** "Record quest data as you play" (Settings > Debug,
+    `/aatlas collect on|off`) is now the Collector's own. Turned off
+    before, it stays off. With the Collector disabled in the AddOns list,
+    Azeroth Atlas says at login and in Settings > Debug that nothing is
+    being recorded.
+  - The Collector's dungeon ids are the game's. The addon turns them into
+    its own keys when it merges them. `import_collected.py` now also
+    applies the addon's two dungeon aliases (Scarlet Monastery, Dire
+    Maul), which it missed before.
+  - The Collector's version now follows the addon's (1.1.1).
+  - Tests: `collector.lua` records through the real Collector. It checks
+    that both sides clean objective text the same way and that dungeon
+    ids are merged correctly. `standalone.lua` checks the Collector's
+    hooks. 1,491 checks pass. New code paths: restart the game fully.
+
 - **2026-12-02: Questie, RareScanner and TomTom users in the group.** User:
   "we want this to work without running questie, the goal is to eliminate
   addon bloat and feature overlap ... we just want to send questie users

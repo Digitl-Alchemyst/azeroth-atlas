@@ -90,7 +90,7 @@ The game folder defaults to `G:\World of Warcraft\_forever_\Interface\AddOns`; s
 | `UI/`, `Settings/` | Window chrome, skins and the settings window |
 | `Libs/` | Ace3 libraries |
 | `Gfx/`, `Snd/` | Textures and sounds |
-| `Companion/` | The export and collector companion addons |
+| `Companion/` | The Collector (records quest data; installed with the addon) and the export companion |
 | `Tools/` | Data generators, tests, deploy and release scripts (not shipped) |
 | `Docs/` | Architecture guide, test plan, logo |
 

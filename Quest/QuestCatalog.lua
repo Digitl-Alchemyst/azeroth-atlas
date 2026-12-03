@@ -417,7 +417,8 @@ end
 -- 230 is Uldaman's first map), so Instances[id] alone gets it wrong.
 -- INSTANCE_ALIAS: dungeons whose quests and entrance are filed under an
 -- old zone id none of their floors use (Carbonite's): Scarlet Monastery
--- 435, Dire Maul 234.
+-- 435, Dire Maul 234. Tools/import_collected.py keys the Collector's
+-- recordings the same way: change both.
 local INSTANCE_ALIAS = { [189] = 435, [429] = 234 }
 
 function Catalog:InstanceKey(id)

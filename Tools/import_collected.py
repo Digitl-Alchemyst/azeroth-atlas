@@ -1,4 +1,5 @@
-"""Folds quest data recorded in game (Quest/QuestCollector.lua) into the
+"""Folds quest data recorded in game (the Collector addon,
+Companion/AzerothAtlas_Collector) into the
 addon's own data. 2026-11-22.
 
     pip install lupa          (only for the report, to read our own data files)
@@ -292,8 +293,11 @@ def add_counts(into, src):
 def instance_key_mapper():
     """The game's instance id -> the addon's QuestData.Instances key
     (Catalog:InstanceKey): classic dungeons are keyed by their first map's
-    uiMapID, found through the room data's map list. The standalone
-    collector (Companion/AzerothAtlas_Collector) records the game's ids."""
+    uiMapID, found through the room data's map list. The Collector
+    (Companion/AzerothAtlas_Collector) records the game's ids. The same
+    rule as Catalog:InstanceKey in Quest/QuestCatalog.lua, INSTANCE_ALIAS
+    included; a dungeon with no key keeps the game's id, as the addon
+    does when it merges a Collector store (QuestCollector.lua)."""
     lua = lua_runtime()
     lua.execute(SHIPPED_STUB)
     for path in (os.path.join(ROOT, "Map", "Data", "DungeonRoomData.lua"),
@@ -304,7 +308,11 @@ def instance_key_mapper():
     floors = to_py(g.DungeonRoomData.ClientFloors) or {}
     instances = to_py(g.QuestData.Instances) or {}
 
+    alias = {189: 435, 429: 234}    # QuestCatalog.lua's INSTANCE_ALIAS
+
     def key(i):
+        if alias.get(i) in instances:
+            return alias[i]
         maps = lines_of(floors.get(i))
         for m in maps:
             if m in instances:

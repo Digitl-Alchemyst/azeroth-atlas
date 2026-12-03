@@ -3,9 +3,10 @@
     npm run release           AzerothAtlas-<version>.zip in dist/
     npm run release:dev       a test build, AzerothAtlas-<version>-dev-<commit>.zip
 
-The zip holds two folders, ready to drop into Interface\\AddOns:
+The zip holds three folders, ready to drop into Interface\\AddOns:
 
     AzerothAtlas/            the addon, its Docs and Screenshots
+    AzerothAtlas_Collector/  records the quest data (also runs on its own)
     AzerothAtlas_Export/     the export companion
 
 Nothing else: no .git, .claude, Tools, notes in the repo root,
@@ -139,7 +140,7 @@ def main():
     print(f"Built {zip_path} ({zip_path.stat().st_size / 1048576:.1f} MB, {len(names)} files):")
     for k in sorted(counts):
         print(f"  {counts[k]:5}  {k}")
-    print("Checked: only AzerothAtlas/ and the companion; no .git, .claude, Tools or root notes.")
+    print("Checked: only AzerothAtlas/ and the companions; no .git, .claude, Tools or root notes.")
 
 
 if __name__ == "__main__":

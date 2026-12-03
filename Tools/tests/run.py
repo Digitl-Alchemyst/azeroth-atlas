@@ -11,11 +11,11 @@ lupa) on stubbed game APIs (harness.lua), then runs:
   dungeon_maps    dungeon floors, level switching, the dungeon list
   battlegrounds   battleground maps on the instance canvas
   dungeon_pins    boss rings, quest spots and rooms in dungeons
-  collector.lua   quest data recorded while questing (QuestCollector.lua)
+  collector.lua   quest data the Collector records, on the map (QuestCollector.lua)
   debug.lua       quest debug mode: zones, chains, simulated quests (QuestDebug.lua)
   dungeon_journal the Dungeon Journal: dungeons, quest plan, Dungeon mode, run recorder
   settings.lua    the settings window: every page builds, the sidebar
-  standalone.lua  the standalone collector addon (Companion/AzerothAtlas_Collector)
+  standalone.lua  the Collector addon on its own (Companion/AzerothAtlas_Collector)
   globals         (static_checks.py) no stray global writes, no unknown
                   lower-case global reads (missing `local` or a typo)
   lookups         (static_checks.py) every Modules.Quest/Map/Settings name
@@ -232,7 +232,8 @@ if __name__ == "__main__":
     for name, run in [
         ("syntax", syntax),
         ("quests.lua", lambda: suite("quests.lua", QUEST_FILES, build=True)),
-        ("collector.lua", lambda: suite("collector.lua", QUEST_FILES, build=True)),
+        ("collector.lua", lambda: suite("collector.lua", ["Companion/AzerothAtlas_Collector/Collector.lua"] + QUEST_FILES,
+                                        build=True, setup="SlashCmdList = {}; C_Timer = { After = function() end }")),
         ("debug.lua", lambda: suite("debug.lua", QUEST_FILES, build=True)),
         ("dungeon_journal.lua", lambda: suite("dungeon_journal.lua", ["Tools/tests/ui_mock.lua"] + DUNGEON_FILES
                                               + ["Quest/QuestMenu.lua", "Quest/DungeonJournal.lua", "Quest/DungeonPanel.lua", "Quest/QuestTracker.lua", "Quest/DungeonRunWindow.lua"], build=True)),

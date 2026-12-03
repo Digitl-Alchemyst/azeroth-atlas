@@ -162,7 +162,9 @@ function Export:Build(store)
                 for _, s in ipairs(byCount(o.src)) do from[#from + 1] = ("%s x%d"):format(who(store, s.k), s.n) end
                 local inside = {}
                 for _, s in ipairs(byCount(o.inst)) do
-                    local packed = AzerothAtlas.QuestData.Instances and AzerothAtlas.QuestData.Instances[s.k]
+                    -- The Collector keeps the game's instance ids (instRaw).
+                    local k = store.instRaw and Catalog and Catalog:InstanceKey(s.k) or s.k
+                    local packed = AzerothAtlas.QuestData.Instances and AzerothAtlas.QuestData.Instances[k]
                     inside[#inside + 1] = ("%s (instance %s) x%d"):format(packed and packed:match("^[^|]+") or "?",
                         tostring(s.k), s.n)
                 end
@@ -204,8 +206,15 @@ end
 -- Prepares the export; returns ok, message.
 function Export:Run()
     local db = AzerothAtlas.db
-    local store = db and type(db.global) == "table" and db.global.QuestCollect
-    if type(store) ~= "table" or (not next(store.quests or {}) and not next(store.drops or {})) then
+    -- The Collector's recordings; this addon's own from before it took
+    -- over (2026-12-02) when it has none yet.
+    local function empty(s) return type(s) ~= "table" or (not next(s.quests or {}) and not next(s.drops or {})) end
+    local Collector = Q.Collector
+    local store = Collector:Store()
+    if empty(store) then store = Collector:OldStore() end
+    if empty(store) then
+        local why = Collector:OffReason()
+        if why then return false, why end
         return false, "Nothing has been recorded yet - do some quests first."
     end
     local data = self:Build(store)

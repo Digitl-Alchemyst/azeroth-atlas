@@ -62,9 +62,8 @@ local DEFAULTS = {
     TrackerGroupByZone = true,  -- zone / dungeon headings on the tracker
     TrackerCollapsed = false,   -- tracker rolled up to its title bar
     TrackerItemButtons = true,  -- usable quest items beside the tracker
-    -- QuestCollector.lua: record quest data as you play, and use what was
-    -- recorded on the map and tracker.
-    CollectData = true,
+    -- QuestCollector.lua: use quest data recorded as you play on the map
+    -- and tracker. (Recording is the Collector addon's own switch.)
     UseCollected = true,
     -- QuestieComms.lua: read Questie users' progress in the group; send
     -- ours to them only once the player turns it on.

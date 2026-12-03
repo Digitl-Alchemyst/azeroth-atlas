@@ -1,5 +1,7 @@
--- The standalone collector (Companion/AzerothAtlas_Collector), 2026-11-25.
--- Loaded on its own - no Azeroth Atlas files - on the setup's stubs.
+-- The Collector (Companion/AzerothAtlas_Collector), 2026-11-25: the one
+-- quest data recorder since 2026-12-02. Loaded on its own - no Azeroth
+-- Atlas files - on the setup's stubs; tests/collector.lua runs it beside
+-- the addon.
 local K = AzerothAtlasCollector
 local pass, fail = 0, 0
 local function check(name, ok, detail)
@@ -14,14 +16,16 @@ local function cellsOf(rec) local n = 0; for _, c in pairs(rec.cells or {}) do n
 check("global table", K ~= nil)
 check("slash command", SlashCmdList.AZEROTHATLASCOLLECTOR ~= nil)
 
--- With Azeroth Atlas itself running it stays off.
+-- It records beside Azeroth Atlas too (the addon only uses what it records),
+-- quietly: the addon's /aatlas collect speaks for it.
+local heard = {}
+K:Listen(function(what, id) heard[#heard + 1] = what .. ":" .. tostring(id) end)
+local function heardOf(entry) for _, h in ipairs(heard) do if h == entry then return true end end return false end
 LOADED.AzerothAtlas = true
 fire("PLAYER_LOGIN")
-check("off beside the full addon", K.Active == false)
-LOADED.AzerothAtlas = nil
-fire("PLAYER_LOGIN")
 RUN_TIMERS()
-check("on by itself", K.Active == true)
+check("on beside the full addon", K.Active == true)
+check("no login line beside it", #SAID == 0, SAID[1])
 local store = AzerothAtlasCollectorDB.QuestCollect
 check("store made, with an id", type(store) == "table" and type(store.id) == "string" and store.instRaw == true)
 
@@ -32,6 +36,7 @@ fire("QUEST_DETAIL")
 local g = store.quests[5001] and store.quests[5001].start and store.quests[5001].start["npc:4321"]
 check("giver recorded", g and g.map == 1443 and math.abs(g.x - 40) < 0.01, g and g.map)
 check("giver named", store.names["npc:4321"] == "Test Giver")
+check("listener told of the giver and the faction", heardOf("quest:5001") and heardOf("side:5001"))
 
 -- Objective ticks, with a dip that comes back.
 QLOG = { { questID = 5001, title = "Bones", level = 42,
@@ -52,6 +57,7 @@ LOOT = { { name = "Linen Cloth", id = 2589, guids = { npc(777, 2) } } }
 fire("LOOT_READY")
 local d = store.drops.Bone
 check("drop counted", d and d.m[777] and d.m[777].k == 2 and d.m[777].d == 1 and d.id == 9001)
+check("listener told of the drop", heardOf("drops:5001"))
 QLOG[1].objectives[1].numFulfilled, QLOG[1].objectives[1].text = 4, "Bone: 4/5"
 scan()
 check("tick from the looted corpse", store.quests[5001].obj[1].src["npc:777"] == 1)
@@ -71,6 +77,26 @@ QLOG[2].objectives[1].numFulfilled, QLOG[2].objectives[1].text = 1, "Crystal: 1/
 scan()
 local key = next(store.quests[5002].obj[1].cells)
 check("cave spot on its zone", key and math.floor(key / 1000000) == 1443, key)
+-- With Azeroth Atlas's map lent: the cave map itself (the addon draws caves).
+K.MapForPlayer = function() return 9999 end
+QLOG[2].objectives[1].numFulfilled, QLOG[2].objectives[1].text = 2, "Crystal: 2/2"
+heard = {}
+scan()
+local onCave = false
+for k in pairs(store.quests[5002].obj[1].cells) do if math.floor(k / 1000000) == 9999 then onCave = true end end
+check("lent map used as it is", onCave)
+check("listener told of the tick", heardOf("quest:5002"))
+K.MapForPlayer = function() return 1443 end
+MAPTYPE[1443] = 2
+QLOG[2].objectives[2] = { text = "Shard: 0/2", type = "item", numFulfilled = 0 }
+scan()
+QLOG[2].objectives[2].numFulfilled, QLOG[2].objectives[2].text = 1, "Shard: 1/2"
+scan()
+local shard = store.quests[5002].obj[2]
+check("lent map: still no spot on a continent", shard and next(shard.cells) == nil)
+QLOG[2].objectives[2] = nil
+MAPTYPE[1443] = 3
+K.MapForPlayer = nil
 PLAYER.map = 1443
 
 -- Inside a dungeon: the game's instance id and the room.
@@ -104,9 +130,12 @@ SlashCmdList.AZEROTHATLASCOLLECTOR("off")
 QLOG[4].objectives[1].numFulfilled, QLOG[4].objectives[1].text = 2, "Rowdy Rose slain: 2/2"
 scan()
 check("paused: nothing recorded", store.quests[5004].obj[1].src["npc:254001"] == 1)
+check("paused: says so", K:IsRecording() == false)
 SlashCmdList.AZEROTHATLASCOLLECTOR("on")
+heard = {}
 SlashCmdList.AZEROTHATLASCOLLECTOR("clear yes")
 check("cleared", next(AzerothAtlasCollectorDB.QuestCollect.quests) == nil)
+check("listener told of the clearing", heardOf("cleared:nil"))
 SlashCmdList.AZEROTHATLASCOLLECTOR("")
 check("status says how to send it", SAID[#SAID]:find("AzerothAtlas_Collector.lua", 1, true) ~= nil, SAID[#SAID])
 

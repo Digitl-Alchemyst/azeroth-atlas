@@ -4,7 +4,9 @@
 ## Author: Digital Alchemyst
 ## Version: 1.1.1
 ## SavedVariables: AzerothAtlasDB
-## OptionalDeps: Podium
+## OptionalDeps: Podium, AzerothAtlas_Collector
+# AzerothAtlas_Collector (Companion/, in the same zip) records the quest
+# data; loading it first lets Quest/QuestCollector.lua hook in.
 ## DefaultState: Enabled
 # No dependency on GatherMate2 or Carbonite: gathering nodes are static
 # data (Map/Data/Gather*.lua). Reading GatherMate2's live database, or
