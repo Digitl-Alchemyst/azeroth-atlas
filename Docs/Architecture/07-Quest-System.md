@@ -13,7 +13,7 @@ Every piece is a table on `AzerothAtlas.Modules.Quest`, written `Q` in the code 
 | Module | `Core` | `Quest.lua` | Options (`Opt`, `SetOpt`), per-character tables (`Char`), start-up, `/aatlas quest` and `/aatlas dungeon` |
 | Knowledge | `Catalog` | `QuestCatalog.lua` | Every quest: name, level, giver, turn-in, objective areas, chains, dungeon links; applies the hand fixes; "is it available to me?" |
 | | `Rules` | `QuestRules.lua` | Pickup rules: prerequisites, exclusions, level, race and faction, class, profession, reputation, start items |
-| | `Collector` | `QuestCollector.lua` | Merges the shipped recordings and yours (made by the Collector addon) into the catalogue |
+| | `Collector` | `QuestCollector.lua` | Merges your own recordings (made by the Collector addon) into the catalogue, where the database has nothing; everyone's are built into the database. The build runs it too |
 | Live state | `Api` | `QuestApi.lua` | One wrapper over the game's quest-log calls (old and new APIs) |
 | | `State` | `QuestState.lua` | A cache of your quest log: which quests, objectives, progress, watched or not |
 | | `Party` | `QuestParty.lua` | Your group's quests and progress, shared between Azeroth Atlas users |
@@ -55,9 +55,8 @@ sequenceDiagram
     participant Bus as EventBus
     participant All as Tracker, Pins, Routing, Journal, ...
 
-    Cat->>Cat: unpack QuestDB1..6, Extras, Imported (one chunk per 0.15 s)
-    Cat->>Cat: ApplyManual: QuestDBManual + Wowhead factions
-    Cat->>Col: ApplyAll: shipped recordings + yours
+    Cat->>Cat: unpack QuestDB1..6 (one chunk per 0.15 s):<br/>the built database, already final
+    Cat->>Col: ApplyAll: your own recordings,<br/>only where the database has nothing
     Cat->>Cat: ApplyLearned: positions this client saw
     Cat->>Cat: BuildGiverIndex: which quests each NPC gives
     Cat->>Bus: QUEST_CATALOG_READY
@@ -125,41 +124,46 @@ flowchart TD
 
 ## Who wins when the data disagrees
 
-The same quest can be described by several layers. Later layers win:
+The same quest can be described by several sources. Nearly all of it is settled offline, when the quest database is built ([page 10](10-Data-and-Tools.md#the-quest-database-build)); the game reads the result as it is. Later steps win:
 
 ```mermaid
 flowchart TB
-    A["1. Generated rows<br/>QuestDB1-6 (Carbonite, gaps from QuestieDB)"]
-    B["2. ManualRows<br/>whole rows no source has"]
-    C["3. WowheadSide<br/>faction from Wowhead"]
-    D["4. ManualSide<br/>faction set by hand"]
-    E["5. ManualStart / ManualEnd<br/>fill a missing giver or turn-in"]
-    F["6. ManualNpcPositions<br/>move an NPC everywhere"]
-    G["7. Start/End overrides<br/>replace a giver or turn-in"]
-    H["8. ManualObjectives / ByText<br/>replace objective areas"]
-    I["9. Recordings (QuestDBCollected + yours)<br/>ADD spots, fill gaps;<br/>never touch hand-set objectives"]
-    J["10. Learned<br/>positions your client saw, fill gaps only"]
-    K["At pickup time: Rules<br/>prerequisites, level, race mask"]
-    L["Faction tie-breakers<br/>a recording beats everything;<br/>then Wowhead; then QuestieDB's mask"]
-    A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L
+    subgraph Build["Built offline: Tools/quest_db/build.py"]
+        A["1. Seed<br/>QuestDB1-6 (Carbonite, gaps from QuestieDB),<br/>rules, chains, routes, Dungeon Questie"]
+        B["2. Hand fixes (fixes/*.toml): rows in this order:<br/>whole rows, side, missing givers and turn-ins,<br/>NPC moves, replaced givers and turn-ins,<br/>objective areas; and the tables beside them<br/>(rules, routes, notes, chains, dungeons)"]
+        C["3. Everyone's recordings<br/>ADD spots, fill gaps;<br/>never touch an objective a hand fix describes"]
+        D["4. Wowhead's side<br/>opens a race mask that shuts out a whole faction"]
+        E["5. The Dungeon Journal's lists<br/>FDJ, done or picked up inside, Dungeon Questie,<br/>then journal_add / journal_drop"]
+    end
+    subgraph Game["In game"]
+        F["6. Your own recordings<br/>only where the database has nothing"]
+        G["7. Learned<br/>positions your client saw, fill gaps only"]
+        H["At pickup time: Rules<br/>prerequisites, level, race mask;<br/>a faction recorded doing it is let through"]
+    end
+    A --> B --> C --> D --> E --> F --> G --> H
 ```
 
-| Hand-made table (`Quest/Data/QuestDBManual.lua`) | Kind | Example |
+`python Tools/quest_db/build.py --why <questID>` prints each step for one quest: the seed row, each hand fix with its reason, what the recordings changed, its faction, its chain, and the Dungeon Journal entries that list it.
+
+| Hand fix (`Tools/quest_db/fixes`, field) | Kind | Example |
 | --- | --- | --- |
-| `ManualRows` | add a quest | A New Need for Shadow Protection |
-| `ManualStart` / `ManualEnd` | fill a gap | Krol'dok Moulding starts inside the dungeon |
-| `ManualStartOverride` / `ManualEndOverride` | replace | Neeru Fireblade is in Orgrimmar, not Feralas |
-| `ManualStartAlts` | extra givers | Lord Tirion also gives Demon Dogs |
-| `ManualNpcPositions` | move an NPC | Felflick in Hyjal |
-| `ManualSide` | faction | Not My Circus is for both |
-| `ManualRules` | pickup rule | the Abigail Sawyer chain |
-| `ManualChains`, `StepQuests` | chain display | Grain of Memory → Notarized Claim |
-| `ManualObjectives`, `ManualObjectivesByText` | objective areas | Cuergo's Gold at one point; slime samples |
-| `ObjectiveNotes` | tracker notes (`hold`, `zone`, `bagItem`) | "crystals all over Un'Goro" |
-| `ManualQuestItems` | item buttons | the four Seeping Corruption vials |
-| `ManualRoutes`, `ManualPatrols` | paths | escorts |
-| `QuestDungeons`, `Dungeon*` | dungeon links | which room an objective is in |
-| `BlacklistKeep` | un-hide a quest | |
+| `row` | add a quest | A New Need for Shadow Protection |
+| `start_if_missing` / `turnin_if_missing` | fill a gap | Krol'dok Moulding starts inside the dungeon |
+| `start` / `turnin` | replace | Neeru Fireblade is in Orgrimmar, not Feralas |
+| `more_givers` | extra givers | Lord Tirion also gives Demon Dogs |
+| `position` (npc) | move an NPC | Felflick in Hyjal |
+| `side` | faction | Not My Circus is for both |
+| `rule` | pickup rule | the Abigail Sawyer chain |
+| `[[chain]]`, `map_steps` | chain display | Grain of Memory → Notarized Claim |
+| `objectives`, `objective_steps` | objective areas | Cuergo's Gold at one point; slime samples; Fetish of Hakkar and Atal'ai Haze kept off the Sunken Temple map |
+| `objective_notes` | tracker notes (`hold`, `zone`, `bagItem`) | "crystals all over Un'Goro" |
+| `quest_items` | item buttons | the four Seeping Corruption vials |
+| `route`, `patrol` (npc) | paths | escorts |
+| `dungeons`, `objective_rooms`, ... (dungeon) | dungeon links | which room an objective is in |
+| `journal_add` / `journal_drop` | the Dungeon Journal's quest lists | (none yet) |
+| `keep` | un-hide a quest | |
+
+Every field, and what each old table's header said, is in `Tools/quest_db/fixes/README.md`. Each fix carries its reason in `why`.
 
 Rules from your own decisions, kept in memory and in the code: **zone-wide quests are notes only** (no shading, no pin, not auto-routed); **spawn-area steps get no dotted lines**; **a quest a player recorded for a faction is never closed to that faction**.
 
@@ -217,14 +221,14 @@ Menus open on right-click only, never left-click.
 
 ## Recording, debug and export
 
-- **Recording** is the Azeroth Atlas Collector addon's (`Companion/AzerothAtlas_Collector`), installed with this one, as QuestieTrace is with Questie. It records, while you play: where givers and turn-ins stand, where objective progress happens (grid cells), what drops what and how often, and your faction, into its own file, `SavedVariables\AzerothAtlas_Collector.lua`. `Collector` here lends it the map you're on (caves included), hears each new recording, and merges it into the catalogue at once (`QUEST_CATALOG_READY`). Without the Collector enabled nothing new is recorded, and `/aatlas collect` and Settings > Debug say so. What this addon recorded itself before 2026-12-02 (in `global.QuestCollect`) is still read. The offline side is on [page 10](10-Data-and-Tools.md#the-recording-loop).
+- **Recording** is the Azeroth Atlas Collector addon's (`Companion/AzerothAtlas_Collector`), installed with this one, as QuestieTrace is with Questie. It records, while you play: where givers and turn-ins stand, where objective progress happens (grid cells), what drops what and how often, and your faction, into its own file, `SavedVariables\AzerothAtlas_Collector.lua`. `Collector` here lends it the map you're on (caves included), hears each new recording, and merges it into the catalogue at once (`QUEST_CATALOG_READY`), filling only what the database has nothing for. Without the Collector enabled nothing new is recorded, and `/aatlas collect` and Settings > Debug say so. What this addon recorded itself before 2026-12-02 (in `global.QuestCollect`) is still read. The offline side is on [page 10](10-Data-and-Tools.md#the-recording-loop).
 - **Debug mode** (Settings > Debug) picks a region and zone and simulates having its quests, so pins, areas and the tracker can be checked without playing them. Simulated quests are flagged (`q.simulated`).
 - **Export** writes recordings into the `AzerothAtlas_Export` companion addon's saved file (load-on-demand), so the export is a small file without your settings.
 
 ## Sharp edges
 
 - **Map data arrives late.** For the first seconds after login the catalogue is still loading. Anything that asks the catalogue must cope with "not loaded yet" and redraw on `QUEST_CATALOG_READY`.
-- **Fix logic lives in three files.** `ApplyManual` (catalogue), `applyObjectives` (collector) and `Rules:Check` each apply part of the precedence above. The [main guide's health check](../ARCHITECTURE.md#health-check) suggests baking it at build time.
+- **The quest data is built, not assembled.** After changing a hand fix, the seed or the recordings, run `python Tools/quest_db/build.py` and commit `Quest/Data` with it; deploy and release refuse a stale one. The build runs the catalogue's and collector's own code, so a change to how they apply fixes or recordings needs a rebuild too.
 - **`State` is the only reader of the quest log.** Keep it that way; everything else should ask `State` or `Api`, so simulated quests (debug mode) and Dungeon-mode filtering keep working.
 - **Names.** `List` is the Quest Journal. `QuestCollector` puts recordings on the map; the Collector addon makes them.
 - **The Collector's dungeon ids are the game's** (`instRaw`). `Combined` turns them into the catalogue's keys with `Catalog:InstanceKey`, and `Tools/import_collected.py` does the same with its own copy of `INSTANCE_ALIAS`: change both together.

@@ -9,6 +9,59 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-03: The map takes quest parts through one declared hand-off.**
+  From the architecture review's smaller items. Map code used to look quest
+  parts up by name (`AzerothAtlas.Modules.Quest and ...Quest.Pins`) in 33
+  places across 11 files. `Map/QuestLink.lua` now lists every quest part
+  the map may ask for (16) and everything it uses on each; map code asks
+  `QuestLink:Get("Pins")`. Nothing changes on screen. A new static test
+  fails if map code goes around it, uses something it doesn't list, or a
+  quest part loses something listed. New file: restart the game fully.
+- **2026-12-02: One quest database, built offline.** User: "one source of
+  truth for all questing including dungeon quest and chains inside and out
+  everything from quest jorunal and dungeon journal and tracker should run
+  on this", and "carefull not to loosse any of our hand corrected data".
+  - `Tools/quest_db/build.py` makes `Quest/Data` from three inputs: the
+    seed (what the import tools made, moved to `Tools/quest_db/seed`), the
+    hand fixes and everyone's recordings. The game reads the result as it
+    is: nothing is layered at login any more. The Quest Journal, tracker,
+    pins and Dungeon Journal all read the same built tables.
+  - **Hand fixes are data.** `QuestDBManual.lua` became 277 fixes in TOML
+    (`Tools/quest_db/fixes`, one file per zone or dungeon), every comment
+    kept as the fix's reason, and was deleted. The build checks each fix
+    (known quest, map and instance; the right shape) before using it.
+    New fields `journal_add` / `journal_drop` list a quest under a
+    Dungeon Journal entry or take it off.
+  - **Recordings** are applied by the addon's own code during the build.
+    In game, your own recordings now only fill what the database has
+    nothing for (before, they were added on top of everyone's).
+  - **Factions:** Wowhead Forever's side is folded into QuestieDB's race
+    masks. Who was recorded doing a quest ships as `RecordedSides`; the
+    quest's side itself is left alone, because the Dungeon Journal picks
+    a faction's copy of a quest by it.
+  - **The Dungeon Journal's quests** (each entry's list, pickup words,
+    Dungeon Questie's pins and prerequisites, Forever Dungeon Journal's
+    unlock chains) are worked out by the build into `QuestDBDungeons.lua`.
+  - `build.py --why <questID>` says where every part of a quest comes
+    from: seed row, each hand fix with its reason, what the recordings
+    changed, faction, chain, and which journal entries list it and why.
+    Deploy and release run `--check` and refuse a stale `Quest/Data`.
+  - **The addon sources are saved copies** (`addon_sources.py`: QuestieDB
+    1.1.9, Questie 12.17.1, Carbonite v12.1.0-00026, Forever Dungeon
+    Journal 3.0.1, Dungeon Questie 0.2.9, GatherMate2_Data v42.0, Leatrix
+    Maps), so re-running an import no longer depends on what's installed.
+  - Checked against the old build, as Horde and as Alliance: every quest
+    row, every chain, every Dungeon Journal list, pickup line and pin is
+    unchanged. New files `QuestDBSteps.lua` and `QuestDBDungeons.lua`:
+    restart the game fully.
+- **2026-12-02: Sunken Temple: Fetish of Hakkar and Atal'ai Haze stay off
+  the temple's map.** User: "make sure those sunken temple quest remain
+  how we have them hidden from map and only noted". Players' recordings
+  had shaded 4 rooms in the temple for them; hand fixes now hold both
+  objectives, so no recording (shipped or yours) adds a room or a spot.
+  Fetish of Hakkar keeps its 11 spots round the temple's ruins on the
+  Swamp of Sorrows map (user, 2026-12-02: "these items are collected both
+  inside and outside").
 - **2026-12-02: Gathering in three groups, each with its own switch and
   sliders.** User: "herbs, ore, fishing aka professions can get their own
   grouped together treasure can stand alone and anything else can be

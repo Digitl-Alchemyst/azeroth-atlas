@@ -1,6 +1,6 @@
 # Azeroth Atlas: test plan
 
-2026-12-02. Build 1.1.1 plus everything under "Unreleased" in `CHANGELOG.md`.
+2026-12-03. Build 1.1.1 plus everything under "Unreleased" in `CHANGELOG.md`.
 
 What's still to check in game, and nothing else: a test is removed from this file once it passes. It replaced the 11 old test docs in this folder. How each part works: the [architecture guide](../ARCHITECTURE.md).
 
@@ -30,10 +30,10 @@ What's still to check in game, and nothing else: a test is removed from this fil
   | D | Dungeons |
   | R | Recording and debug |
 
-- **Before you start:** run `npm run deploy` so the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBWowhead.lua` and `Map/Data/GatherOther.lua` are new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
+- **Before you start:** run `npm run deploy` so the game folder has the current build, then **restart the game fully once**. `Quest/Data/QuestDBSteps.lua`, `Quest/Data/QuestDBDungeons.lua`, `Map/QuestLink.lua` and `Map/Data/GatherOther.lua` are new since 1.1.1, and `/reload` doesn't load new files. After that, `/reload` is enough.
 - **Lua errors:** turn them on with `/console scriptErrors 1`, or use BugSack. A red error counts as a fail for the step you were on. At the end of each session, run `/aatlas errors`.
 - **Quest problems:** `/aatlas quest dump <questID>`, and paste the lines.
-- **Automated tests:** `python Tools/tests/run.py` runs 1,528 checks, and all pass. They cover logic and data, plus static checks on the code for stray globals, typos and broken lookups. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
+- **Automated tests:** `python Tools/tests/run.py` runs 1,778 checks, and all pass. They cover logic and data, the quest database's build (every hand fix, recording and Dungeon Journal list), plus static checks on the code for stray globals, typos, broken lookups and the map's quest hand-off. This plan covers what only the game can show: frames, textures, real events, combat, chat and other players.
 
 ---
 
@@ -80,6 +80,7 @@ The Filters rows (M-C-06):
 | Q-09 | Read the tracker's objectives | Drop rates on items that don't always drop, and none on sure drops. A Sampling of Putrescence (Felwood) shows Bear Organs (64%) and Wolf Organs (53%), and The Theradric Crystal Carving (Maraudon) 78%, all from recordings. A "~" rate from your own looting shows only on an item with no rate at all, after 5 corpses of the mobs that drop it. | ☐ |
 | Q-10 | In a city, look at the quest givers | Givers of repeatable quests (cloth donations, Darkmoon Faire) show a blue "?", and their tooltip says "(repeatable)". PvP quests and reputation turn-ins don't show. | ☐ |
 | Q-11 | Have a quest with a usable item | A button beside the tracker, which follows the tracker when you drag or resize it. The "nearest quest item" key binding (set it in the game's Key Bindings) uses the item of the nearest tracked quest. | ☐ |
+| Q-51 | First login after the full restart: watch chat and `/aatlas errors`, then use the tracker, the Quest Journal and the map as usual for a few minutes | No Lua error. Quests, givers, turn-ins, objective spots and areas, chain parts and dungeon flags are where they were before the update: the quest data is now built offline, but what it says hasn't changed. Anything that moved, tell me with `/aatlas quest dump <questID>`. | ☐ |
 | N-01 | Route a quest (click it in the tracker) | The arrow points at it, with its name, the step and the distance. The map shows a trail. Blizzard's own quest marker points at the same quest. | ☐ |
 | N-02 | Leave Auto on while you quest | The arrow takes the closest tracked quest and doesn't flick between two. | ☐ |
 
@@ -143,6 +144,7 @@ The Filters rows (M-C-06):
 | M-W-23 | On the big map, hover and click a zone-exit arrow, a boat, a zeppelin, a portal and a tram. Click one whose destination is already on show. Try the same on the small map | The tooltip says "Click to open (zone)", the click opens the other end, and My Map turns bronze. A destination already on show: nothing happens, no error. Small map: no "Click to open" line, and clicks do nothing. | ☐ |
 | M-W-24 | On the big map, hover and click a dungeon entrance (The Deadmines), then Blackrock Mountain, then Ahn'Qiraj, then an entrance with no map | "Click to open its map", then the floor map with the floor bar. Blackrock Mountain: one icon, "Click to pick a map", and a list of five. Ahn'Qiraj: a list of two. An entrance with no map has no "Click to" line, and clicking does nothing. | ☐ |
 | M-W-25 | Switch between continent, zone and dungeon views several times, clicking travel icons on the way | No errors, and My Map always brings you home. | ☐ |
+| M-W-26 | On the map, with quests in your log: hover, click and right-click a quest pin; watch the objective areas and the route trail; click Quests on the big map toolbar, then pull a mob with it open; inside a dungeon, hover a boss (journal lines, a tick on killed ones); right-click a rare star; set a waypoint and check the closest one | All as before. The map now asks for quest parts through one declared hand-off (`Map/QuestLink.lua`); a part it can't get would leave that feature blank, so look for anything missing. | ☐ |
 
 The themes, for M-W-20:
 
@@ -234,6 +236,7 @@ Wailing Caverns is a good place to start (levels 17 to 25). Maraudon and Zul'Far
 | --- | --- | --- | --- |
 | D-01 | Settings > Dungeons: open each of its five pages (Dungeon Journal, Dungeon mode, Dungeon Run window, Loot & rares, Dungeon maps), hovering the switches | Each page has its switches, with tips. "Open the Dungeon Journal", "Show it now" and "Put it back in place" act at once. "Delete every run", "Reset the current run" and "Clear the wanted loot list" ask for a second click. | ☐ |
 | D-02 | Quest Journal > Dungeon Journal tab. Then `/aatlas dungeon` | The tab opens, with a dungeon drop-down, buttons and a page. The command opens it too. | ☐ |
+| D-74 | Open the Dungeon Journal on Wailing Caverns, a Dire Maul wing, Sunken Temple, Blackrock Depths and a chain page (Onyxia Attunement). Look at the quests, their pickup lines and a chain, as Horde and as Alliance if you can | The same quests, pickup lines ("Pick up inside", FDJ's and Dungeon Questie's words) and chains as before: they now come ready-made from the quest database, checked identical offline for both factions. | ☐ |
 | D-03 | Open the drop-down. Click Show all | Dungeons in level order, coloured by difficulty, with level ranges, plus quest chains ("Chain: ..."). Grey dungeons, and ones whose quests are all too high, are hidden until Show all, then shown greyed. | ☐ |
 | D-04 | Pick a chain from the drop-down | Only the Overview and Quests tabs; the page shows the chain's steps. | ☐ |
 | D-05 | `/aatlas dungeon wailing`, then `/aatlas dungeon off`, then `/aatlas dungeon help` | Wailing Caverns is focused and the tracker goes to Dungeon mode. Then back to all quests. Then the list of commands. | ☐ |
@@ -313,6 +316,7 @@ Wailing Caverns is a good place to start (levels 17 to 25). Maraudon and Zul'Far
 | R-02 | `/aatlas export`, then `/reload` | A chat line confirms it. After the reload, `AzerothAtlas_Export.lua` is in your SavedVariables folder. | ☐ |
 | R-03 | Settings > Advanced > Debug > Quest debug mode: pick a region and a zone, simulate its quests, then stop | Pins, areas and tracker rows appear for the simulated quests. Stopping clears them. | ☐ |
 | R-04 | Look up a quest on the Debug page, or run `/aatlas quest dump <id>` | Its giver, turn-in, objectives and rules, readable. | ☐ |
+| R-06 | With the Collector on, progress an objective the map already places, then one it doesn't place (a new Forever quest) | The first: the map's spots stay as they were (your recording waits for the next build). The second: your recorded spots show at once. Since the quest database build, your own recordings only fill what the database has nothing for. | ☐ |
 
 ---
 
@@ -394,6 +398,7 @@ Rares don't spawn every time. In dungeons, try Wailing Caverns (Deviate Faerie D
 | D-69 | Kill some of the six altar trolls | They count as one boss, "2/6 down (Gasher, Hukku)" until all six are dead, with all their drops under it. | ☐ |
 | D-70 | Have Into the Depths and Secret of the Circle in your log | "(turn in inside)" instead of "(Complete)", the altar note, and a "Turn in inside Sunken Temple" heading. They only count as done once handed in. | ☐ |
 | D-71 | Look at the boss order in the journal and the run window | Atal'alarion, the Altar Bosses, Jammal'an and Ogom, the Avatar of Hakkar, the dragons, the Shade of Eranikus. | ☐ |
+| D-73 | Have The Temple of Atal'Hakkar (Fetish of Hakkar, Horde), or Haze of Evil (Alliance) or Zapper Fuel (Horde) for Atal'ai Haze, in your log. Look at the Sunken Temple map, the Swamp of Sorrows map outside, and the tracker | On the temple's map: no spots, no shaded rooms, no pins for those objectives, only the tracker's notes. Outside, Fetish of Hakkar keeps its spots round the temple's ruins (it drops there too, as you confirmed on 2026-12-02); Atal'ai Haze has none. Recordings had also shaded 4 rooms in the temple; the hand fixes keep them off. | ☐ |
 
 ### 3.7 Quest data fixes, as you pass by
 
@@ -457,6 +462,9 @@ The 1.1.0 plan was the last one written. Everything after it, and the test that 
 | Questie users' progress read, ours sent to them (opt-in); RareScanner spawns and respawn times; TomTom users' waypoints | 2026-12-02 | Q-49, Q-50, D-72, N-17 |
 | Your recordings and the collector's applied (givers, drop rates "~", Morrowgrain, Plaguelands, battleground quests) | 2026-12-02 | Q-09, Q-38, Q-42 to Q-44, Q-47 |
 | The Collector is the one recorder, installed with the addon; the addon puts what it records on the map | 2026-12-02 | R-05 |
+| The quest database is built offline: hand fixes as checked data, recordings and Wowhead's factions applied at build time, the Dungeon Journal's quest lists from it; your own recordings only fill gaps | 2026-12-02 | Q-51, D-74, R-06 |
+| Sunken Temple: Fetish of Hakkar and Atal'ai Haze stay notes only on the temple's map, though recordings had shaded rooms; Fetish keeps its outdoor spots | 2026-12-02 | D-73 |
+| The map takes quest parts through one declared hand-off | 2026-12-03 | M-W-26 |
 | Gathering in three groups (herbs, ore and fishing; treasure; other), each with its own switch and sliders; our own node database with everything built in | 2026-12-02 | M-C-06, M-C-17, M-C-18, M-C-25 to M-C-28 |
 
 ---

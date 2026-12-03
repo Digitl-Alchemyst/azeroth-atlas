@@ -1,28 +1,22 @@
 # Architecture review
 
-Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02. It checks the guide's [health check](../ARCHITECTURE.md#health-check) against the code. Only open items are listed: once something is done, it is removed from this page.
+Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-03. It checks the guide's [health check](../ARCHITECTURE.md#health-check) against the code. Only open items are listed: once something is done, it is removed from this page.
 
-**Verdict: keep the core design.** The quest system is the strongest part. The map engine works and is efficient, but sits in one oversized file. The weak spots left are the size of that file and how the data gets built.
+**Verdict: keep the core design.** The quest system is the strongest part, and its data is now built in one place. The map engine works and is efficient, but sits in one oversized file. That file's size is the weak spot left.
 
 ## What's next
 
 | # | Change | Why | Effort |
 | --- | --- | --- | --- |
-| 1 | [Split `MinimapEngine.lua`](#1-split-minimapenginelua) | Room for only 32 more file-level variables | A day or two, spread out |
-| 2 | [Make the data build repeatable](#2-make-the-data-build-repeatable) | The same sources should always give the same data | Gradual |
-| 3 | [Smaller items](#3-smaller-items) | Each removes a small trap | When you're next in those files |
+| 1 | [Split `MinimapEngine.lua`](#1-split-minimapenginelua) | Room for only 31 more file-level variables | A day or two, spread out |
+| 2 | [Smaller items](#2-smaller-items) | Each removes a small trap | When you're next in those files |
 
 ```mermaid
 flowchart LR
     subgraph Soon["Before the engine runs out of room"]
         D["(1) Split MinimapEngine.lua"]
     end
-    subgraph Gradual["Gradually"]
-        direction TB
-        E["(2) Pin the sources"] --> F["Hand fixes as data"] --> G["Overrides applied at build time"]
-    end
-    Soon --> Gradual
-    Soon -.-> H["(3) Smaller items,<br/>whenever you're in those files"]
+    Soon -.-> H["(2) Smaller items,<br/>whenever you're in those files"]
 ```
 
 ## Scorecard
@@ -30,10 +24,10 @@ flowchart LR
 | Area | Verdict | More |
 | --- | --- | --- |
 | Core: start-up, events, saved data | Solid | [Page 1](01-Core.md) |
-| Quest system | The best part: small pieces, one-way data flow | [What's working](#whats-working) |
+| Quest system | The best part: small pieces, one-way data flow, one built database behind the Quest Journal, tracker, pins and Dungeon Journal | [What's working](#whats-working) |
 | Map engine | Works and is efficient; one file is close to a hard Lua limit | [Split it](#1-split-minimapenginelua) |
-| Data pipeline | Right idea, but the data can't be rebuilt the same way twice | [Make it repeatable](#2-make-the-data-build-repeatable) |
-| Tests | Good on logic, and catch stray globals, typos and broken lookups; nothing visual | [Page 10](10-Data-and-Tools.md#tests) |
+| Data pipeline | Rebuilds the same way every time: saved copies of every addon source, hand fixes as checked data, one build that deploy and release check | [Page 10](10-Data-and-Tools.md#the-quest-database-build) |
+| Tests | Good on logic and on the quest data's build, and catch stray globals, typos, broken lookups and the map's quest hand-off; nothing visual | [Page 10](10-Data-and-Tools.md#tests) |
 | Backup and release | Everything is on GitHub; deploy and release are scripted | [Page 10](10-Data-and-Tools.md#deploy-and-release) |
 
 ## What's working
@@ -41,9 +35,9 @@ flowchart LR
 - **One shared namespace, a clear load order.** Everything lives in one global table, and the files load in a fixed order. No file writes a stray global, and the tests check that on every run.
 - **The quest side is a store with subscribers.** In JS terms, Redux plus pub/sub: one "quest log changed" event updates 13 parts. Each listener runs inside an error trap (`pcall`), so one broken part can't take the rest down.
 - **The map side is a well-built loop.** It runs 20 times a second, throttled per layer, and reuses its frames instead of creating new ones. That matters because WoW never frees a frame once it exists.
-- **Data is built offline, and your in-game recordings win.** Nothing is fetched while you play, and what players actually saw beats QuestieDB and Wowhead. For a server whose public data is wrong, that's the right core decision. Memory once loaded is about 22 MB, and the saved data is 737 KB with capped lists: neither is a concern.
+- **Data is built offline, and what players recorded wins.** Nothing is fetched while you play. The quest database is built from the seed, your hand fixes and everyone's recordings, and what players actually saw beats QuestieDB and Wowhead; only a hand fix beats a recording. `build.py --why <questID>` says where each part of a quest comes from. For a server whose public data is wrong, that's the right core decision. Memory once loaded is about 22 MB, and the saved data is 737 KB with capped lists: neither is a concern.
 - **The game's hard rules are followed.** Protected actions wait for combat to end, and secret values are checked before use.
-- **Every lookup between parts works.** All 50 names the parts use to find each other point at something that exists, and the tests check that on every run.
+- **Every lookup between parts works.** All the names the parts use to find each other point at something that exists, and the map takes quest parts only through one declared hand-off (`Map/QuestLink.lua`); the tests check both on every run.
 - **The tests run real Lua 5.1.** A file that broke one of Lua's hard limits would fail them before it shipped.
 
 ## 1. Split `MinimapEngine.lua`
@@ -67,20 +61,11 @@ Some lines declare more than one variable, so today's 158 lines hold 169.
 - **Stopgap:** group constants into tables, since a table counts as one variable.
 - Its `Update` function alone is 323 lines. More on the engine's seams: [page 3](03-Map-Engine.md#sharp-edges).
 
-## 2. Make the data build repeatable
-
-Today the game assembles each quest at login from about 20 override tables, and the generators read whatever addon versions are installed on G:. The hub's [one big decision](../ARCHITECTURE.md#the-one-big-decision) has the full picture.
-
-1. **Pin the addon sources.** Web data is snapshotted (`Tools/one_off_imports/snapshots/`, 2026-12-02); the addon sources (QuestieDB, Carbonite, GatherMate2_Data, FDJ, Dungeon Questie, Leatrix) are still read from G: when an import is re-run. A QuestieDB update has already changed Hyjal once. Save a versioned copy before a re-run that must be repeatable.
-2. **Write hand fixes as data,** checked against a schema, instead of as Lua code in `QuestDBManual.lua`.
-3. **Apply the overrides at build time,** so "why is this quest here?" has one answer you can test in Python. [Page 7](07-Quest-System.md#who-wins-when-the-data-disagrees) shows the layers today.
-
-## 3. Smaller items
+## 2. Smaller items
 
 | Item | Why | More |
 | --- | --- | --- |
-| A declared way for quest code to hand pins to the map | Today the map looks quest parts up by name. The tests catch a broken name, but a declared hand-off would be clearer | [Hub](../ARCHITECTURE.md#how-the-parts-reach-each-other) |
-| A `THIRD_PARTY.md`: sources, licences, permissions | Must be settled before any public release | [Hub, risk 8](../ARCHITECTURE.md#risks-most-important-first) |
+| A `THIRD_PARTY.md`: sources, licences, permissions | Must be settled before any public release | [Hub, risk 3](../ARCHITECTURE.md#risks-most-important-first) |
 
 ## What I'd leave alone
 
@@ -97,15 +82,16 @@ Your LFG Forever addon fails on a secret value at its `Core.lua:707`: 285 times 
 
 ## Appendix: the numbers
 
-Measured on 2026-12-02: compiled under Lua 5.1 (the game's version), data loaded and measured, saved data measured section by section.
+Measured on 2026-12-02 and 2026-12-03: compiled under Lua 5.1 (the game's version), data loaded and measured, saved data measured section by section.
 
 | Measure | Value |
 | --- | --- |
-| Code | 79 files, about 46,000 lines |
-| Generated data | 49 files, about 74,000 lines, 8.5 MB |
-| Biggest files | `MinimapEngine.lua` 6,330 lines; `DungeonJournal.lua` 2,497; `UI/Window.lua` 2,019; `QuestCatalog.lua` 1,813 |
+| Code | 82 files, about 43,000 lines |
+| Generated data | 47 files, about 82,000 lines, 8.2 MB (the quest half built by `Tools/quest_db/build.py`) |
+| Hand fixes | 37 TOML files, 280 fixes, each with its reason |
+| Biggest files | `MinimapEngine.lua` 6,328 lines; `DungeonJournal.lua` 2,497; `UI/Window.lua` 2,019; `QuestCatalog.lua` 1,705 |
 | Longest functions (comments included) | `MinimapEngine:Update` 323 lines; `Tracker:Render` 297; `MinimapWindow:Open` 244 |
-| File-level variables (limit 200) | `MinimapEngine.lua` 169; `DungeonPins.lua` 81; `QuestCatalog.lua` 79 |
+| File-level variables (limit 200) | `MinimapEngine.lua` 169; `DungeonPins.lua` 81; `QuestCatalog.lua` 74 |
 | Memory once loaded | Quest and dungeon data 18.7 MB; map data 3.4 MB |
 | Saved data (`AzerothAtlas.lua` in the game's WTF folder) | 737 KB: GatherMate2 import 325, Forever Dungeon Journal snapshot 178, quest recordings 140, characters 67, error log 16 |
-| Automated tests | 1,528 checks pass |
+| Automated tests | 1,778 checks pass |

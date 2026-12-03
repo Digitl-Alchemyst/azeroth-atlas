@@ -4,9 +4,9 @@ Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02.
 
 In game, nothing is fetched: there is no network and no file reading. Every fact the addon knows is a Lua table shipped with the addon. About 8.3 MB of the addon is data.
 
-**The shipped tables are the database.** Each was built once, offline, from the sources below by a one-off import tool in `Tools/one_off_imports/`, and our own corrections live in them (or beside them, in `QuestDBManual.lua`). The game never reads a source. A tool is only run again when a source has a real update worth taking in, or to bake in what players recorded.
+**The shipped tables are the database.** The map's tables were each built once, offline, from the sources below by a one-off import tool in `Tools/one_off_imports/`. The quest tables are **built** by `Tools/quest_db/build.py` from three inputs: the seed (what the import tools made), our hand fixes and what players recorded ([below](#the-quest-database-build)). The game reads `Quest/Data` as it is and never reads a source. An import tool is only run again when a source has a real update worth taking in.
 
-> For a JS developer: the generated `Data/*.lua` files are a big static bundle that's committed to git. `Tools/one_off_imports/` is a set of seed and migration scripts you run by hand, not a build step that runs every time. Recordings from play are the "analytics" that feed the next release.
+> For a JS developer: the generated `Data/*.lua` files are a big static bundle that's committed to git. `Tools/one_off_imports/` is a set of seed and migration scripts you run by hand. `Tools/quest_db/build.py` is a static site generator for the quest data: seed + hand fixes + recordings in, one finished bundle out, with a `--check` that deploy and release run. Recordings from play are the "analytics" that feed the next release.
 
 ## Where everything comes from
 
@@ -23,15 +23,18 @@ flowchart LR
         WG["wago.tools<br/>(Forever client tables)"]
         WH["Wowhead Forever<br/>(Playwright)"]
         REC["Recordings<br/>(SavedVariables files)"]
-        HAND["You and me<br/>(QuestDBManual.lua)"]
+        HAND["You and me<br/>(hand fixes)"]
+    end
+    subgraph QDBB["Tools/quest_db"]
+        S1["seed/: QuestDB1-6, Imported, Extras,<br/>Rules, Chains, Routes, DropRates"]
+        S2["seed/: Wowhead (factions),<br/>DungeonQuestsDGF"]
+        FX["fixes/*.toml<br/>each with its reason"]
+        RC["recordings/<br/>QuestDBCollected.lua"]
+        B["build.py"]
     end
     subgraph Quest["Quest/Data"]
-        Q1["QuestDB1-6, Extras, Imported, Rules"]
-        Q2["Chains, Routes, DropRates"]
-        Q3["Wowhead (factions)"]
-        Q4["Collected"]
-        Q5["Manual"]
-        Q6["DungeonList, DungeonLootData,<br/>DungeonQuestsDGF, DungeonMobData"]
+        Q1["QuestDB1-6, Extras, Rules, Routes,<br/>Chains, DropRates, Steps, Dungeons<br/>(the built quest database)"]
+        Q6["DungeonList, DungeonLootData,<br/>DungeonMobData, QuestieObjectiveIds"]
     end
     subgraph Map["Map/Data"]
         M1["NxMapData, ExplorationOverlays,<br/>ZoneNames, Guide*"]
@@ -39,16 +42,22 @@ flowchart LR
         M3["RareSpawns, CaveMaps,<br/>DungeonRoomData, ZoneArrowAngles"]
         M4["DungeonJournalData, BakedPortraits,<br/>LeatrixDungeonPins, GuideTrainer"]
     end
-    CQ --> Q1
-    QDB --> Q1
-    QDB --> Q2
-    WH --> Q3
-    REC --> Q4
-    HAND --> Q5
+    CQ --> S1
+    QDB --> S1
+    WH --> S2
+    DGF --> S2
+    REC --> RC
+    HAND --> FX
+    S1 --> B
+    S2 --> B
+    FX --> B
+    RC --> B
+    Q6 -->|"read"| B
+    B --> Q1
     WG --> Q6
     FDJ --> Q6
-    DGF --> Q6
     VM --> Q6
+    QDB --> Q6
     CQ --> M1
     GM --> M2
     REC --> M2
@@ -63,25 +72,57 @@ flowchart LR
 
 ## The data files
 
-### Quest data (`Quest/Data/`, about 7 MB)
+### The quest database's inputs (`Tools/quest_db/`, not shipped)
 
 | File | Size | Made by | Holds |
 | --- | --- | --- | --- |
-| `QuestDB1-6.lua` | 5.1 MB | `gen_quest_data.py` | One row per quest: name, side, level, giver, turn-in, objective areas (Carbonite, gaps from QuestieDB). Loaded a chunk at a time |
-| `QuestDBImported.lua` | 67 KB | `gen_quest_data.py` + `gen_quest_import.py` | Quests Carbonite lacks; Questie's blacklist |
-| `QuestDBExtras.lua` | 139 KB | `gen_quest_data.py` | Alternate givers and turn-ins, NPC names, dungeon entrances |
-| `QuestDBRules.lua` | 280 KB | `gen_quest_rules.py` (called by `gen_quest_data.py`) | Pickup rules, start items, patrols, quest items |
-| `QuestDBChains.lua` | 108 KB | `gen_quest_chains.py` | Chains: "part 2 of 5" |
-| `QuestDBRoutes.lua` | 13 KB | `gen_escort_routes.py` (+ `import_escort_paths.py`) | Escort and patrol paths |
-| `QuestDBDropRates.lua` | 53 KB | `gen_drop_rates.py` | How often an objective item drops: Wowhead's, then cmangos', refined by players' recordings (rates nothing else has, and Forever's own where it's far off Wowhead) |
-| `QuestDBWowhead.lua` | 3 KB | `wowhead_quests.py` → `gen_wowhead_side.py` | Faction per quest, checked on Wowhead |
-| `QuestDBCollected.lua` | 182 KB | `import_collected.py` | What players recorded: givers, spots, drops, faction |
-| `QuestDBManual.lua` | 158 KB | **by hand** | Every fix no source gets right ([page 7](07-Quest-System.md#who-wins-when-the-data-disagrees)) |
+| `seed/QuestDB1-6.lua` | 5.1 MB | `gen_quest_data.py` | One row per quest: name, side, level, giver, turn-in, objective areas (Carbonite, gaps from QuestieDB) |
+| `seed/QuestDBImported.lua` | 67 KB | `gen_quest_data.py` + `gen_quest_import.py` | Quests Carbonite lacks; Questie's blacklist |
+| `seed/QuestDBExtras.lua` | 139 KB | `gen_quest_data.py` | Alternate givers and turn-ins, NPC names, dungeon entrances |
+| `seed/QuestDBRules.lua` | 280 KB | `gen_quest_rules.py` (called by `gen_quest_data.py`) | Pickup rules, start items, patrols, quest items |
+| `seed/QuestDBChains.lua` | 108 KB | `gen_quest_chains.py` | Chains: "part 2 of 5" |
+| `seed/QuestDBRoutes.lua` | 13 KB | `gen_escort_routes.py` (+ `import_escort_paths.py`) | Escort and patrol paths |
+| `seed/QuestDBDropRates.lua` | 53 KB | `gen_drop_rates.py` | How often an objective item drops: Wowhead's, then cmangos', refined by players' recordings (rates nothing else has, and Forever's own where it's far off Wowhead) |
+| `seed/QuestDBWowhead.lua` | 3 KB | `wowhead_quests.py` → `gen_wowhead_side.py` | Faction per quest, checked on Wowhead |
+| `seed/DungeonQuestsDGF.lua` | 31 KB | `import_dgf_quests.py` | Dungeon quest lists, prerequisites, giver pins (Dungeon Questie) |
+| `fixes/**/*.toml` | 37 files | **by hand** | Every fix no source gets right, one file per zone or dungeon, each with its reason (`fixes/README.md` lists the fields; [page 7](07-Quest-System.md#who-wins-when-the-data-disagrees)) |
+| `recordings/QuestDBCollected.lua` | 186 KB | `import_collected.py` | What players recorded: givers, spots, drops, faction |
+
+### Quest data (`Quest/Data/`, about 6.8 MB)
+
+| File | Size | Made by | Holds |
+| --- | --- | --- | --- |
+| `QuestDB1-6.lua` | 5.1 MB | `build.py` | One finished row per quest. Loaded a chunk at a time |
+| `QuestDBExtras.lua` | 161 KB | `build.py` | NPC names, prerequisites, class quests, more givers and turn-ins, dungeons, Questie's blacklist |
+| `QuestDBRules.lua` | 286 KB | `build.py` | Who can take each quest and when (QuestieDB's rules, Wowhead's side folded in), items, patrols, repeatables |
+| `QuestDBRoutes.lua`, `QuestDBChains.lua`, `QuestDBDropRates.lua` | 172 KB | `build.py` | Escort routes; chains (generated and hand); drop rates |
+| `QuestDBSteps.lua` | 53 KB | `build.py` | How objectives are worked: notes, steps placed by their text, item buttons, map steps, the mobs each objective drops from, who was recorded doing each quest |
+| `QuestDBDungeons.lua` | 67 KB | `build.py` | Each Dungeon Journal entry's quests, where they're picked up, unlock chains; quests done in dungeons: the dungeon, boss, rooms, hints and marks |
 | `DungeonList.lua` | 17 KB | `gen_dungeon_list.py` | Every dungeon and wing, levels (wago.tools `GroupFinderActivity`) |
-| `DungeonLootData.lua` | 433 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal) |
-| `DungeonQuestsDGF.lua` | 31 KB | `import_dgf_quests.py` | Dungeon quest lists, prerequisites, giver pins (Dungeon Questie) |
+| `DungeonLootData.lua` | 433 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal 3.0.0; 3.0.1 adds one Stratholme boss, not taken in) |
 | `DungeonMobData.lua` | 288 KB | `import_vmangos_mobs.py` | Trash and boss abilities, danger tags (vMaNGOS) |
 | `QuestieObjectiveIds.lua` | 76 KB | `gen_questie_objective_ids.py` | Each objective's mob, item or object id in Questie's order, sent to Questie users ([page 11](11-Addon-Messages.md#questie)) |
+
+## The quest database build
+
+```mermaid
+flowchart LR
+    SEED["seed/<br/>(import tools)"] --> B1
+    subgraph Build["Tools/quest_db/build.py"]
+        B1["load the seed"] --> B2["apply the hand fixes<br/>(fixes/*.toml, checked first)"]
+        B2 --> B3["apply everyone's recordings<br/>(the addon's own code)"]
+        B3 --> B4["fold Wowhead's side<br/>into the race masks"]
+        B4 --> B5["work out each Dungeon<br/>Journal entry's quests"]
+    end
+    B5 --> OUT["Quest/Data<br/>(what the game loads)"]
+```
+
+- **The same code as the game.** The build runs the addon's own Lua (the catalogue, the collector, the Dungeon Journal's index) inside Python, the same way the tests do, so a fix or a recording means exactly what it would in game. Rows go back to the chunk they came from; the output is the same every time.
+- **`python Tools/quest_db/build.py`** checks every fix (known quest, map and instance; the right shape for its field; one entry per quest and field) and rewrites `Quest/Data`. `--check` only says whether `Quest/Data` is up to date: deploy and release run it and refuse a stale database.
+- **`--why <questID>`** answers "why is this quest like this?": its seed row, each hand fix with its reason, what the recordings changed, its faction, its chain and where that comes from, and every Dungeon Journal entry that lists it and why.
+- **A hand fix** goes in the zone's or dungeon's file in `fixes/`: `[quest.<id>.<field>]` with a `value` and a `why`. The fields are listed in `fixes/README.md`; [page 7](07-Quest-System.md#who-wins-when-the-data-disagrees) shows the order they apply in. Then run the build and commit both.
+- **What stays in game**: your own recordings fill only what the database has nothing for, and positions your client learned fill gaps. Everything else is decided by the build.
+- `Tools/quest_db/view.py` dumps everything the game's code answers about every quest, for comparing two builds.
 
 ### Map data (`Map/Data/`, about 1.4 MB)
 
@@ -107,7 +148,7 @@ flowchart LR
 
 ## One-off imports and snapshots
 
-`Tools/` holds only what's used all the time: deploy, release, the tests, the recording loop (`import_collected.py`, `gen_drop_rates.py`) and the image makers. Every tool that reads an outside source is in **`Tools/one_off_imports/`**: all the `gen_*` and `import_*` tools named in the tables above, `merge_gathermate_data.py`, and these helpers:
+`Tools/` holds only what's used all the time: deploy, release, the tests, the quest database build (`quest_db/`), the recording loop (`import_collected.py`, `gen_drop_rates.py`) and the image makers. Every tool that reads an outside source is in **`Tools/one_off_imports/`**: all the `gen_*` and `import_*` tools named in the tables above, `merge_gathermate_data.py`, and these helpers:
 
 | Tool | Does |
 | --- | --- |
@@ -128,7 +169,9 @@ Where a source is a website, what we took from it is kept in `Tools/one_off_impo
 
 wago.tools publishes each game build's own data tables as spreadsheets. It's a reference book, not something the addon talks to. Rebuilding `CaveMaps.lua` and `DungeonList.lua` from the snapshot gives byte-identical files (checked 2026-12-02), so everything we got from it is in. `--download` on those tools fetches the newest build into a new snapshot folder (a resync); `wago.PINNED` names the builds in use.
 
-**The other tools read the addons installed in your game folder** (`G:\World of Warcraft\_forever_\Interface\AddOns`), not copies in this repo: QuestieDB, Carbonite, GatherMate2_Data, Forever Dungeon Journal, Dungeon Questie, Leatrix Maps. Run one only when you mean to take in that addon's update, then check the diff. Hand corrections are safe from them: they live in `QuestDBManual.lua` and `GatherNodeInfo.lua`, which no tool writes, and `merge_gathermate_data.py` only ever adds nodes.
+**The addons the other tools read are saved copies** (`snapshots/addons/<Addon>-<version>.zip`, made by `addon_sources.py`, 2026-12-02): QuestieDB 1.1.9, Questie 12.17.1, Carbonite and Carbonite.Quests v12.1.0-00026, Forever Dungeon Journal 3.0.1, Dungeon Questie 0.2.9, GatherMate2_Data v42.0, Leatrix Maps 1.60.39 and 1.60.31. Each zip holds just the files the tools open; rebuilt from them, every quest table comes out byte-identical. `--installed` reads the game folder instead, on purpose; `addon_sources.py --save <Addon>` saves an update as a new copy. Not saved: the vMaNGOS database (`gen_rare_spawns.py`, `import_vmangos_mobs.py`), which isn't on this PC.
+
+Hand corrections are safe from every tool: they live in `Tools/quest_db/fixes` and `GatherNodeInfo.lua`, which no tool writes; the quest tools write only into `Tools/quest_db/seed`, and `merge_gathermate_data.py` only ever adds nodes.
 
 ## The recording loop
 
@@ -140,7 +183,8 @@ sequenceDiagram
     participant Col as Collector addon
     participant SV as SavedVariables (disk)
     participant Py as import_collected.py
-    participant Repo as QuestDBCollected.lua<br/>QuestDBDropRates.lua
+    participant Repo as Tools/quest_db<br/>recordings, seed drop rates
+    participant Data as Quest/Data
 
     You->>Col: pick up, kill, loot, hand in
     Col->>Col: giver spots, objective cells,<br/>drop counts, faction
@@ -148,15 +192,16 @@ sequenceDiagram
     Note over SV: AzerothAtlas_Collector.lua (also AzerothAtlas_Export.lua,<br/>and AzerothAtlas.lua for recordings before 2026-12-02)
     Py->>SV: read (parsed, never run)
     Py->>Py: archive Tools/collected/<source>.json
-    Py->>Repo: merge every archive
+    Py->>Repo: merge every archive (recordings/QuestDBCollected.lua)
     Py->>Repo: gen_drop_rates.py: recorded drop rates baked in
+    Py->>Data: build.py: the quest database rebuilt
     Py->>Py: Docs/CollectedReport.md: what disagrees with the data
-    Repo-->>You: shipped in the next release
+    Data-->>You: shipped in the next release
 ```
 
-The recordings are there to refine the shipped data, so a new player gets what others recorded. Drop rates are baked into `QuestDBDropRates.lua`: an item nothing else has a rate for gets the recorded one from 5 corpses of the mobs that dropped it, and a Wowhead rate the recordings put 1.5x or more off over 20 corpses is replaced. In game, a player's own recordings only fill what the shipped data lacks (the "~" rate); they never overrule it.
+The recordings are there to refine the shipped data, so a new player gets what others recorded. The build applies them with the addon's own code: they add objective spots and fill missing givers, but never touch an objective a hand fix describes (an `objectives` fix, a step placed by its text, or a note). Drop rates are baked into the seed's `QuestDBDropRates.lua`: an item nothing else has a rate for gets the recorded one from 5 corpses of the mobs that dropped it, and a Wowhead rate the recordings put 1.5x or more off over 20 corpses is replaced. In game, a player's own recordings only fill what the shipped data lacks (the "~" rate); they never overrule it.
 
-The report is where the `QuestDataSuggestions*.md` files came from: recordings that disagree with the data become suggestions for you to review, and accepted ones become `QuestDBManual` entries.
+The report is where the `QuestDataSuggestions*.md` files came from: recordings that disagree with the data become suggestions for you to review, and accepted ones become hand fixes.
 
 ### The companion addons (`Companion/`)
 
@@ -167,7 +212,7 @@ The report is where the `QuestDataSuggestions*.md` files came from: recordings t
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then two static checks on the code itself. **1,528 checks pass** as of 2026-12-02.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,778 checks pass** as of 2026-12-02.
 
 ```mermaid
 flowchart LR
@@ -190,6 +235,8 @@ flowchart LR
 | `party.lua`, `questie.lua`, `waypoints.lua` | Addon messages: our `Q` and `O`, Questie's format (against bytes Questie wrote), TomTom waypoints; RareScanner's are in `dungeon_journal.lua` ([page 11](11-Addon-Messages.md)) |
 | `static_checks.py`: globals | Every file compiled under Lua 5.1 and its bytecode read: no global writes except ours and key bindings, no lower-case global reads that aren't Lua's, WoW's or ours (a missing `local` or a typo). Also notes the room left under Lua's 200-locals limit |
 | `static_checks.py`: lookups | Every `Modules.Quest/Map/Settings` name one part looks up is registered by some file, so a rename can't quietly blank a feature |
+| `static_checks.py`: quest link | Map code takes quest parts only through `Map/QuestLink.lua`, uses nothing on them it doesn't declare, and every declared member still exists in the quest file that registers the part |
+| `quest_db.py` | The quest database build: every fix reads and passes its checks; `Quest/Data` is what the build makes and loads in order; recordings add spots, and a hand fix or a zone note keeps them off; Wowhead's side; blacklist keeps; removed routes; the Dungeon Journal's lists and `journal_add` / `journal_drop`; `--why` |
 
 The static checks exist because Lua has no `ReferenceError`: a misspelled name is just `nil`, and the map tests answer unknown names with a stand-in, so no ordinary test can catch a typo.
 
@@ -230,6 +277,7 @@ Which files ship is decided in one place, `Tools/addon_files.py`, as allow-lists
 | `.git`, `.claude`, `Tools`, root notes (`README.md`, `CHANGELOG.md`), `package.json`, `dist/` | no | no |
 
 - **Both check the load list first.** Every file the `.toc` and its `.xml` lists load must be in the set, or nothing is copied or zipped.
+- **Both refuse a stale quest database.** If `Quest/Data` isn't what `Tools/quest_db/build.py` makes from the seed, fixes and recordings, nothing is copied or zipped (release checks even with `--skip-tests`). Run the build and commit.
 - **A shipped zip is never rebuilt.** `release` stops if `AzerothAtlas-<version>.zip` exists in `dist/` or beside the repo (where zips up to 1.1.1 were kept). Bump `## Version` in `AzerothAtlas.toc` first. It warns if a companion's version or the changelog doesn't match.
 - **New files need a full client restart.** `/reload` doesn't pick up files added to the `.toc` or `.xml` lists; deploy lists them when it copies any.
 - **Another game folder:** set `AZEROTHATLAS_ADDONS`, or pass `--addons`.

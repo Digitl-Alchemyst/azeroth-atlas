@@ -10,7 +10,7 @@ Eleven pieces in `Quest/` and four in `Map/`:
 
 | Piece | File | Lines | Job |
 | --- | --- | --- | --- |
-| `DungeonIndex` | `Quest/DungeonIndex.lua` | 812 | What belongs to each dungeon: list in level order, quests, chains, bosses, loot, abilities, trash. Data only. |
+| `DungeonIndex` | `Quest/DungeonIndex.lua` | 749 | What belongs to each dungeon: list in level order, quests, chains, bosses, loot, abilities, trash. Data only. Each entry's quest list, pickup words and unlock chain come ready-made from the quest database (`QuestDBDungeons.lua`; [page 10](10-Data-and-Tools.md#the-quest-database-build)); `build.py --why <questID>` says which entries list a quest and why. |
 | `DungeonPlan` | `Quest/DungeonPlan.lua` | 301 | Where you stand with each of a dungeon's quests, and the dungeon's phase. Logic only. |
 | `DungeonFocus` | `Quest/DungeonFocus.lua` | 337 | The one switch: tracker mode (Quests / Dungeon) and the focused dungeon; filters what the tracker, map and arrow show |
 | `DungeonRoute` | `Quest/DungeonRoute.lua` | 304 | The **Fast** order: which lead-in steps to do in what order to walk the least |
@@ -33,7 +33,7 @@ flowchart TB
     subgraph Data["Static data (generated)"]
         DL["DungeonList<br/>(GroupFinderActivity)"]
         DLOOT["DungeonLootData<br/>(FDJ snapshot)"]
-        DQ["DungeonQuestsDGF<br/>(Dungeon Questie)"]
+        DQ["Quest database: DungeonGoals,<br/>DungeonPickups, DungeonQuests, UnlockChains<br/>(built from FDJ, Dungeon Questie, the catalogue)"]
         DM["DungeonMobData<br/>(vMaNGOS)"]
         DJD["DungeonJournalData, BakedPortraits,<br/>DungeonRoomData, LeatrixDungeonPins"]
         RS["RareSpawns"]

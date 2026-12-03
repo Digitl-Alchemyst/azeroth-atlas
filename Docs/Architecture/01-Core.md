@@ -141,6 +141,6 @@ Three layers keep one broken feature from taking down the rest:
 
 ## Sharp edges
 
-- **Globals by accident.** A missing `local` creates a global. Nothing checks for this.
-- **Load order is the dependency graph.** A file can only use, at load time, what earlier files defined. `Map` loads before `Quest`, so Map code that needs Quest looks it up at call time (`AzerothAtlas.Modules.Quest and AzerothAtlas.Modules.Quest.Pins`). That's why the code has many `X and X.Y` guards.
+- **Globals by accident.** A missing `local` creates a global. The tests' globals check ([page 10](10-Data-and-Tools.md#tests)) fails on one.
+- **Load order is the dependency graph.** A file can only use, at load time, what earlier files defined. `Map` loads before `Quest`, so Map code that needs Quest asks for it at call time through `Map/QuestLink.lua` (`QuestLink:Get("Pins")`, nil until it's there), which declares every quest part the map uses. That's why the code has many `X and X.Y` guards.
 - **Two settings shapes.** Module views (`mod:DB().profile`) next to root keys (`db.profile.MapFilters`). The [settings page map](02-UI-and-Settings.md#settings-window) lists where each page saves.
