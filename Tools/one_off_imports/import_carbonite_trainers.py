@@ -28,7 +28,9 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.normpath(os.path.join(HERE, '..', '..'))
 # 2026-12-02: the game's installed Carbonite, which is kept up to date.
-SRC = r'G:\World of Warcraft\_forever_\Interface\AddOns\Carbonite\Data\camelot\Guides'
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+SRC = str(addon_sources.folder('Carbonite') / 'Data' / 'camelot' / 'Guides')
 OUT = os.path.join(ADDON, 'Map', 'Data', 'GuideTrainer.lua')
 
 CLASSES = {'Druid', 'Hunter', 'Mage', 'Paladin', 'Priest', 'Rogue',

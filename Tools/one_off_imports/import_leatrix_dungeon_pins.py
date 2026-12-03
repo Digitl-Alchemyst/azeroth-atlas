@@ -16,7 +16,9 @@ Run again after Leatrix Maps updates:  python -I Tools/one_off_imports/import_le
 import io, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r'G:\World of Warcraft\_forever_\Interface\AddOns\Leatrix_Maps\Leatrix_Maps.lua'
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+SRC = str(addon_sources.folder('Leatrix_Maps') / 'Leatrix_Maps.lua')
 OUT = os.path.join(HERE, '..', '..', 'Map', 'Data', 'LeatrixDungeonPins.lua')
 
 

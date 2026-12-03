@@ -42,7 +42,9 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "one_off_imports"))   # questie_db
 import questie_db as qdb  # noqa: E402
 
-GAME_QDB = r"G:\World of Warcraft\_forever_\Interface\AddOns\QuestieDB"
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+GAME_QDB = str(addon_sources.folder("QuestieDB"))
 OUT = os.path.join(ROOT, "Quest", "Data", "QuestDBDropRates.lua")
 COLLECTED = os.path.join(HERE, "collected")
 MIN_LOOTS = 5          # as Quest/QuestCollector.lua's, for a rate nothing else has

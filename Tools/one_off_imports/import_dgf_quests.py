@@ -24,7 +24,9 @@ from lupa.lua51 import LuaRuntime
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "Quest" / "Data" / "DungeonQuestsDGF.lua"
 LIST = ROOT / "Quest" / "Data" / "DungeonList.lua"
-GAME_DGF = r"G:\World of Warcraft\_forever_\Interface\AddOns\DungeonGuideForever"
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+GAME_DGF = str(addon_sources.folder("DungeonGuideForever"))
 
 
 def norm(s):

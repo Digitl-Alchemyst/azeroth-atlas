@@ -31,7 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from questie_db import QuestieDB, _array, QUEST_OBJECTIVES, QUEST_TRIGGER_END  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-ADDONS = Path("G:/World of Warcraft/_forever_/Interface/AddOns")
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+ADDONS = addon_sources.root("QuestieDB")
 OUT = ROOT / "Quest" / "Data" / "QuestieObjectiveIds.lua"
 CORRECTIONS = ADDONS / "QuestieDB" / "src" / "corrections" / "Forever"
 FIRST = re.compile(r"QuestieCorrections\.(\w+)ObjectiveFirst\[(\d+)\]\s*=\s*true")

@@ -35,7 +35,9 @@ from questie_db import QuestieDB
 ROOT = Path(__file__).resolve().parents[2]
 ADDONS = ROOT.parent
 # 2026-12-02: QuestieDB as installed in the game (kept up to date there).
-GAME_ADDONS = Path(r"G:\World of Warcraft\_forever_\Interface\AddOns")
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+GAME_ADDONS = addon_sources.root("QuestieDB")
 OUT = ROOT / "Quest" / "Data" / "QuestDBRoutes.lua"
 
 # Picked by the wording of the quest's objective / event text.

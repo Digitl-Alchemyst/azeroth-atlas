@@ -53,7 +53,9 @@ sys.path.insert(0, str(ROOT / "Tools"))
 from import_collected import SavedVariablesParser  # noqa: E402
 
 GAME = Path(r"G:\World of Warcraft\_forever_")
-DEFAULT_DATA = GAME / "Interface" / "AddOns" / "GatherMate2_Data"
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+DEFAULT_DATA = addon_sources.folder("GatherMate2_Data")
 NEAR = 0.5          # zone percent, on both axes
 # Azeroth, Kalimdor, Eastern Kingdoms: a node "recorded" on a continent map
 # was picked up where no zone map applied; the map never draws those.

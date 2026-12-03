@@ -5,3 +5,5 @@ __pycache__/
 .claude/
 dist/
 node_modules/
+Tools/quest_db/_reference/
+Tools/one_off_imports/snapshots/addons/_unpacked/

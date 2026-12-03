@@ -1,6 +1,11 @@
 """Builds Quest/Data/DungeonLootData.lua from Forever Dungeon Journal's data files (2026-11-28).
 
+    python Tools/one_off_imports/import_fdj_loot.py                  the saved copy (addon_sources.py)
+    python Tools/one_off_imports/import_fdj_loot.py --installed      the game folder's
     python Tools/one_off_imports/import_fdj_loot.py "<AddOns>/ForeverDungeonJournal"
+
+The shipped file was made from FDJ 3.0.0. The saved copy is 3.0.1, which
+adds one boss (Black Guard Swordsmith, Stratholme): not taken in yet.
 
 For the Dungeon Journal (Quest/DungeonJournal.lua) and the run recorder
 (Quest/DungeonRun.lua): each boss's loot, the quests FDJ lists for each
@@ -16,6 +21,7 @@ most of Systems and Core/Journal.lua are not loaded (the three Systems files
 that build quest chain pages are).
 """
 import pathlib, sys
+import addon_sources  # noqa: E402  the saved copies; --installed reads the game folder's
 from lupa.lua51 import LuaRuntime
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -186,9 +192,7 @@ return table.concat(out, "\n")
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    fdj = pathlib.Path(sys.argv[1])
+    fdj = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else addon_sources.folder("ForeverDungeonJournal"))
     toc = next(fdj.glob("*.toc"))
     version = "?"
     files = []

@@ -26,7 +26,9 @@ import re
 import sys
 from pathlib import Path
 
-GAME_ADDONS = Path(r"G:\World of Warcraft\_forever_\Interface\AddOns")
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+GAME_ADDONS = addon_sources.root("Carbonite", "Carbonite.Quests", "Questie", "QuestieDB")
 
 QUEST_FILES = [
     ("Quests1-10.lua", "QuestDB1.lua"),

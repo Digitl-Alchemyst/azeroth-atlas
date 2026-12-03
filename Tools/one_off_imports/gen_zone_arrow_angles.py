@@ -37,7 +37,10 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.normpath(os.path.join(HERE, '..', '..'))
-LEATRIX = os.path.normpath(os.path.join(ADDON, '..', 'Leatrix_Maps', 'Leatrix_Maps_Icons.lua'))
+import addon_sources  # noqa: E402
+# Leatrix Maps 1.60.31's angles (the copy that was in R:ddons when these were
+# made); --installed reads the game folder's.
+LEATRIX = str(addon_sources.folder('Leatrix_Maps', '1.60.31') / 'Leatrix_Maps_Icons.lua')
 OUT = os.path.join(ADDON, 'Map', 'Data', 'ZoneArrowAngles.lua')
 MATCH = 8.0          # map percent
 NEAR = 10.0          # world units

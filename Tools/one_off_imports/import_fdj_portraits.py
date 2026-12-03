@@ -25,7 +25,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-GAME_FDJ = r"G:\World of Warcraft\_forever_\Interface\AddOns\ForeverDungeonJournal"
+import addon_sources  # noqa: E402
+# The addons' saved copies (addon_sources.py); --installed reads the game folder's.
+GAME_FDJ = str(addon_sources.folder("ForeverDungeonJournal"))
 OUT_GFX = os.path.join(ROOT, "Gfx", "Dungeons", "FDJ", "Portraits")
 OUT_LUA = os.path.join(ROOT, "Map", "Data", "BakedPortraits.lua")
 
