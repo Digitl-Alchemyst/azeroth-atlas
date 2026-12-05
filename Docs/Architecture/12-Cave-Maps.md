@@ -9,7 +9,7 @@ A cave map is a picture of a cave laid over the zone map where the cave is. It s
 | Kind | Data | Made by | How many |
 | --- | --- | --- | --- |
 | Blizzard's | `Map/Data/CaveMaps.lua`; the art is the game's own (`Interface/WorldMap/MicroDungeon`) | `gen_cave_maps.py`. Forever has the art but not where it goes; MoP Classic's tables place it | 40 maps of 33 caves (Spitescale Cavern isn't in Forever's world) |
-| Built | `Map/Data/CaveMapsBuilt.lua`; the art is ours (`Gfx/Caves/<Key>/`) | `gen_wmo_cave_maps.py`, from the game's indoor minimap pictures | 2: Shadow Hold and the Shrine of the Deceiver, Felwood |
+| Built | `Map/Data/CaveMapsBuilt.lua`; the art is ours (`Gfx/Caves/<Key>/`) | `gen_wmo_cave_maps.py`, from the game's indoor minimap pictures | 3, all in Felwood: Shadow Hold, the Shrine of the Deceiver, Irontree Cavern |
 
 Both are read the same way. A built cave also has a `mask`, its footprint in 4-yard cells. A built cave's rectangle can hold other places (Jaedenar's ruins are over Shadow Hold), so you count as inside only on its own cells.
 
@@ -83,7 +83,7 @@ A part is the giver (`s`), the turn-in (`e`) or objective `n`. QuestieDB says wh
 
 The second rule leaves out parts our map never puts over the cave. Only spots over a cave fold, so these would change nothing. A world drop like "Lore for a Price" has droppers in a dozen caves, and listing them all would only bury the real ones.
 
-117 quests have parts inside a cave. `gen_cave_insides.py` prints them cave by cave, with the spawn counts behind each (`1 (14 in, 0 out)`).
+119 quests have parts inside a cave. `gen_cave_insides.py` prints them cave by cave, with the spawn counts behind each (`1 (14 in, 0 out)`).
 
 **Correcting one:** hand fix `cave` in `Tools/quest_db/fixes/` (see its README). It replaces what the tool found, and `false` means nothing of the quest folds.
 
@@ -107,6 +107,8 @@ Dungeons aren't touched. Instance spawns aren't on the outdoor maps, and dungeon
 2. **Find its model**:
    `python Tools/one_off_imports/gen_wmo_cave_maps.py --download --near <zone> <x> <y>`
    The model a few yards from you, under `world/wmo/dungeon/md_`, is the cave.
+
+   Without a reading from the doorway, the game's tables name it. `AreaTable.csv` gives the cave's area id (Irontree Cavern: 1768). `WMOAreaTable.csv` gives that area's model id (1552). Then list the cave models placed in the zone (`--near` at a few spots) and read each one's root file: the one whose `wmoId` matches is the cave. Its doorways (`wmo.doorways`) give the mouth. This is how Irontree Cavern was found.
 3. **Add it to `CAVES`** in `gen_wmo_cave_maps.py`:
    - `key`: a Lua-safe id, e.g. `"ShrineOfTheDeceiver"`;
    - `name`;

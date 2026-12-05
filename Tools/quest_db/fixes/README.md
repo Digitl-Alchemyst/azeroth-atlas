@@ -21,7 +21,7 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `keep` | quest | `BlacklistKeep` | true: offered although Questie's blacklist drops it |
 | `objectives` | quest | `ManualObjectives` | objective index -> its locations, REPLACING the data's ("name\|mapId\|32\|x\|y" or "...\|35\|x\|y\|w\|h") |
 | `objective_steps` | quest | `ManualObjectivesByText` | spots matched by the objective's text while the quest is in the log, with conditions (see README) |
-| `objective_notes` | quest | `ObjectiveNotes` | tracker notes for objectives no data places (hold, zone, bagItem, map) |
+| `objective_notes` | quest | `ObjectiveNotes` | tracker notes for objectives no data places (hold, zone, bagItem, map, gotoPlace) |
 | `quest_items` | quest | `ManualQuestItems` | item buttons: { item, tip, near, open } |
 | `provided_items` | quest | `ManualProvidedItems` | items the player brings: "itemId:vendor:name,..." |
 | `route` | quest | `ManualRoutes` | an escort or walk route { kind, objective, points, ... }, or false to drop the generated one |
@@ -197,6 +197,18 @@ tracker puts a button on the objective's line that sets the goto on the
 step's first place (Corrupted Sabers' moonwell), location, ... }, ... }. Like ManualObjectives, but matched by text instead of
 index - for quests whose objective order no source gives. Only used
 while the quest is in the log (Catalog:GetObjectiveGeo).
+```
+
+### `objective_notes`: a goto button (`gotoPlace`)
+
+```text
+gotoPlace = "name|mapId|32|x|y": the tracker puts a goto button on the
+objective's line that sets the goto there, without adding the place to
+the map or the routing (a step does both). gotoWithItem / gotoWithoutItem
+= item id: the button shows only while that item is / isn't in the bags.
+The Videre Elixir (2026-12-04): the Evoroot Miblon Snarltooth guards,
+once the Bait is in the bags ("so we dont go with out it") and until the
+Evoroot is.
 ```
 
 ### `patrol` (ManualPatrols)

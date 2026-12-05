@@ -1,4 +1,4 @@
-# In-game checks: quest database build, map hand-off, your recordings, State Secrets, TomTom controls, Corrupted Sabers, Black Guard Swordsmith, Shadow Hold's cave map, Dousing the Flames pins only, cave quests at the doorway, Shrine of the Deceiver's cave map, closing a built cave from its pin, Rescue From Jaedenar's escort
+# In-game checks: quest database build, map hand-off, your recordings, State Secrets, TomTom controls, Corrupted Sabers, Black Guard Swordsmith, Shadow Hold's cave map, Dousing the Flames pins only, cave quests at the doorway, Shrine of the Deceiver's cave map, closing a built cave from its pin, Rescue From Jaedenar's escort, Irontree Cavern's cave map, The Videre Elixir's notes and goto button
 
 2026-12-03. Full copies of these are in `Docs/Testing/TestPlan.md` (same IDs).
 Tell me each ID with pass or fail, and what you saw on a fail. A passed check
@@ -198,6 +198,35 @@ Felwood: its way in is at about 39.1, 59.4, beside Shadow Hold's mouth.
 - Inside, its own cave map comes up, drawn where the cave is: a round room with alcoves round it, and a corridor up to the way in.
 - Shadow Hold's map doesn't come up in the Shrine, nor the Shrine's in Shadow Hold.
 - Its pin stands at its own way in, not under Shadow Hold's (fixed: your recorded Shadow Hold entrance had counted for the Shrine too).
+- Outside: Felwood's normal map.
+
+## Q-58: The Videre Elixir's notes and goto button
+
+Horde. Have The Videre Elixir from Donova Snowden (Winterspring), and go to Gregan Brewspewer in Feralas (45.1, 25.6).
+
+1. Take Gregan's Evoroot quest, before buying any Bait.
+2. Buy Bait from Gregan.
+3. Get the Evoroot from Miblon Snarltooth, then hand it in to Gregan.
+
+**Pass:**
+- Both quests' lines in the tracker carry a note. Hovering shows the whole how-to.
+- No goto button on either line until the Bait is in your bags.
+- With the Bait, both lines have one, and it sets the goto on the Evoroot (44.6, 10.6).
+- The elixir's line loses the button once the Evoroot is in your bags.
+- The Bait has the tracker's item button.
+- The map still marks the elixir on Gregan.
+
+## M-E-14: Irontree Cavern's cave map
+
+Felwood, Irontree Woods: the way in is at about 56.3, 17.4 (from the cave's model; nobody has stood there yet). Have Cleansing Felwood in your log if you can.
+
+1. Walk in, then come out.
+2. Open it from its pin on Felwood's big map.
+
+**Pass:**
+- Inside, its cave map comes up, drawn where the cave is.
+- The pin is on the way in. If it isn't, tell me where the way in really is.
+- Cleansing Felwood's Blood Amber waits at the way in while you're outside, and shows where it really is inside.
 - Outside: Felwood's normal map.
 
 ## M-E-13: a built cave's pin closes it

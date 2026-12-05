@@ -107,6 +107,16 @@ CAVES = [
         "model": "world/wmo/dungeon/md_barrowdensonerm/corruptbarrowdensoneroom.wmo",
         "mouth": (39.1, 59.3),
     },
+    {
+        # 2026-12-03 (user: "FOR FELWOOD RUN CAV MAPPING FOR IRON TREE
+        # CAVERN"). Irontree Woods, north Felwood. Forever's tables give the
+        # area "Irontree Cavern" (1768) to model id 1552, this model, placed
+        # once in Felwood (55.75, 17.51). Mouth: the model's one doorway
+        # (wmo.doorways), not yet stood in.
+        "key": "IrontreeCavern", "name": "Irontree Cavern", "zone": 1448, "continent": "kalimdor",
+        "model": "world/wmo/dungeon/md_mountaincave/md_mushroomcave05.wmo",
+        "mouth": (56.27, 17.37),
+    },
 ]
 
 PX = 2               # pixels per yard: the minimap pictures' own scale

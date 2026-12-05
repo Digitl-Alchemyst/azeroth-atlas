@@ -51,7 +51,7 @@ KINDS = {
     # Quests: objectives.
     "objectives": ("quest", "ManualObjectives", "objective index -> its locations, REPLACING the data's (\"name|mapId|32|x|y\" or \"...|35|x|y|w|h\")"),
     "objective_steps": ("quest", "ManualObjectivesByText", "spots matched by the objective's text while the quest is in the log, with conditions (see README)"),
-    "objective_notes": ("quest", "ObjectiveNotes", "tracker notes for objectives no data places (hold, zone, bagItem, map)"),
+    "objective_notes": ("quest", "ObjectiveNotes", "tracker notes for objectives no data places (hold, zone, bagItem, map, gotoPlace)"),
     "quest_items": ("quest", "ManualQuestItems", "item buttons: { item, tip, near, open }"),
     "provided_items": ("quest", "ManualProvidedItems", "items the player brings: \"itemId:vendor:name,...\""),
     "route": ("quest", "ManualRoutes", "an escort or walk route { kind, objective, points, ... }, or false to drop the generated one"),
@@ -88,7 +88,8 @@ FIELDS = {
     "objective_steps": {"match", "only", "first", "after", "withItem", "withoutItem", "itemPerNeeded",
                         "label", "drops", "gotoButton", "list"},
     "objective_steps.drops": {"name", "item", "npcs"},
-    "objective_notes": {"match", "note", "tip", "hold", "zone", "map", "bagItem", "bagLabel", "list"},
+    "objective_notes": {"match", "note", "tip", "hold", "zone", "map", "bagItem", "bagLabel", "gotoPlace",
+                        "gotoWithItem", "gotoWithoutItem", "list"},
     "quest_items": {"item", "tip", "near", "open"},
     "pickup_needs": {"item", "name", "bring", "where", "spots"},
     "route": {"ambush", "who", "list"},
@@ -303,6 +304,11 @@ def check(fixes, known):
         if name in ("objective_steps", "objective_notes"):
             for loc in d.get("list", []):
                 location(f, loc)
+        if name == "objective_notes" and "gotoPlace" in d:
+            location(f, d["gotoPlace"])
+            for k in ("gotoWithItem", "gotoWithoutItem"):
+                if k in d and not isinstance(d[k], int):
+                    err(f, "%s is an item id" % k)
 
     for f in fixes:
         if f.kind != "chain":

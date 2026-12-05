@@ -61,6 +61,8 @@ QuestData.CaveParts = {
 [3801]={e=33,s=33}, -- Dark Iron Legacy
 [3802]={s=33}, -- Dark Iron Legacy
 [3883]={[1]=79}, -- Alien Ecology
+[4101]={[1]="IrontreeCavern"}, -- Cleansing Felwood
+[4102]={[1]="IrontreeCavern"}, -- Cleansing Felwood
 [4103]={[1]={"ShadowHold","ShrineOfTheDeceiver"}}, -- Salve via Hunting
 [4108]={[1]={"ShadowHold","ShrineOfTheDeceiver"}}, -- Salve via Hunting
 [4496]={[1]=79}, -- Bungle in the Jungle

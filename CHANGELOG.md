@@ -9,6 +9,27 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-04: The Videre Elixir: notes, and a goto button for the
+  Evoroot.** User: "can you add some notes to this quest and a little
+  button that will let us set a way point to 44.6 10.6 to go get the
+  root", then "make it add the way point button after the bait is
+  aquired so we dont go with out it". The elixir's line and Gregan
+  Brewspewer's Evoroot quest now say how it goes: buy Bait from Gregan,
+  use it to distract Miblon Snarltooth, take the Evoroot, bring it back
+  to Gregan for the elixir. Once the Bait is in your bags, both lines get
+  the tracker's goto button for the Evoroot (44.6, 10.6); the elixir's
+  loses it once you have the Evoroot. The map still marks the elixir on
+  Gregan. Any objective note can now carry such a button (`gotoPlace`,
+  with `gotoWithItem` / `gotoWithoutItem`).
+- **2026-12-03: Irontree Cavern gets a cave map.** User: "FOR FELWOOD RUN
+  CAV MAPPING FOR IRON TREE CAVERN". The cave in Irontree Woods, north
+  Felwood, is built like Shadow Hold's, from the game's own minimap
+  pictures: one level, a corridor winding from its one way in (56.3,
+  17.4, from the cave's model; not yet checked in game). The game's own
+  tables named its model (the area "Irontree Cavern" belongs to it), so
+  nobody had to stand in it first. Cleansing Felwood's Blood Amber is all
+  inside, so that objective now waits at the cave's way in until the cave
+  is open or you're in it.
 - **2026-12-03: Rescue From Jaedenar's escort, in and back out.** User:
   "the path she goes deeper into the cave to get her gear then back out
   ... the ambush happens 37.5 52.9 ... then the line goes all teh way back

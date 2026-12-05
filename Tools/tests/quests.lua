@@ -996,6 +996,30 @@ do
     C_Item, BAGS = savedItem, savedBags
 end
 
+-- 2026-12-04 (user: "add some notes to this quest and a little button that
+-- will let us set a way point to 44.6 10.6 to go get the root", then "make
+-- it add the way point button after the bait is aquired so we dont go with
+-- out it"): The Videre Elixir and Gregan's Evoroot quest (feralas.toml).
+do
+    local savedItem, savedBags = C_Item, BAGS
+    BAGS = {}
+    C_Item = { GetItemCount = function(id) return BAGS[id] or 0 end }
+    local elixir, root = "Videre Elixir: 0/1", "Evoroot: 0/1"
+    check("Videre Elixir: the note says how", tostring((C:ObjectiveNote(3909, elixir) or {}).note):find("Bait from Gregan", 1, true) ~= nil)
+    check("... and the Evoroot's: buy Bait first", (C:ObjectiveNote(4041, root) or {}).note == "buy Bait from Gregan first")
+    check("... no goto button before the Bait is bought", C:ObjectiveGoto(3909, elixir) == nil and C:ObjectiveGoto(4041, root) == nil)
+    BAGS[11141] = 1
+    local go = C:ObjectiveGoto(3909, elixir)
+    check("... with the Bait, a goto button on the Evoroot (44.6, 10.6)", go and go.map == 1444 and go.x == 44.6 and go.y == 10.6
+        and tostring(go.title):find("Miblon", 1, true) ~= nil, go and (go.map .. " " .. go.x .. " " .. go.y))
+    local go2 = C:ObjectiveGoto(4041, root)
+    check("... on Gregan's Evoroot quest too", go2 and go2.map == 1444 and go2.x == 44.6 and go2.y == 10.6)
+    BAGS[11242] = 1
+    check("... gone from the elixir's line once the Evoroot is in the bags", C:ObjectiveGoto(3909, elixir) == nil)
+    check("... the elixir still marked on Gregan (45.12, 25.57)", geoAt(3909, 1, 1444, 45.12, 25.57))
+    C_Item, BAGS = savedItem, savedBags
+end
+
 -- 2026-12-03 (user, in Shadow Hold: "for the dousing the flames of protection
 -- quest just use the single point pin no shading these are spot on"):
 -- hand fix no_shading. Its braziers keep their pins at the same spots; the

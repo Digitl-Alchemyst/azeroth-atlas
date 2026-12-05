@@ -446,6 +446,17 @@ fx, fy, fname = Catalog:FoldPoint(7044, "s", mx, my, Catalog.OnMap)
 check("Blizzard caves too: Legends of Maraudon's giver at Maraudon's doorway", fname == "Maraudon"
     and math.abs(fx - md[1] * 10.02) < 1e-6 and math.abs(fy - md[2] * 6.68) < 1e-6, fname)
 
+-- The user, 2026-12-03: "FOR FELWOOD RUN CAV MAPPING FOR IRON TREE CAVERN".
+-- Found by its area (Irontree Cavern -> model id 1552), its mouth the
+-- model's one doorway; Cleansing Felwood's Blood Amber is all inside.
+local it
+for _, c in ipairs(caves) do if c.id == "IrontreeCavern" then it = c end end
+check("Irontree Cavern built, in Felwood", it and it.zone == 1448 and it.name == "Irontree Cavern" and type(it.mask) == "table")
+local ie = it and E:CaveExitsFor(it) or {}
+check("... its way in the model's doorway (56.27, 17.37)", #ie == 1 and ie[1][1] == 56.27 and ie[1][2] == 17.37, #ie)
+check("... Cleansing Felwood (both sides) done inside it", parts[4101] and parts[4101][1] == "IrontreeCavern"
+    and parts[4102] and parts[4102][1] == "IrontreeCavern")
+
 -- The user, 2026-12-03: "Shrine of the Deceiver does not have a cave icon on
 -- the map". Their Shadow Hold mouth (saved data: 35.44, 58.66, read twice),
 -- recorded before mouths were tagged, counted for the Shrine too, so the

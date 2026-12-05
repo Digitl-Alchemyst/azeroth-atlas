@@ -81,3 +81,51 @@ Dreamseeker (QuestieDB object 179544), which only spawn inside Dire Maul,
 as the Alliance quest (7482) has it.
 '''
 value = [["Master Kariel Winthalus Found|234|32|3.74|0|5.01|3.34"]]
+
+[quest.3909]
+title = "The Videre Elixir"
+
+[quest.3909.objective_notes]
+why = '''
+The Videre Elixir (3909, Horde, Donova Snowden, Winterspring). The user,
+2026-12-04: "we need to visit the spot on the map that is already marked
+where you get the elixer and buy bait from that npc and use that bait to
+go and collect evoroot by distracting an npc who guards it collect the
+root then come back to that point that is already marked on the map to
+turn in the evoroot and get the elixer, can you add some notes to this
+quest and a little button that will let us set a way point to 44.6 10.6
+to go get the root". Then: "make it add the way point button after the
+bait is aquired so we dont go with out it". QuestieDB: Gregan Brewspewer
+(7775, 45.12, 25.57, the marked spot) sells the Bait (11141); Miblon
+Snarltooth (9467, 44.62, 10.52) guards the Evoroot (11242). Gregan's own
+quest for the Evoroot (4041) gives the Videre Elixir. The map keeps the
+elixir on Gregan; the button only sets the goto, so nothing is routed to
+the root before the Bait is bought. The Bait already gets the tracker's
+item button (it's on this quest's item list).
+'''
+
+[[quest.3909.objective_notes.value]]
+match = "videre elixir"
+note = "Bait from Gregan, Evoroot from Miblon, back to Gregan"
+tip = "Go to Gregan Brewspewer (the marked spot) and buy Bait from him. Take the Bait to Miblon Snarltooth, who guards the Evoroot (44.6, 10.6): use it to distract him, then collect the Evoroot. Bring it back to Gregan to hand in his Videre Elixir quest, and he gives you the elixir. The goto button for the Evoroot shows once the Bait is in your bags."
+gotoPlace = "Evoroot, guarded by Miblon Snarltooth|1444|32|44.6|10.6"
+gotoWithItem = 11141
+gotoWithoutItem = 11242
+
+[quest.4041]
+title = "The Videre Elixir"
+
+[quest.4041.objective_notes]
+why = '''
+Gregan Brewspewer's half of The Videre Elixir (4041): the Evoroot he
+trades for the elixir. The same user request as 3909 (2026-12-04); the
+goto button shows once the Bait (11141) is in the bags, and the line's
+own count ends it once the Evoroot is.
+'''
+
+[[quest.4041.objective_notes.value]]
+match = "evoroot"
+note = "buy Bait from Gregan first"
+tip = "Buy Bait from Gregan Brewspewer before you go. Miblon Snarltooth guards the Evoroot (44.6, 10.6): use the Bait to distract him, then collect the Evoroot and bring it back to Gregan for the Videre Elixir. The goto button shows once the Bait is in your bags."
+gotoPlace = "Evoroot, guarded by Miblon Snarltooth|1444|32|44.6|10.6"
+gotoWithItem = 11141

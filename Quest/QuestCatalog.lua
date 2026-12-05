@@ -1526,23 +1526,44 @@ function Catalog:ObjectiveNote(questID, text)
     return base
 end
 
--- A step with `gotoButton` (hand fix objective_steps), while it applies
--- (the same entry the map takes: the first that matches the objective's
--- text and whose item condition holds): { map, x, y (0-100), title } of
--- its first place, for the tracker's goto button. Else nil. Corrupted
--- Sabers: the moonwell while Winna's Kitten Carrier is in the bags.
+-- Where the tracker's goto button on an objective's line goes:
+-- { map, x, y (0-100), title }, or nil for no button.
+--   * A step with `gotoButton` (hand fix objective_steps), while it applies
+--     (the same entry the map takes: the first that matches the
+--     objective's text and whose item condition holds): its first place.
+--     Corrupted Sabers: the moonwell while Winna's Kitten Carrier is in
+--     the bags.
+--   * Otherwise a note with `gotoPlace` (hand fix objective_notes): a
+--     place the quest sends you that the map doesn't mark for this
+--     objective. Shown while its `gotoWithItem` is in the bags and its
+--     `gotoWithoutItem` isn't (either may be left out). The Videre Elixir:
+--     the Evoroot Miblon Snarltooth guards, once the Bait is in the bags
+--     and until the Evoroot is (user, 2026-12-04: "make it add the way
+--     point button after the bait is aquired so we dont go with out it").
 function Catalog:ObjectiveGoto(questID, text)
     if not questID or type(text) ~= "string" or text == "" then return nil end
     local lower = text:lower():gsub("^%d+%s*/%s*%d+%s+", "")
+    local place
     for _, e in ipairs(ManualObjectivesByText[questID] or EMPTY) do
         if lower:sub(1, #e.match) == e.match and itemConditionMet(e) then
-            if not e.gotoButton then return nil end
-            local name, m, x, y = tostring(e[1] or ""):match("^([^|]*)|(%d+)|%d+|([%d.]+)|([%d.]+)")
-            if not m then return nil end
-            return { map = tonumber(m), x = tonumber(x), y = tonumber(y), title = name ~= "" and name or nil }
+            if e.gotoButton then place = e[1] end
+            break
         end
     end
-    return nil
+    if not place then
+        for _, n in ipairs(objectiveNotes(questID)) do
+            if lower:sub(1, #n.match) == n.match then
+                if n.gotoPlace and not (n.gotoWithItem and bagCount(n.gotoWithItem) == 0)
+                    and not (n.gotoWithoutItem and bagCount(n.gotoWithoutItem) > 0) then
+                    place = n.gotoPlace
+                end
+                break
+            end
+        end
+    end
+    local name, m, x, y = tostring(place or ""):match("^([^|]*)|(%d+)|%d+|([%d.]+)|([%d.]+)")
+    if not m then return nil end
+    return { map = tonumber(m), x = tonumber(x), y = tonumber(y), title = name ~= "" and name or nil }
 end
 
 -- Turned in inside a dungeon? The instance ids its turn-in is in

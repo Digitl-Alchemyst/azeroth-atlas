@@ -85,7 +85,7 @@ flowchart LR
 | `seed/QuestDBDropRates.lua` | 53 KB | `gen_drop_rates.py` | How often an objective item drops: Wowhead's, then cmangos', refined by players' recordings (rates nothing else has, and Forever's own where it's far off Wowhead) |
 | `seed/QuestDBWowhead.lua` | 3 KB | `wowhead_quests.py` → `gen_wowhead_side.py` | Faction per quest, checked on Wowhead |
 | `seed/DungeonQuestsDGF.lua` | 31 KB | `import_dgf_quests.py` | Dungeon quest lists, prerequisites, giver pins (Dungeon Questie) |
-| `seed/QuestDBCaves.lua` | 6 KB | `gen_cave_insides.py` | Which parts of 117 quests (giver, turn-in, objectives) are done inside a cave ([page 12](12-Cave-Maps.md#which-quests-happen-inside)) |
+| `seed/QuestDBCaves.lua` | 6 KB | `gen_cave_insides.py` | Which parts of 119 quests (giver, turn-in, objectives) are done inside a cave ([page 12](12-Cave-Maps.md#which-quests-happen-inside)) |
 | `fixes/**/*.toml` | 37 files | **by hand** | Every fix no source gets right, one file per zone or dungeon, each with its reason (`fixes/README.md` lists the fields; [page 7](07-Quest-System.md#who-wins-when-the-data-disagrees)) |
 | `recordings/QuestDBCollected.lua` | 186 KB | `import_collected.py` | What players recorded: givers, spots, drops, faction |
 
@@ -140,7 +140,7 @@ flowchart LR
 | `GatherNodeInfo.lua` | 14 KB | Ported from GatherMate2, by hand since | Node names, icons, skills, and which group each is in. Ids from 9201 are ours (Forever nodes GatherMate2 has no id for) |
 | `RareSpawns.lua` | 65 KB | `gen_rare_spawns.py` | World rares, spawns, loot |
 | `CaveMaps.lua` / `CaveExits.lua` | 10 KB | `gen_cave_maps.py` / learned in play | Caves |
-| `CaveMapsBuilt.lua` (+ `Gfx/Caves/`) | 21 KB (+ 3.9 MB of art) | `gen_wmo_cave_maps.py` | Caves Blizzard drew no map for, made from the game's indoor minimap pictures: Shadow Hold and the Shrine of the Deceiver ([page 12](12-Cave-Maps.md)) |
+| `CaveMapsBuilt.lua` (+ `Gfx/Caves/`) | 31 KB (+ 5.8 MB of art) | `gen_wmo_cave_maps.py` | Caves Blizzard drew no map for, made from the game's indoor minimap pictures: Shadow Hold, the Shrine of the Deceiver and Irontree Cavern ([page 12](12-Cave-Maps.md)) |
 | `CaveDoors.lua` | 3 KB | `gen_cave_insides.py` | Every cave's doorways, from its own model; after the hand-placed and recorded ones |
 | `DungeonRoomData.lua` | 39 KB | `gen_dungeon_rooms.py` | Dungeon rooms |
 | `LeatrixDungeonPins.lua` | 26 KB | `import_leatrix_dungeon_pins.py` | Classic dungeon map pins |
@@ -217,7 +217,7 @@ The report lists what the recordings disagree with, for you to review; what you 
 
 ## Tests
 
-`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,940 checks pass** as of 2026-12-03.
+`python Tools/tests/run.py` runs the addon's Lua inside Python (the `lupa` library) against fake WoW APIs, then the quest database build's tests and three static checks on the code itself. **1,950 checks pass** as of 2026-12-03.
 
 ```mermaid
 flowchart LR

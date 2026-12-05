@@ -53,4 +53,5 @@ AzerothAtlas.CaveDoors = {
 	[55] = { { 42.57, 71.87 } }, -- The Deadmines
 	["ShadowHold"] = { { 35.41, 58.66 } }, -- Shadow Hold
 	["ShrineOfTheDeceiver"] = { { 39.12, 59.45 } }, -- Shrine of the Deceiver
+	["IrontreeCavern"] = { { 56.27, 17.37 } }, -- Irontree Cavern
 }

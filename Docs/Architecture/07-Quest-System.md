@@ -158,7 +158,7 @@ flowchart TB
 | `objectives`, `objective_steps` | objective areas | Cuergo's Gold at one point; slime samples; Fetish of Hakkar and Atal'ai Haze kept off the Sunken Temple map; Corrupted Sabers' moonwell, with a tracker goto button (`gotoButton`) |
 | `no_shading` | pins without shaded areas (exact spots) | Dousing the Flames of Protection's braziers |
 | `cave` | the parts done inside a cave, replacing `gen_cave_insides.py`'s ([page 12](12-Cave-Maps.md#which-quests-happen-inside)) | (none yet) |
-| `objective_notes` | tracker notes (`hold`, `zone`, `bagItem`) | "crystals all over Un'Goro" |
+| `objective_notes` | tracker notes (`hold`, `zone`, `bagItem`), and a goto button that adds nothing to the map (`gotoPlace`, shown by what's in the bags) | "crystals all over Un'Goro"; The Videre Elixir's Evoroot, once the Bait is bought |
 | `quest_items` | item buttons | the four Seeping Corruption vials |
 | `route`, `patrol` (npc) | paths | escorts |
 | `dungeons`, `objective_rooms`, ... (dungeon) | dungeon links | which room an objective is in |
@@ -194,7 +194,7 @@ flowchart LR
 
 | Window | What's in it | Notes |
 | --- | --- | --- |
-| **Quest Tracker** (`HIGH` strata) | Tracked quests grouped by zone, objectives with counts and drop rates, timers, item buttons, a goto button on a step with a place to go (hand fix `gotoButton`), notes that fold; in Dungeon mode the dungeon's rows first ([page 8](08-Dungeon-Journal.md)) | Title bar, right to left: close, roll up (−/+), the skull (Dungeon mode on or off; right-click: Dungeon Journal), Journal, Auto, and Fast in Dungeon mode. Rolled-up state saved |
+| **Quest Tracker** (`HIGH` strata) | Tracked quests grouped by zone, objectives with counts and drop rates, timers, item buttons, a goto button on a step with a place to go (hand fix `gotoButton`, or a note's `gotoPlace`), notes that fold; in Dungeon mode the dungeon's rows first ([page 8](08-Dungeon-Journal.md)) | Title bar, right to left: close, roll up (−/+), the skull (Dungeon mode on or off; right-click: Dungeon Journal), Journal, Auto, and Fast in Dungeon mode. Rolled-up state saved |
 | **Quest Journal** (`FULLSCREEN_DIALOG`) | Tabs: **Quest Journal** and **Dungeon Journal**. Quest Journal views: My quests (by zone, search box), Party (each member's quests), Debug (regions and zones to simulate) | Docks beside the big map (Quests button) |
 | **Quest text panel** | Title, level, zone, chain part, ID, progress, objectives, description, rewards, who in your group has it | Parchment or dark mode, text size; for quests not in your log it previews from the catalogue |
 
