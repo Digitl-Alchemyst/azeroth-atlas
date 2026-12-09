@@ -383,7 +383,14 @@ function MinimapWindow:UpdateLevelBar()
             if r == E.CaveShown then i = n end
         end
     end
-    if not i or not floors or #floors < 2 then
+    -- Lower or Upper Blackrock Spire (MinimapEngine WING_SPLIT): only the
+    -- levels of the wing on show, counted from its first.
+    local lo, hi = 1, floors and #floors or 0
+    if i and not caves and E.FloorWing then
+        local _, a, b = E:FloorWing(i)
+        if a then lo, hi = a, b end
+    end
+    if not i or not floors or hi - lo < 1 then
         if bar:IsShown() then bar:Hide() end
         return
     end
@@ -404,12 +411,12 @@ function MinimapWindow:UpdateLevelBar()
     local f = floors[i]
     local winfo = f.mapId and E.MapWorldInfo and E.MapWorldInfo[f.mapId]
     local name = (winfo and winfo.Name) or f.name or ("Level " .. i)
-    local text = ("%s  |cffa0a0a0%d/%d|r"):format(name, i, #floors)
+    local text = ("%s  |cffa0a0a0%d/%d|r"):format(name, i - lo + 1, hi - lo + 1)
     if text ~= self._LevelText then
         self._LevelText = text
         self.LevelText:SetText(text)
-        self.LevelPrev:SetEnabled(i > 1)
-        self.LevelNext:SetEnabled(i < #floors)
+        self.LevelPrev:SetEnabled(i > lo)
+        self.LevelNext:SetEnabled(i < hi)
     end
     if not bar:IsShown() then bar:Show() end
 end

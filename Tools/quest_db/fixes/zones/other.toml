@@ -7,3 +7,23 @@ title = "Rapid Escape"
 
 [quest.8152.start]
 value = "Argent Wayfinder|1423|32|4.04|32.99"
+
+[quest.7898]
+title = "Thorium Widget"
+
+[quest.7898.objectives]
+why = '''
+Darkmoon Faire (Rinling): an Engineer's turn-in. Its Thorium Widget was
+placed "somewhere inside Blackrock Spire" (Carbonite's row:
+nil|250|32|-1|-1), which listed it under Lower Blackrock Spire in the
+Dungeon Journal. Thorium Widgets are made by Engineers, not found in
+Blackrock Spire: no place (2026-12-04, found with A Broken Trap).
+'''
+value = [[]]
+
+[quest.7942]
+title = "More Thorium Widgets"
+
+[quest.7942.objectives]
+why = "Darkmoon Faire (Rinling): the same as Thorium Widget (7898), no place for the widgets (2026-12-04)."
+value = [[]]

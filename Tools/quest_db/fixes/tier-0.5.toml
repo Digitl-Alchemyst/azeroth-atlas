@@ -1,0 +1,604 @@
+# Dungeon Set 2 (Tier 0.5): hand fixes to the quest database
+# (Tools/quest_db/fixes.py has every field, fixes/README.md what each
+# means). Edit here, then run python Tools/quest_db/build.py.
+#
+# The chain runs through most of the level 60 dungeons; its quests live on
+# the Dungeon Journal's "Tier 0.5" chain page, not in each dungeon's list.
+# The user, 2026-12-04: "remove return to bodley out of both black rock
+# spire dungeon jorunal it should only live in the .5 teir chain", then
+# "same with just compensation"; 2026-12-05, Mea Culpa, Lord Valthalak;
+# then: "lower brs and upper both are showing final perperations as a quest
+# to grab we only want to show this entire chain in the tier 0.5 quest
+# chain, we have a whole section just for those we dont want those over
+# lapping as it will be a single focus for most players outside of normal
+# dungeon running".
+#
+# So every quest of the page's chains (Forever Dungeon Journal's
+# UnlockChains for its 18 Saving the Best for Last quests, with what
+# DungeonIndex:Chain adds before them), and each class's or faction's
+# version of one of its steps (the same name: An Earnest Proposition,
+# Anthion's Parting Words, Saving the Best for Last, Just Compensation),
+# is taken off every dungeon's list here (journal_drop). The page's own
+# list ("chain:Tier 0.5") keeps them. Tools/tests/quests.lua fails if one
+# turns up in a dungeon's list again (a new data source, a new class).
+[quest.8996]
+title = "Return to Bodley"
+
+[quest.8996.journal_drop]
+why = '''
+2026-12-04, the user: "remove return to bodley out of both black rock spire
+dungeon jorunal it should only live in the .5 teir chain". Listed under
+Lower (812) and Upper (837) Blackrock Spire because it's picked up and done
+there; it's step 27 of the Tier 0.5 chain, which has its own page.
+'''
+value = [812, 837]
+
+[quest.8995]
+title = "Mea Culpa, Lord Valthalak"
+
+[quest.8995.journal_drop]
+why = '''
+2026-12-05, the user: "another bodley chain for tier .5 is still showing as
+quest to gather for lbrs mea cupla lord valthalak". Listed under Lower
+(812) and Upper (837) Blackrock Spire because it's done there; a Tier 0.5
+chain step, on that chain's page.
+'''
+value = [812, 837]
+
+[quest.8926]
+title = "Just Compensation"
+
+[quest.8926.journal_drop]
+why = '''
+2026-12-04, the user, after Return to Bodley: "same with just
+compensation". One quest per class (8926-8944), each listed where that
+class's Tier 0 bracers drop: Blackrock Spire, Scholomance, Stratholme. It's
+the Tier 0.5 chain's start; on its page, not the dungeons'.
+'''
+value = [812, 837]
+
+[quest.8927]
+title = "Just Compensation"
+
+[quest.8927.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8931]
+title = "Just Compensation"
+
+[quest.8931.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8932]
+title = "Just Compensation"
+
+[quest.8932.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8933]
+title = "Just Compensation"
+
+[quest.8933.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [816, 1603]
+
+[quest.8934]
+title = "Just Compensation"
+
+[quest.8934.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8935]
+title = "Just Compensation"
+
+[quest.8935.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8936]
+title = "Just Compensation"
+
+[quest.8936.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [797]
+
+[quest.8937]
+title = "Just Compensation"
+
+[quest.8937.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8938]
+title = "Just Compensation"
+
+[quest.8938.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8939]
+title = "Just Compensation"
+
+[quest.8939.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8940]
+title = "Just Compensation"
+
+[quest.8940.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8941]
+title = "Just Compensation"
+
+[quest.8941.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8942]
+title = "Just Compensation"
+
+[quest.8942.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8943]
+title = "Just Compensation"
+
+[quest.8943.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [797]
+
+[quest.8944]
+title = "Just Compensation"
+
+[quest.8944.journal_drop]
+why = "As Just Compensation 8926: a Tier 0.5 chain quest (one per class), on the chain's page, not the dungeons'."
+value = [812, 837]
+
+[quest.8905]
+title = "An Earnest Proposition"
+
+[quest.8905.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. An Earnest Proposition: one class's or faction's version of a Tier 0.5 chain step."
+value = [1603, 816]
+
+[quest.8906]
+title = "An Earnest Proposition"
+
+[quest.8906.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [1603, 816]
+
+[quest.8907]
+title = "An Earnest Proposition"
+
+[quest.8907.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8908]
+title = "An Earnest Proposition"
+
+[quest.8908.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [797]
+
+[quest.8909]
+title = "An Earnest Proposition"
+
+[quest.8909.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [1603, 816]
+
+[quest.8910]
+title = "An Earnest Proposition"
+
+[quest.8910.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [797]
+
+[quest.8911]
+title = "An Earnest Proposition"
+
+[quest.8911.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8912]
+title = "An Earnest Proposition"
+
+[quest.8912.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8913]
+title = "An Earnest Proposition"
+
+[quest.8913.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [797]
+
+[quest.8914]
+title = "An Earnest Proposition"
+
+[quest.8914.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8915]
+title = "An Earnest Proposition"
+
+[quest.8915.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8916]
+title = "An Earnest Proposition"
+
+[quest.8916.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [1603, 816]
+
+[quest.8917]
+title = "An Earnest Proposition"
+
+[quest.8917.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8918]
+title = "An Earnest Proposition"
+
+[quest.8918.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [797]
+
+[quest.8919]
+title = "An Earnest Proposition"
+
+[quest.8919.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8920]
+title = "An Earnest Proposition"
+
+[quest.8920.journal_drop]
+why = "As the first An Earnest Proposition above."
+value = [812, 837]
+
+[quest.8948]
+title = "Anthion's Old Friend"
+
+[quest.8948.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Anthion's Old Friend: a step of the Tier 0.5 chain."
+value = [813, 814, 815]
+
+[quest.8951]
+title = "Anthion's Parting Words"
+
+[quest.8951.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Anthion's Parting Words: one class's or faction's version of a Tier 0.5 chain step."
+value = [812, 837]
+
+[quest.8952]
+title = "Anthion's Parting Words"
+
+[quest.8952.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.8953]
+title = "Anthion's Parting Words"
+
+[quest.8953.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.8954]
+title = "Anthion's Parting Words"
+
+[quest.8954.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.8955]
+title = "Anthion's Parting Words"
+
+[quest.8955.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.8956]
+title = "Anthion's Parting Words"
+
+[quest.8956.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [797]
+
+[quest.8957]
+title = "Anthion's Parting Words"
+
+[quest.8957.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [812, 837]
+
+[quest.8958]
+title = "Anthion's Parting Words"
+
+[quest.8958.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.8959]
+title = "Anthion's Parting Words"
+
+[quest.8959.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [797]
+
+[quest.9016]
+title = "Anthion's Parting Words"
+
+[quest.9016.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [812, 837]
+
+[quest.9017]
+title = "Anthion's Parting Words"
+
+[quest.9017.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.9018]
+title = "Anthion's Parting Words"
+
+[quest.9018.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.9019]
+title = "Anthion's Parting Words"
+
+[quest.9019.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.9020]
+title = "Anthion's Parting Words"
+
+[quest.9020.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [797]
+
+[quest.9021]
+title = "Anthion's Parting Words"
+
+[quest.9021.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [1603, 816]
+
+[quest.9022]
+title = "Anthion's Parting Words"
+
+[quest.9022.journal_drop]
+why = "As the first Anthion's Parting Words above."
+value = [797]
+
+[quest.8945]
+title = "Dead Man's Plea"
+
+[quest.8945.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Dead Man's Plea: a step of the Tier 0.5 chain."
+value = [1603]
+
+[quest.8949]
+title = "Falrin's Vendetta"
+
+[quest.8949.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Falrin's Vendetta: a step of the Tier 0.5 chain."
+value = [813, 814, 815]
+
+[quest.8994]
+title = "Final Preparations"
+
+[quest.8994.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Final Preparations: a step of the Tier 0.5 chain."
+value = [812, 837]
+
+[quest.8999]
+title = "Saving the Best for Last"
+
+[quest.8999.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Saving the Best for Last: one class's or faction's version of a Tier 0.5 chain step."
+value = [797]
+
+[quest.9000]
+title = "Saving the Best for Last"
+
+[quest.9000.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9001]
+title = "Saving the Best for Last"
+
+[quest.9001.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9002]
+title = "Saving the Best for Last"
+
+[quest.9002.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9003]
+title = "Saving the Best for Last"
+
+[quest.9003.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9004]
+title = "Saving the Best for Last"
+
+[quest.9004.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9005]
+title = "Saving the Best for Last"
+
+[quest.9005.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9006]
+title = "Saving the Best for Last"
+
+[quest.9006.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9007]
+title = "Saving the Best for Last"
+
+[quest.9007.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9008]
+title = "Saving the Best for Last"
+
+[quest.9008.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9009]
+title = "Saving the Best for Last"
+
+[quest.9009.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9010]
+title = "Saving the Best for Last"
+
+[quest.9010.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9011]
+title = "Saving the Best for Last"
+
+[quest.9011.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9012]
+title = "Saving the Best for Last"
+
+[quest.9012.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9013]
+title = "Saving the Best for Last"
+
+[quest.9013.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9014]
+title = "Saving the Best for Last"
+
+[quest.9014.journal_drop]
+why = "As the first Saving the Best for Last above."
+value = [797]
+
+[quest.9015]
+title = "The Challenge"
+
+[quest.9015.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. The Challenge: a step of the Tier 0.5 chain."
+value = [811, 813, 814, 815]
+
+[quest.8950]
+title = "The Instigator's Enchantment"
+
+[quest.8950.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. The Instigator's Enchantment: a step of the Tier 0.5 chain."
+value = [813, 814, 815]
+
+[quest.8966]
+title = "The Left Piece of Lord Valthalak's Amulet"
+
+[quest.8966.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. The Left Piece of Lord Valthalak's Amulet: a step of the Tier 0.5 chain."
+value = [812, 837]
+
+[quest.8967]
+title = "The Left Piece of Lord Valthalak's Amulet"
+
+[quest.8967.journal_drop]
+why = "As the first The Left Piece of Lord Valthalak's Amulet above."
+value = [813, 814, 815]
+
+[quest.8968]
+title = "The Left Piece of Lord Valthalak's Amulet"
+
+[quest.8968.journal_drop]
+why = "As the first The Left Piece of Lord Valthalak's Amulet above."
+value = [1603, 816]
+
+[quest.8969]
+title = "The Left Piece of Lord Valthalak's Amulet"
+
+[quest.8969.journal_drop]
+why = "As the first The Left Piece of Lord Valthalak's Amulet above."
+value = [797]
+
+[quest.8989]
+title = "The Right Piece of Lord Valthalak's Amulet"
+
+[quest.8989.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. The Right Piece of Lord Valthalak's Amulet: a step of the Tier 0.5 chain."
+value = [812, 837]
+
+[quest.8990]
+title = "The Right Piece of Lord Valthalak's Amulet"
+
+[quest.8990.journal_drop]
+why = "As the first The Right Piece of Lord Valthalak's Amulet above."
+value = [813, 814, 815]
+
+[quest.8991]
+title = "The Right Piece of Lord Valthalak's Amulet"
+
+[quest.8991.journal_drop]
+why = "As the first The Right Piece of Lord Valthalak's Amulet above."
+value = [1603, 816]
+
+[quest.8992]
+title = "The Right Piece of Lord Valthalak's Amulet"
+
+[quest.8992.journal_drop]
+why = "As the first The Right Piece of Lord Valthalak's Amulet above."
+value = [797]
+
+[quest.8961]
+title = "Three Kings of Flame"
+
+[quest.8961.journal_drop]
+why = "2026-12-05, the user: the whole Tier 0.5 chain only on its page, not in the dungeons' lists. Three Kings of Flame: a step of the Tier 0.5 chain."
+value = [811]

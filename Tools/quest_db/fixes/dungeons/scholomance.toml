@@ -1,0 +1,143 @@
+# Scholomance: hand fixes to the quest database (Tools/quest_db/fixes.py
+# has every field, fixes/README.md what each means). Edit here, then run
+# python Tools/quest_db/build.py.
+#
+# Instance 289 is Scholomance's map instance (the dungeon map's
+# DungeonObjectiveHints / Rooms key); its QuestData.Instances key (the
+# `dungeons` field) is 306.
+
+[dungeon.289]
+title = "Scholomance"
+
+[dungeon.289.objective_rooms]
+why = '''
+Scholomance: where the objectives are, in Map/Data/DungeonRoomData.lua's
+rooms. Not the four Barov deeds: each has a spot of its own on the map, at
+vmangos' deed object (Map/Data/DungeonExtraPins.lua, Scholomance), which
+shades its room too. The Remains of Eva and Lucien Sarkhoff: both in Doctor Theolen Krastinov's
+room, the Hall of the Damned (vmangos: within 30 yards of his spawn, same
+height). The Alchemy Lab Imp Delivery wants is in The Laboratory (vmangos,
+near Ras Frostwhisper). The Plagued Hatchlings, and the Healthy Dragon
+Scales they drop: the upper Great Ossuary, above Rattlegore (vmangos: 22
+spawns there), the "dragon whelpling room" on the way to Rattlegore.
+'''
+
+[[dungeon.289.objective_rooms.value]]
+room = "Hall of the Damned"
+text = "In Doctor Theolen Krastinov's room: burn them after he dies"
+match = "remains of eva sarkhoff"
+
+[[dungeon.289.objective_rooms.value]]
+room = "Hall of the Damned"
+text = "In Doctor Theolen Krastinov's room: burn them after he dies"
+match = "remains of lucien sarkhoff"
+
+[[dungeon.289.objective_rooms.value]]
+room = "The Laboratory"
+text = "Use the Imp in a Jar at the Alchemy Lab"
+match = "parchment created"
+
+[[dungeon.289.objective_rooms.value]]
+room = "The Great Ossuary"
+text = "The whelp room on the way to Rattlegore: the upper Great Ossuary, above him"
+match = "plagued hatchling"
+
+[[dungeon.289.objective_rooms.value]]
+room = "The Great Ossuary"
+text = "The Plagued Hatchlings drop them, in the upper Great Ossuary"
+match = "healthy dragon scale"
+
+[dungeon.289.objective_hints]
+why = '''
+Scholomance: objectives tied to a boss. Dawn's Gambit is placed in the
+Viewing Room, where it turns the students undead before Vectus (the
+quest's text). Kirtonos the Herald comes when the Blood of Innocents is put
+in the Brazier of the Herald (vmangos has the brazier, no spawn for him).
+Ras Frostwhisper's human head drops only after the Soulbound Keepsake is
+used on him (The Lich, Ras Frostwhisper).
+'''
+
+[[dungeon.289.objective_hints.value]]
+boss = "Vectus"
+text = "Place Dawn's Gambit in the Viewing Room, by Vectus and Marduk Blackpool"
+match = "dawn's gambit"
+
+[[dungeon.289.objective_hints.value]]
+boss = "Kirtonos the Herald"
+text = "Put the Blood of Innocents in the Brazier of the Herald on the balcony to call him"
+match = "kirtonos the herald"
+
+[[dungeon.289.objective_hints.value]]
+boss = "Ras Frostwhisper"
+text = "Use the Soulbound Keepsake on Ras Frostwhisper first: his human head drops only then"
+match = "human head of ras frostwhisper"
+
+[quest.4771]
+title = "Dawn's Gambit"
+
+[quest.4771.journal_chain]
+why = '''
+Forever Dungeon Journal's chain has Tinkee Steamboil (4907), Felnok
+Steelspring's optional breadcrumb back to Tinkee, between Return to Tinkee
+and Egg Freezing: Egg Freezing is picked up from Tinkee right after Return
+to Tinkee (the user, 2026-12-07; vmangos: Egg Freezing has no quest before
+it). With 4907 in, the gather sent you back to Winterspring; and once Egg
+Freezing was in the log the breadcrumb closed, Dawn's Gambit showed as
+blocked and the Fast order went on to Doctor Theolen in Western
+Plaguelands instead of finishing the egg quests (the user: "after picking
+up egg freezing the gathering part should direct us to finish it before
+sending us to west plaguelands to get doctor theolen"). Same fix on Egg
+Collection (blackrock-spire.toml).
+'''
+value = [4726, 4808, 4809, 4810, 4734, 4735, 5522, 5531]
+
+[quest.5515]
+title = "Krastinov's Bag of Horrors"
+
+[quest.5515.dungeon_boss]
+why = "Krastinov's Bag of Horrors drops from Jandice Barov (vmangos loot); the objective names only the bag."
+value = "Jandice Barov"
+
+[quest.7668]
+title = "The Darkreaver Menace"
+
+[quest.7668.dungeons]
+why = '''
+"Use the Divination Scryer in the heart of the Great Ossuary's basement in
+the Scholomance ... Death Knight Darkreaver" (the quest's text). The data
+has no objective for this copy, so nothing tied it to the dungeon.
+'''
+value = "306"
+
+[quest.7668.dungeon_boss]
+why = "Darkreaver's Head drops from Death Knight Darkreaver (vmangos loot), whom Map/Data/DungeonExtraPins.lua pins in the Great Ossuary."
+value = "Death Knight Darkreaver"
+
+[quest.97169]
+title = "The Darkreaver Menace"
+
+[quest.97169.dungeons]
+why = "The Alliance copy (WoW Forever) of The Darkreaver Menace (7668): Death Knight Darkreaver, inside Scholomance."
+value = "306"
+
+[quest.97169.dungeon_boss]
+why = "As 7668: Darkreaver's Head from Death Knight Darkreaver."
+value = "Death Knight Darkreaver"
+
+[quest.8258]
+title = "The Darkreaver Menace"
+
+[quest.8258.dungeon_boss]
+why = "As 7668: Darkreaver's Head from Death Knight Darkreaver."
+value = "Death Knight Darkreaver"
+
+[quest.7647]
+title = "Judgment and Redemption"
+
+[quest.7647.dungeon_boss]
+why = '''
+"Defeating these spirits will summon forth Death Knight Darkreaver. Defeat
+him and reclaim the lost soul of the fallen charger" (the quest's text):
+the Charger's Redeemed Soul is his.
+'''
+value = "Death Knight Darkreaver"

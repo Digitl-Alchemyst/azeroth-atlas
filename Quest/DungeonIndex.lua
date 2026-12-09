@@ -201,10 +201,19 @@ end
 -- Where a quest is picked up, in words: Forever Dungeon Journal's for this
 -- entry ("Thom Filch, by the bridge"), else Dungeon Questie's - or nil.
 function Index:PickupText(e, questID)
+    local hand = self:HandPickupText(questID)
+    if hand then return hand end
     local fdj = e and (questData().DungeonPickups or EMPTY)[e.id]
     if fdj and fdj[questID] then return fdj[questID] end
     local d = self:DGFQuest(questID)
     return d and d.pickup or nil
+end
+
+-- Our own words for where a quest is picked up (hand fix journal_pickup,
+-- Tools/quest_db/fixes: Feeding Time!, from the Flesh-Eating Lasher near the
+-- end of Blackmaw Hold, and what to bring), or nil.
+function Index:HandPickupText(questID)
+    return (questData().JournalPickups or EMPTY)[questID]
 end
 
 -- Dungeon Questie's record of a quest: { pickup, pin = { map, x, y, giver }, prereqs }.
@@ -415,7 +424,9 @@ function Index:Chain(questID)
             local need = {}
             for _, p in ipairs(all or EMPTY) do need[#need + 1] = p end
             if any and any[1] then
-                -- "Any of": the one already done, else the first this side can do.
+                -- "Any of": the one already done, else the first this side can do
+                -- (not one the game doesn't have: Zverenhoff's Argent Dawn
+                -- Commission, for the Scourgestone turn-ins, 2026-12-07).
                 local pick
                 for _, p in ipairs(any) do
                     if Rules and Rules.IsMet and Rules:IsMet(p) then pick = p break end
@@ -423,7 +434,7 @@ function Index:Chain(questID)
                 if not pick then
                     local faction = UnitFactionGroup and UnitFactionGroup("player")
                     for _, p in ipairs(any) do
-                        local h = Catalog:GetHeader(p)
+                        local h = not Catalog:IsBlacklisted(p) and Catalog:GetHeader(p)
                         if h and not ((h.side == 1 and faction == "Horde") or (h.side == 2 and faction == "Alliance")) then
                             pick = p
                             break

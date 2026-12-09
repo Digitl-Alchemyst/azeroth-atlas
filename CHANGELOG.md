@@ -9,6 +9,451 @@ grouped by area.
 
 Work toward 2.0.0, on the `dev/2.0.0` branch.
 
+- **2026-12-09: Egg Freezing is inside Upper Blackrock Spire; the
+  Scourgestones are off Scholomance's list.**
+  - Upper Blackrock Spire: Egg Freezing, in your log, is under "Inside
+    Upper Blackrock Spire" on the tracker and in the journal (it was under
+    Leads to), with Egg Collection after it. It isn't counted as gathering,
+    and the Fast order stops at picking it up. User: "move egg freezing from
+    leads to upper black spire to inside upper black rock spire".
+    Scholomance keeps both, Egg Freezing and Egg Collection, under "Leads to
+    Scholomance" with their note ("this quest must fufill all differeing
+    status for each dungeon with out one breaking the other"). Generally: a
+    step whose hand fix `chain_waits` names the dungeon on show is inside
+    work there.
+  - Scholomance no longer lists Invader's and Corruptor's Scourgestones
+    (hand fix `journal_drop` on 5403, 5404, 5406, 5407). User: "for
+    scholomance there are quest listed for corrupters and invaders
+    scourgestones, to be picked up inside black list these ... you never
+    actually pick up a quest for this and there are multiple locations
+    outside of the dungeon to do this too". No dungeon lists them now.
+  - Duke Nicholas Zverenhoff's turn-ins (Corruptor's 5508, Invader's
+    5509, Minion's 5510) and his Argent Dawn Commission (5503) are back.
+    They'd been hidden as "not in the game" since 2026-12-07. User: "this
+    is at the old lights hope chapel tiny now not the new subzone". His spot
+    was already the old chapel (vmangos and ShortestPathForever agree).
+    Like the officers' turn-ins: never picked up, a note "At the old Light's
+    Hope Chapel, the small one, not the new Light's Hope.", Corruptor's not
+    in Dire Maul, on no dungeon's list.
+  - A chain step in your log is where the chain stands, even when the game
+    hasn't flagged the steps before it done. Egg Freezing needs no quest
+    before it; held without Broodling Essence's line, both Upper Blackrock
+    Spire and Scholomance had said "pick up Broodling Essence". User: "egg
+    freezing is still showing leads to black rock spire put it in the done
+    inside dungeon section for upper brs".
+  - What kept Egg Freezing under Leads to in game: the data places its
+    objective at Searing Gorge's Sea of Cinders, outside the mountain, so it
+    counted as work outside (and the Fast order had a stop there). Now it
+    has no outdoor spot and is Upper Blackrock Spire's own (hand fixes
+    `objectives`, `dungeons` 250, `journal_drop` for Lower), like Mother's
+    Milk: Inside Upper Blackrock Spire until it's done, then Turn in
+    elsewhere (Tinkee). Scholomance keeps it under Leads to, either way.
+    User: "it still says leads to ... i have not frozen the egg the
+    objective is not complete if the objective was complete it should
+    appear on turn in section scholomance shows good".
+  - New `/aatlas dungeon why <quest name or id>`: for the focused dungeon,
+    the quest's tracker heading, whether Dungeon mode shows it, its
+    objectives' outdoor spots and dungeons, its hand fixes, and the journal
+    rows it's on. User: "can you give me a / command to debugg this".
+- **2026-12-07: Blackrock Spire on the map: Lower and Upper.** User: "Lets
+  seperate on the map system lower and upper black rock spire too, keep the
+  bosses and quest respective to each one. but have it on the map dungeon
+  select as blackrock spire (upper) or (lower) so they are together on the
+  list".
+  - The big map's Dungeons menu lists "Blackrock Spire (Lower)" and
+    "Blackrock Spire (Upper)" next to each other. Lower shows its six
+    levels, Upper its three (Dragonspire Hall, the Hall of Binding, the
+    stadium), each with its own bosses and quest spots; the level bar counts
+    and steps within the wing on show. The Blackrock Spire entrance pin
+    offers both. Inside, the wing is the one you're in.
+  - 2026-12-08: Lower's level 4, the one you zone in on, has an entrance
+    pin on the portal in the Hall of Blackhand (36.9, 42.0), drawn over
+    the green "you" ring, which now sits on the same spot when you zone in
+    (user: "for entrance move both the portal and the green you are here
+    to 36.9 42.0 entrance icon on top"). Leatrix has none for Lower
+    Blackrock Spire. Entrance pins now draw over you and your group
+    everywhere.
+- **2026-12-07: Scholomance's journal flags the steps done in Upper
+  Blackrock Spire.** User: "the quest from uppers the lead to scholomance
+  should show in the leads to dungeon section of scholo but have a flag in
+  the journal and tracker saying that this step happens in uppers, the
+  entire chain should also still be incluided in uppers up until the point
+  where quest stop happenign in there which is egg".
+  - The Dungeon Journal's card for Egg Freezing and Egg Collection on
+    Scholomance now carries the same line as the tracker ("This step and the
+    next, Egg Collection, are both done in Upper Blackrock Spire."). Upper
+    Blackrock Spire's journal keeps Egg Collection with its whole chain
+    (Broodling Essence to Egg Freezing), without the line.
+
+- **2026-12-07: Scholomance's map: the classic dungeon, its bosses in
+  place, the deeds and the whelp room.** User: "none of the boss icons are
+  placed correctly lots of them are in empty places around the map", and
+  Plagued Hatchlings and Barov Family Fortune "none of them show on the map
+  where to go"; then "use the art from leatrix if its installed, take the
+  art from atlas and package it".
+  - The game's maps for Scholomance (306-309) draw the Mists of Pandaria
+    redesign (Hall of Illusions, Butcher's Sanctum), while the dungeon and
+    every pin and room we have are the classic one, so they fell on empty
+    parchment. With Leatrix Maps installed, Scholomance now shows its four
+    classic levels (Leatrix_Maps_Dungeon_Art, 1.60.39), in the game maps'
+    frame: Leatrix's pins, our rooms and your position all line up.
+  - Without Leatrix, it shows Atlas's classic picture of the whole dungeon
+    as one level (Atlas_ClassicWoW, GPL-2.0, credit kept on it), shipped in
+    `Gfx/Dungeons/Atlas/Scholomance.tga`, with every boss, the entrance,
+    the deeds and the whelp room placed on Atlas's own numbers.
+  - Bosses Leatrix has wrong: Marduk Blackpool and Vectus are in the
+    Viewing Room (level 2), Jandice Barov at the end of the room of pillars
+    (level 3), Darkmaster Gandling in the Headmaster's Study beside the
+    Barovs (level 4) (vmangos spawns, Forever Dungeon Journal, Atlas; the
+    Dawn's Gambit text). `Map/Data/DungeonExtraPins.lua` levels can now take
+    a Leatrix boss off (`drop`) or move it (`moved`).
+  - Barov Family Fortune: each deed has its own spot, its icon where
+    vmangos has the deed (matching the spots you gave): Southshore at the
+    back of the Reliquary behind the bookshelves, Tarren Mill right of the
+    doors into the whelp room, Brill on the bench in Ras Frostwhisper's
+    room, Caer Darrow beside Lord Alexei Barov. Plagued Hatchlings: the
+    whelp room on the way to Rattlegore.
+
+- **2026-12-07: Scholomance's Dawn's Gambit line: Egg Freezing.** User:
+  "when we turn in return to tinkee we can directly pick up egg freezing
+  after no need to go back to winterspring"; then "do not making a
+  requirement for the fast gathering tracker part" and "doing egg freezing
+  should stay in the leads to scholo category just note that that step and
+  the next step egg collection both happen in upper black rock".
+  - Forever Dungeon Journal's chain had Tinkee Steamboil, Felnok
+    Steelspring's optional breadcrumb in Everlook, between Return to
+    Tinkee and Egg Freezing. The journal and the Fast order sent you back
+    to Winterspring. Once Egg Freezing was taken, Dawn's Gambit showed as
+    blocked and its chain dropped out of the Fast order. Dawn's Gambit's
+    and Egg Collection's chains now go straight from Return to Tinkee to
+    Egg Freezing (hand fix `journal_chain`; vmangos: Egg Freezing needs no
+    quest before it).
+  - With Egg Freezing or Egg Collection in your log, the Scholomance
+    tracker keeps it under Leads to Scholomance with a note: "This step
+    and the next, Egg Collection, are both done in Upper Blackrock Spire."
+    The rest of the chain waits: it isn't gathering and has no Fast order
+    stops, so the Fast order goes on to Doctor Theolen and the rest. Before,
+    the Fast order said to hand Egg Collection in right after picking it
+    up. New hand fix `chain_waits` (the dungeon a step is done in), only on
+    these two quests.
+
+- **2026-12-07: Bosses and quest spots for the endgame dungeons.** User:
+  "black rock depths, all 3 dire mual, blackmaw hold, lower and upper
+  black rock spire, scholomane and both sides of stratholme as well as
+  shapers terrace. all of these are missing bosses and quest mapping".
+  - Blackmaw Hold and Shaper's Terrace had no boss pins (our Forever
+    Dungeon Journal snapshot has none for them): their levels now take
+    Leatrix's pins, with level arrows and the entrance. Blackmaw Hold
+    gains Gortek the Apprentice (rare).
+  - Upper Blackrock Spire's three levels had no pins at all: Goraluk
+    Anvilcrack, Jed Runewatcher, Pyroguard Emberseer, Solakar Flamewreath,
+    Rend, Gyth, The Beast, Lord Valthalak, General Drakkisath. Lower gains
+    its rares (the Spirestone three, Bannok Grimaxe, the Burning Felguard,
+    Ghok Bashguud) and Mor Grayhoof. Also new: the Crimson Hammersmith,
+    Fras Siabi and the Black Guard Swordsmith (Stratholme), Death Knight
+    Darkreaver and Kormok (Scholomance). Summoned bosses say how they're
+    called.
+  - Quest givers and spots inside: Private Rocknot, Princess Moira and
+    the Rugged Traveler (Blackrock Depths); Bijou, Warosh, Vaelan, the
+    Mosh'aru tablets, the Human Remains and gauntlets, the four spots
+    Warlord's Command's documents can be, Awbee, Finkle Einhorn,
+    Doomrigger's Coffer, the Darkstone Tablet (Blackrock Spire); the Broken
+    Trap, Stomper Kreeg, Captain Kromcrush, Kariel Winthalus' remains, the
+    Treasure of the Shen'dralar (Dire Maul); the Twin Bears' totems and the
+    Flesh-Eating Lasher (Blackmaw Hold); Mapping the Way Forward's
+    landmarks, the Drained Crystal Fragment and Digestible Research's
+    journal (Shaper's Terrace). New hand-kept `Map/Data/DungeonExtraPins.lua`,
+    sourced from vMaNGOS's spawns and Forever Dungeon Journal 3.0.2.
+  - Objectives tied to their boss or room (the boss turns gold, the room
+    shaded): the Seal of Ascension gemstones, Warosh's Mojo, Blood of the
+    Black Dragon Champion, the Chromatic Carapace, Rend's head, the Soul
+    Stained Pike; Ironfel, Windsor's lost information, the Tablet of
+    Kurniya, the Encased Fiery Essence, Dark Iron Ale Mugs, the Lost
+    Thunderbrew Recipe, Ribbly's head, elemental cores and the KILL ON
+    SIGHT dwarves; the four Barov deeds, the Sarkhoff remains, the Alchemy
+    Lab, the plagued hatchlings, Krastinov's Bag of Horrors, Darkreaver's
+    head; the Felvine shard, Pusillin's book; Bloodmane's totem and
+    reliquary, Withermaw's claws and Bonesnout's tusks; the slimes by the
+    Achromatic Crystal. Drops from mobs all over get a tracker note
+    (Essence of the Elements, Fanny Packs, dragonspawn eyes, Holy Water,
+    flesh samples, restless souls, the shackle key, satyr blood, root caps,
+    pouches, ravasaurs).
+  - Quests the data didn't tie to their dungeon now are: Blackmaw Hold's
+    eight, Shaper's Terrace's six, Fragment of the Firelands, Ever After
+    (picked up and handed in at the Rugged Traveler inside, not Burning
+    Steppes), Egg Collection, both Darkreaver Menaces, A Wee Bit O'
+    Necromancy. Mother's Milk named Blackrock Spire's map instance, not
+    its key, so it was tied to nothing; the build now refuses that.
+  - Clicking a level arrow on a level drawn from the game's map
+    (Blackrock Depths, Blackrock Spire, ...) now switches level.
+
+- **2026-12-07: The Scourgestone turn-ins: one giver, nothing to pick
+  up, not in Dire Maul.** User, Scholomance: "dungeon tracker has us pick
+  up the invaders sourge stone quest ( 3 times from all three quest givers
+  as if they are sepearte, in forever its just Argent Officer Garush that
+  gives the quest as far as i know ) Further more this is not a quest you
+  pick up, you just collect the items and turn them in ... thes quest are
+  also showing up for dire maul quest line gathering". New
+  `fixes/scourgestones.toml`:
+  - Each officer has his own set again, as QuestieDB has them: Garush (The
+    Bulwark) Horde 5405 to 5408, Pureheart (Chillwind Camp) Alliance 5401
+    to 5404. Carbonite's rows had them swapped about, and 5402 to 5404 for
+    both factions, so Horde saw each stone from three givers. Garush's
+    Argent Dawn Commission had Light's Hope as its pickup.
+  - Duke Zverenhoff's set at Light's Hope Chapel (5503 commission, 5508 to
+    5510) is hidden in `not-in-game.toml`, easy to switch back on.
+  - New hand fix `turn_in_only` (`TurnInOnly`), on the six turn-ins: never
+    picked up. The Dungeon Journal lists them under "Collect inside
+    Scholomance" ("Nothing to pick up: hand the items in to Argent Officer
+    Garush, as often as you like", and how many stones are in your bags),
+    not under Quests to gather: no pickup on the tracker or the map, no Fast
+    order stop, and they don't hold the dungeon in Gathering. Without a
+    commission, Garush's commission is the quest to pick up first.
+  - Corruptor's Scourgestones is Scholomance's, not Dire Maul's: the
+    data's only Dire Maul source is Revanchion, a Scourge Invasion boss.
+    Scholomance lists Invader's and Corruptor's; Stratholme still lists
+    neither, as before.
+  - A chain's "any one of" first step never picks a quest that isn't in
+    the game.
+- **2026-12-04: The Chromatic armour is The Matron Protectorate's card, in
+  Upper Blackrock Spire only.** User: "gathering for lower and
+  upper both show breast plate and legplates of the chromatic defier the
+  real deal is this quest starts inside upper from a dragonsapwn named
+  awbee ... just mark this as picked up inside and mark the start of the
+  chain"; then, "for upper apply the same knowledge to the ones that show
+  there too, the breastplate leg plate quest pair shows as pick up inside
+  but it should show the quest that starts the chain not these 2"; and,
+  2026-12-05, when it had been done for every quest whose chain starts
+  elsewhere: "i only wanted you t touch the quest i named in the
+  prompts". New hand fix `journal_start` (`JournalStarts`), set on these
+  two only (new `fixes/dungeons/blackrock-spire.toml`): one card, The
+  Matron Protectorate, "- needs level 57", under Pick up inside Upper
+  Blackrock Spire, with "Awbee - leads to Breastplate of the Chromatic
+  Flight and Legplates of the Chromatic Defier" under it, kept when
+  folded; opened, the chain to both; "n later" counts it once. With The
+  Matron Protectorate in your log, one Leads to card. `journal_drop`
+  takes both off Lower Blackrock Spire: the Chromatic Carapace (Gyth) and
+  the Brilliant Chromatic Scales are Upper's. Every other quest is as it
+  was.
+- **2026-12-05: Blackmaw Hold's Fast order.** User, level 56 Horde: "You
+  land by some quest givers and the fast routing sends you way off to a
+  further quest giver", and after handing in The Legashi Threat: "fast
+  tracker tells us turn in black maw pouches pick up black maw pouches pick
+  up report rageroar and the fast tracker gets stuck there because i would
+  need to go to dungeon and do quest to turn it in, then also i wouldnt be
+  able to pick it up again this is a glitch".
+  - Stops near where you stand (150 yards) now come first. The order only
+    counted yards walked, so a giver you'd pass again later could wait: from
+    Valormok it went to Thunder Bluff before Ogtinc, a hundred yards from
+    Ekkal. Now Jediga at Valormok is step 1, and Ogtinc comes while you're
+    at Ekkal.
+  - A chain step whose work is inside the dungeon is picked up, and its
+    hand-in and the rest of the chain wait for the run. This applies to
+    every dungeon (about 40 steps, e.g. What Is Going On? in Blackrock
+    Depths, Message to Maxwell in Lower Blackrock Spire).
+  - Blackmaw Pouches is done inside Blackmaw Hold (hand fix `dungeons`).
+    The second Blackmaw Pouches (96246) is off the list. New hand fix kind
+    `journal_chain` (a Dungeon Journal chain in place of Forever Dungeon
+    Journal's); its one use, Blackmaw Pouches before Report to Rageroar, was
+    taken back on 2026-12-06 (below).
+- **2026-12-06: Blackmaw Hold: Timbermaw Hold reputation, Feeding Time!,
+  and Pick up inside folds.** User: "I cannot pick up report to rageroar on
+  the twin bears until I am neutral with timbermaw hold, reflec this in
+  journal and tracker and track the rep status"; Feeding Time! "listed as
+  standard gathering with no known location" (Wowhead: picked up from the
+  Flesh-Eating Lasher near the end of the dungeon, for Fel-Tainted Flesh);
+  "in the tracker make the pick up inside dungeon section collapsable like
+  the rest".
+  - Report to Rageroar and The Twin Bears need Neutral with Timbermaw Hold
+    (hand fix `rule`, `m=576:0`). Until then they're greyed in the journal,
+    "needs Neutral with Timbermaw Hold", with where you stand ("You're
+    Unfriendly 1500/3000"), and have no Fast order stops. That, not Blackmaw
+    Pouches, is why Ekkal had no "!": Report to Rageroar no longer waits for
+    the Pouches, and Blackmaw Reclamation's chain is Forever Dungeon
+    Journal's again.
+  - Dungeon mode's tracker has a line for each faction a quest waits on:
+    "Rep: Timbermaw Hold, Unfriendly 1500/3000", "needs Neutral" on the
+    right, updated as it climbs, in every phase. Hover: the quests it opens.
+    Click: the Dungeon Journal.
+  - Feeding Time! is picked up inside, from the Flesh-Eating Lasher (hand
+    fixes `start_if_missing`, `turnin_if_missing`; no spot known), so it's
+    under Pick up inside, not a pickup outside with no place, and out of the
+    Fast order. New hand fix kind `journal_pickup`: our own words for where a
+    quest is picked up, used by the journal and the tracker. Feeding Time!'s:
+    near the end of Blackmaw Hold, and the Fel-Tainted Flesh it wants drops
+    from the Blackmaw furbolgs, Legashi satyrs and imps in and around the
+    dungeon (Felfire Imps the most).
+  - The tracker's Pick up inside heading folds like the quest groups:
+    "- Pick up inside Blackmaw Hold (1)", click to fold or open,
+    right-click for the Dungeon Journal (what a click did before).
+- **2026-12-05: A chain waits on the dungeon quest you hold.** User, level
+  56 Horde with For The Horde! (kill Rend in Upper Blackrock Spire, step 4
+  of Blood of the Black Dragon Champion's chain): "the tracker on the
+  gather section it has 8+ steps going through this chain ... at my
+  current state do quest inside dungeon hide rest of chain from the fast
+  tracker steps, once the quest is done move it to the turn in state,
+  after the quest is turned in, show all the next steps to get to blood of
+  the back dragon champion in the fast tracker". The Fast order walked
+  Blood of the Black Dragon Champion's chain from For The Horde!, starting
+  with its turn-in before Rend was dead (22 stops), and counted it as
+  gathering. A dungeon quest whose chain runs through one you hold (as
+  Operative Bijou does) now waits until that one's handed in: not
+  gathering, no Fast order stops. So: For The Horde! is the inside quest
+  and the tracker is Ready; done, it's a turn-in (Thrall); handed in, the
+  chain's steps from What the Wind Carries are in the Fast order.
+- **2026-12-05: Blackhand's Command hidden; Mother's Milk is an inside
+  quest.** User: "for upper the quest blackhands command is showing to
+  pick up from just outisde the brs entrance, this quest is not in game
+  yet hide it like the other MC chains"; `not_in_game` (Blackwing Lair's
+  attunement, `fixes/not-in-game.toml`). And: "for lower the quest mothers
+  milk is a wierd one, it should not be under outside dungeon, the actual
+  objective does clear outside the dungeon but we want it under the
+  inside list, how it works is you need to get the spider boss to posion
+  you, then go back to the quest giver in flames crest by hearthing back
+  to kargath and flying ... add notes on this". Its Milked objective was
+  placed around Ragged John in Flame Crest, where it clears; it's now
+  placed inside Lower Blackrock Spire (`objectives`, `dungeons`), so it's
+  under "Inside Lower Blackrock Spire" in the journal and tracker and
+  routing sends you in. Its tracker note: let Mother Smolderweb poison
+  you, then hurry to Ragged John in Flame Crest (hearth to Kargath and
+  fly), with a goto button for him.
+- **2026-12-05: The Tier 0.5 chain only on its own page.** User: "lower
+  brs and upper both are showing final perperations as a quest to grab we
+  only want to show this entire chain in the tier 0.5 quest chain, we
+  have a whole section just for those we dont want those over lapping as
+  it will be a single focus for most players outside of normal dungeon
+  running". Every quest of the Tier 0.5 page's chains, and each class's
+  version of a step (An Earnest Proposition, Anthion's Parting Words,
+  Saving the Best for Last), is off the dungeons' lists: 63 more quests
+  off Lower and Upper Blackrock Spire, Blackrock Depths (Three Kings of
+  Flame, The Challenge), the three Dire Maul wings, Scholomance and both
+  Stratholme gates (`fixes/tier-0.5.toml`). The Tier 0.5 page is
+  unchanged. Before that, one quest at a time:
+- **2026-12-04: Return to Bodley and Just Compensation only on the Tier
+  0.5 page.** User: "remove return to bodley out of both black rock spire
+  dungeon jorunal it should only live in the .5 teir chain", then "same
+  with just compensation". New `fixes/tier-0.5.toml`: `journal_drop` takes
+  Return to Bodley off Lower and Upper Blackrock Spire, and every class's
+  Just Compensation (listed where its Tier 0 bracers drop) off Blackrock
+  Spire, Scholomance and both Stratholme gates. 2026-12-05: "another
+  bodley chain for tier .5 is still showing as quest to gather for lbrs
+  mea cupla lord valthalak": Mea Culpa, Lord Valthalak off Lower and Upper
+  Blackrock Spire too.
+- **2026-12-04: "Turn in inside" only when it's ready.** User: "urok
+  doomhowl on lowers is marked ot the side turn in inside but it should
+  say in your log, the quest isnt done at my state i still need to
+  collect the mojo". A quest in your log that's handed in inside the
+  dungeon had "Turn in inside" on the right of its journal card whether
+  or not it was done; until it's ready it's "In your log".
+- **2026-12-04: Chain steps handed in inside the dungeon are with its
+  turn-ins.** User: "operative bijou is marked leads to lower black rock
+  spire, but the turn in is inside of lbrs and it leads to another quest
+  inside, it should be under the turn in inside section the way the chain
+  shows in the leads to section can be shown that way in in the turn in
+  inside". A step of a dungeon quest's chain in your log that's handed in
+  inside the dungeon is under "Turn in inside" once ready, journal and
+  tracker, its card saying where and what it leads to ("at Bijou - leads to
+  Bijou's Reconnaissance Report in Lower Blackrock Spire - step 1 of 3");
+  still to do, with its work inside too, it's under "Inside". It doesn't
+  count as gathering left, stays on the tracker once you're inside (it
+  used to drop off it there), and the Fast order no longer has a stop for
+  it. Then: "we have operative bijou twice keep the one that shows the
+  chain on expand". Operative Bijou is on Lower Blackrock Spire's list
+  itself as well as step 1 of Bijou's Reconnaissance Report: a dungeon
+  quest in your log that's a step of another one's chain now has one card,
+  its own, saying what it leads to and listing that chain's steps when
+  opened.
+- **2026-12-04: Too-high quests picked up inside are under Pick up
+  inside.** User: "even though i cant pick it up because of my level sewl
+  of accencsion can be picked up inside lbrs show it there despite being
+  greyed out it should still be greyed out". Quests that need a higher
+  level or more reputation and are picked up inside the dungeon (Seal of
+  Ascension, Favor Amongst the Brotherhood, Dire Maul's Gordok quests and
+  Librams) are listed under "Pick up inside", greyed, last, instead of
+  under Quests to gather.
+- **2026-12-04: Ahn'Qiraj hidden until WoW Forever has it.** User: "hide
+  these for now yes AQ not out yet" (Eranikus, Tyrant of the Dream greyed
+  in Sunken Temple's Quests to gather, Dirge's Kickin' Chimaerok Chops in
+  Uldaman's, both needing Brood of Nozdormu reputation). 128 quests in four
+  groups in `fixes/not-in-game.toml`, each easy to bring back on its own:
+  the Scepter of the Shifting Sands chain (32), Brood of Nozdormu's ring
+  quests (18), the Temple of Ahn'Qiraj's quests (52) and the Ruins' (26,
+  among them the Cenarion Hold class rewards, which every level 60 would
+  have seen as a "!"). Their data stays. The War Effort turn-ins and the
+  rest of Silithus are unchanged.
+- **2026-12-04: A Broken Trap is Dire Maul's.** User: "the quest a broken
+  trap is showing up for both upper and lower black rock spire this si a
+  dire mual quest". Its Thorium Widget had been placed "somewhere inside
+  Blackrock Spire" by the old data, so the build listed the quest under
+  Lower and Upper Blackrock Spire. The widget is made by Engineers: it now
+  has no map spot, the tracker says "made by Engineers, or the Auction
+  House", and the quest is listed under the Dire Maul wings only. The
+  Darkmoon Faire's two Thorium Widget turn-ins had the same spot and are
+  off Blackrock Spire's lists too.
+- **2026-12-04: The Dungeon Journal's Quests to gather: only what you can
+  get.** User: "in the dungeon journal in the quest to gather list, lets
+  out right from the player any quest they cant get because of race class
+  or faction or profession the only quest we should show are the ones out
+  of level but grey them out and keep them at the bottom as reference
+  only", and "for quest locked by rep show those greyed out as well and
+  show what rep we need and our standing". Quests you can't get (race,
+  class, faction, profession, too much reputation, your own quest
+  filters, ...) are no longer listed, nor counted in "n of m in your log",
+  nor named as what a boss is "Needed for". Then: "YOU KIND OF MISSED ON
+  THE HIDING QUEST I CANT DO so the greyed out ones should be for things
+  like i need to level or i need more rep in the title it should be noted
+  things like race class faction or profession should be hiddien from the
+  gather list entirely". Quests that only need a higher level close the
+  list, greyed, the soonest first, the title ending "- needs level 58";
+  after them, greyed, the ones that need more reputation (and maybe a
+  level), the title ending "- needs Friendly with Thorium Brotherhood" and
+  "You're Neutral 1200/3000 with Thorium Brotherhood" under it, kept when
+  the card is folded. The tracker header's tooltip counts them too. What
+  had slipped through: asked again at the level it needs, a quest that
+  also needed an earlier quest stopped at "needs quest" and showed as
+  "Level nn" whatever else barred it (Fiery Plate Gauntlets and The Demon
+  Forge for a non-Blacksmith); and a chain whose next step only another
+  race can take was offered as a pickup (The Wrath of Rath'mael for a
+  Tauren or Troll). The journal now checks first whether you can ever do
+  the quest, it and every quest that has to come before it (of "any one
+  of these", one is enough).
+- **2026-12-04: A faction recorded doing a quest no longer opens that
+  quest's alternatives to it.** A recording proves the quests a quest
+  can't be done without, but not which of several "any one of" quests came
+  before it: a Horde player's Three Kings of Flame made the Alliance's
+  Bodley's Unfortunate Fate, The Sunken Temple (3445), Argent Dawn
+  Commission (5401) and 11 more Alliance quests count as Horde ones.
+- **2026-12-04: Duke Hydraxis's chain hidden until WoW Forever has it.**
+  User: "for lbrs and ubrs in dungeon mode part of the quest gathering
+  sends us to duke hydraxis to get poisoned water, stormers and rumblers
+  and eye of the emberseer. These quest are not in game currently, I
+  believe this will be for MC attunement, hide everything related to these
+  quest currently but keep them so we can activiate them later when they
+  come out easily". All seven quests of his Molten Core attunement chain
+  (Poisoned Water, Stormers and Rumblers, Eye of the Emberseer, The Molten
+  Core, Agent of Hydraxis, Hands of the Enemy, A Hero's Reward) go on the
+  blacklist: no giver pins, off Lower and Upper Blackrock Spire's lists, no
+  Dungeon mode stops. Their data stays. New hand-fix field `not_in_game`,
+  all in `Tools/quest_db/fixes/not-in-game.toml`: to bring them back,
+  delete the entries there and run `python Tools/quest_db/build.py`.
+- **2026-12-04: Lua error in Dungeon mode's Fastest order, fixed.** User:
+  "just did a fresh reload after having a bunch of lua errors ... check
+  the error logs for our map addon". Our error log had one error, thrown
+  3,470 times since 17:32 (and 1,056 times on 12-03):
+  `QuestRouting.lua:595: attempt to call a nil value`. With the Fastest
+  order on and a quest to pick up as its next stop, every arrow update
+  called `PickupRes` from a spot above where that local function is
+  defined, which in Lua reads an empty global instead. Each error cut the
+  update short, so the arrow stayed wherever it last pointed. The arrow
+  now takes that pickup as it should. Then, asked "did you fix the under
+  lying issue or supress the error? we need this feature to work well and
+  cleanly": when the order's first stop is a pickup with no known place
+  (4 of the 365 quests in dungeon chains: The Glowing Shard, Ever After,
+  Feeding Time!, The Ultimate Deception), the arrow used to drop the
+  order and take Auto-track's nearest quest. It now passes over that stop
+  (and its later steps) to the first stop it can point at. Tests run both
+  cases, and the static checks now fail on any file that uses a local of
+  its own above its declaration (none others found). In game: D-76.
 - **2026-12-04: The Videre Elixir: notes, and a goto button for the
   Evoroot.** User: "can you add some notes to this quest and a little
   button that will let us set a way point to 44.6 10.6 to go get the

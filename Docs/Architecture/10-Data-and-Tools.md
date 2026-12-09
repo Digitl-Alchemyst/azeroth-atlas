@@ -146,6 +146,7 @@ flowchart LR
 | `LeatrixDungeonPins.lua` | 26 KB | `import_leatrix_dungeon_pins.py` | Classic dungeon map pins |
 | `DungeonJournalData.lua` | 275 KB | `import_fdj_snapshot.py` (from `/aatlas fdjsnapshot`) | Forever dungeon maps, pins, journal text |
 | `BakedPortraits.lua` | 4 KB | `import_fdj_portraits.py` | Which boss portraits are shipped as images |
+| `DungeonExtraPins.lua` | 19 KB | By hand (vMaNGOS spawns, FDJ 3.0.2; sources in its comments) | Bosses, notes and quest spots per dungeon level that neither Leatrix nor the FDJ snapshot has ([page 8](08-Dungeon-Journal.md#the-map-side)) |
 | `ZoneArrowAngles.lua` | 7 KB | `gen_zone_arrow_angles.py` | Which way zone-exit arrows point |
 | `ZoneLevels.lua` | 4 KB | From Leatrix Maps | Zone level ranges, fishing skill |
 

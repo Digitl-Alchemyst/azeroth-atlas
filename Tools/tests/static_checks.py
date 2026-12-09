@@ -9,7 +9,10 @@ checks catch them without running anything:
   globals   every file is compiled under Lua 5.1 and its bytecode read:
             writes to globals (SETGLOBAL) must be on the allowed list, and
             lower-case global reads (GETGLOBAL) must be Lua's, WoW's or ours
-            - anything else is a missing `local` or a typo.
+            - anything else is a missing `local` or a typo. And no global
+            read of a name the file declares as a file-level local (any
+            case): that's a use above the declaration, which reads the
+            (empty) global instead - QuestRouting.lua's PickupRes, 2026-12-04.
   lookups   every `Modules.Quest.X` / `Modules.Map.X` / `Modules.Settings.X`
             name one part uses to find another must be registered by some
             file (`X = ...` or `function ...X`), so a rename can't quietly
@@ -127,10 +130,25 @@ def _say(lines, ok, name, detail=None):
     return ok
 
 
+_FILE_LOCAL = re.compile(r"^local\s+(?:function\s+(\w+)|([\w\s,]+?)\s*(?:=|$))", re.M)
+
+
+def _file_locals(text):
+    """{name: line} for the locals a file declares at its top level
+    (`local function X`, `local a, b = ...` at the start of a line)."""
+    out = {}
+    for m in _FILE_LOCAL.finditer(text):
+        names = [m.group(1)] if m.group(1) else [n.strip() for n in m.group(2).split(",")]
+        for n in names:
+            if re.fullmatch(r"\w+", n) and n not in out:
+                out[n] = text.count("\n", 0, m.start()) + 1
+    return out
+
+
 def globals_check():
     lua = LuaRuntime(encoding=None)
     dump = lua.eval("function(s, n) local f = loadstring(s, n) return f and string.dump(f) end")
-    per_file, sets = {}, set()
+    per_file, sets, decls = {}, set(), {}
     for p in code_files():
         src = p.read_bytes().lstrip(b"\xef\xbb\xbf")
         b = dump(src, ("@" + rel(p)).encode())
@@ -139,6 +157,7 @@ def globals_check():
         out = []
         _Reader(bytes(b)).function(out)
         per_file[rel(p)] = out
+        decls[rel(p)] = _file_locals(src.decode("utf-8", "replace"))
         sets.update(n for kind, n, _ in out if kind == "set")
     passed = failed = 0
     lines = []
@@ -148,8 +167,12 @@ def globals_check():
         bad_gets = ["%s (line %d)" % (n, ln) for kind, n, ln in out
                     if kind == "get" and n[:1].islower() and n not in LUA_STD
                     and n not in WOW_LOWER and n not in sets]
+        # `local X = X` reads the global on its own line, on purpose.
+        early = ["%s (line %d, declared line %d)" % (n, ln, decls[name][n]) for kind, n, ln in out
+                 if kind == "get" and n in decls[name] and ln != decls[name][n]]
         for ok, what, items in ((not bad_sets, "writes no stray globals", bad_sets),
-                                (not bad_gets, "reads no unknown lower-case globals", bad_gets)):
+                                (not bad_gets, "reads no unknown lower-case globals", bad_gets),
+                                (not early, "uses no file-level local above its declaration", early)):
             if _say(lines, ok, "%s %s" % (name, what), ", ".join(items[:5])):
                 passed += 1
             else:

@@ -48,6 +48,8 @@ KINDS = {
     "rule": ("quest", "ManualRules", "the pickup rule, replacing QuestieDB's (Quest/QuestRules.lua's packed string)"),
     "classes": ("quest", "ManualRequiredClasses", "class bit mask for a class quest no source marks"),
     "keep": ("quest", "BlacklistKeep", "true: offered although Questie's blacklist drops it"),
+    "not_in_game": ("quest", "NotInGame", "true: in the data but not on WoW Forever yet: put on the blacklist, "
+                    "so nothing shows it (fixes/not-in-game.toml; delete the fix when it comes out)"),
     # Quests: objectives.
     "objectives": ("quest", "ManualObjectives", "objective index -> its locations, REPLACING the data's (\"name|mapId|32|x|y\" or \"...|35|x|y|w|h\")"),
     "objective_steps": ("quest", "ManualObjectivesByText", "spots matched by the objective's text while the quest is in the log, with conditions (see README)"),
@@ -61,12 +63,25 @@ KINDS = {
              "= a cave id or a list }, or false for none (replaces gen_cave_insides.py's)"),
     "pickup_needs": ("quest", "PickupNeeds", "an item the giver wants first: { item, name, bring, where, spots }"),
     "turnin_note": ("quest", "TurnInNotes", "a note on where it's handed in"),
+    "turn_in_only": ("quest", "TurnInOnly", "true: never picked up and never in the log: you bring the items and "
+                     "the giver hands it in at once (the Scourgestone turn-ins); the Dungeon Journal lists it as "
+                     "one to collect for, not to pick up"),
     # Quests and dungeons.
     "dungeons": ("quest", "QuestDungeons", "instance ids the objectives are done inside, \"280\" or \"230,231\""),
     "dungeon_boss": ("quest", "DungeonQuestBosses", "the boss that drops its item, when the text doesn't name it"),
     "journal_add": ("quest", "JournalAdd", "Dungeon Journal entries that list it although no source does: "
                     "activity ids (Quest/Data/DungeonList.lua) or \"chain:<page name>\""),
     "journal_drop": ("quest", "JournalDrop", "Dungeon Journal entries that must not list it (same ids)"),
+    "journal_start": ("quest", "JournalStarts", "the quest its Dungeon Journal card shows until it's started: "
+                      "the first of its chain (the quests sharing one are one card)"),
+    "journal_chain": ("quest", "JournalChains", "the quests before it in its Dungeon Journal chain, in order, "
+                      "REPLACING Forever Dungeon Journal's (UnlockChains)"),
+    "journal_pickup": ("quest", "JournalPickups", "where it's picked up, in words, for the Dungeon Journal and the "
+                       "tracker's Pick up inside, REPLACING Forever Dungeon Journal's"),
+    "chain_waits": ("quest", "ChainWaits", "the dungeon it's done in, by its Dungeon Journal name, \"Upper "
+                    "Blackrock Spire\": a step of another dungeon's chain; while it's in the log that chain "
+                    "waits for it (no gathering, no Fast order stops), and that dungeon's tracker notes where "
+                    "it's done under Leads to"),
     # NPCs.
     "name_if_missing": ("npc", "Names", "the NPC's name, when the data has none"),
     "position": ("npc", "ManualNpcPositions", "where it really stands, for every quest it gives or takes: \"mapId|x|y\""),
@@ -267,11 +282,17 @@ def _coord(x):
 
 def check(fixes, known):
     """Errors in the fixes. known: {"quests": set, "maps": set, "instances": set,
-    "journal": set of Dungeon Journal entry ids}."""
+    "journal": set of Dungeon Journal entry ids, "dungeon_keys": the
+    QuestData.Instances keys `dungeons` may name (default: instances)}."""
     errors = []
     seen = {}
     quests, maps, instances = known["quests"], known["maps"], known["instances"]
     journal = known.get("journal", set())
+    # Quest/QuestCatalog.lua GetQuestDungeon drops a `dungeons` value that
+    # isn't a QuestData.Instances key: Mother's Milk's "229" (Blackrock
+    # Spire's map instance, not its key 250) passed the looser check and
+    # tied the quest to no dungeon.
+    dungeon_keys = known.get("dungeon_keys", instances)
     added = {f.key for f in fixes if f.kind == "row"}
 
     def err(f, msg):
@@ -344,6 +365,9 @@ def check(fixes, known):
         elif f.kind == "keep":
             if v is not True:
                 err(f, "keep must be true")
+        elif f.kind == "not_in_game":
+            if v is not True:
+                err(f, "not_in_game must be true (delete the fix to bring the quest back)")
         elif f.kind == "objectives":
             # A list (objectives 1..n) or a table of objective index -> locations.
             groups = v if isinstance(v, list) else None
@@ -386,7 +410,7 @@ def check(fixes, known):
         elif f.kind == "map_steps":
             if v not in (True, "letters"):
                 err(f, "true or \"letters\"")
-        elif f.kind == "no_shading":
+        elif f.kind in ("no_shading", "turn_in_only"):
             if v is not True:
                 err(f, "true")
         elif f.kind == "cave":
@@ -405,13 +429,13 @@ def check(fixes, known):
             fields(f, v, "pickup_needs")
             if not POINTS.match(str(v.get("spots", ""))):
                 err(f, "spots must be \"mapId:x,y;x,y\"")
-        elif f.kind in ("turnin_note", "dungeon_boss", "name_if_missing"):
+        elif f.kind in ("turnin_note", "dungeon_boss", "name_if_missing", "journal_pickup", "chain_waits"):
             if not (isinstance(v, str) and v):
                 err(f, "expected text")
         elif f.kind == "dungeons":
             for i in str(v).split(","):
-                if not (i.isdigit() and int(i) in instances):
-                    err(f, "unknown instance %r" % i)
+                if not (i.isdigit() and int(i) in dungeon_keys):
+                    err(f, "unknown instance %r (`dungeons` takes QuestData.Instances keys)" % i)
         elif f.kind in ("journal_add", "journal_drop"):
             if not isinstance(v, list) or not v:
                 err(f, "expected a list of Dungeon Journal entries")
@@ -438,6 +462,16 @@ def check(fixes, known):
                 m = ENTRANCE.match(str(s))
                 if not m or int(m.group(2)) not in maps:
                     err(f, "not \"label|ownerMapId|x|y\": %r" % (s,))
+        elif f.kind == "journal_start":
+            if not (isinstance(v, int) and not isinstance(v, bool) and (v in quests or v in added)):
+                err(f, "expected a quest id, got %r" % (v,))
+        elif f.kind == "journal_chain":
+            if not (isinstance(v, list) and v):
+                err(f, "expected a list of quest ids, got %r" % (v,))
+            else:
+                for q in v:
+                    if not (isinstance(q, int) and not isinstance(q, bool) and (q in quests or q in added)):
+                        err(f, "no such quest %r" % (q,))
         elif f.kind == "chain":
             fields(f, v, "chain")
             for step in v.get("steps", []):

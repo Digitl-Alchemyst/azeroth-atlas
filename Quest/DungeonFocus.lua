@@ -139,7 +139,22 @@ function Focus:GroupFor(q, plan)
     if not e then return q.group end
     local Catalog = Q.Catalog
     local _, set = Q.DungeonIndex:Goals(e)
-    if not set[q.questID] then return "Leads to " .. e.name end
+    if not set[q.questID] then
+        -- A step of a chain handed in inside the dungeon (Operative Bijou):
+        -- with the dungeon's turn-ins, or its quests inside (as the
+        -- journal: DungeonPlan's row.turnInInside / row.workInside).
+        if Catalog:TurnInInside(q.questID, e.key) then
+            if q.ready then return "Turn in inside " .. e.name end
+            if not Q.DungeonPlan.WorkOutside(q) then return "Inside " .. e.name end
+        end
+        -- A chain step done in this very dungeon (hand fix chain_waits: Egg
+        -- Freezing, on Upper Blackrock Spire), its work still to do: inside.
+        -- On another dungeon's chain (Scholomance's) it stays under Leads to.
+        if not q.ready and Catalog:ChainWaits(q.questID) == e.name and not Q.DungeonPlan.WorkOutside(q) then
+            return "Inside " .. e.name
+        end
+        return "Leads to " .. e.name
+    end
     -- Handed in inside the dungeon: its own heading, so it isn't missed on
     -- the way out.
     if q.ready and Catalog:TurnInInside(q.questID, e.key) then return "Turn in inside " .. e.name end
@@ -268,6 +283,10 @@ function Focus:CheckQuestsDone()
         if q and not watch[r.id] and (r.state == "packed" or r.state == "ready") then
             local group = self:GroupFor(q, plan) or ""
             if not group:find("^Outside") then watch[r.id] = true end
+        end
+        -- A step of its chain handed in in here (Operative Bijou).
+        if (r.turnInInside or r.workInside) and r.step and r.step ~= r.id and Q.State:IsInLog(r.step) then
+            watch[r.step] = true
         end
     end
     local n, open = 0, false

@@ -1143,6 +1143,43 @@ do
         and at["p:3380"] < at["t:3380"] and at["t:3380"] < at["p:3444"] and at["p:3444"] < at["t:3444"]
         and (not at["p:3446"] or at["t:3444"] < at["p:3446"]))
     check("the arrow's next stop is the first", Route:Next() == (route and route.stops[1]))
+    -- 2026-12-04: the arrow's recalc with a quest to pick up first called
+    -- PickupRes before its local was declared ("QuestRouting.lua:595:
+    -- attempt to call a nil value", thousands of times a session).
+    -- The order is given (Route.Get), the player standing by a pickup in it
+    -- that has a place.
+    local Routing = Q.Routing
+    local realPos, realGet = Routing.GetPlayerPos, Route.Get
+    local placed
+    for _, s in ipairs(route and route.stops or {}) do
+        if s.kind == "pickup" and s.res and not s.res.inside then placed = s break end
+    end
+    check("ST Horde: the order has a pickup with a place", placed ~= nil)
+    if placed then
+        Routing.GetPlayerPos = function() return placed.res.x + 5, placed.res.y + 5, placed.res.cont, 1444 end
+        local function arrowWith(stops)
+            Route.Get = function() return { stops = stops } end
+            Routing.ManualQuestID, Routing.ManualPoint, Routing.Target = nil, nil, nil
+            Routing:Recalc()
+            local t = Routing.Target
+            return t and t.kind == "pickup" and t.questID == placed.questID and t.route == true,
+                t and (tostring(t.kind) .. " " .. tostring(t.questID) .. " route=" .. tostring(t.route))
+        end
+        local pass, got
+        ok("the arrow takes the Fastest order's pickup", function() pass, got = arrowWith({ placed }) end)
+        check("the arrow points at that pickup", pass, got)
+        -- The Glowing Shard (3366) has no pickup place anywhere in the data:
+        -- the arrow goes on to the next stop it can point at, not to
+        -- Auto-track's nearest quest.
+        check("The Glowing Shard has no pickup place", Routing.PickupRes(3366, placed.res.x, placed.res.y, placed.res.cont) == nil)
+        ok("a first stop with no place", function()
+            pass, got = arrowWith({ { key = "p:3366", kind = "pickup", questID = 3366 },
+                { key = "t:3366", kind = "turnin", questID = 3366 }, placed })
+        end)
+        check("the arrow passes over it (and its turn-in) to the next stop", pass, got)
+    end
+    Route.Get, Routing.GetPlayerPos = realGet, realPos
+    Routing.ManualQuestID, Routing.ManualPoint, Routing.Target = nil, nil, nil
     rows = {}
     ok("panel renders the Fastest order", function() Panel:Render(addRow, 230) end)
     local head, visit = false, 0
@@ -1927,6 +1964,1166 @@ do
     for k in pairs(Rares.heard) do Rares.heard[k] = nil end
     Rares.WorldStore().respawn = nil
     Rares.WorldStore().status[61] = nil
+end
+
+-- 2026-12-04 (user: "in the dungeon journal in the quest to gather list,
+-- lets out right from the player any quest they cant get because of race
+-- class or faction or profession the only quest we should show are the
+-- ones out of level but grey them out and keep them at the bottom as
+-- reference only"). Sunken Temple, a level 38 Horde warrior.
+do
+    local savedFaction, savedLevel = PLAYER.faction, PLAYER.level
+    PLAYER.faction, PLAYER.level = "Horde", 38
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local st = Index:Get(810)
+    local plan = Plan:Evaluate(st)
+    local stateOf = {}
+    for _, r in ipairs(plan.quests) do stateOf[r.id] = r.state end
+    -- Dragonscale Leatherworking: level 40 AND Leatherworking. Not "Level 40".
+    check("too high and needs a profession: blocked, not level", stateOf[5145] == "blocked", stateOf[5145])
+    local n = { pickup = 0, level = 0, rep = 0, blocked = 0 }
+    -- (Too high but picked up inside: under Pick up inside instead.)
+    local pickInside = {}
+    -- (One card for the quests sharing a step: row.dupOf ones aren't listed.)
+    for _, r in ipairs(plan.quests) do
+        if r.dupOf then
+        elseif r.pickInside then pickInside[r.id] = true
+        elseif n[r.state] then n[r.state] = n[r.state] + 1 end
+    end
+    check("ST at 38: quests to pick up, too high, and closed", n.pickup > 0 and n.level > 1 and n.blocked > 0,
+        ("%d pickup, %d level, %d blocked"):format(n.pickup, n.level, n.blocked))
+    for _, tab in ipairs({ "overview", "quests" }) do
+        Q.DungeonFocus:SetJournal(st.id)
+        DJ:SetTab(tab)
+        ok("journal " .. tab .. ": renders", function() DJ:Render() end)
+        -- The rows under "Quests to gather", in order.
+        local inGather, gather = false, {}
+        local inInside, insideRows = false, {}
+        for i = 1, #DJ.Rows do
+            local r = DJ.Rows[i]
+            if r:IsShown() then
+                if r.kind == "section" then
+                    inGather = r.section and r.section:find("gather") ~= nil
+                    inInside = r.section and r.section:find("_inside$") ~= nil
+                elseif inGather and r.kind == "quest" then
+                    gather[#gather + 1] = r
+                elseif inInside and r.kind == "quest" then
+                    insideRows[#insideRows + 1] = r
+                end
+            end
+        end
+        -- Too high but picked up inside the dungeon: under Pick up inside,
+        -- greyed, not in the gathering list (the user, 2026-12-04).
+        local want, got, grey = 0, 0, true
+        for _ in pairs(pickInside) do want = want + 1 end
+        for _, r in ipairs(insideRows) do
+            if pickInside[r.goal] then
+                got = got + 1
+                if not (r.text:GetText() or ""):find("^|cff7f7f7f") then grey = false end
+            end
+        end
+        check(tab .. ": too-high quests picked up inside are under Pick up inside, greyed", want > 0 and got == want and grey,
+            ("%d of %d"):format(got, want))
+        local blocked, order, greyed, lastNeed, sorted = 0, true, true, 0, true
+        local seenLevel, seenRep = false, false
+        for _, r in ipairs(gather) do
+            if r.state == "blocked" then blocked = blocked + 1 end
+            if r.state == "level" or r.state == "rep" then
+                seenLevel = true
+                local text = r.text:GetText() or ""
+                if not text:find("^|cff7f7f7f") then greyed = false end
+            end
+            if r.state == "level" then
+                if not (r.text:GetText() or ""):find(" - needs level %d+") then greyed = false end
+                if seenRep then order = false end
+                local need
+                for _, pr in ipairs(plan.quests) do if pr.id == r.goal then need = tonumber(pr.detail) end end
+                if need and need < lastNeed then sorted = false end
+                lastNeed = need or lastNeed
+            elseif r.state == "rep" then
+                seenRep = true
+            elseif seenLevel then
+                order = false
+            end
+        end
+        check(tab .. ": no quest you can't get in the gathering list", blocked == 0, blocked)
+        check(tab .. ": the gathering list has its pickups and later ones", #gather == n.pickup + n.level + n.rep,
+            ("%d rows, %d + %d + %d expected"):format(#gather, n.pickup, n.level, n.rep))
+        check(tab .. ": too-high quests at the bottom", order)
+        check(tab .. ": too-high quests greyed, \"- needs level nn\" in the title", greyed)
+        check(tab .. ": too-high quests, the soonest first", sorted)
+    end
+    -- The summary counts only what's listed.
+    local summary = DJ.Summary:GetText() or ""
+    local total = summary:match("of (%d+) in your log")
+    check("summary: the quests you can't get aren't counted", tonumber(total) == #plan.quests - (plan.counts.done or 0) - n.blocked,
+        summary)
+    PLAYER.faction, PLAYER.level = savedFaction, savedLevel
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-04 (user: "for quest locked by rep show those greyed out as
+-- well and show what rep we need and our standing"). Blackrock Depths'
+-- Favor Amongst the Brotherhood quests need Thorium Brotherhood (59)
+-- reputation; Corruption-style profession quests stay out.
+do
+    local savedFaction, savedLevel = PLAYER.faction, PLAYER.level
+    for _, lvl in ipairs({ 60, 30 }) do
+        PLAYER.faction, PLAYER.level = "Horde", lvl
+        AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+        local brd = Index:Get(811)
+        local plan = Plan:Evaluate(brd)
+        local row
+        for _, r in ipairs(plan.quests) do if r.id == 6642 then row = r end end
+        local d = row and type(row.detail) == "table" and row.detail or {}
+        check(("level %d: reputation-locked quest kept as rep"):format(lvl), row and row.state == "rep", row and row.state)
+        check(("level %d: it knows the faction and the standing"):format(lvl), d.faction == 59 and tonumber(d.need) ~= nil,
+            tostring(d.faction) .. " " .. tostring(d.need))
+        check(("level %d: and the level, when that's missing too"):format(lvl), (lvl < 60) == (d.level ~= nil), tostring(d.level))
+        local stateOf = {}
+        for _, r in ipairs(plan.quests) do stateOf[r.id] = r.state end
+        check(("level %d: a profession quest stays out (The Spectral Chalice)"):format(lvl),
+            stateOf[4083] == nil or stateOf[4083] == "blocked", stateOf[4083])
+        Q.DungeonFocus:SetJournal(brd.id)
+        DJ:SetTab("quests")
+        ok(("level %d: journal renders"):format(lvl), function() DJ:Render() end)
+        local text, right
+        if plan.phase == "gather" then
+            -- Its card in Quests to gather.
+            local card
+            for i = 1, #DJ.Rows do
+                local r = DJ.Rows[i]
+                if r:IsShown() and r.kind == "quest" and r.goal == 6642 then card = r end
+            end
+            text = card and card.text:GetText() or ""
+            right = card and card.right and card.right:GetText() or ""
+        else
+            -- (Nothing to gather yet at this level: the section starts
+            -- folded, so its lines as the card would show them.)
+            local sub
+            right, sub = DJ:StateText(row)
+            text = "- " .. DJ:NeedText(row) .. "\n" .. (sub or "")
+            right = right or ""
+        end
+        if plan.phase == "gather" then
+            check(("level %d: its card is greyed"):format(lvl), text:find("^|cff7f7f7f") ~= nil, text)
+        end
+        -- The title says what it needs; the line under it, where you stand
+        -- (the user: "in the title it should be noted").
+        local title, under = text:match("^([^\n]*)\n(.*)$")
+        check(("level %d: the title says the reputation needed"):format(lvl),
+            title ~= nil and title:find("- needs Neutral 1/3000 with ", 1, true) ~= nil, text)
+        check(("level %d: the line under it says yours"):format(lvl), under ~= nil
+            and (under:find("You're ", 1, true) ~= nil or under:find("You haven't met", 1, true) ~= nil), text)
+        if lvl < 60 then
+            check("level 30: and the level too, in the title", title ~= nil and title:find("and level 60", 1, true) ~= nil, text)
+        else
+            check("level 60: no level in it", title ~= nil and title:find("and level", 1, true) == nil, text)
+        end
+        check(("level %d: Reputation on the right"):format(lvl), right:find("Reputation", 1, true) ~= nil, right)
+    end
+    -- Standings in words.
+    check("standing: 3000 is Friendly", DJ:StandingText(3000) == "Friendly", DJ:StandingText(3000))
+    check("standing: 1200 is Neutral 1200/3000", DJ:StandingText(1200, true) == "Neutral 1200/3000", DJ:StandingText(1200, true))
+    check("standing: 10500 is Honored 1500/12000", DJ:StandingText(10500, true) == "Honored 1500/12000", DJ:StandingText(10500, true))
+    PLAYER.faction, PLAYER.level = savedFaction, savedLevel
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-04 (user: "YOU KIND OF MISSED ON THE HIDING QUEST I CANT DO ...
+-- things like race class faction or profession should be hidden from the
+-- gather list entirely"). Asked again at the level it needs, a quest that
+-- also needed an earlier quest stopped at "needs quest" and was kept as
+-- "Level nn", whatever else barred it; and a quest whose earlier step only
+-- another race can take was offered as that chain's first pickup.
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    local function setChar(faction, race, class, level)
+        PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = faction, race, class, level
+        Q.Rules._raceBit = nil
+        AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    end
+    local function byName(name)
+        for _, e in ipairs(Index:List()) do if e.name == name then return e end end
+    end
+    local function stateIn(e, id)
+        local plan = e and Plan:Evaluate(e)
+        for _, r in ipairs(plan and plan.quests or {}) do if r.id == id then return r.state, r end end
+    end
+    -- No professions (the harness lists no skills): Blacksmithing's quests
+    -- stay out below their level too.
+    setChar("Horde", 2, "WARRIOR", 40)
+    local lbrs, ubrs = byName("Lower Blackrock Spire"), byName("Upper Blackrock Spire")
+    local st = stateIn(lbrs, 5124)
+    check("level 40, no Blacksmithing: Fiery Plate Gauntlets left out (not Level)", st == nil or st == "blocked", st)
+    st = stateIn(ubrs, 5127)
+    check("level 40, no Blacksmithing: The Demon Forge left out (not Level)", st == nil or st == "blocked", st)
+    -- Ones that only need the level stay, with it in the title.
+    local _, seal = stateIn(lbrs, 4742)
+    check("level 40: Seal of Ascension kept as Level", seal and seal.state == "level", seal and seal.state)
+    -- The Wrath of Rath'mael needs Rear Guard Patrol's follow-up, which only
+    -- Orcs and Undead get.
+    local ruins = byName("Ruins of Lordaeron")
+    setChar("Horde", 6, "DRUID", 60)
+    st = stateIn(ruins, 92422)
+    check("Tauren: The Wrath of Rath'mael left out (its chain is Orc and Undead only)", st == nil or st == "blocked", st)
+    setChar("Horde", 5, "PRIEST", 60)
+    st = stateIn(ruins, 92422)
+    check("Undead: The Wrath of Rath'mael kept", st ~= nil and st ~= "blocked", st)
+    -- Another class's version is never listed, at any level.
+    -- (The Greatest Race of Hunters, Dire Maul North; Just Compensation,
+    -- the first example, is the Tier 0.5 page's only now.)
+    setChar("Alliance", 3, "HUNTER", 40)
+    st = stateIn(byName("Dire Maul (North)"), 7503)
+    check("Hunter, level 40: its own The Greatest Race of Hunters kept as Level", st == "level", st)
+    setChar("Alliance", 1, "PALADIN", 40)
+    st = stateIn(byName("Dire Maul (North)"), 7503)
+    check("Paladin, level 40: the Hunter's The Greatest Race of Hunters left out", st == nil or st == "blocked", st)
+    -- A Horde player's recording of a quest says nothing about which of its
+    -- "any one of" quests came first: the Alliance's stay Alliance's.
+    check("The Sunken Temple (Alliance) isn't Horde's for a recorded follow-up",
+        not Q.Rules:RecordedForFaction(3445, "Horde"))
+    check("Argent Dawn Commission (Alliance) isn't Horde's either", not Q.Rules:RecordedForFaction(5401, "Horde"))
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-04, the user: "operative bijou is marked leads to lower black
+-- rock spire, but the turn in is inside of lbrs and it leads to another
+-- quest inside, it should be under the turn in inside section", and "sewl
+-- of accencsion can be picked up inside lbrs show it there despite being
+-- greyed out it should still be greyed out".
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 56
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local lbrs
+    for _, e in ipairs(Index:List()) do if e.name == "Lower Blackrock Spire" then lbrs = e end end
+    local F = Q.DungeonFocus
+    -- Operative Bijou (4981): no objectives, handed in to Bijou inside;
+    -- leads to Bijou's Belongings and Bijou's Reconnaissance Report (4983).
+    LOG[#LOG + 1] = { questID = 4981, title = "Operative Bijou", objectives = {}, level = 59, ready = true }
+    Q.State.Serial = Q.State.Serial + 1
+    local plan = Plan:Evaluate(lbrs)
+    local row
+    for _, r in ipairs(plan.quests) do if r.id == 4983 then row = r end end
+    check("Bijou's Reconnaissance Report: its step in the log, to hand in", row and row.state == "turnin" and row.step == 4981,
+        row and (tostring(row.state) .. " " .. tostring(row.step)))
+    check("Operative Bijou: handed in inside", row and row.turnInInside == true)
+    check("it isn't gathering left", (plan.gatherLeft or 0) == (plan.counts.pickup or 0) + (plan.counts.chain or 0)
+        + (plan.counts.turnin or 0) - 1, plan.gatherLeft)
+    check("the tracker keeps it in every phase", plan.allow[4981] == true)
+    local q = Q.State:GetQuest(4981)
+    check("tracker heading: Turn in inside", F:GroupFor(q, plan) == "Turn in inside " .. lbrs.name, F:GroupFor(q, plan))
+    F:SetJournal(lbrs.id)
+    DJ:SetTab("quests")
+    ok("journal with Operative Bijou in the log", function() DJ:Render() end)
+    -- Operative Bijou is on Lower Blackrock Spire's list itself too: one
+    -- card for it (the user: "we have operative bijou twice keep the one
+    -- that shows the chain on expand").
+    local section, card
+    local where, bijou = {}, 0
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r:IsShown() then
+            if r.kind == "section" then section = r.section
+            elseif r.kind == "quest" then
+                if r.questID == 4981 then bijou = bijou + 1; card = r; where[4981] = section end
+                if r.goal == 4742 then where[4742] = section end
+            end
+        end
+    end
+    check("journal: Operative Bijou once", bijou == 1, bijou)
+    check("journal: Operative Bijou under Turn in inside", where[4981] == "q_turninside", where[4981])
+    -- Opened, as a Leads to card shows its chain.
+    if card and card.cardFold and DJ:IsFolded(card.cardFold, true) then
+        DJ:ToggleFold(card.cardFold, true)
+        DJ:Render()
+    end
+    local steps = {}
+    local after = false
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r:IsShown() then
+            if r.kind == "quest" then
+                after = r.questID == 4981
+                if after then card = r end
+            elseif after and r.kind == "step" then
+                steps[#steps + 1] = r.questID
+            end
+        end
+    end
+    check("journal: opened, the chain's steps: Operative Bijou, Bijou's Belongings, the report",
+        table.concat(steps, ",") == "4981,4982,4983", table.concat(steps, ","))
+    local text = card and card.text:GetText() or ""
+    check("journal: it shows the step, where it's handed in and what it leads to",
+        text:find("Operative Bijou", 1, true) ~= nil and text:find("Bijou", 1, true) ~= nil
+        and text:find("leads to Bijou's Reconnaissance Report", 1, true) ~= nil and text:find("step 1 of", 1, true) ~= nil, text)
+    check("journal: Turn in inside on the right", card and (card.right:GetText() or ""):find("Turn in inside", 1, true) ~= nil,
+        card and card.right:GetText())
+    -- Seal of Ascension (4742), from Vaelan inside: too high at 56, so
+    -- greyed, under Pick up inside.
+    local seal
+    for _, r in ipairs(plan.quests) do if r.id == 4742 then seal = r end end
+    check("Seal of Ascension at 56: too high, picked up inside", seal and seal.state == "level" and seal.pickInside == true,
+        seal and tostring(seal.state))
+    check("journal: Seal of Ascension under Pick up inside, not Quests to gather", where[4742] == "q_inside", where[4742])
+    -- The Fast order (Dungeon mode on it) stops before the turn-in inside.
+    local Route = Q.DungeonRoute
+    F:SetDungeon(lbrs.id, true)
+    F:SetMode("dungeon")
+    Route.cache = nil
+    local built = Route:Get()
+    local inside, any = false, false
+    for _, st in ipairs(built and built.stops or {}) do
+        any = true
+        if st.questID == 4981 or st.questID == 4982 then inside = true end
+    end
+    check("Fast order: other stops, but none for Operative Bijou's turn-in or after it", any and not inside)
+    F:SetMode("quests")
+    LOG[#LOG] = nil
+    Q.State.Serial = Q.State.Serial + 1
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-04, the user: "gathering for lower and upper both show breast
+-- plate and legplates of the chromatic defier the real deal is this quest
+-- starts inside upper from a dragonsapwn named awbee ... just mark this as
+-- picked up inside and mark the start of the chain".
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 55
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local lbrs, ubrs
+    for _, e in ipairs(Index:List()) do
+        if e.name == "Lower Blackrock Spire" then lbrs = e end
+        if e.name == "Upper Blackrock Spire" then ubrs = e end
+    end
+    local function rowIn(e, id)
+        for _, r in ipairs(Plan:Evaluate(e).quests) do if r.id == id then return r end end
+    end
+    check("Chromatic armour off Lower Blackrock Spire's list", rowIn(lbrs, 5166) == nil and rowIn(lbrs, 5167) == nil)
+    for _, id in ipairs({ 5166, 5167 }) do
+        local r = rowIn(ubrs, id)
+        check(("%d: too high, its chain starting with The Matron Protectorate, picked up inside"):format(id),
+            r and r.state == "level" and r.step == 5160 and r.pickInside == true,
+            r and (tostring(r.state) .. " step " .. tostring(r.step)))
+    end
+    Q.DungeonFocus:SetJournal(ubrs.id)
+    DJ:SetTab("quests")
+    ok("journal on Upper Blackrock Spire", function() DJ:Render() end)
+    -- One card, for the quest the chain starts with (the user: "it should
+    -- show the quest that starts the chain not these 2").
+    local r1, r2 = rowIn(ubrs, 5166), rowIn(ubrs, 5167)
+    check("one card for the pair: Legplates goes with Breastplate's", r2 and r2.dupOf == 5166 and r1
+        and r1.leadsToAll and table.concat(r1.leadsToAll, ",") == "5166,5167")
+    local section, where, text, cards, card = nil, nil, "", 0, nil
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r:IsShown() then
+            if r.kind == "section" then section = r.section
+            elseif r.kind == "quest" and (r.goal == 5166 or r.goal == 5167 or r.questID == 5160) then
+                cards = cards + 1
+                where, text, card = section, r.text:GetText() or "", r
+            end
+        end
+    end
+    check("journal: one card", cards == 1, cards)
+    check("journal: it's The Matron Protectorate", card and card.questID == 5160, card and card.questID)
+    check("journal: under Pick up inside, greyed", where == "q_inside" and text:find("^|cff7f7f7f") ~= nil, where)
+    check("journal: its title says what it needs", text:find("The Matron Protectorate", 1, true) ~= nil
+        and text:find(" - needs level 57", 1, true) ~= nil, text)
+    check("journal: folded, it still says who gives it and what it leads to",
+        text:find("Awbee - leads to Breastplate of the Chromatic Flight and Legplates of the Chromatic Defier", 1, true) ~= nil, text)
+    -- "n later" counts cards: the pair once.
+    local plan, cardsLater = Plan:Evaluate(ubrs), 0
+    for _, r in ipairs(plan.quests) do
+        if (r.state == "level" or r.state == "rep") and not r.dupOf then cardsLater = cardsLater + 1 end
+    end
+    check("journal: 'n later' counts the pair once", plan.later == cardsLater
+        and plan.later < (plan.counts.level or 0) + (plan.counts.rep or 0)
+        and (DJ.Summary:GetText() or ""):find(cardsLater .. " later", 1, true) ~= nil, DJ.Summary:GetText())
+    -- Opened: the chain, then both quests.
+    if card and card.cardFold and DJ:IsFolded(card.cardFold, true) then
+        DJ:ToggleFold(card.cardFold, true)
+        DJ:Render()
+    end
+    local steps, after = {}, false
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r:IsShown() then
+            if r.kind == "quest" then after = r.questID == 5160
+            elseif after and r.kind == "step" then steps[#steps + 1] = r.questID end
+        end
+    end
+    check("journal: opened, the chain to both", table.concat(steps, ",") == "5160,5161,5162,5164,5166,5167", table.concat(steps, ","))
+    -- Only those two (the user, 2026-12-05: "i only wanted you t touch the
+    -- quest i named in the prompts"): nothing else is a card for its
+    -- chain's first quest, or merged into one; greyed quests are
+    -- themselves.
+    local others, notSelf = {}, {}
+    local named = { ["Egg Collection"] = 1, ["Menethil's Gift"] = 1, ["Cap of the Scarlet Savant"] = 1,
+        ["Leggings of Arcana"] = 1, ["Breastplate of Bloodthirst"] = 1, ["Libram of Rapidity"] = 1,
+        ["The Lich, Ras Frostwhisper"] = 1, ["Dawn's Gambit"] = 1 }
+    for _, e in ipairs(Index:List()) do
+        for _, row in ipairs(Plan:Evaluate(e).quests) do
+            if (row.startCard or row.leadsToAll or (row.dupOf and not row.leadsTo and Q.Catalog:JournalStart(row.id) == nil
+                and not (Q.State:IsInLog(row.dupOf)))) and row.id ~= 5166 and row.id ~= 5167 then
+                others[#others + 1] = e.name .. ":" .. row.id
+            end
+            local h = Q.Catalog:GetHeader(row.id)
+            if h and named[h.name] and (row.state == "level" or row.state == "rep") and row.step ~= row.id then
+                notSelf[#notSelf + 1] = h.name .. ">" .. tostring(row.step)
+            end
+        end
+    end
+    check("only the Chromatic armour has a card for its chain's first quest", #others == 0, table.concat(others, ","))
+    check("Egg Collection, Menethil's Gift, Stratholme's armour, ... greyed as themselves", #notSelf == 0,
+        table.concat(notSelf, ","))
+    -- A step in the log: the row is that step's, even with the armour too
+    -- high (Leads to, not a greyed Level row).
+    LOG[#LOG + 1] = { questID = 5160, title = "The Matron Protectorate", objectives = {}, level = 60, ready = true }
+    Q.State.Serial = Q.State.Serial + 1
+    local r = rowIn(ubrs, 5166)
+    check("with The Matron Protectorate in the log: that step, to hand in", r and r.state == "turnin" and r.step == 5160,
+        r and (tostring(r.state) .. " step " .. tostring(r.step)))
+    LOG[#LOG] = nil
+    Q.State.Serial = Q.State.Serial + 1
+    -- Another class's step on the chain's path names the quest itself.
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 50
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local bad = {}
+    for _, e in ipairs(Index:List()) do
+        for _, row in ipairs(Plan:Evaluate(e).quests) do
+            if (row.state == "level" or row.state == "rep") and row.step ~= row.id and Q.Catalog:OtherClassQuest(row.step) then
+                bad[#bad + 1] = row.id .. ">" .. row.step
+            end
+        end
+    end
+    check("no greyed row names another class's step to start with", #bad == 0, table.concat(bad, ","))
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-04, the user: "urok doomhowl on lowers is marked ot the side
+-- turn in inside but it should say in your log, the quest isnt done at my
+-- state i still need to collect the mojo".
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 56
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local lbrs
+    for _, e in ipairs(Index:List()) do if e.name == "Lower Blackrock Spire" then lbrs = e end end
+    LOG[#LOG + 1] = { questID = 4867, title = "Urok Doomhowl", objectives = { { text = "Omokk's Head: 0/1", finished = false } },
+        level = 60, ready = false }
+    Q.State.Serial = Q.State.Serial + 1
+    local function urok()
+        Q.DungeonFocus:SetJournal(lbrs.id)
+        DJ:SetTab("quests")
+        DJ:Render()
+        local section
+        for i = 1, #DJ.Rows do
+            local r = DJ.Rows[i]
+            if r:IsShown() then
+                if r.kind == "section" then section = r.section
+                elseif r.kind == "quest" and r.questID == 4867 then return r, section end
+            end
+        end
+    end
+    local card, section = urok()
+    local right = card and (card.right:GetText() or "") or ""
+    check("Urok Doomhowl not done: under Inside, 'In your log'", section == "q_held",
+        section)
+    check("Urok Doomhowl not done: not 'Turn in inside'", card and not right:find("Turn in inside", 1, true)
+        and right:find("In your log", 1, true) ~= nil, right)
+    LOG[#LOG].ready = true
+    Q.State.Serial = Q.State.Serial + 1
+    card, section = urok()
+    right = card and (card.right:GetText() or "") or ""
+    check("Urok Doomhowl done: Turn in inside", section == "q_turninside" and right:find("Turn in inside", 1, true) ~= nil,
+        tostring(section) .. " " .. right)
+    LOG[#LOG] = nil
+    Q.State.Serial = Q.State.Serial + 1
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+do
+    local C = Q.Catalog
+    local goals = AzerothAtlas.QuestData.DungeonGoals or {}
+    -- Then (2026-12-05) the whole chain: "we only want to show this entire
+    -- chain in the tier 0.5 quest chain, we have a whole section just for
+    -- those". Every quest of the page's chains, and each class's version
+    -- of a step (the same name), in no dungeon's list; the page keeps its
+    -- own.
+    local DI = Index
+    local t05ids, t05names, page = {}, {}, nil
+    for _, e in ipairs(DI:Chains()) do if e.name == "Tier 0.5" then page = e end end
+    local function addT05(id)
+        t05ids[id] = true
+        local h = C:GetHeader(id)
+        if h and h.name then t05names[h.name] = true end
+    end
+    for _, q in ipairs(page and page.data.quests or {}) do
+        addT05(q.id)
+        for _, id in ipairs(DI:Chain(q.id)) do addT05(id) end
+        for _, id in ipairs((AzerothAtlas.QuestData.UnlockChains or {})[q.id] or {}) do addT05(id) end
+    end
+    local t05, onPage = {}, 0
+    for entry, list in pairs(goals) do
+        for _, g in ipairs(list) do
+            local h = C:GetHeader(g)
+            local inChain = t05ids[g] or (h and t05names[h.name])
+            if tostring(entry):find("^chain:") then
+                if inChain then onPage = onPage + 1 end
+            elseif inChain then
+                t05[#t05 + 1] = entry .. ":" .. g
+            end
+        end
+    end
+    check("Tier 0.5 page found, its chain known", page ~= nil and t05names["Final Preparations"]
+        and t05names["Three Kings of Flame"] and t05names["Just Compensation"])
+    check("no Tier 0.5 quest in a dungeon's list (Final Preparations, Return to Bodley, ...)", #t05 == 0,
+        table.concat(t05, ","))
+    check("the Tier 0.5 page keeps its own", onPage > 0, onPage)
+    check("...still quests in the game", not C:IsBlacklisted(8996) and not C:IsBlacklisted(8940) and C.Quests[8996] ~= nil
+        and not C:IsBlacklisted(8994))
+end
+
+-- 2026-12-05, the user: "for upper the quest blackhands command is showing
+-- to pick up from just outisde the brs entrance, this quest is not in game
+-- yet hide it"; "for lower the quest mothers milk ... should not be under
+-- outside dungeon ... we want it under the inside list ... add notes on
+-- this to make players understand to get posioned form the boss then
+-- hurry to flames crest".
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 58
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local lbrs, ubrs
+    for _, e in ipairs(Index:List()) do
+        if e.name == "Lower Blackrock Spire" then lbrs = e end
+        if e.name == "Upper Blackrock Spire" then ubrs = e end
+    end
+    local function rowIn(e, id)
+        for _, r in ipairs(Plan:Evaluate(e).quests) do if r.id == id then return r end end
+    end
+    check("Blackhand's Command: not in game, hidden", Q.Catalog:IsBlacklisted(7761) and rowIn(ubrs, 7761) == nil
+        and rowIn(lbrs, 7761) == nil)
+    LOG[#LOG + 1] = { questID = 4866, title = "Mother's Milk", objectives = { { text = "Milked: 0/1", finished = false } },
+        level = 60, ready = false }
+    Q.State.Serial = Q.State.Serial + 1
+    local r = rowIn(lbrs, 4866)
+    check("Mother's Milk in the log: an inside quest, not outside", r and r.state == "packed" and not r.outside,
+        r and (tostring(r.state) .. " outside " .. tostring(r.outside)))
+    check("Mother's Milk: Lower Blackrock Spire's only", rowIn(ubrs, 4866) == nil)
+    Q.DungeonFocus:SetJournal(lbrs.id)
+    DJ:SetTab("quests")
+    DJ:Render()
+    local section
+    for i = 1, #DJ.Rows do
+        local row = DJ.Rows[i]
+        if row:IsShown() then
+            if row.kind == "section" then section = row.section
+            elseif row.kind == "quest" and row.questID == 4866 then break end
+        end
+    end
+    check("journal: Mother's Milk under Inside Lower Blackrock Spire", section == "q_held", section)
+    local group = Q.DungeonFocus:GroupFor(Q.State:GetQuest(4866), Plan:Evaluate(lbrs)) or ""
+    check("tracker: Mother's Milk with the inside quests", group:find("^Inside") ~= nil, group)
+    local note = Q.Catalog:ObjectiveNote(4866, "Milked: 0/1")
+    local text = note and ((note.note or "") .. " " .. (note.tip or "")) or ""
+    check("its note: get poisoned by Mother Smolderweb, hurry to Ragged John in Flame Crest",
+        text:find("Mother Smolderweb", 1, true) ~= nil and text:find("Flame Crest", 1, true) ~= nil
+        and text:find("Kargath", 1, true) ~= nil and note.gotoPlace ~= nil, text)
+    LOG[#LOG] = nil
+    Q.State.Serial = Q.State.Serial + 1
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-05, the user, level 56 Horde with For The Horde! (kill Rend,
+-- in Upper Blackrock Spire; step 4 of Blood of the Black Dragon
+-- Champion's chain): "the tracker on the gather section it has 8+ steps
+-- going through this chain ... at my current state do quest inside
+-- dungeon hide rest of chain from the fast tracker steps, once the quest
+-- is done move it to the turn in state, after the quest is turned in, show
+-- all the next steps to get to blood of the back dragon champion in the
+-- fast tracker".
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 56
+    DONE[98325], DONE[4903], DONE[4941] = true, true, true
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local ubrs
+    for _, e in ipairs(Index:List()) do if e.name == "Upper Blackrock Spire" then ubrs = e end end
+    local F, Route = Q.DungeonFocus, Q.DungeonRoute
+    local chainIds = { [4974] = 1, [6602] = 1 }
+    for _, id in ipairs(Index:Chain(6602)) do chainIds[id] = 1 end
+    local function state()
+        Q.State.Serial = Q.State.Serial + 1
+        local plan = Plan:Evaluate(ubrs)
+        local rows = {}
+        for _, r in ipairs(plan.quests) do rows[r.id] = r end
+        F:SetDungeon(ubrs.id, true)
+        F:SetMode("dungeon")
+        Route.cache = nil
+        local built = Route:Get()
+        local chainStops = 0
+        for _, st in ipairs(built and (built.stops or built) or {}) do
+            if type(st) == "table" and st.questID and chainIds[st.questID] and st.questID ~= 4974 then
+                chainStops = chainStops + 1
+            end
+        end
+        return plan, rows, chainStops
+    end
+    -- As the user has it: Operative Bijou in the log too, to hand in inside.
+    LOG[#LOG + 1] = { questID = 4981, title = "Operative Bijou", objectives = {}, level = 59, ready = true }
+    LOG[#LOG + 1] = { questID = 4974, title = "For The Horde!",
+        objectives = { { text = "Head of Rend Blackhand: 0/1", finished = false } }, level = 60, ready = false }
+    local plan, rows, stops = state()
+    check("For The Horde!, Rend alive: an inside quest", rows[4974] and rows[4974].state == "packed" and not rows[4974].outside)
+    check("...Blood of the Black Dragon Champion waits for it", rows[6602] and rows[6602].dupHeld == true)
+    check("...nothing to gather: Ready", plan.gatherLeft == 0 and plan.phase == "ready",
+        tostring(plan.gatherLeft) .. " " .. tostring(plan.phase))
+    check("...no Fast order steps through the chain", stops == 0, stops)
+    LOG[#LOG].ready = true
+    LOG[#LOG].objectives[1].finished = true
+    plan, rows, stops = state()
+    check("For The Horde! done: to turn in (Thrall)", rows[4974] and rows[4974].state == "ready" and not rows[4974].turnInInside)
+    check("...the chain still waits", rows[6602] and rows[6602].dupHeld == true and stops == 0 and plan.gatherLeft == 0,
+        tostring(plan.gatherLeft) .. " " .. stops)
+    local group = F:GroupFor(Q.State:GetQuest(4974), plan) or ""
+    check("...tracker: not with the inside quests", not group:find("^Inside"), group)
+    LOG[#LOG] = nil
+    DONE[4974] = true
+    plan, rows, stops = state()
+    check("handed in: on to Blood of the Black Dragon Champion, What the Wind Carries first",
+        rows[6602] and rows[6602].step == 6566 and not rows[6602].dupHeld, rows[6602] and tostring(rows[6602].step))
+    check("...its steps in the Fast order", plan.phase == "gather" and stops > 0, tostring(plan.phase) .. " " .. stops)
+    LOG[#LOG] = nil
+    DONE[98325], DONE[4903], DONE[4941], DONE[4974] = nil, nil, nil, nil
+    Q.State.Serial = Q.State.Serial + 1
+    Route.cache = nil
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-05, the user, Blackmaw Hold, level 56 Horde: "You land by some
+-- quest givers and the fast routing sends you way off to a further quest
+-- giver ... right by the flight path where you land ... picking that one up
+-- step 1". And, The Legashi Threat handed in, Blackmaw Pouches picked up:
+-- "fast tracker tells us turn in black maw pouches pick up black maw
+-- pouches pick up report rageroar and the fast tracker gets stuck there
+-- because i would need to go to dungeon and do quest to turn it in, then
+-- also i wouldnt be able to pick it up again this is a glitch".
+-- 2026-12-06, the user: "I cannot pick up report to rageroar on the twin
+-- bears until I am neutral with timbermaw hold, reflec this in journal and
+-- tracker and track the rep status"; Feeding Time! is picked up from the
+-- Flesh-Eating Lasher near the end of the dungeon (Wowhead); "make the pick
+-- up inside dungeon section collapsable like the rest".
+do
+    -- Stops near where you stand come first. The cheapest walk alone left
+    -- the near one (n, ~90 yards) for the way back to the dungeon.
+    local function node(key, x, y)
+        return { key = key, kind = "pickup", questID = 1, res = { x = x, y = y, cont = 1 }, pre = {} }
+    end
+    local seq = Q.DungeonRoute._order({ node("far", 300, 0), node("near", 0, 20) }, 0, 0, 1, { x = 0, y = 25, cont = 1 })
+    check("order: the quest giver by you first", seq[1] and seq[1].key == "near", seq[1] and seq[1].key)
+    seq = Q.DungeonRoute._order({ node("far", 300, 0), node("past", 0, 40) }, 0, 0, 1, { x = 0, y = 45, cont = 1 })
+    check("order: one farther off (180 yards) can still wait", seq[1] and seq[1].key == "far", seq[1] and seq[1].key)
+
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 5, "PRIEST", 56
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local bmh
+    for _, e in ipairs(Index:List()) do if e.name == "Blackmaw Hold" then bmh = e end end
+    check("Blackmaw Hold found", bmh ~= nil)
+    local goals = {}
+    for _, id in ipairs(Index:Goals(bmh)) do goals[id] = true end
+    check("one Blackmaw Pouches: not the second (96246)", goals[97327] and not goals[96246])
+    check("Blackmaw Pouches is done inside Blackmaw Hold", Q.Catalog:GetQuestDungeon(97327) == bmh.key,
+        tostring(Q.Catalog:GetQuestDungeon(97327)))
+    local at = {}
+    for i, id in ipairs(Index:Chain(92065)) do at[id] = i end
+    check("Blackmaw Reclamation: Forever Dungeon Journal's chain (Report to Rageroar after The Legashi Threat)",
+        at[86746] and at[86752] and at[86746] < at[86752] and not at[97327])
+    local F, Route = Q.DungeonFocus, Q.DungeonRoute
+    local function stops()
+        Q.State.Serial = Q.State.Serial + 1
+        local plan = Plan:Evaluate(bmh)
+        F:SetDungeon(bmh.id, true)
+        F:SetMode("dungeon")
+        Route.cache = nil
+        local built = Route:Get()
+        local keys = {}
+        for _, st in ipairs(built and built.stops or {}) do keys[st.key] = true end
+        local rows = {}
+        for _, r in ipairs(plan.quests) do rows[r.id] = r end
+        return keys, rows
+    end
+    DONE[86746] = true
+    REP[576] = -1500     -- Unfriendly 1500/3000 with Timbermaw Hold
+    local keys, rows = stops()
+    check("Legashi Threat handed in: pick up Blackmaw Pouches", keys["p:97327"])
+    check("...not handed in before the run, no second one",
+        not keys["t:97327"] and not keys["p:96246"])
+    -- Report to Rageroar and The Twin Bears wait for Neutral with Timbermaw
+    -- Hold: no stops, greyed in the journal with where you stand.
+    check("Unfriendly: Report to Rageroar isn't offered", not Q.Catalog:IsAvailableNow(86752, Plan:Opts()))
+    check("...no stops for it or The Twin Bears", not keys["p:86752"] and not keys["p:92066"])
+    local r65, r66 = rows[92065], rows[92066]
+    check("...Blackmaw Reclamation waits on the reputation, at Report to Rageroar",
+        r65 and r65.state == "rep" and r65.step == 86752 and type(r65.detail) == "table"
+        and r65.detail.faction == 576 and r65.detail.need == 0, r65 and r65.state)
+    check("...The Twin Bears too", r66 and r66.state == "rep", r66 and r66.state)
+    Q.DungeonFocus:SetJournal(bmh.id)
+    local _, sub = DJ:StateText(r65)
+    check("journal: needs Neutral, and where you stand",
+        DJ:NeedText(r65):find("needs Neutral", 1, true) ~= nil and (sub or ""):find("Unfriendly 1500/3000", 1, true) ~= nil,
+        DJ:NeedText(r65) .. " / " .. tostring(sub))
+    local plan = Plan:Evaluate(bmh)
+    local needs = Panel.RepNeeds(plan)
+    check("tracker: one Timbermaw Hold line for both quests",
+        #needs == 1 and needs[1].faction == 576 and needs[1].need == 0 and #needs[1].quests == 2, #needs)
+    local text, right = Panel.RepRowText(needs[1] or { faction = 576 })
+    check("tracker: its standing, and what it needs",
+        text:find("Unfriendly 1500/3000", 1, true) ~= nil and right:find("needs Neutral", 1, true) ~= nil, text .. " | " .. right)
+    local prow = {}
+    local function addPanel(dp, font, t, dist)
+        local r = NEW_FRAME()
+        r.dp, r.text, r.active, r.label = dp, NEW_FRAME(), NEW_FRAME(), t
+        prow[#prow + 1] = r
+        return r
+    end
+    Panel:Render(addPanel, 230)
+    local repRow
+    for _, r in ipairs(prow) do if r.dp.what == "rep" then repRow = r end end
+    check("tracker: the reputation row is there", repRow ~= nil)
+    ok("tracker: its tooltip and click", function() if repRow then Panel:Enter(repRow); Panel:Click(repRow, "LeftButton") end end)
+    REP[576] = 300
+    Q.Rules.Serial = Q.Rules.Serial + 1
+    keys, rows = stops()
+    check("Neutral: Report to Rageroar and The Twin Bears to pick up", keys["p:86752"] and keys["p:92066"])
+    check("...and no reputation line", #Panel.RepNeeds(Plan:Evaluate(bmh)) == 0)
+    REP[576] = -1500
+    Q.Rules.Serial = Q.Rules.Serial + 1
+    LOG[#LOG + 1] = { questID = 97327, title = "Blackmaw Pouches",
+        objectives = { { text = "Blackmaw Pouch: 0/5", finished = false } }, level = 60, ready = false }
+    keys, rows = stops()
+    check("Blackmaw Pouches in the log: inside", rows[97327] and rows[97327].state == "packed")
+    check("...no stops for it or Report to Rageroar", not keys["t:97327"] and not keys["p:86752"])
+    LOG[#LOG] = nil
+    -- Feeding Time!: picked up inside, from the Flesh-Eating Lasher near the
+    -- end; not a pickup outside with no place.
+    local r67 = rows[92067]
+    check("Feeding Time!: picked up inside", r67 and r67.state == "inside", r67 and r67.state)
+    check("...no Fast order stop for it", not keys["p:92067"])
+    local where = Panel.InsideWhere(bmh, 92067) or ""
+    check("...near the end, and what to bring", where:find("near the end", 1, true) ~= nil
+        and where:find("Fel-Tainted Flesh", 1, true) ~= nil, where)
+    _, sub = DJ:StateText(r67)
+    check("journal: says the same", (sub or ""):find("near the end", 1, true) ~= nil, sub)
+    -- The Pick up inside section folds.
+    plan = Plan:Evaluate(bmh)
+    local function inside()
+        prow = {}
+        Panel:InsideRows(addPanel, bmh, plan.insidePickups)
+        return prow
+    end
+    local open = inside()
+    check("pick up inside: '-' and its quests", open[1] and open[1].label:find("^|cffa0a0a0%-") ~= nil and #open > 1,
+        open[1] and open[1].label)
+    Panel:Click(open[1], "LeftButton")
+    local shut = inside()
+    check("click: folded, '+' and nothing under it", Panel:IsInsideFolded() and #shut == 1
+        and shut[1].label:find("^|cffa0a0a0%+") ~= nil, #shut)
+    check("folded: room kept for the heading only", Panel:AfterRows() < 1 + #plan.insidePickups * 2)
+    ok("pick up inside heading's tooltip and right-click", function() Panel:Enter(shut[1]); Panel:Click(shut[1], "RightButton") end)
+    check("right-click doesn't fold it back", Panel:IsInsideFolded())
+    Panel:Click(shut[1], "LeftButton")
+    check("click again: open", not Panel:IsInsideFolded() and #inside() > 1)
+    DONE[86746], REP[576] = nil, nil
+    Q.State.Serial = Q.State.Serial + 1
+    Route.cache = nil
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-07, the user, Scholomance: "dungeon tracker has us pick up the
+-- invaders sourge stone quest ( 3 times from all three quest givers as if
+-- they are sepearte, in forever its just Argent Officer Garush that gives
+-- the quest as far as i know ) Further more this is not a quest you pick
+-- up, you just collect the items and turn them in the quest are repeatable
+-- too so there is no pick up these quest not for any of the 3 stone types
+-- thes quest are also showing up for dire maul quest line gathering".
+-- fixes/scourgestones.toml, not-in-game.toml (Light's Hope's).
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    local savedCount = _G.GetItemCount
+    local BAG = {}
+    _G.GetItemCount = function(id) return BAG[id] or 0 end
+    local function as(faction, race, class)
+        PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = faction, race, class, 60
+        Q.Rules._raceBit = nil
+        AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    end
+    local scholo
+    for _, e in ipairs(Index:List()) do if e.name == "Scholomance" then scholo = e end end
+    check("Scholomance found", scholo ~= nil)
+    local STONES = { 5402, 5403, 5404, 5406, 5407, 5408, 5508, 5509, 5510 }
+    -- Off Scholomance's list (hand fix journal_drop; the user, 2026-12-09:
+    -- "for scholomance there are quest listed for corrupters and invaders
+    -- scourgestones ... black list these").
+    do
+        local _, set = Index:Goals(scholo)
+        local any = {}
+        for _, id in ipairs(STONES) do if set[id] then any[#any + 1] = id end end
+        check("Scholomance: no Scourgestones on its list", #any == 0, table.concat(any, ","))
+    end
+    -- How a stone turn-in behaves on a dungeon's list (turn_in_only), on
+    -- Scholomance's list with Garush's and Pureheart's put back for the test.
+    local function putBack()
+        local goals = Index:Goals(scholo)
+        local list, set = {}, {}
+        for _, id in ipairs(goals) do list[#list + 1] = id; set[id] = true end
+        for _, id in ipairs({ 5403, 5404, 5406, 5407 }) do
+            if not set[id] then list[#list + 1] = id; set[id] = true end
+        end
+        scholo.goals, scholo.goalSet = list, set
+    end
+    local F, Route = Q.DungeonFocus, Q.DungeonRoute
+    local function look(e)
+        Q.State.Serial = Q.State.Serial + 1
+        local plan = Plan:Evaluate(e)
+        F:SetDungeon(e.id, true)
+        F:SetMode("dungeon")
+        Route.cache = nil
+        local built = Route:Get()
+        local keys = {}
+        for _, st in ipairs(built and built.stops or {}) do keys[st.key] = true end
+        local rows, stones = {}, {}
+        for _, r in ipairs(plan.quests) do
+            rows[r.id] = r
+            for _, id in ipairs(STONES) do if r.id == id then stones[#stones + 1] = id end end
+        end
+        return plan, rows, stones, keys
+    end
+
+    as("Horde", 5, "PRIEST")
+    putBack()
+    -- No commission yet: Garush's is the quest to pick up first (not
+    -- Pureheart's, nor Zverenhoff's, not in the game).
+    local plan, rows, stones, keys = look(scholo)
+    -- (Either commission opens the stones: Garush's at The Bulwark, or Duke
+    -- Zverenhoff's at the old Light's Hope Chapel, back on 2026-12-09.)
+    check("no commission: an Argent Dawn Commission to pick up first, Garush's or Zverenhoff's",
+        rows[5407] and rows[5407].state == "pickup" and (rows[5407].step == 5405 or rows[5407].step == 5503),
+        rows[5407] and (tostring(rows[5407].state) .. " " .. tostring(rows[5407].step)))
+    local giver = Q.Catalog:GetEndpoints(5405, false)
+    check("...Garush's at The Bulwark", giver and giver[1]:find("^10839|1420|") ~= nil, giver and giver[1])
+    giver = Q.Catalog:GetEndpoints(5503, false)
+    check("...Zverenhoff's at the old Light's Hope Chapel", giver and giver[1]:find("^11039|1423|32|71.62|50.05") ~= nil,
+        giver and giver[1])
+    DONE[5405] = true       -- Garush's Argent Dawn Commission
+    plan, rows, stones, keys = look(scholo)
+    table.sort(stones)
+    check("Horde: one Invader's and one Corruptor's, Garush's (5406, 5407)",
+        #stones == 2 and stones[1] == 5406 and stones[2] == 5407, table.concat(stones, ","))
+    giver = Q.Catalog:GetEndpoints(5407, false)
+    check("...Invader's is Garush's, at The Bulwark", giver and giver[1]:find("^10839|1420|") ~= nil, giver and giver[1])
+    check("...nothing to pick up: Collect", rows[5407] and rows[5407].state == "collect"
+        and rows[5406] and rows[5406].state == "collect", rows[5407] and rows[5407].state)
+    check("...not gathering: no pickups, no Fast order stops",
+        not plan.pickups[5407] and not plan.pickups[5406] and not keys["p:5407"] and not keys["p:5406"])
+    local gatherRows = 0
+    for _, r in ipairs(plan.quests) do
+        if r.state == "pickup" or r.state == "chain" or r.state == "turnin" then gatherRows = gatherRows + 1 end
+    end
+    check("...not counted as left to gather", plan.gatherLeft <= gatherRows, plan.gatherLeft)
+    Q.DungeonFocus:SetJournal(scholo.id)
+    local right, sub = DJ:StateText(rows[5407])
+    check("journal: who takes them, as often as you like",
+        (sub or ""):find("Nothing to pick up", 1, true) ~= nil and (sub or ""):find("Argent Officer Garush", 1, true) ~= nil
+        and (sub or ""):find("as often as you like", 1, true) ~= nil, sub)
+    check("journal: Collect", (right or ""):find("Collect", 1, true) ~= nil, right)
+    BAG[12841] = 7
+    right = DJ:StateText(rows[5407])
+    check("journal: the stones in your bags", (right or ""):find("7 in bags", 1, true) ~= nil, right)
+    ok("journal: Scholomance renders, with its stones to collect", function() DJ:Render() end)
+    BAG[12841] = nil
+    -- Repeatable: handed in once, still one to collect for.
+    DONE[5407] = true
+    plan, rows = look(scholo)
+    check("handed in before: still Collect", rows[5407] and rows[5407].state == "collect", rows[5407] and rows[5407].state)
+    DONE[5407], DONE[5405] = nil, nil
+
+    as("Alliance", 1, "WARRIOR")
+    putBack()
+    DONE[5401] = true       -- Pureheart's Argent Dawn Commission
+    plan, rows, stones = look(scholo)
+    table.sort(stones)
+    check("Alliance: Pureheart's (5403, 5404)", #stones == 2 and stones[1] == 5403 and stones[2] == 5404,
+        table.concat(stones, ","))
+    giver = Q.Catalog:GetEndpoints(5403, false)
+    check("...Invader's is Pureheart's, at Chillwind Camp", giver and giver[1]:find("^10840|1422|") ~= nil, giver and giver[1])
+    DONE[5401] = nil
+    scholo.goals, scholo.goalSet = nil, nil
+
+    -- Dire Maul: its only Corruptor's Scourgestone is a Scourge Invasion boss.
+    for _, e in ipairs(Index:List()) do
+        if e.inst == 429 then
+            local _, set = Index:Goals(e)
+            local any = false
+            for _, id in ipairs(STONES) do if set[id] then any = true end end
+            check(e.name .. ": no Scourgestones", not any)
+        end
+    end
+    -- Light's Hope's turn-ins are in the game after all (the user,
+    -- 2026-12-09: "this is at the old lights hope chapel tiny now not the
+    -- new subzone"): never picked up, with where, and on no dungeon's list.
+    check("Light's Hope's turn-ins back, never picked up", not Q.Catalog:IsBlacklisted(5508)
+        and not Q.Catalog:IsBlacklisted(5509) and not Q.Catalog:IsBlacklisted(5510) and not Q.Catalog:IsBlacklisted(5503)
+        and Q.Catalog:TurnInOnly(5508) and Q.Catalog:TurnInOnly(5509) and Q.Catalog:TurnInOnly(5510))
+    check("...handed in at the old chapel", (Q.Catalog:TurnInNote(5509) or ""):find("old Light's Hope Chapel", 1, true) ~= nil,
+        Q.Catalog:TurnInNote(5509))
+    local listed = {}
+    for _, e in ipairs(Index:List()) do
+        local _, set = Index:Goals(e)
+        for _, id in ipairs({ 5508, 5509, 5510 }) do if set[id] then listed[#listed + 1] = e.name .. ":" .. id end end
+    end
+    check("...on no dungeon's list", #listed == 0, table.concat(listed, ", "))
+
+    _G.GetItemCount = savedCount
+    Q.State.Serial = Q.State.Serial + 1
+    Route.cache = nil
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+end
+
+-- 2026-12-07, the user, Scholomance's Dawn's Gambit line: "when we turn in
+-- return to tinkee we can directly pick up egg freezing after no need to go
+-- back to winterspring"; then "do not direct to complete egg freezing before
+-- proceeding on the scholomance line just mention in the scholomance
+-- tracker that we need to complete the querst in egg freezing in upper
+-- black rock spire to proceed further on this chain do not making a
+-- requirement for the fast gathering tracker part"; then "doing egg
+-- freezing should stay in the leads to scholo category just note that that
+-- step and the next step egg collection both happen in upper black rock".
+do
+    local savedFaction, savedLevel, savedRace, savedClass = PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class
+    PLAYER.faction, PLAYER.race, PLAYER.class, PLAYER.level = "Horde", 2, "WARRIOR", 58
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
+    local Route = Q.DungeonRoute
+    local savedOpt = Q.Core.Opt
+    Q.Core.Opt = function(self, k) if k == "DungeonFastest" then return true end return savedOpt(self, k) end
+    local scholo, ubrs
+    for _, e in ipairs(Index:List()) do
+        if e.name == "Scholomance" then scholo = e end
+        if e.name == "Upper Blackrock Spire" then ubrs = e end
+    end
+    local function has(list, x) for _, v in ipairs(list) do if v == x then return true end end return false end
+    check("Dawn's Gambit: no Tinkee Steamboil (4907) in its chain", not has(Index:Chain(4771), 4907)
+        and has(Index:Chain(4771), 4734), table.concat(Index:Chain(4771), ","))
+    check("Egg Collection: no Tinkee Steamboil either", not has(Index:Chain(4735), 4907))
+    local function look(e)
+        Q.State.Serial = Q.State.Serial + 1
+        local plan = Plan:Evaluate(e)
+        local byId = {}
+        for _, r in ipairs(plan.quests) do byId[r.id] = r end
+        Focus:SetDungeon(e.id, true)
+        Focus:SetMode("dungeon")
+        Route.cache = nil
+        local built = Route:Get()
+        local keys = {}
+        for _, s in ipairs(built and built.stops or {}) do keys[s.key] = true end
+        return plan, byId, keys
+    end
+    -- The tracker, drawn: its lines' text, colours taken out.
+    local T = Q.Tracker
+    local win = NEW_FRAME()
+    win.content = NEW_FRAME()
+    win.GetWidth = function() return 260 end
+    win.GetHeight = function() return 4000 end
+    win.SetTitle = function() end
+    local origAcquire = T.AcquireRow
+    T.AcquireRow = function(self, i)
+        local row = origAcquire(self, i)
+        if not rawget(row, "_wrapped") then
+            rawset(row, "_wrapped", true)
+            rawset(row, "Show", function(f) rawset(f, "_hidden", false) end)
+            rawset(row, "Hide", function(f) rawset(f, "_hidden", true) end)
+            rawset(row.text, "SetText", function(f, t) rawset(f, "_t", t) end)
+        end
+        return row
+    end
+    local function trackerLines()
+        T.Win = win
+        T:Render()
+        local out = {}
+        for i = 1, #T.Rows do
+            local row = T.Rows[i]
+            if not rawget(row, "_hidden") then
+                out[#out + 1] = (rawget(row.text, "_t") or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            end
+        end
+        T.Win = nil
+        return out
+    end
+    local function lineAt(lines, text)
+        for i, l in ipairs(lines) do if l:find(text, 1, true) then return i end end
+    end
+    for _, id in ipairs({ 4726, 4808, 4809, 4810 }) do DONE[id] = true end
+    local plan, byId, keys = look(scholo)
+    local r = byId[4771]
+    check("Return to Tinkee handed in: Egg Freezing next, from Tinkee", r and r.state == "pickup" and r.step == 4734,
+        r and (tostring(r.state) .. " " .. tostring(r.step)))
+    check("...Fast order: pick it up, nothing after it, no Winterspring",
+        keys["p:4734"] and not keys["t:4734"] and not keys["p:4907"] and not keys["p:4735"])
+    local before = plan.gatherLeft
+    LOG[#LOG + 1] = { questID = 4734, title = "Egg Freezing",
+        objectives = { { text = "Test the Eggscilliscope Prototype", finished = false } }, level = 60 }
+    plan, byId, keys = look(scholo)
+    r = byId[4771]
+    check("Egg Freezing in the log: Dawn's Gambit waits on it in Upper Blackrock Spire",
+        r and r.state == "chain" and r.waitsIn == "Upper Blackrock Spire", r and tostring(r.waitsIn))
+    check("...not gathering", plan.gatherLeft == before - 1, tostring(before) .. " -> " .. tostring(plan.gatherLeft))
+    local any = false
+    for _, id in ipairs({ 4734, 4735, 5522, 5531, 4771 }) do
+        if keys["p:" .. id] or keys["t:" .. id] then any = true end
+    end
+    check("...no Fast order stops for the chain, the others still there", not any and keys["p:5382"] ~= nil)
+    check("...it stays under Leads to Scholomance", plan.allow[4734] == true
+        and Focus:GroupFor(Q.State:GetQuest(4734), plan) == "Leads to Scholomance",
+        Focus:GroupFor(Q.State:GetQuest(4734), plan))
+    local note = Panel.ElsewhereNote(4734, plan)
+    check("...noting it and Egg Collection are done in Upper Blackrock Spire",
+        note == "This step and the next, Egg Collection, are both done in Upper Blackrock Spire.", note)
+    local lines = trackerLines()
+    local head, title, under = lineAt(lines, "Leads to Scholomance"), lineAt(lines, "Egg Freezing"),
+        lineAt(lines, "This step and the next, Egg Collection")
+    check("...the tracker: under its title, in Leads to Scholomance", head and title and under
+        and head < title and under == title + 1, table.concat(lines, " | "))
+    -- (The user, 2026-12-07: "have a flag in the journal and tracker saying
+    -- that this step happens in uppers".) The journal's card says it too.
+    local function eggCard(e, id)
+        Q.DungeonFocus:SetJournal(e.id)
+        DJ:SetTab("quests")
+        DJ:Render()
+        local section
+        for i = 1, #DJ.Rows do
+            local row = DJ.Rows[i]
+            if row.kind == "section" then section = row.section end
+            if row.kind == "quest" and row.questID == (id or 4734) then return row.text:GetText() or "", section end
+        end
+    end
+    local card, sec = eggCard(scholo)
+    check("...the journal: Egg Freezing's card flags Upper Blackrock Spire, under Leads to",
+        card and card:find("This step and the next, Egg Collection, are both done in Upper Blackrock Spire.", 1, true)
+        and sec == "q_leads", tostring(sec) .. " " .. tostring(card))
+    card, sec = eggCard(ubrs)
+    check("...Upper Blackrock Spire's journal: Egg Freezing under Inside, no flag", card
+        and not card:find("done in Upper Blackrock Spire", 1, true) and sec == "q_held", tostring(sec) .. " " .. tostring(card))
+    -- Upper Blackrock Spire's own Egg Collection: Egg Freezing, its step, is
+    -- done in there, so it's inside work, not Leads to (the user,
+    -- 2026-12-09: "move egg freezing from leads to upper black spire to
+    -- inside upper black rock spire").
+    local ubPlan, ub, ubKeys = look(ubrs)
+    check("Upper Blackrock Spire: Egg Collection doesn't wait elsewhere, no note", ub[4735] and ub[4735].state == "chain"
+        and not ub[4735].waitsIn and Panel.ElsewhereNote(4734, ubPlan) == nil)
+    check("Upper Blackrock Spire: Egg Freezing is inside work, under Inside on the tracker",
+        ub[4735] and ub[4735].workInside == true and ubPlan.allow[4734] == true
+        and Focus:GroupFor(Q.State:GetQuest(4734), ubPlan) == "Inside Upper Blackrock Spire",
+        Focus:GroupFor(Q.State:GetQuest(4734), ubPlan))
+    -- (In game the data's objective sat at Searing Gorge's Sea of Cinders,
+    -- outside: work outside, so Leads to. The user, 2026-12-09: "it still
+    -- says leads to".)
+    local geo = C:GetObjectiveGeo(4734, 1)
+    check("Egg Freezing's objective: no outdoor spot, inside Blackrock Spire", geo and geo.n == 0 and geo.dungeons
+        and geo.dungeons[1] == 250 and not Plan.WorkOutside(Q.State:GetQuest(4734)), geo and geo.n)
+    check("...on Upper Blackrock Spire's list, not Lower's", Index:Goals(ubrs) and select(2, Index:Goals(ubrs))[4734]
+        and not select(2, Index:Goals(Index.byId[812]))[4734])
+    check("...not gathering, and no Fast order stops for it (handed in after the run)",
+        not ubKeys["t:4734"] and not ubKeys["p:4735"], tostring(ubPlan.gatherLeft))
+    -- Scholomance, again after Upper Blackrock Spire: unchanged.
+    plan = look(scholo)
+    check("...Scholomance still has it under Leads to", Focus:GroupFor(Q.State:GetQuest(4734), plan) == "Leads to Scholomance",
+        Focus:GroupFor(Q.State:GetQuest(4734), plan))
+    -- Egg Freezing needs no quest before it: held without Broodling
+    -- Essence's line flagged done, the chain still stands at it (it said
+    -- "pick up Broodling Essence" on both; the user, 2026-12-09: "egg
+    -- freezing is still showing leads to black rock spire").
+    for _, id in ipairs({ 4726, 4808, 4809, 4810 }) do DONE[id] = nil end
+    ubPlan, ub = look(ubrs)
+    check("Egg Freezing held, its earlier steps not flagged: Upper Blackrock Spire, inside at Egg Freezing",
+        ub[4735] and ub[4735].state == "chain" and ub[4735].step == 4734 and ub[4735].workInside == true,
+        ub[4735] and (tostring(ub[4735].state) .. " " .. tostring(ub[4735].step)))
+    plan, byId = look(scholo)
+    check("...Scholomance: waits on it in Upper Blackrock Spire", byId[4771] and byId[4771].step == 4734
+        and byId[4771].waitsIn == "Upper Blackrock Spire", byId[4771] and (tostring(byId[4771].state) .. " " .. tostring(byId[4771].step)))
+    for _, id in ipairs({ 4726, 4808, 4809, 4810 }) do DONE[id] = true end
+    LOG[#LOG].ready = true
+    LOG[#LOG].objectives[1].finished = true
+    plan, byId, keys = look(scholo)
+    check("Egg Freezing done: hand it in, pick up Egg Collection, then wait",
+        keys["t:4734"] and keys["p:4735"] and not keys["t:4735"] and not keys["p:5522"])
+    -- Done: Upper Blackrock Spire's Turn in elsewhere (Tinkee); Scholomance's
+    -- Leads to (the user, 2026-12-09: "if the objective was complete it
+    -- should appear on turn in section").
+    check("...on Scholomance, still Leads to", Focus:GroupFor(Q.State:GetQuest(4734), plan) == "Leads to Scholomance",
+        Focus:GroupFor(Q.State:GetQuest(4734), plan))
+    ubPlan = look(ubrs)
+    check("...on Upper Blackrock Spire, Turn in elsewhere", Focus:GroupFor(Q.State:GetQuest(4734), ubPlan) == "Turn in elsewhere",
+        Focus:GroupFor(Q.State:GetQuest(4734), ubPlan))
+    card, sec = eggCard(ubrs)
+    check("...its journal card too", sec == "q_turnin", tostring(sec))
+    plan, byId, keys = look(scholo)
+    LOG[#LOG] = nil
+    DONE[4734] = true
+    LOG[#LOG + 1] = { questID = 4735, title = "Egg Collection",
+        objectives = { { text = "Collected Dragon Egg: 0/8", finished = false } }, level = 60 }
+    plan, byId, keys = look(scholo)
+    note = Panel.ElsewhereNote(4735, plan)
+    check("Egg Collection in the log: waits too, its note", byId[4771] and byId[4771].waitsIn ~= nil
+        and not keys["t:4735"] and note == "Done in Upper Blackrock Spire.", note)
+    check("...under Leads to Scholomance", Focus:GroupFor(Q.State:GetQuest(4735), plan) == "Leads to Scholomance",
+        Focus:GroupFor(Q.State:GetQuest(4735), plan))
+    card, sec = eggCard(scholo, 4735)
+    check("...the journal: under Leads to, flagged", sec == "q_leads" and card and card:find("Done in Upper Blackrock Spire.", 1, true),
+        tostring(sec) .. " " .. tostring(card))
+    -- On Upper Blackrock Spire it's the dungeon's own quest: Inside.
+    ubPlan = look(ubrs)
+    check("Upper Blackrock Spire: Egg Collection under Inside", Focus:GroupFor(Q.State:GetQuest(4735), ubPlan)
+        == "Inside Upper Blackrock Spire", Focus:GroupFor(Q.State:GetQuest(4735), ubPlan))
+    card, sec = eggCard(ubrs, 4735)
+    check("...the journal: under Inside, no flag", sec == "q_held" and card and not card:find("Done in Upper", 1, true),
+        tostring(sec) .. " " .. tostring(card))
+    LOG[#LOG] = nil
+    for _, id in ipairs({ 4726, 4808, 4809, 4810, 4734 }) do DONE[id] = nil end
+    T.AcquireRow = origAcquire
+    Q.Core.Opt = savedOpt
+    Q.State.Serial = Q.State.Serial + 1
+    Route.cache = nil
+    PLAYER.faction, PLAYER.level, PLAYER.race, PLAYER.class = savedFaction, savedLevel, savedRace, savedClass
+    Q.Rules._raceBit = nil
+    AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
 end
 
 print(("%d passed, %d failed"):format(pass, fail))

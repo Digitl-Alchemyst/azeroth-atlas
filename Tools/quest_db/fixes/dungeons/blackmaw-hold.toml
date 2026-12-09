@@ -1,0 +1,216 @@
+# Blackmaw Hold: hand fixes to the quest database (Tools/quest_db/fixes.py
+# has every field, fixes/README.md what each means). Edit here, then run
+# python Tools/quest_db/build.py.
+#
+# 2026-12-05, the user, level 56 Horde, after handing in The Legashi Threat
+# and picking up Blackmaw Pouches at Ekkal: "fast tracker tells us turn in
+# black maw pouches pick up black maw pouches pick up report rageroar and
+# the fast tracker gets stuck there because i would need to go to dungeon
+# and do quest to turn it in, then also i wouldnt be able to pick it up
+# again this is a glitch". Ekkal had no "!" for Report to Rageroar
+# (screenshot 2026-12-05 01:35).
+#
+# 2026-12-06, the user: "I cannot pick up report to rageroar on the twin
+# bears until I am neutral with timbermaw hold, reflec this in journal and
+# tracker and track the rep status". That, not Blackmaw Pouches, is why
+# Ekkal had no "!": Report to Rageroar no longer waits for the Pouches, and
+# Blackmaw Reclamation's chain is Forever Dungeon Journal's again.
+
+[quest.97327]
+title = "Blackmaw Pouches"
+
+[quest.97327.dungeons]
+why = '''
+"Enter Blackmaw Hold and recover 5 Blackmaw Pouches for Ekkal": the
+pouches drop inside (the user's recordings: Defiled Peak, Bonesnout's
+Thicket, Blackmaw Grove). The data has no objective for it, so the Fast
+order had it handed in at Ekkal right after it was picked up.
+'''
+value = "2974"
+
+[quest.96246]
+title = "Blackmaw Pouches"
+
+[quest.96246.journal_drop]
+why = '''
+The second Blackmaw Pouches (QuestieDB's, after 97327): the user can't pick
+it up again once 97327 is handed in, but the Fast order said to.
+'''
+value = [1979]
+
+[quest.86752]
+title = "Report to Rageroar"
+
+[quest.86752.rule]
+why = '''
+Ekkal offers it at Neutral with Timbermaw Hold (576; 0 is where Neutral
+starts), after The Legashi Threat (Forever Dungeon Journal's chain). The
+user, 2026-12-06: "I cannot pick up report to rageroar ... until I am
+neutral with timbermaw hold".
+'''
+value = "g=86746;l=47;m=576:0"
+
+[quest.92066]
+title = "The Twin Bears"
+
+[quest.92066.rule]
+why = '''
+Lorekeeper Nok, a Timbermaw furbolg at Ursolan, offers it at Neutral with
+Timbermaw Hold (576). The user, 2026-12-06: "I cannot pick up report to
+rageroar on the twin bears until I am neutral with timbermaw hold".
+'''
+value = "l=47;m=576:0"
+
+[quest.92067]
+title = "Feeding Time!"
+
+[quest.92067.start_if_missing]
+why = '''
+Picked up from the Flesh-Eating Lasher inside Blackmaw Hold, near the end of
+the dungeon (Forever Dungeon Journal; Wowhead, from the user, 2026-12-06).
+The data has no giver, so the journal listed it as a pickup outside with no
+place. "|2974|" puts it inside; 0, 0: where in there isn't known.
+'''
+value = "Flesh-Eating Lasher|2974|32|0|0"
+
+[quest.92067.turnin_if_missing]
+why = "Handed in to the same Flesh-Eating Lasher (Forever Dungeon Journal)."
+value = "Flesh-Eating Lasher|2974|32|0|0"
+
+[quest.92067.journal_pickup]
+why = '''
+Wowhead (the user, 2026-12-06): "you can turn in Fel-Tainted Flesh to
+Flesh-Eating Lasher via the repeatable quest Feeding Time! (located near the
+end of the dungeon)". Wowhead's drop list for Fel-Tainted Flesh: outside in
+Azshara the Blackmaw elites and Legashi satyrs, 3-9% (Legashi Slayer and
+Blackmaw Berserker 9%); inside nearly every mob, 4-7%, and Felfire Imps 27%
+(Bladetooth Frenzies in The Drowned City 13%, too). Its Regurgitated Seed Pod
+can hold a Wilted Lashling Bud.
+'''
+value = "Flesh-Eating Lasher, near the end of Blackmaw Hold. Bring Fel-Tainted Flesh: Blackmaw furbolgs, Legashi satyrs and imps drop it, inside and around Blackmaw Hold in Azshara (Felfire Imps the most)."
+
+# 2026-12-07: the dungeon-map side and the quests the data didn't tie to
+# Blackmaw Hold (no objectives in it, so the journal had nothing for them
+# inside). Instance 2974 is both its map instance and its QuestData.Instances
+# key. Spots for the totems and the Lasher: Map/DungeonPins.lua
+# EXTRA_QUEST_PINS (Forever Dungeon Journal 3.0.2's).
+
+[dungeon.2974]
+title = "Blackmaw Hold"
+
+[dungeon.2974.objective_hints]
+why = '''
+Claws That Rend, Tusks that Gore: "Withermaw and Bonesnout are on
+different paths: take both" (Forever Dungeon Journal). The Claws of the
+Great Bear are Withermaw's, the Tusks of the Unbroken Bonesnout the
+Unbroken's.
+'''
+
+[[dungeon.2974.objective_hints.value]]
+boss = "Withermaw"
+text = "Withermaw drops the Claws of the Great Bear (his path splits from Bonesnout's)"
+match = "claws of the great bear"
+
+[[dungeon.2974.objective_hints.value]]
+boss = "Bonesnout the Unbroken"
+text = "Bonesnout the Unbroken drops the Tusks of the Unbroken (his path splits from Withermaw's)"
+match = "tusks of the unbroken"
+
+[quest.92066.dungeons]
+why = "The Twin Bears: \"Find the Totem of Ursoc and the Totem of Ursol inside Blackmaw Hold\" (Forever Dungeon Journal)."
+value = "2974"
+
+[quest.92343]
+title = "Get to the Roots of It"
+
+[quest.92343.dungeons]
+why = "\"Collect 10 Nordrassil Root Caps in Blackmaw Hold\" (Forever Dungeon Journal)."
+value = "2974"
+
+[quest.92343.objective_notes]
+why = '''
+No source has a spot for the Nordrassil Root Caps: Forever Dungeon Journal
+says only "in Blackmaw Hold", and Mobalytics' guide says to gather them as
+you clear the different areas. A tracker note, no one spot.
+'''
+
+[[quest.92343.objective_notes.value]]
+match = "nordrassil root cap"
+note = "spread through Blackmaw Hold"
+tip = "The Nordrassil Root Caps are spread through Blackmaw Hold: pick them up as you clear - no one spot"
+
+[quest.92344]
+title = "Get to the Roots of It"
+
+[quest.92344.dungeons]
+why = "As 92343, the Alliance copy."
+value = "2974"
+
+[quest.92344.objective_notes]
+why = "As 92343: the Nordrassil Root Caps are spread through Blackmaw Hold."
+
+[[quest.92344.objective_notes.value]]
+match = "nordrassil root cap"
+note = "spread through Blackmaw Hold"
+tip = "The Nordrassil Root Caps are spread through Blackmaw Hold: pick them up as you clear - no one spot"
+
+[quest.92069]
+title = "Claws That Rend, Tusks that Gore"
+
+[quest.92069.dungeons]
+why = "The claws and the tusks drop from Withermaw and Bonesnout the Unbroken, inside (Forever Dungeon Journal)."
+value = "2974"
+
+[quest.99187]
+title = "The Reliquary of Tyr"
+
+[quest.99187.dungeons]
+why = "\"The Reliquary of Tyr drops from Elder Shaman Bloodmane\" (Forever Dungeon Journal)."
+value = "2974"
+
+[quest.99187.dungeon_boss]
+why = "As above: Elder Shaman Bloodmane drops it; the objective names only the reliquary."
+value = "Elder Shaman Bloodmane"
+
+[quest.97173]
+title = "Blackmaw Magic"
+
+[quest.97173.dungeons]
+why = "\"Obtain a Blackmaw Ritual Totem from Elder Shaman Bloodmane in Blackmaw Hold\" (Forever Dungeon Journal)."
+value = "2974"
+
+[quest.97173.dungeon_boss]
+why = "The Blackmaw Ritual Totem is Elder Shaman Bloodmane's (Forever Dungeon Journal)."
+value = "Elder Shaman Bloodmane"
+
+[quest.97198]
+title = "Blackmaw Magic"
+
+[quest.97198.dungeons]
+why = "As 97173, the Horde copy."
+value = "2974"
+
+[quest.97198.dungeon_boss]
+why = "As 97173: Elder Shaman Bloodmane."
+value = "Elder Shaman Bloodmane"
+
+[quest.92065]
+title = "Blackmaw Reclamation"
+
+[quest.92065.dungeons]
+why = "\"Bring Varrox Bleakhoof's Head to Gatekeeper Rageroar\" (Forever Dungeon Journal): Varrox is Blackmaw Hold's last boss."
+value = "2974"
+
+[quest.97327.objective_notes]
+why = '''
+Method's Blackmaw Hold guide (loot tables): the Blackmaw Pouch drops from
+every boss - Impaan the Imprisoner, Bonesnout the Unbroken, Withermaw,
+Elder Shaman Bloodmane, Clawbert and the Blackmaw Behemoth, the Unbound
+Spirit, Varrox Bleakhoof - and the rares (Moontouched Wanderer, Tunnelweb
+Matriarch, Gortek the Apprentice, Mopes, Sabella No-Eyes). A tracker note.
+'''
+
+[[quest.97327.objective_notes.value]]
+match = "blackmaw pouch"
+note = "every boss and rare drops one"
+tip = "Every boss in Blackmaw Hold drops a Blackmaw Pouch, and so do its rares"

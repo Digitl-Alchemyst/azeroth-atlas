@@ -128,6 +128,7 @@ The Quest Journal's second tab. Pick any dungeon to see everything about it in o
 *   `/aatlas dungeon off`: tracker back to all quests
 *   `/aatlas dungeon ready`: toggle Ready (done gathering) for the focused dungeon
 *   `/aatlas dungeon run`: this run so far, in chat
+*   `/aatlas dungeon why <quest>`: where the focused dungeon lists a quest, and why
 *   `/aatlas dungeon help`: these commands
 
 **Waypoints**

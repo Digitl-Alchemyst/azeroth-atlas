@@ -12,3 +12,195 @@ value = { Quest = "The Last Element|3|54|48|0|0|0" }
 [quest.3911.dungeons]
 why = "The Last Element, Blackrock Depths"
 value = "242"
+
+# The dungeon-map side. Instance 230 is Blackrock Depths' map instance (the
+# dungeon map's DungeonObjectiveHints / Rooms key); uldaman.toml's
+# [dungeon.230] more_entrances is a different table, keyed by
+# QuestData.Instances (where 230 is Uldaman).
+[dungeon.230]
+title = "Blackrock Depths"
+
+[dungeon.230.objective_hints]
+why = '''
+Blackrock Depths (instance 230): objectives that name an item, tied to the
+boss it comes from (vmangos creature_loot_template: Ironfel from Fineous
+Darkvire, Marshal Windsor's Lost Information 11464 from General
+Angerforge and 11465 from Golem Lord Argelmach, the Tablet of Kurniya from
+Lord Incendius). The Encased Fiery Essence is made at Bael'Gar's remains
+(the quest's text). Dark Iron Ale Mugs: Plugger Spazzring sells them
+(vmangos npc_vendor).
+'''
+
+[[dungeon.230.objective_hints.value]]
+boss = "Fineous Darkvire"
+text = "Fineous Darkvire drops Ironfel: put it on the statue of Franclorn Forgewright in the Shrine of Thaurissan"
+match = "ironfel"
+
+[[dungeon.230.objective_hints.value]]
+boss = "General Angerforge"
+text = "General Angerforge drops one half of Marshal Windsor's information"
+match = "marshal windsor's lost information"
+
+[[dungeon.230.objective_hints.value]]
+boss = "Golem Lord Argelmach"
+text = "Golem Lord Argelmach drops the other half of Marshal Windsor's information"
+match = "marshal windsor's lost information"
+
+[[dungeon.230.objective_hints.value]]
+boss = "Lord Incendius"
+text = "Lord Incendius drops the Tablet of Kurniya"
+match = "tablet of kurniya"
+
+[[dungeon.230.objective_hints.value]]
+boss = "Bael'Gar"
+text = "Kill Bael'Gar, then use the Altered Black Dragonflight Molt on his remains"
+match = "encased fiery essence"
+
+[[dungeon.230.objective_hints.value]]
+boss = "Plugger Spazzring"
+text = "Plugger Spazzring sells Dark Iron Ale Mugs at the Grim Guzzler's bar"
+match = "dark iron ale mug"
+
+[dungeon.230.objective_rooms]
+why = '''
+Blackrock Depths. Where vmangos spawns the mobs the objectives need
+(Map/Data/DungeonRoomData.lua's rooms): Intact Elemental Cores drop from
+the Ragereaver Golems and Wrath Hammer Constructs in The Manufactory
+(around Golem Lord Argelmach) and the Warbringer Constructs in the Hall
+of Crafting (vmangos loot, 80%). KILL ON SIGHT: all 35 Anvilrage Wardens
+are in the Detention Block; Guardsmen are spread over the Detention
+Block, the Halls and Ring of the Law and the East Garrison (the Detention
+Block has the most); Footmen mostly in the Halls of the Law; Medics,
+Soldiers and Officers mostly on the Dark Iron Highway.
+'''
+
+[[dungeon.230.objective_rooms.value]]
+room = "The Manufactory"
+text = "Ragereaver Golems and Wrath Hammer Constructs here, around Golem Lord Argelmach"
+match = "intact elemental core"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Hall of Crafting"
+text = "Warbringer Constructs here"
+match = "intact elemental core"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Detention Block"
+text = "The Anvilrage Wardens guard the prison"
+match = "anvilrage warden"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Detention Block"
+text = "Most of them are here; more in the East Garrison and around the Ring of Law"
+match = "anvilrage guardsman"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Halls of the Law"
+text = "Most of them are here, around the Ring of Law"
+match = "anvilrage footman"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Dark Iron Highway"
+text = "Most of them are on the highway"
+match = "anvilrage medic"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Dark Iron Highway"
+text = "Most of them are on the highway"
+match = "anvilrage soldier"
+
+[[dungeon.230.objective_rooms.value]]
+room = "Dark Iron Highway"
+text = "Most of them are on the highway"
+match = "anvilrage officer"
+
+[quest.4126]
+title = "Hurley Blackbreath"
+
+[quest.4126.dungeon_boss]
+why = '''
+The Lost Thunderbrew Recipe drops from Hurley Blackbreath (vmangos loot),
+who comes out when the three Thunderbrew Lager Kegs in the Grim Guzzler
+are broken (warcraft.wiki.gg). The objective names only the recipe.
+'''
+value = "Hurley Blackbreath"
+
+[quest.4134]
+title = "Lost Thunderbrew Recipe"
+
+[quest.4134.dungeon_boss]
+why = "As Hurley Blackbreath (4126): the Horde's copy of the recipe quest."
+value = "Hurley Blackbreath"
+
+[quest.4136]
+title = "Ribbly Screwspigot"
+
+[quest.4136.dungeon_boss]
+why = "Ribbly's Head drops from Ribbly Screwspigot in the Grim Guzzler (vmangos loot); the objective says only \"Ribbly's Head\"."
+value = "Ribbly Screwspigot"
+
+[quest.97197]
+title = "Fragment of the Firelands"
+
+[quest.97197.dungeons]
+why = '''
+"Recover a Fragment of the Firelands from Magmus in Blackrock Depths"
+(Forever Dungeon Journal). The data has no objective for it, so nothing
+tied it to the dungeon: the journal listed it with nothing to do inside.
+'''
+value = "242"
+
+[quest.82062]
+title = "Ever After"
+
+[quest.82062.dungeons]
+why = '''
+Ever After starts and ends at the Rugged Traveler on a hidden ledge inside
+Blackrock Depths (Forever Dungeon Journal 3.0.2: startsInDungeon, pickup
+and turn-in both him; its map pin is on the Grim Guzzler level, off the
+bridge east of the Ring of Law). Map/Data/DungeonExtraPins.lua pins him.
+'''
+value = "242"
+
+[quest.82062.start_if_missing]
+why = "The Rugged Traveler (222530), inside Blackrock Depths (FDJ 3.0.2): the data has no giver. 0, 0: the spot is on the dungeon map, not the zone's."
+value = "222530|242|32|0|0"
+
+[quest.82062.turnin]
+why = '''
+Handed in to the same Rugged Traveler inside (FDJ 3.0.2). The data had him
+at Burning Steppes 35.8, 19.8, the mountain over Blackrock Depths, which
+sent you outside to hand it in.
+'''
+value = "222530|242|32|0|0"
+
+[quest.7201]
+title = "The Last Element"
+
+[quest.7201.objective_notes]
+why = '''
+Essence of the Elements drops from the golems, constructs and fire
+elementals all over Blackrock Depths, a few percent each (vmangos loot:
+Warbringer Construct 3%, Blazing Fireguard 3%, Ragereaver Golem 2%,
+Fireguard 2%, ...): just a note on the tracker.
+'''
+
+[[quest.7201.objective_notes.value]]
+match = "essence of the elements"
+note = "golems and fire elementals all over"
+tip = "Drops from the golems, constructs and fire elementals (Fireguards) all over Blackrock Depths - a few percent each, no one spot"
+
+[quest.4286]
+title = "The Good Stuff"
+
+[quest.4286.objective_notes]
+why = '''
+Dark Iron Fanny Packs drop from most Dark Iron dwarves in Blackrock Depths,
+80% each (vmangos loot: Anvilrage Guardsman, Footman, Soldier, Medic,
+Officer, Marshal, Shadowforge Peasant, Doomforge Craftsman): a tracker note.
+'''
+
+[[quest.4286.objective_notes.value]]
+match = "dark iron fanny pack"
+note = "Dark Iron dwarves all over"
+tip = "Most of the Anvilrage and Shadowforge dwarves in Blackrock Depths carry one - no one spot"

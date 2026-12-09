@@ -1407,7 +1407,12 @@ end
 local CUSTOM_FLOOR_BASE = 900000
 local LEATRIX_ART = "Interface\\AddOns\\Leatrix_Maps\\Leatrix_Maps_Dungeon_Art"
 local LEATRIX_ATLAS_W, LEATRIX_ATLAS_H = 2048, 4096
--- [instance id] = { { x, y, h (default 683), file suffix, name }, ... }
+-- [instance id] = { { x, y, h (default 683), file suffix, name, w, ah }, ... }
+--   w, ah: the art file's size when it isn't LEATRIX_ATLAS_W x _H.
+--   clientMap: the game's map of the level, when Leatrix's picture is
+--     drawn in that map's frame (Scholomance): the level then keeps the
+--     game's pins, rooms and the player's position (posMap), and is drawn
+--     before the game's own art is looked at.
 local CUSTOM_ART = {
     [2959] = { { x = 0, y = 1368, name = "City of Dalaran (1)" },
                { x = 1024, y = 1368, name = "City of Dalaran (2)" } },
@@ -1418,8 +1423,50 @@ local CUSTOM_ART = {
     [3039] = { { x = 1024, y = 0, file = "8" } },      -- Krol'dok Stronghold
     [2994] = { { x = 0, y = 684, file = "8" } },       -- Alcaz Prison
     [3001] = { { x = 1024, y = 2736, file = "7" } },   -- The Shaper's Terrace
+    -- Scholomance's classic levels, which the game doesn't have (its maps
+    -- 306-309 draw the Mists of Pandaria redesign). Leatrix Maps 1.60.39:
+    -- Leatrix_Maps_Dungeon_Art, 4096x4096.
+    [289] = { { x = 0, y = 0, w = 4096, ah = 4096, clientMap = 306, name = "The Reliquary" },
+              { x = 1024, y = 0, w = 4096, ah = 4096, clientMap = 307, name = "Chamber of Summoning" },
+              { x = 0, y = 683, w = 4096, ah = 4096, clientMap = 308, name = "The Upper Study" },
+              { x = 1024, y = 683, w = 4096, ah = 4096, clientMap = 309, name = "Headmaster's Study" } },
 }
 local NO_FLOORS = {}
+
+-- Dungeons whose game map isn't the dungeon you run, drawn from a picture
+-- we ship when Leatrix Maps (CUSTOM_ART) isn't installed (Gfx/Dungeons/
+-- Atlas). Scholomance: WoW Forever's client has only the Mists of Pandaria
+-- redesign's art for its classic maps (306-309 draw the same tile files as
+-- 476-479), while the dungeon, its bosses and every position source are
+-- classic. The picture is Atlas's classic map (Atlas_ClassicWoW, GPL-2.0,
+-- Dan Gilbert and the Atlas team; its credit kept in the corner), 1024x683
+-- at the top of a 1024x1024 texture. One level, every floor on it; its
+-- pins are hand-placed (Map/Data/DungeonExtraPins.lua, keyed by `pinKey`),
+-- and the player isn't drawn on it (the game's position is for the levels).
+local BUNDLED_ART = {
+    [289] = { { file = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Dungeons\\Atlas\\Scholomance",
+                name = "Scholomance", pinKey = "Scholomance (Atlas)" } },
+}
+
+-- Instances the big map treats as two dungeons (the user, 2026-12-07:
+-- "seperate on the map system lower and upper black rock spire ... have it
+-- on the map dungeon select as blackrock spire (upper) or (lower) so they
+-- are together on the list"). One list of floors still, so the pins, rooms
+-- and level links keep working; the Dungeons menu has an entry per wing, and
+-- the level bar and its arrows keep to the wing of the level on show.
+-- Wing 1: the game's own levels (Lower Blackrock Spire's six); wing 2: the
+-- levels drawn from the old map tiles (Upper's three, GetInstanceTileFloors).
+-- aliases: dungeon names (entrance pins, FDJ) that mean the wing.
+local WING_SPLIT = {
+    [229] = {
+        { name = "Blackrock Spire (Lower)", aliases = { "Blackrock Spire", "Lower Blackrock Spire" } },
+        { name = "Blackrock Spire (Upper)", aliases = { "Blackrock Spire", "Upper Blackrock Spire" } },
+    },
+}
+
+local function floorWing(f)
+    return (f and f.tile) and 2 or 1
+end
 
 local leatrixState
 local function leatrixInstalled()
@@ -1515,10 +1562,13 @@ end
 
 local function leatrixSpec(s)
     local h = s.h or 683
+    local aw, ah = s.w or LEATRIX_ATLAS_W, s.ah or LEATRIX_ATLAS_H
     return {
         path = LEATRIX_ART .. (s.file or ""),
-        u1 = (s.x + .5) / LEATRIX_ATLAS_W, u2 = (s.x + 1024 - .5) / LEATRIX_ATLAS_W,
-        v1 = (s.y + .5) / LEATRIX_ATLAS_H, v2 = (s.y + h - .5) / LEATRIX_ATLAS_H,
+        u1 = (s.x + .5) / aw, u2 = (s.x + 1024 - .5) / aw,
+        v1 = (s.y + .5) / ah, v2 = (s.y + h - .5) / ah,
+        -- In the game map's frame: its pins, rooms and hand-kept spots apply.
+        clientMap = s.clientMap, gameFrame = s.clientMap and true or nil,
     }
 end
 
@@ -1567,6 +1617,30 @@ local function isDungeonMapType(mapId)
 end
 
 function MinimapEngine:BuildDungeonFloors(instanceID, playerMap)
+    -- Classic levels the game has no picture of (Scholomance): Leatrix's
+    -- when it's installed, else the one we ship.
+    local framed = instanceID and CUSTOM_ART[instanceID]
+    if framed and framed[1].clientMap and leatrixInstalled() then
+        local custom = {}
+        for i, s in ipairs(framed) do
+            custom[i] = {
+                mapId = CUSTOM_FLOOR_BASE + instanceID * 10 + i, name = s.name, spec = leatrixSpec(s),
+                posMap = s.clientMap,
+            }
+        end
+        return custom
+    end
+    local bundled = instanceID and BUNDLED_ART[instanceID]
+    if bundled then
+        local custom = {}
+        for i, b in ipairs(bundled) do
+            custom[i] = {
+                mapId = CUSTOM_FLOOR_BASE + instanceID * 10 + i, name = b.name,
+                spec = { path = b.file, u1 = 0, u2 = 1, v1 = 0, v2 = 683 / 1024, pinKey = b.pinKey },
+            }
+        end
+        return custom
+    end
     local dungeonMap = playerMap and playerMap ~= 0 and not self:IsOutdoorMap(playerMap)
         and isDungeonMapType(playerMap) and playerMap or nil
     local floors
@@ -1705,7 +1779,7 @@ function MinimapEngine:ResolveDungeonMap(rawMap)
             local n = #floors
             for k, t in ipairs(tiles) do
                 floors[n + k] = { mapId = CUSTOM_FLOOR_BASE + instanceID * 10 + math.min(9, n + k), name = t.name,
-                    spec = { tiles = t.tiles, fdrFloor = t.id } }
+                    spec = { tiles = t.tiles, fdrFloor = t.id }, tile = true }
             end
         end
         self.DungeonFloors = floors
@@ -1723,6 +1797,15 @@ function MinimapEngine:ResolveDungeonMap(rawMap)
         -- A new dungeon, or the player changed floor: show where they are.
         if oldInstance ~= instanceID or oldFloor ~= self.PlayerFloor then
             self.ViewFloor = nil
+        end
+        -- Upper Blackrock Spire picked from the Dungeons menu: its first level.
+        if browsing and self.BrowseWing and WING_SPLIT[instanceID] then
+            for n, f in ipairs(floors or NO_FLOORS) do
+                if floorWing(f) == self.BrowseWing then
+                    self.ViewFloor = (n ~= 1) and n or nil
+                    break
+                end
+            end
         end
     end
     -- No map from the game, or one that isn't any of the levels: the
@@ -1787,9 +1870,38 @@ function MinimapEngine:SetViewFloor(i)
     end
 end
 
+-- The wing (WING_SPLIT) of floor i (default: the one on show) of the
+-- dungeon on show, and its first and last floor. Not a split dungeon: nil,
+-- and every floor.
+function MinimapEngine:FloorWing(i)
+    local floors = self.DungeonFloors
+    if not floors or not floors[1] then return nil end
+    if not WING_SPLIT[self.DungeonInstance] then return nil, 1, #floors end
+    i = i or self:GetViewFloorIndex() or 1
+    local wing, lo, hi = floorWing(floors[i]), nil, nil
+    for n, f in ipairs(floors) do
+        if floorWing(f) == wing then
+            lo = lo or n
+            hi = n
+        end
+    end
+    return wing, lo or 1, hi or #floors
+end
+
+-- The wings of an instance the big map lists as two dungeons, or nil.
+function MinimapEngine:GetWingSplit(instanceID)
+    return instanceID and WING_SPLIT[instanceID] or nil
+end
+
 function MinimapEngine:StepViewFloor(delta)
     local i = self:GetViewFloorIndex()
-    if i then self:SetViewFloor(i + delta) return end
+    if i then
+        -- Not past the wing's ends (Lower / Upper Blackrock Spire).
+        local _, lo, hi = self:FloorWing(i)
+        if lo and (i + delta < lo or i + delta > hi) then return end
+        self:SetViewFloor(i + delta)
+        return
+    end
     self:StepCaveView(delta)   -- overlapping cave maps
 end
 
@@ -3791,7 +3903,15 @@ local function DungeonsNamed(names)
     for _, want in ipairs(names or {}) do
         local w = NormDungeonName(want)
         for _, d in ipairs(list) do
-            if NormDungeonName(d.name) == w then found[#found + 1] = d end
+            local hit = NormDungeonName(d.name) == w
+            for _, a in ipairs(d.aliases or NO_FLOORS) do
+                if NormDungeonName(a) == w then hit = true end
+            end
+            local key = tostring(d.id) .. ":" .. tostring(d.wing)
+            if hit and not found[key] then
+                found[key] = true
+                found[#found + 1] = d
+            end
         end
     end
     return found
@@ -3858,12 +3978,12 @@ local function ServiceFrameOnClick(frm)
         local found = DungeonsNamed(pt.dungeons)
         if #found == 1 then
             GameTooltip:Hide()
-            E:BrowseTo("dungeon", found[1].id, found[1].name)
+            E:BrowseTo("dungeon", found[1].id, found[1].name, found[1].wing)
         elseif #found > 1 then
             local BigMap = AzerothAtlas.Modules.Map.BigMap
             local items = {}
             for _, d in ipairs(found) do
-                items[#items + 1] = { d.name, function() E:BrowseTo("dungeon", d.id, d.name) end }
+                items[#items + 1] = { d.name, function() E:BrowseTo("dungeon", d.id, d.name, d.wing) end }
             end
             if BigMap and BigMap.OpenMenu then BigMap.OpenMenu(frm, items) end
         end
@@ -5223,7 +5343,7 @@ function MinimapEngine:MapName(mapId)
     return info and info.name or ("Map " .. tostring(mapId))
 end
 
-function MinimapEngine:BrowseTo(kind, id, name)
+function MinimapEngine:BrowseTo(kind, id, name, wing)
     -- "cave": a cave's own map over its zone, zoomed to it.
     if kind == "cave" then
         local cave
@@ -5242,10 +5362,15 @@ function MinimapEngine:BrowseTo(kind, id, name)
     else
         self.BrowseCave, self.CaveReturn = nil, nil
     end
+    if kind ~= "dungeon" then self.BrowseWing = nil end
     if kind == "azeroth" then
         self.BrowseMapId, self.BrowseInstance = self.AZEROTH_MAP, nil
     elseif kind == "dungeon" then
         self.BrowseMapId, self.BrowseInstance = nil, id
+        -- Lower or Upper Blackrock Spire (WING_SPLIT): the floors are built
+        -- again so the wing's first level is the one shown.
+        self.BrowseWing = WING_SPLIT[id] and wing or nil
+        self.DungeonKey = nil
     else
         self.BrowseMapId, self.BrowseInstance = id, nil
     end
@@ -5259,6 +5384,7 @@ end
 function MinimapEngine:StopBrowse()
     if not self:IsBrowsing() then return end
     self.BrowseMapId, self.BrowseInstance, self.BrowseName = nil, nil, nil
+    self.BrowseWing = nil
     self.BrowseCave, self.CaveReturn = nil, nil
     self.WideView, self.ShowAllConts = nil, nil
     self.MapId = nil
@@ -5339,6 +5465,13 @@ function MinimapEngine:GetBrowseDungeons()
         id = tonumber(id)
         if not id or seen[id] then return end
         seen[id] = true
+        -- Lower and Upper Blackrock Spire: an entry each, side by side.
+        if WING_SPLIT[id] then
+            for w, def in ipairs(WING_SPLIT[id]) do
+                list[#list + 1] = { id = id, wing = w, name = def.name, aliases = def.aliases }
+            end
+            return
+        end
         local n = nameOf(id)
         if n then list[#list + 1] = { id = id, name = n } end
     end

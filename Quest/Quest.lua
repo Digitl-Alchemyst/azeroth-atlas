@@ -415,6 +415,16 @@ function Core:DungeonSlash(rest)
         say("/aatlas dungeon off - tracker back to all quests")
         say("/aatlas dungeon ready - toggle Ready (done gathering) for the focused dungeon")
         say("/aatlas dungeon run - this run so far, in chat")
+        say("/aatlas dungeon why <quest name or id> - where the focused dungeon files a quest, and why")
+        return
+    end
+    -- Why a quest is under the heading it's under, for the focused dungeon:
+    -- the tracker's heading, the journal row(s) it's part of, and what
+    -- decided it (the user, 2026-12-09: "can you give me a / command to
+    -- debugg this").
+    local whyArg = rest:match("^[Ww][Hh][Yy]%s+(.+)$")
+    if whyArg then
+        self:DungeonWhy(whyArg)
         return
     end
     if cmd == "" then
@@ -454,6 +464,63 @@ function Core:DungeonSlash(rest)
     Focus:SetMode("dungeon")
     Focus:SetJournal(best.id)
     say("Tracker: Dungeon mode for %s.", best.name)
+end
+
+-- /aatlas dungeon why <quest>: what the focused dungeon makes of a quest.
+function Core:DungeonWhy(arg)
+    local Focus, Plan, Catalog, State = Q.DungeonFocus, Q.DungeonPlan, Q.Catalog, Q.State
+    local e = Focus and Focus:Entry()
+    if not e then say("No dungeon focused: /aatlas dungeon <name> first.") return end
+    local plan = Focus:Plan()
+    if not plan then say("%s: no plan yet (the quest data is still loading).", e.name) return end
+    -- The quest: an id, else the first in the log, then in the dungeon's
+    -- rows, whose name holds the text.
+    local id = tonumber(arg)
+    local text = arg:lower()
+    if not id then
+        for _, q in ipairs(State and State.Quests or {}) do
+            if (q.title or ""):lower():find(text, 1, true) then id = q.questID break end
+        end
+    end
+    if not id then
+        for _, r in ipairs(plan.quests or {}) do
+            for _, qid in ipairs({ r.id, r.step }) do
+                if not id and (Catalog:GetName(qid) or ""):lower():find(text, 1, true) then id = qid end
+            end
+        end
+    end
+    if not id then say("No quest \"%s\" in your log or in %s's list.", arg, e.name) return end
+    local q = State and State:GetQuest(id)
+    say("%s (%d), on %s (key %s, phase %s):", Catalog:GetName(id) or "?", id, e.name, tostring(e.key), tostring(plan.phase))
+    if q then
+        say("  in your log, %s; tracker heading: %s", q.ready and "complete" or "not complete", tostring(Focus:GroupFor(q, plan)))
+        say("  shown in Dungeon mode: %s", tostring(plan.allow and plan.allow[id] == true))
+        say("  work outside the dungeon: %s", tostring(Plan.WorkOutside(q)))
+        for i, o in ipairs(q.objectives or {}) do
+            local geo = Catalog:GetObjectiveGeo(id, i)
+            say("    objective %d \"%s\" %s: %d outdoor spot(s), dungeons %s", i, tostring(o.text),
+                o.finished and "done" or "to do", geo and geo.n or 0,
+                geo and geo.dungeons and table.concat(geo.dungeons, ",") or "none")
+        end
+    else
+        say("  not in your log")
+    end
+    say("  done in dungeon %s; chain_waits %s; turned in inside: %s", tostring(Catalog:GetQuestDungeon(id)),
+        tostring(Catalog:ChainWaits(id)), tostring(Catalog:TurnInInside(id, e.key) and true or false))
+    local any = false
+    for _, r in ipairs(plan.quests or {}) do
+        if r.id == id or r.step == id then
+            any = true
+            say("  journal row %s (%d): state %s, step %s%s%s%s%s%s", Catalog:GetName(r.id) or "?", r.id, tostring(r.state),
+                tostring(r.step), r.workInside and ", work inside" or "", r.turnInInside and ", turn in inside" or "",
+                r.waitsIn and (", waits in " .. r.waitsIn) or "", r.outside and ", outside" or "",
+                r.dupOf and (", shown as " .. r.dupOf) or "")
+        end
+    end
+    if not any then
+        local folded = plan.folded and plan.folded[id]
+        say(folded and ("  folded into %d's chain (not a row of its own)"):format(folded) or "  on no journal row of this dungeon")
+    end
 end
 
 function Core:Slash(rest)

@@ -46,6 +46,37 @@ local FDR_KEYS = DATA.FDRKeys or {}
 -- Other spellings of a room name the game may show.
 local ALIASES = { ["Atal'Byzal"] = "Ataal'Byzal" }
 
+-- Rooms the generated data puts away from where the map draws them, moved
+-- by hand: [instanceID][room name][uiMapID] = { u, v }, the new centre of
+-- the room's boxes on that map (each box keeps its size).
+-- Blackrock Spire: its entrance room (the one the game names on zone-in)
+-- sits on the portal the map draws, not the alcove on the Hall of
+-- Blackhand's west wall; checked in game by the user (2026-12-08).
+local ROOM_MOVED = {
+    [229] = { ["Blackrock Spire"] = { [253] = { 0.369, 0.420 } } },
+}
+for inst, moves in pairs(ROOM_MOVED) do
+    for _, room in ipairs(ROOMS[inst] or {}) do
+        for map, to in pairs(moves[room[1]] or {}) do
+            local su, sv, sum = 0, 0, 0
+            for n = 2, #room do
+                local b = room[n]
+                if b[1] == map then
+                    local a = b[4] * b[5]
+                    su, sv, sum = su + b[2] * a, sv + b[3] * a, sum + a
+                end
+            end
+            if sum > 0 then
+                local du, dv = to[1] - su / sum, to[2] - sv / sum
+                for n = 2, #room do
+                    local b = room[n]
+                    if b[1] == map then b[2], b[3] = b[2] + du, b[3] + dv end
+                end
+            end
+        end
+    end
+end
+
 -- Client maps of an instance, for MinimapEngine:BuildDungeonFloors when
 -- the game names no map inside it.
 function MinimapEngine:GetInstanceClientFloors(instanceID)

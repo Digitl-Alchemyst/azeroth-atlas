@@ -1,0 +1,270 @@
+# Lower and Upper Blackrock Spire: hand fixes to the quest database
+# (Tools/quest_db/fixes.py has every field, fixes/README.md what each
+# means). Edit here, then run python Tools/quest_db/build.py.
+#
+# Both wings are one instance (250) in the data, so a quest done "inside
+# Blackrock Spire" is listed under both: journal_drop takes it off the wing
+# it has nothing in.
+
+[quest.5166]
+title = "Breastplate of the Chromatic Flight"
+
+[quest.5166.journal_drop]
+why = '''
+2026-12-04, the user: "gathering for lower and upper both show breast plate
+and legplates of the chromatic defier the real deal is this quest starts
+inside upper from a dragonsapwn named awbee". The chain starts with The
+Matron Protectorate from Awbee in Upper Blackrock Spire (on the ledge over
+the city past the arena), and what Jeziba wants from Blackrock Spire is
+Upper's too: the Chromatic Carapace from Gyth, Brilliant Chromatic Scales
+from the chromatic dragonkin. (Blood of Heroes: the Plaguelands' springs;
+Frayed Abomination Stitching: Stratholme's abominations.) Nothing in Lower
+Blackrock Spire (812).
+'''
+value = [812]
+
+[quest.5166.journal_start]
+why = '''
+2026-12-04, the user: "the breastplate leg plate quest pair shows as pick
+up inside but it should show the quest that starts the chain not these 2";
+then, 2026-12-05: "i only wanted you t touch the quest i named". One card,
+The Matron Protectorate (Awbee, Upper Blackrock Spire), for both, until
+it's started. Only these two quests have it.
+'''
+value = 5160
+
+[quest.5167]
+title = "Legplates of the Chromatic Defier"
+
+[quest.5167.journal_start]
+why = "As Breastplate of the Chromatic Flight (5166): its card is The Matron Protectorate's, one for both."
+value = 5160
+
+[quest.5167.journal_drop]
+why = "As Breastplate of the Chromatic Flight (5166): Awbee's chain, Upper Blackrock Spire's Gyth and chromatic dragonkin; nothing in Lower (812)."
+value = [812]
+
+[quest.4866]
+title = "Mother's Milk"
+
+[quest.4866.objectives]
+why = '''
+2026-12-05, the user: "for lower the quest mothers milk is a wierd one, it
+should not be under outside dungeon, the actual objective does clear
+outside the dungeon but we want it under the inside list, how it works is
+you need to get the spider boss to posion you, then go back to the quest
+giver in flames crest by hearthing back to kargath and flying". The data
+places its one objective, Milked, around Ragged John in Flame Crest, where
+it clears: that made the journal put it under "Outside Lower Blackrock
+Spire". The work is Mother Smolderweb's poison, inside; the objective now
+has no outdoor place (dungeons: Lower Blackrock Spire), so it's an inside
+quest and routing sends you in. The note says the rest.
+'''
+value = [[]]
+
+[quest.4866.dungeons]
+why = '''
+Mother's Milk: Mother Smolderweb, inside Lower Blackrock Spire, poisons you
+(see objectives). Blackrock Spire's key in QuestData.Instances is 250 (229
+is its map instance): "229" here was dropped by GetQuestDungeon, so the
+quest was tied to no dungeon (fixed 2026-12-07; the build now refuses a
+value that isn't a QuestData.Instances key).
+'''
+value = "250"
+
+[quest.4866.objective_notes]
+why = "Mother's Milk: get Mother Smolderweb to poison you, then hurry to Ragged John in Flame Crest (the user, 2026-12-05). A goto button for him."
+
+[[quest.4866.objective_notes.value]]
+match = "milked"
+note = "let Mother Smolderweb poison you, then hurry to Ragged John"
+tip = "Fight Mother Smolderweb in Lower Blackrock Spire until she poisons you with Mother's Milk, then get to Ragged John in Flame Crest, Burning Steppes, before it wears off: hearth to Kargath and fly to Flame Crest. It clears there."
+gotoPlace = "Ragged John|1428|32|65.01|23.76"
+
+# The dungeon-map side. Instance 229 is Blackrock Spire's map instance (the
+# dungeon map's DungeonObjectiveHints / Rooms key), both wings.
+[dungeon.229]
+title = "Blackrock Spire"
+
+[dungeon.229.objective_hints]
+why = '''
+Blackrock Spire (instance 229): objectives that name an item, tied to the
+boss it drops from (vmangos creature_loot_template). Seal of Ascension:
+the Gemstone of Spirestone from Highlord Omokk, of Smolderthorn from War
+Master Voone, of Bloodaxe from Overlord Wyrmthalak (the quest's text names
+the three generals). Warosh's Mojo from Urok Doomhowl. Blood of the Black
+Dragon Champion from General Drakkisath. The Chromatic Carapace from Gyth.
+The Head of Rend Blackhand: his boss name is "Warchief Rend Blackhand".
+The Soul Stained Pike: the Blood Stained Pike used on Goraluk Anvilcrack
+(Forever Dungeon Journal).
+'''
+
+[[dungeon.229.objective_hints.value]]
+boss = "Highlord Omokk"
+text = "Highlord Omokk drops the Gemstone of Spirestone (not every time)"
+match = "gemstone of spirestone"
+
+[[dungeon.229.objective_hints.value]]
+boss = "War Master Voone"
+text = "War Master Voone drops the Gemstone of Smolderthorn (not every time)"
+match = "gemstone of smolderthorn"
+
+[[dungeon.229.objective_hints.value]]
+boss = "Overlord Wyrmthalak"
+text = "Overlord Wyrmthalak drops the Gemstone of Bloodaxe (not every time)"
+match = "gemstone of bloodaxe"
+
+[[dungeon.229.objective_hints.value]]
+boss = "Urok Doomhowl"
+text = "Urok Doomhowl drops Warosh's Mojo: Omokk's Head on the Roughshod Pike, set on Urok's Tribute Pile, calls him"
+match = "warosh's mojo"
+
+[[dungeon.229.objective_hints.value]]
+boss = "General Drakkisath"
+text = "General Drakkisath drops it"
+match = "blood of the black dragon champion"
+
+[[dungeon.229.objective_hints.value]]
+boss = "Gyth"
+text = "Gyth drops the Chromatic Carapace (not every time)"
+match = "chromatic carapace"
+
+[[dungeon.229.objective_hints.value]]
+boss = "Warchief Rend Blackhand"
+text = "Warchief Rend Blackhand drops his head"
+match = "head of rend blackhand"
+
+[[dungeon.229.objective_hints.value]]
+boss = "Goraluk Anvilcrack"
+text = "Use the Blood Stained Pike on Goraluk Anvilcrack as he dies"
+match = "soul stained pike"
+
+[dungeon.229.objective_rooms]
+why = '''
+Blackrock Spire: where vmangos spawns what the objectives need, in
+Map/Data/DungeonRoomData.lua's rooms. The Bloodaxe Worg Pups (Kibler's
+Exotic Pets: use the Empty Worg Pup Cage on one) are in Halycon's Lair;
+the Spire Spider Eggs in the Skitterweb Tunnels by Mother Smolderweb; the
+Rookery Eggs (Egg Collection: the Collectronic Module on them, frozen
+first - the quest's text) in The Rookery.
+Bijou's Belongings: one of eleven spots around War Master Voone's camp on
+the lowest level (vmangos pools them), so Tazz'Alaor.
+'''
+
+[[dungeon.229.objective_rooms.value]]
+room = "Halycon's Lair"
+text = "The Bloodaxe Worg Pups are in Halycon's den: use the Empty Worg Pup Cage on one"
+match = "caged worg pup"
+
+[[dungeon.229.objective_rooms.value]]
+room = "Skitterweb Tunnels"
+text = "The eggs are in Mother Smolderweb's tunnels"
+match = "spire spider egg"
+
+[[dungeon.229.objective_rooms.value]]
+room = "The Rookery"
+text = "Freeze a Rookery Egg first, then use the Collectronic Module on it"
+match = "collected dragon egg"
+
+[[dungeon.229.objective_rooms.value]]
+room = "Tazz'Alaor"
+text = "One of several spots around War Master Voone's camp (it moves)"
+match = "bijou's belongings"
+
+[quest.4734]
+title = "Egg Freezing"
+
+[quest.4734.chain_waits]
+why = '''
+A step of Dawn's Gambit's chain (Scholomance), done in Upper Blackrock
+Spire: "Use the Eggscilloscope Prototype on an egg in the Rookery"
+(vmangos). On the Scholomance tracker it stays under Leads to Scholomance
+with a note that it and the next step, Egg Collection, are both done in
+Upper Blackrock Spire; the Fast order goes on without the chain until it's
+done (the user, 2026-12-07: "do not making a requirement for the fast
+gathering tracker part"; "doing egg freezing should stay in the leads to
+scholo category just note that that step and the next step egg collection
+both happen in upper black rock"). Since 2026-12-09 it's tied to the
+dungeon too (`dungeons`, below, with Lower's list dropped): on Upper
+Blackrock Spire it's under Inside.
+'''
+value = "Upper Blackrock Spire"
+
+[quest.4735]
+title = "Egg Collection"
+
+[quest.4735.dungeons]
+why = '''
+Egg Collection: the Rookery's eggs, inside Upper Blackrock Spire. The data
+has no objective for it, so nothing tied it to the dungeon.
+'''
+value = "250"
+
+[quest.4735.journal_chain]
+why = '''
+Forever Dungeon Journal's chain has Tinkee Steamboil (4907) between Return
+to Tinkee and Egg Freezing. It's an optional level 57 breadcrumb from Felnok
+Steelspring in Everlook back to Tinkee (vmangos: PrevQuestId 4810), not a
+step: Egg Freezing needs no quest before it (vmangos PrevQuestId 0), and
+Tinkee offers it as Return to Tinkee is handed in (the user, 2026-12-07:
+"when we turn in return to tinkee we can directly pick up egg freezing
+after no need to go back to winterspring"). With 4907 in, the journal sent
+you back to Winterspring, and once Egg Freezing was taken the breadcrumb
+closed and the whole chain showed as blocked.
+'''
+value = [4726, 4808, 4809, 4810, 4734]
+
+[quest.4735.chain_waits]
+why = '''
+The next step of Dawn's Gambit's chain after Egg Freezing, in the same
+Rookery: the same note on the Scholomance tracker, and no Fast order stops
+for the chain while it's in the log (without this the Fast order said to
+hand it in at Tinkee right after picking it up).
+'''
+value = "Upper Blackrock Spire"
+
+[quest.4974]
+title = "For The Horde!"
+
+[quest.4974.dungeon_boss]
+why = "The Head of Rend Blackhand drops from Warchief Rend Blackhand (vmangos loot); the objective's \"Rend Blackhand\" isn't his boss name."
+value = "Warchief Rend Blackhand"
+
+[quest.6569]
+title = "Oculus Illusions"
+
+[quest.6569.objective_notes]
+why = '''
+Black Dragonspawn Eyes drop from the Death Talon and Rage Talon dragonspawn
+of Blackrock Spire, 80% each (vmangos loot), and Overlord Wyrmthalak: a
+tracker note, no one spot.
+'''
+
+[[quest.6569.objective_notes.value]]
+match = "black dragonspawn eye"
+note = "black dragonspawn all over Upper Blackrock Spire"
+tip = "Drops from the Death Talon and Rage Talon dragonspawn - most of Upper Blackrock Spire's dragonkin, no one spot"
+
+[quest.4734.objectives]
+why = '''
+2026-12-09, the user, Upper Blackrock Spire: "it still says leads to ... i
+have not frozen the egg the objective is not complete if the objective was
+complete it should appear on turn in section". The data places its one
+objective, Test the Eggscilliscope Prototype, at Searing Gorge 40.3, 94.9
+(the Sea of Cinders, outside the mountain), so the tracker counted it as
+work outside: Leads to Upper Blackrock Spire, and a Fast order stop there.
+The eggs are in the Rookery, inside: no outdoor place (dungeons below), as
+Mother's Milk.
+'''
+value = [[]]
+
+[quest.4734.dungeons]
+why = '''
+Egg Freezing: the Rookery's eggs, inside Upper Blackrock Spire (see
+objectives). On Upper Blackrock Spire's list (Lower's dropped below).
+'''
+value = "250"
+
+[quest.4734.journal_drop]
+why = "Egg Freezing is Upper Blackrock Spire's Rookery, not Lower's (812): `dungeons` 250 is both wings."
+value = [812]

@@ -1,0 +1,99 @@
+# Dire Maul: hand fixes to the quest database (Tools/quest_db/fixes.py has every field,
+# fixes/README.md what each means). Edit here, then run python Tools/quest_db/build.py.
+
+[quest.1193]
+title = "A Broken Trap"
+
+[quest.1193.objectives]
+why = '''
+2026-12-04, the user: "the quest a broken trap is showing up for both upper
+and lower black rock spire this si a dire mual quest". Its Thorium Widget
+objective was placed "somewhere inside Blackrock Spire" (Carbonite's row:
+nil|250|32|-1|-1), which made the build count it as done inside Lower and
+Upper Blackrock Spire. Thorium Widgets are made by Engineers (QuestieDB's
+only drop for it is an emulator placeholder, 50% from one creature); none
+come from Blackrock Spire. The objective now has no place, so the quest
+belongs where it's picked up and handed in: the trap inside Dire Maul.
+Frost Oil (objective 2) is left as the data has it.
+'''
+value = [[]]
+
+[quest.1193.objective_notes]
+why = "The Thorium Widget has no place to farm it: say where it comes from (the tracker's note)."
+
+[[quest.1193.objective_notes.value]]
+note = "made by Engineers, or the Auction House"
+tip = "Thorium Widgets are made with Engineering; buy one at the Auction House if you aren't an Engineer"
+match = "thorium widget"
+
+# The dungeon-map side. Instance 429 is Dire Maul's map instance (the
+# dungeon map's DungeonObjectiveHints key); its QuestData.Instances key (the
+# `dungeons` field) is 234.
+[dungeon.429]
+title = "Dire Maul"
+
+[dungeon.429.objective_hints]
+why = '''
+Dire Maul: objectives that name an item, tied to the boss. Shards of the
+Felvine: the Felvine Shard is only there once Alzzin the Wildshaper is
+dead, right by him (vmangos: the shard's spots, beside his; Forever Dungeon
+Journal: "Kill Alzzin the Wildshaper, pick up a Felvine Shard near the vine
+and seal it in the Reliquary of Purity").
+'''
+
+[[dungeon.429.objective_hints.value]]
+boss = "Alzzin the Wildshaper"
+text = "Kill Alzzin, pick up a Felvine Shard by the vine and seal it in the Reliquary of Purity"
+match = "sealed reliquary of purity"
+
+[quest.7441]
+title = "Pusillin and the Elder Azj'Tordin"
+
+[quest.7441.dungeon_boss]
+why = '''
+The Book of Incantations drops from Pusillin (vmangos loot): "Chase and
+talk to Pusillin through the wing until he fights" (Forever Dungeon
+Journal). The objective names only the book.
+'''
+value = "Pusillin"
+
+[quest.5525]
+title = "Free Knot!"
+
+[quest.5525.objective_notes]
+why = '''
+The Gordok Shackle Key drops from the Gordok ogres of Dire Maul North
+(vmangos loot: Bushwackers 25%, the guards and Captain Kromcrush 13%, the
+other ogres 3-4%): a tracker note, no one spot.
+'''
+
+[[quest.5525.objective_notes.value]]
+match = "gordok shackle key"
+note = "Gordok ogres in the North wing"
+tip = "Drops from the Gordok ogres in Dire Maul North - the Bushwackers and King Gordok's guards most often"
+
+[quest.7429]
+title = "Free Knot!"
+
+[quest.7429.objective_notes]
+why = "As Free Knot! (5525), its repeatable copy: the Gordok Shackle Key."
+
+[[quest.7429.objective_notes.value]]
+match = "gordok shackle key"
+note = "Gordok ogres in the North wing"
+tip = "Drops from the Gordok ogres in Dire Maul North - the Bushwackers and King Gordok's guards most often"
+
+[quest.7581]
+title = "The Prison's Bindings"
+
+[quest.7581.objective_notes]
+why = '''
+"Recover 15 Satyr Blood from the Wildspawn Satyr that inhabit the Warpwood
+Quarter" (the quest's text); vmangos: every Wildspawn satyr, 30%. A tracker
+note.
+'''
+
+[[quest.7581.objective_notes.value]]
+match = "satyr blood"
+note = "Wildspawn satyrs in the Warpwood Quarter (East)"
+tip = "Drops from the Wildspawn satyrs all through Dire Maul East, the Warpwood Quarter - no one spot"

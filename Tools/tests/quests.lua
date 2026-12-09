@@ -802,6 +802,83 @@ do
     -- E: the blacklist reads Questie.IsForever as true.
     check("River Ends shown on Forever", C.Quests[7790] ~= nil and not C:IsBlacklisted(7790))
     check("old Khan Hratha (1380) hidden on Forever", C:IsBlacklisted(1380))
+    -- 2026-12-04: Duke Hydraxis's Molten Core attunement chain isn't on
+    -- Forever yet (fixes/not-in-game.toml): hidden, its data kept.
+    local hydraxis = { 6804, 6805, 6821, 6822, 6823, 6824, 7486 }
+    local shown, kept = {}, 0
+    for _, id in ipairs(hydraxis) do
+        if not C:IsBlacklisted(id) then shown[#shown + 1] = id end
+        if C.Quests[id] then kept = kept + 1 end
+    end
+    check("Duke Hydraxis's chain hidden (not in game yet)", #shown == 0, table.concat(shown, ","))
+    check("Duke Hydraxis's chain: its data kept for later", kept == #hydraxis, kept)
+    local goals = AzerothAtlas.QuestData.DungeonGoals or {}
+    local listed = {}
+    for _, entry in ipairs({ 812, 837 }) do
+        for _, id in ipairs(goals[entry] or {}) do
+            if id == 6821 then listed[#listed + 1] = entry end
+        end
+    end
+    check("Eye of the Emberseer off Lower and Upper Blackrock Spire's lists", #listed == 0, table.concat(listed, ","))
+    -- 2026-12-04, the user: "hide these for now yes AQ not out yet": the
+    -- Scepter of the Shifting Sands chain, Brood of Nozdormu's quests and
+    -- both Ahn'Qiraj raids' quests (fixes/not-in-game.toml).
+    local aq = { 8286, 8555, 8586, 8733, 8743, 8745, 8747, 8752, 8757, 8766, 8579, 8784, 8801, 8802, 8689, 8712, 8791, 9023 }
+    local aqShown, aqKept = {}, 0
+    for _, id in ipairs(aq) do
+        if not C:IsBlacklisted(id) then aqShown[#aqShown + 1] = id end
+        if C.Quests[id] then aqKept = aqKept + 1 end
+    end
+    check("Ahn'Qiraj quests hidden (not in game yet)", #aqShown == 0, table.concat(aqShown, ","))
+    check("Ahn'Qiraj quests: their data kept for later", aqKept == #aq, aqKept)
+    local aqListed = {}
+    for entry, id in pairs({ [810] = 8733, [807] = 8586 }) do
+        for _, g in ipairs(goals[entry] or {}) do
+            if g == id then aqListed[#aqListed + 1] = entry .. ":" .. id end
+        end
+    end
+    check("Eranikus off Sunken Temple's list, Dirge's Chops off Uldaman's", #aqListed == 0, table.concat(aqListed, ","))
+    -- 2026-12-04, the user: "remove return to bodley out of both black rock
+    -- spire dungeon jorunal it should only live in the .5 teir chain", then
+    -- "same with just compensation"; 2026-12-05, Mea Culpa, Lord
+    -- Valthalak (fixes/tier-0.5.toml): in no dungeon's
+    -- list, every class's Just Compensation, still in the game.
+    -- Then (2026-12-05) the whole chain (the full check, with the chain
+    -- page's data: Tools/tests/dungeon_journal.lua).
+    local t05 = {}
+    local t05names = { ["Return to Bodley"] = 1, ["Just Compensation"] = 1, ["Mea Culpa, Lord Valthalak"] = 1,
+        ["Final Preparations"] = 1, ["An Earnest Proposition"] = 1, ["Anthion's Parting Words"] = 1,
+        ["Three Kings of Flame"] = 1, ["The Left Piece of Lord Valthalak's Amulet"] = 1 }
+    for entry, list in pairs(goals) do
+        for _, g in ipairs(list) do
+            local h = C:GetHeader(g)
+            if h and t05names[h.name] and not tostring(entry):find("^chain:") then t05[#t05 + 1] = entry .. ":" .. g end
+        end
+    end
+    check("Tier 0.5 quests in no dungeon's list (Final Preparations, Return to Bodley, ...)", #t05 == 0, table.concat(t05, ","))
+    check("...still quests in the game", not C:IsBlacklisted(8996) and not C:IsBlacklisted(8940) and C.Quests[8996] ~= nil
+        and not C:IsBlacklisted(8994))
+    -- Not AQ: Lunar Festival's Elders, the War Effort turn-ins, Silithus.
+    check("the Elders and the War Effort stay", not C:IsBlacklisted(8686) and not C:IsBlacklisted(8713)
+        and not C:IsBlacklisted(8532) and not C:IsBlacklisted(8687))
+    -- 2026-12-04: A Broken Trap is Dire Maul's; its Thorium Widget (made by
+    -- Engineers) had been placed inside Blackrock Spire, as had the
+    -- Darkmoon Faire's two widget turn-ins (fixes: no place for it).
+    local function lists(id)
+        local out = {}
+        for entry, ids in pairs(goals) do
+            for _, q in ipairs(ids) do if q == id then out[#out + 1] = entry end end
+        end
+        table.sort(out)
+        return out
+    end
+    for _, id in ipairs({ 1193, 7898, 7942 }) do
+        local brs = {}
+        for _, entry in ipairs(lists(id)) do if entry == 812 or entry == 837 then brs[#brs + 1] = entry end end
+        check(("quest %d off Blackrock Spire's lists"):format(id), #brs == 0, table.concat(brs, ","))
+    end
+    local dm = table.concat(lists(1193), ",")
+    check("A Broken Trap on Dire Maul's lists (East, West, North)", dm == "813,814,815", dm)
     check("River Ends: from the Fallen Skyborne, Eastern Plaguelands", C.Quests[7790].Start == "270191|1423|32|8.0|55.47", C.Quests[7790].Start)
     check("River Ends: to the Argent Wayfinder", C.Quests[7790].End == "Argent Wayfinder|1423|32|4.04|32.99", C.Quests[7790].End)
     -- 1-3: Garush, Lord Tirion, Felflick.

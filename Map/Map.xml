@@ -65,6 +65,9 @@
     <!-- Our snapshot of Forever Dungeon Journal (DungeonJournalSnapshot.lua). -->
     <Script file="Data\DungeonJournalData.lua" />
     <Script file="Data\BakedPortraits.lua" />
+    <!-- Hand-kept bosses and quest spots for dungeon levels drawn from the
+         game's own maps (Blackrock Spire, Blackrock Depths, ...). -->
+    <Script file="Data\DungeonExtraPins.lua" />
     <Script file="DungeonPins.lua" />
     <Script file="DungeonJournalSnapshot.lua" />
     <Script file="MinimapDock.lua" />

@@ -17,7 +17,8 @@ lupa) on stubbed game APIs (harness.lua), then runs:
   settings.lua    the settings window: every page builds, the sidebar
   standalone.lua  the Collector addon on its own (Companion/AzerothAtlas_Collector)
   globals         (static_checks.py) no stray global writes, no unknown
-                  lower-case global reads (missing `local` or a typo)
+                  lower-case global reads (missing `local` or a typo), no
+                  local used above its declaration
   lookups         (static_checks.py) every Modules.Quest/Map/Settings name
                   one part looks up is registered by some file
   quest link      (static_checks.py) the map takes quest parts only through
@@ -51,6 +52,7 @@ QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
 MAP_FILES = [
     "Util/Group.lua", "Map/QuestLink.lua", "Map/Data/NxMapData.lua", "Map/Data/DungeonRoomData.lua", "Map/ScrollScale.lua", "Map/MinimapEngine.lua", "Map/DungeonRooms.lua",
     "Map/Data/LeatrixDungeonPins.lua", "Map/Data/CaveMaps.lua", "Map/Data/CaveMapsBuilt.lua", "Map/Data/CaveExits.lua", "Map/Data/CaveDoors.lua", "Map/Data/DungeonJournalData.lua", "Map/Data/BakedPortraits.lua",
+    "Map/Data/DungeonExtraPins.lua",
     "Map/DungeonPins.lua",
     "Quest/Data/QuestDBExtras.lua", "Quest/Data/QuestDBRules.lua", "Quest/Data/QuestDBSteps.lua",
     "Quest/Data/QuestDBDungeons.lua", "Quest/QuestCatalog.lua", "Quest/QuestRules.lua", "Quest/QuestPins.lua",

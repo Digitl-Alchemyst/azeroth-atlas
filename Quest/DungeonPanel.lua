@@ -7,6 +7,7 @@
 --   Maraudon - Gathering                  click: Dungeon Journal
 --   ! Pick up: Shadowshard Fragments  320 yd    click: the arrow takes you there
 --   > Entrance: Maraudon               1.2k     (Ready, nothing to pick up)
+--   Rep: Timbermaw Hold, Unfriendly 1250/3000  needs Neutral   (a quest waits on it)
 --
 -- The run itself and rares are in the Dungeon Run window
 -- (DungeonRunWindow.lua). Rows are the tracker's (kind "dpanel", row.dp =
@@ -47,6 +48,76 @@ end
 function Panel:SetFolded(on)
     Q.Core:Char("DungeonPanel").folded = on and true or nil
     if Q.Tracker then Q.Tracker:Render() end
+end
+
+-- The Pick up inside section folded, as the quest groups fold (its
+-- header's "-" / "+"; the user, 2026-12-06: "make the pick up inside
+-- dungeon section collapsable like the rest").
+function Panel:IsInsideFolded()
+    return Q.Core:Char("DungeonPanel").insideFolded == true
+end
+
+function Panel:SetInsideFolded(on)
+    Q.Core:Char("DungeonPanel").insideFolded = on and true or nil
+    if Q.Tracker then Q.Tracker:Render() end
+end
+
+-- The factions the dungeon's quests wait on (DungeonPlan's "rep" rows),
+-- one each, in the journal's order: { faction, need = the lowest standing
+-- still missing, quests = { { id, step, need, level }, ... } }.
+function Panel.RepNeeds(plan)
+    local out, byFaction = {}, {}
+    for _, r in ipairs(plan and plan.quests or EMPTY) do
+        local d = r.state == "rep" and not r.dupOf and type(r.detail) == "table" and r.detail or nil
+        if d and d.faction then
+            local f = byFaction[d.faction]
+            if not f then
+                f = { faction = d.faction, quests = {} }
+                byFaction[d.faction] = f
+                out[#out + 1] = f
+            end
+            if d.need and (not f.need or d.need < f.need) then f.need = d.need end
+            f.quests[#f.quests + 1] = { id = r.id, step = r.step, need = d.need, level = d.level }
+        end
+    end
+    return out
+end
+
+-- A faction's tracker row: "Rep: Timbermaw Hold, Unfriendly 1250/3000", and
+-- on the right the standing it needs, "needs Neutral".
+function Panel.RepRowText(f)
+    local DJ = Q.DungeonJournal
+    local name = DJ and DJ.FactionName and DJ.FactionName(f.faction) or ("faction " .. tostring(f.faction))
+    local have = Q.Rules and Q.Rules.Standing and Q.Rules:Standing(f.faction)
+    local at = have and DJ and DJ:StandingText(have, true) or "not met yet"
+    local need = f.need and DJ and DJ:StandingText(f.need) or nil
+    return ("|cffff8040Rep:|r %s, %s"):format(name, at), need and ("|cffff8040needs %s|r"):format(need) or ""
+end
+
+-- The note under a quest on the tracker's Leads to list that's done in
+-- another dungeon (hand fix chain_waits): "This step and the next, Egg
+-- Collection, are both done in Upper Blackrock Spire." (Egg Freezing, for
+-- Dawn's Gambit in Scholomance; the user, 2026-12-07: "doing egg freezing
+-- should stay in the leads to scholo category just note that that step and
+-- the next step egg collection both happen in upper black rock"), or nil.
+function Panel.ElsewhereNote(questID, plan)
+    local Catalog, Index = Q.Catalog, Q.DungeonIndex
+    local place = Catalog:ChainWaits(questID)
+    local e = plan and plan.entry
+    if not place or (e and e.name == place) then return nil end
+    -- The step after it, in the chain of one of this dungeon's quests.
+    local nextId
+    for _, r in ipairs(plan and plan.quests or EMPTY) do
+        local chain = Index:Chain(r.id)
+        for i, id in ipairs(chain) do
+            if id == questID then nextId = chain[i + 1] or r.id break end
+        end
+        if nextId then break end
+    end
+    if nextId and Catalog:ChainWaits(nextId) == place then
+        return ("This step and the next, %s, are both done in %s."):format(Catalog:GetName(nextId) or "?", place)
+    end
+    return ("Done in %s."):format(place)
 end
 
 -- Where inside a quest picked up in there is: its giver, and Forever
@@ -93,7 +164,7 @@ function Panel:AfterRows()
     if not plan then return 0 end
     local n = 0
     local list = plan.insidePickups or EMPTY
-    if #list > 0 then n = n + 1 + #list * 2 end
+    if #list > 0 then n = n + 1 + (self:IsInsideFolded() and 0 or #list * 2) end
     local Wish = Q.DungeonWishlist
     local wanted = Wish and Wish:List(e.id) or EMPTY
     if #wanted > 0 then n = n + 1 + #wanted end
@@ -102,9 +173,11 @@ end
 
 function Panel:InsideRows(addRow, e, list)
     local Catalog = Q.Catalog
+    local folded = self:IsInsideFolded()
     local ih = addRow({ what = "insidehead" }, GameFontNormalSmall,
-        ("Pick up inside %s (%d)"):format(e.name, #list), nil)
+        ("|cffa0a0a0%s|r Pick up inside %s |cff808080(%d)|r"):format(folded and "+" or "-", e.name, #list), nil)
     ih.text:SetTextColor(0.6, 0.8, 1)
+    if folded then return end
     -- Where it is shows when opened (click the quest); hover always shows it.
     for _, p in ipairs(list) do
         local h = Catalog:GetHeader(p.step)
@@ -281,6 +354,19 @@ function Panel:Render(addRow, width)
         addRow({ what = "entrance" }, GameFontNormalSmall, "|cffffd100>|r Entrance: " .. e.name, dist)
     end
 
+    -- Where you stand with each faction a quest here waits on, so it can be
+    -- watched as it climbs (Timbermaw Hold, for Report to Rageroar and The
+    -- Twin Bears in Blackmaw Hold; the user, 2026-12-06: "reflec this in
+    -- journal and tracker and track the rep status"). Every phase: the
+    -- dungeon's own mobs may give it.
+    if not folded then
+        for _, f in ipairs(Panel.RepNeeds(plan)) do
+            local text, need = Panel.RepRowText(f)
+            addRow({ what = "rep", rep = f }, GameFontNormalSmall, text, need)
+        end
+    end
+
+
     -- The run and the rares are in the Dungeon Run window
     -- (DungeonRunWindow.lua).
 end
@@ -301,6 +387,7 @@ function Panel:Enter(row)
                 GameTooltip:AddLine(("%d chains in progress"):format((c.chain or 0) + (c.turnin or 0)), 1, 0.82, 0)
             end
             if (c.level or 0) > 0 then GameTooltip:AddLine(("%d need a higher level"):format(c.level), 1, 0.5, 0.25) end
+            if (c.rep or 0) > 0 then GameTooltip:AddLine(("%d need more reputation"):format(c.rep), 1, 0.5, 0.25) end
         end
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine("The tracker shows only this dungeon. Click the skull in the title bar for all quests.", 0.6, 0.6, 0.6, true)
@@ -332,6 +419,22 @@ function Panel:Enter(row)
     elseif dp.what == "insidehead" then
         GameTooltip:SetText("Picked up inside")
         GameTooltip:AddLine("Quests for this dungeon whose givers are inside it, and where to find them.", 1, 1, 1, true)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Click: fold / unfold    Right-click: Dungeon Journal", 0.6, 0.6, 0.6, true)
+    elseif dp.what == "rep" then
+        local f = dp.rep
+        GameTooltip:SetText(DJ and DJ.FactionName and DJ.FactionName(f.faction) or "Reputation", 1, 0.82, 0)
+        if DJ then GameTooltip:AddLine(DJ:RepText({ faction = f.faction }) .. ".", 1, 1, 1, true) end
+        GameTooltip:AddLine("Quests here that wait for it:", 0.6, 0.6, 0.6)
+        for _, q in ipairs(f.quests) do
+            local name = Catalog:GetName(q.step or q.id) or "?"
+            if q.step and q.step ~= q.id then name = ("%s, for %s"):format(name, Catalog:GetName(q.id) or "?") end
+            local need = (q.need and DJ) and DJ:StandingText(q.need) or "More"
+            if q.level then need = ("%s and level %d"):format(need, q.level) end
+            GameTooltip:AddLine(("%s: %s"):format(need, name), 1, 0.5, 0.25, true)
+        end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Click: Dungeon Journal", 0.6, 0.6, 0.6)
     elseif dp.what == "entrance" then
         GameTooltip:SetText(e and e.name or "Dungeon")
         GameTooltip:AddLine("Click: route the arrow to the entrance", 0.6, 0.6, 0.6)
@@ -394,6 +497,12 @@ function Panel:Click(row, button)
         if Routing then Routing:RequestRecalc() end
         if Q.Tracker then Q.Tracker:Render() end
     elseif dp.what == "insidehead" then
+        if button == "RightButton" then
+            if DJ and e then DJ:Open(e.id) end
+        else
+            self:SetInsideFolded(not self:IsInsideFolded())
+        end
+    elseif dp.what == "rep" then
         if DJ and e then DJ:Open(e.id) end
     elseif dp.what == "pickup" and dp.inside and button ~= "RightButton" and not IsControlKeyDown() then
         Q.Core:ToggleNote("p" .. dp.questID)

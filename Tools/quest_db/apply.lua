@@ -57,6 +57,26 @@ function BUILD.tables()
         end
         QuestData.Blacklist = table.concat(ids, ",")
     end
+    -- Quests in the data that WoW Forever doesn't have yet (fixes field
+    -- `not_in_game`, fixes/not-in-game.toml): on the blacklist, so no pin,
+    -- journal line or Dungeon mode stop shows them. Deleting the fix brings
+    -- the quest back on the next build.
+    local notYet = {}
+    for id, on in pairs(QuestData.NotInGame or EMPTY) do
+        if on then notYet[#notYet + 1] = id end
+    end
+    if notYet[1] then
+        table.sort(notYet)
+        local ids, have = {}, {}
+        for id in tostring(QuestData.Blacklist or ""):gmatch("%d+") do
+            ids[#ids + 1] = id
+            have[tonumber(id)] = true
+        end
+        for _, id in ipairs(notYet) do
+            if not have[id] then ids[#ids + 1] = tostring(id) end
+        end
+        QuestData.Blacklist = table.concat(ids, ",")
+    end
     -- Which objectives hand data placed (or emptied): recordings add
     -- nothing to them (Collector's setByHand), here and in game.
     local hand = {}
@@ -378,7 +398,12 @@ function BUILD.dungeons()
     end
     QuestData.DungeonGoals, QuestData.DungeonPickups = goals, pickups
     QuestData.DungeonQuests = dgf.Quests or {}
-    QuestData.UnlockChains = loot.PrereqChains or {}
+    -- Hand fix journal_chain (JournalChains): a chain FDJ has wrong, in
+    -- its place.
+    local chains = {}
+    for qid, list in pairs(loot.PrereqChains or EMPTY) do chains[qid] = list end
+    for qid, list in pairs(QuestData.JournalChains or EMPTY) do chains[qid] = list end
+    QuestData.UnlockChains = chains
 end
 
 ---------------------------------------------------------------------------------------

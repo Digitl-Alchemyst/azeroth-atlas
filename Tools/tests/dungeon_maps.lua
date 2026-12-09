@@ -69,6 +69,46 @@ local dupes = {}
 for n, c in pairs(names) do if c > 1 then dupes[#dupes + 1] = n .. " x" .. c end end
 check("no duplicate names", #dupes == 0, table.concat(dupes, ", "))
 
+-- 2026-12-07 (user: "seperate on the map system lower and upper black rock
+-- spire too, keep the bosses and quest respective to each one. but have it
+-- on the map dungeon select as blackrock spire (upper) or (lower) so they
+-- are together on the list").
+do
+    local at = {}
+    for n, d in ipairs(list) do at[d.name] = { n = n, d = d } end
+    local lo, up = at["Blackrock Spire (Lower)"], at["Blackrock Spire (Upper)"]
+    check("Blackrock Spire: (Lower) and (Upper) in the dungeon list, side by side", lo and up and up.n == lo.n + 1
+        and lo.d.id == 229 and up.d.id == 229 and lo.d.wing == 1 and up.d.wing == 2)
+    check("Blackrock Spire: no plain entry for it", names["Blackrock Spire"] == nil and byId[229] ~= "Blackrock Spire")
+    local function open(wing)
+        E:BrowseTo("dungeon", 229, wing == 2 and "Blackrock Spire (Upper)" or "Blackrock Spire (Lower)", wing)
+        E:ResolveDungeonMap(nil)
+        E.Cont = E.DUNGEON_CONT
+        return E:GetViewFloorIndex()
+    end
+    local i = open(2)
+    local wing, a, b = E:FloorWing(i)
+    local f = E.DungeonFloors[i]
+    check("Blackrock Spire (Upper): opens on its first level, a tile level", wing == 2 and i == a and f and f.tile,
+        tostring(i) .. " " .. tostring(a) .. "-" .. tostring(b))
+    check("...three levels", b and a and b - a + 1 == 3, tostring(a) .. "-" .. tostring(b))
+    E:StepViewFloor(-1)
+    check("...the arrows don't go back into Lower", E:GetViewFloorIndex() == i, E:GetViewFloorIndex())
+    E:StepViewFloor(1)
+    check("...but on through its own", E:GetViewFloorIndex() == i + 1, E:GetViewFloorIndex())
+    i = open(1)
+    wing, a, b = E:FloorWing(i)
+    check("Blackrock Spire (Lower): opens on level 1, the game's six levels", i == 1 and wing == 1 and a == 1 and b == 6
+        and not E.DungeonFloors[b].tile and E.DungeonFloors[b + 1].tile, tostring(a) .. "-" .. tostring(b))
+    E.ViewFloor = b
+    E:StepViewFloor(1)
+    check("...the arrows stop at its last level", E:GetViewFloorIndex() == b, E:GetViewFloorIndex())
+    local _, sa, sb = (function() E:BrowseTo("dungeon", 230, "Blackrock Depths"); E:ResolveDungeonMap(nil)
+        E.Cont = E.DUNGEON_CONT; return E:FloorWing() end)()
+    check("Blackrock Depths: not split, all its levels", sa == 1 and sb == #E.DungeonFloors and E.BrowseWing == nil)
+    E:StopBrowse()
+end
+
 -- 2026-11-29 (user: "default zoom on dungeon maps should be + 3 ticks of
 -- our button in"): the user's Sunken Temple window fit at 7.00; three "+"
 -- clicks (6 scroll steps of x1.3) in is ~33.8.

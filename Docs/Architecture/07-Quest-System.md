@@ -102,7 +102,9 @@ Pieces also call each other directly when they need an answer now (`Q.Catalog:Is
 
 ## Can I take this quest? (eligibility)
 
-`Catalog:IsEligible(id, opts)` and `Catalog:IsAvailableNow(id)` decide whether a giver's "!" shows; `Rules:Check(id, level)` gives the reason when it doesn't (the Dungeon Journal's "Why: ...").
+`Catalog:IsEligible(id, opts)` and `Catalog:IsAvailableNow(id)` decide whether a giver's "!" shows; `Rules:Check(id, level)` gives the reason when it doesn't (the Dungeon Journal's "Why: ..."). `Rules:Barred(id)` gives only the reasons time can't change (race, profession, too much reputation, a spell, past it), and `Rules:RepMissing(id)` the reputation still to earn: the Dungeon Journal hides the first and greys the second.
+
+A faction recorded doing a quest (`Rules:RecordedForFaction`) also proves the quests it can't be done without: all of its `g` prerequisites, or its only `s` one. Not a choice among several: a Horde player's Three Kings of Flame doesn't make the Alliance's Bodley's Unfortunate Fate theirs (before 2026-12-04 it did, for 14 Alliance quests, The Sunken Temple and Argent Dawn Commission among them).
 
 ```mermaid
 flowchart TD

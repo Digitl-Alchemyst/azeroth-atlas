@@ -1,7 +1,7 @@
 # Hand fixes to the quest database
 
-One TOML file per zone (`zones/`) or dungeon (`dungeons/`), plus `npcs.toml` and
-`chains.toml`. Each fix is `[quest.<id>.<field>]` (or `npc`, `dungeon`) with a
+One TOML file per zone (`zones/`) or dungeon (`dungeons/`), plus `npcs.toml`,
+`chains.toml` and `not-in-game.toml` (quests WoW Forever doesn't have yet). Each fix is `[quest.<id>.<field>]` (or `npc`, `dungeon`) with a
 `value` and, in `why`, the reason. `python Tools/quest_db/build.py` checks them and
 builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes from.
 
@@ -19,6 +19,7 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `rule` | quest | `ManualRules` | the pickup rule, replacing QuestieDB's (Quest/QuestRules.lua's packed string) |
 | `classes` | quest | `ManualRequiredClasses` | class bit mask for a class quest no source marks |
 | `keep` | quest | `BlacklistKeep` | true: offered although Questie's blacklist drops it |
+| `not_in_game` | quest | `NotInGame` | true: in the data but not on WoW Forever yet: put on the blacklist, so nothing shows it (`not-in-game.toml`; delete the fix when it comes out) |
 | `objectives` | quest | `ManualObjectives` | objective index -> its locations, REPLACING the data's ("name\|mapId\|32\|x\|y" or "...\|35\|x\|y\|w\|h") |
 | `objective_steps` | quest | `ManualObjectivesByText` | spots matched by the objective's text while the quest is in the log, with conditions (see README) |
 | `objective_notes` | quest | `ObjectiveNotes` | tracker notes for objectives no data places (hold, zone, bagItem, map, gotoPlace) |
@@ -30,10 +31,15 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `cave` | quest | `CaveParts` | the parts done inside a cave, replacing `gen_cave_insides.py`'s: { s, e, ["n"] = a cave id or a list }, or false for none |
 | `pickup_needs` | quest | `PickupNeeds` | an item the giver wants first: { item, name, bring, where, spots } |
 | `turnin_note` | quest | `TurnInNotes` | a note on where it's handed in |
-| `dungeons` | quest | `QuestDungeons` | instance ids the objectives are done inside, "280" or "230,231" |
+| `turn_in_only` | quest | `TurnInOnly` | true: never picked up and never in the log: you bring the items and the giver hands it in at once (the Scourgestone turn-ins); the Dungeon Journal lists it as one to collect for, not to pick up |
+| `dungeons` | quest | `QuestDungeons` | the dungeons the objectives are done inside, by their `QuestData.Instances` key, "280" or "230,231" (not the map instance the `[dungeon.<id>]` fixes use: Blackrock Spire is 250 here, 229 there; the build refuses any other value) |
 | `dungeon_boss` | quest | `DungeonQuestBosses` | the boss that drops its item, when the text doesn't name it |
 | `journal_add` | quest | `JournalAdd` | Dungeon Journal entries that list it although no source does: activity ids (Quest/Data/DungeonList.lua) or "chain:<page name>" |
 | `journal_drop` | quest | `JournalDrop` | Dungeon Journal entries that must not list it (same ids) |
+| `journal_start` | quest | `JournalStarts` | the quest its Dungeon Journal card shows until it's started: the first of its chain (the quests sharing one are one card) |
+| `journal_chain` | quest | `JournalChains` | the quests before it in its Dungeon Journal chain, in order, replacing Forever Dungeon Journal's (UnlockChains): a list of quest ids |
+| `chain_waits` | quest | `ChainWaits` | the dungeon it's done in, by its Dungeon Journal name (`"Upper Blackrock Spire"`), for a step of another dungeon's chain: while it's in the log that chain waits for it (no gathering, no Fast order stops), and that dungeon's tracker keeps it under Leads to with a note on where it's done (Egg Freezing and Egg Collection, for Dawn's Gambit in Scholomance) |
+| `journal_pickup` | quest | `JournalPickups` | where it's picked up, in words, for the Dungeon Journal and the tracker's Pick up inside, replacing Forever Dungeon Journal's and the giver's name |
 | `name_if_missing` | npc | `Names` | the NPC's name, when the data has none |
 | `position` | npc | `ManualNpcPositions` | where it really stands, for every quest it gives or takes: "mapId\|x\|y" |
 | `patrol` | npc | `ManualPatrols` | the path it walks: "mapId:x,y;x,y;..." |
@@ -99,6 +105,18 @@ Read by QuestCatalog.lua (loaded after this file):
 ```text
 Quests on Questie's blacklist that WoW Forever has: Dungeon Questie's
 reviewed dungeon lists show them live.
+```
+
+### `not_in_game` (NotInGame)
+
+```text
+Quests the data has that WoW Forever doesn't have yet (2026-12-04: Duke
+Hydraxis's Molten Core attunement chain; everything Ahn'Qiraj, 128
+quests in four groups; 2026-12-05: Blackhand's Command, Blackwing Lair's
+attunement). The build puts them on the
+blacklist: no giver pin, no Dungeon Journal line, no Dungeon mode stop.
+The rest of the quest's data stays. They all live in not-in-game.toml;
+when one comes out, delete its entries there and rebuild.
 ```
 
 ### `objective_areas` (DungeonObjectiveAreas)

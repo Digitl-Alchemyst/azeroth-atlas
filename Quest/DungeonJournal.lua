@@ -642,9 +642,23 @@ end
 
 local STATE_COLOR = {
     pickup = "|cff40ff40", turnin = "|cff40ff40", chain = "|cffffd100", inside = "|cff66b3ff",
-    packed = "|cff80c8ff", ready = "|cff40ff40", level = "|cffff8040", blocked = "|cffff4040", done = "|cff808080",
-    info = "|cffa0a0a0",
+    packed = "|cff80c8ff", ready = "|cff40ff40", level = "|cffff8040", rep = "|cffff8040", blocked = "|cffff4040", done = "|cff808080",
+    info = "|cffa0a0a0", collect = "|cff80c8ff",
 }
+
+-- How many of the items a turn-in-only quest wants are in the bags (its
+-- QuestItems), or nil when it knows none or there are none.
+local function bagCount(questID)
+    local items = (AzerothAtlas.QuestData or EMPTY).QuestItems
+    local packed = items and items[questID]
+    if not (packed and GetItemCount) then return nil end
+    local n = 0
+    for id in tostring(packed):gmatch("%d+") do
+        local ok, c = pcall(GetItemCount, tonumber(id))
+        if ok and type(c) == "number" then n = n + c end
+    end
+    return n > 0 and n or nil
+end
 
 local function giverText(questID)
     local Catalog = Q.Catalog
@@ -665,6 +679,15 @@ local function giverText(questID)
 end
 DJ.GiverText = giverText
 
+-- Where a quest is picked up, for its row and tooltip: the giver and where
+-- it stands, else the journal's words; our own words first, where a hand
+-- fix has some (journal_pickup: Feeding Time!, whose Flesh-Eating Lasher
+-- has no spot known).
+local function pickupText(e, questID)
+    local Index = Q.DungeonIndex
+    return Index:HandPickupText(questID) or giverText(questID) or Index:PickupText(e, questID)
+end
+
 local function questName(id)
     local h = Q.Catalog:GetHeader(id)
     if h and h.name and h.name ~= "" then return h.name end
@@ -673,53 +696,154 @@ local function questName(id)
 end
 
 -- What a quest row says on its right, and under its title.
+-- The dungeon quests a card leads to: "Breastplate of the Chromatic Flight
+-- and Legplates of the Chromatic Defier" (a name twice, once).
+function DJ:GoalsText(goals)
+    local names, seen = {}, {}
+    for _, id in ipairs(goals) do
+        local n = questName(id)
+        if not seen[n] then seen[n] = true; names[#names + 1] = n end
+    end
+    if #names == 1 then return names[1] end
+    return table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names]
+end
+
+-- The dungeon quests a row's card stands for: one, or the ones sharing its
+-- step (DungeonPlan's row.leadsToAll).
+local function goalsOf(row)
+    return row.leadsToAll or { row.id }
+end
+
+-- "leads to Bijou's Reconnaissance Report in Lower Blackrock Spire - step 1
+-- of 3": where a step of a dungeon quest's chain takes you. (goal: one
+-- quest, or a list.)
+function DJ:LeadsText(goal, step, noWhere)
+    local goals = type(goal) == "table" and goal or { goal }
+    local e = self:Entry()
+    local text = ("leads to %s%s"):format(self:GoalsText(goals), (e and e.name and not noWhere) and (" in " .. e.name) or "")
+    local part = self:StepPart(goals, step)
+    return part and (text .. " - " .. part) or text
+end
+
+-- "step 1 of 3": a step's place in the (one) dungeon quest's chain.
+function DJ:StepPart(goals, step)
+    if #goals ~= 1 then return nil end
+    local chain = Q.DungeonIndex:Chain(goals[1])
+    for i, id in ipairs(chain) do
+        if id == step then return ("step %d of %d"):format(i, #chain + 1) end
+    end
+end
+
 function DJ:StateText(row)
     local Plan = Q.DungeonPlan
     local color = STATE_COLOR[row.state] or "|cffffffff"
     local right = color .. (Plan.LABELS[row.state] or "") .. "|r"
     local sub
     local stepName = row.step and row.step ~= row.id and questName(row.step) or nil
+    -- A card for the quest its chain starts with (hand fix journal_start,
+    -- the Chromatic armour only; the user, 2026-12-04: "it should show the
+    -- quest that starts the chain"): who gives it, and the dungeon quests
+    -- it leads to. (Open already, a greyed one's title names the dungeon
+    -- quests; then just who and which step.)
+    local leads
+    local starts = row.startCard and stepName and (row.state == "pickup" or row.state == "inside"
+        or row.state == "level" or row.state == "rep")
+    if starts then
+        local giver = giverText(row.step)
+        local named = (row.state == "level" or row.state == "rep") and not self:StepNeedText(row)
+        local rest
+        if named then rest = self:StepPart(goalsOf(row), row.step) else rest = self:LeadsText(goalsOf(row), row.step, true) end
+        leads = (giver and rest) and (giver .. " - " .. rest) or giver or rest
+    end
     if row.state == "level" then
         right = color .. "Level " .. tostring(row.detail or "?") .. "|r"
-        if stepName then sub = "first: " .. stepName end
+        if starts then
+            -- The level is the dungeon quest's; the title has the step's
+            -- own (or, the step open already, the dungeon quest's).
+            local need, stepNeed = self:NeedText(row), self:StepNeedText(row)
+            sub = leads
+            if stepNeed and need ~= stepNeed then sub = (sub and (sub .. " - ") or "") .. need end
+        elseif stepName then
+            sub = "first: " .. stepName
+        end
+    elseif row.state == "rep" then
+        -- What it needs is in the title (NeedText); this says where you stand.
+        sub = self:RepText(row.detail)
+        if starts then
+            local need, stepNeed = self:NeedText(row), self:StepNeedText(row)
+            local first = leads
+            if stepNeed and need ~= stepNeed then first = (first and (first .. " - ") or "") .. need end
+            if first then sub = first .. ". " .. sub end
+        elseif stepName then
+            sub = sub .. " (first: " .. stepName .. ")"
+        end
     elseif row.state == "blocked" then
         sub = "|cffff8080Why:|r " .. self:WhyText(row.detail)
         if stepName then sub = sub .. " (first: " .. stepName .. ")" end
     elseif row.state == "pickup" or row.state == "inside" then
-        if stepName then
+        if starts then
+            sub = leads
+        elseif stepName then
             sub = "first: " .. stepName .. (giverText(row.step) and (" - " .. giverText(row.step)) or "")
             right = color .. "Pick up first|r"
         else
-            sub = giverText(row.id) or Q.DungeonIndex:PickupText(self:Entry(), row.id)
+            sub = pickupText(self:Entry(), row.id)
         end
     elseif row.state == "chain" or row.state == "turnin" then
         -- Shown as the step in your log; this says where it goes.
-        local chain = Q.DungeonIndex:Chain(row.id)
-        local part
-        for i, id in ipairs(chain) do if id == row.step then part = i end end
-        local e = self:Entry()
-        sub = ("leads to %s%s"):format(questName(row.id), e and e.name and (" in " .. e.name) or "")
-        if part then sub = sub .. (" - step %d of %d"):format(part, #chain + 1) end
+        sub = self:LeadsText(goalsOf(row), row.step)
         right = color .. (row.state == "turnin" and "Turn in" or "In your log") .. "|r"
+    elseif row.state == "collect" then
+        -- Never picked up (hand fix turn_in_only: the Scourgestones): who
+        -- takes the items, and how many you have.
+        local ends = Q.Catalog:GetEndpoints(row.id, true)
+        local who = ends and (Q.Catalog:UnpackSE(ends[1])) or nil
+        if who == "?" or who == "" then who = nil end
+        local again = ((AzerothAtlas.QuestData or EMPTY).Repeatable or EMPTY)[row.id] == true
+        sub = "Nothing to pick up: hand the items in to " .. (who or "its giver")
+            .. (again and ", as often as you like" or "")
+        local n = bagCount(row.id)
+        if n then right = color .. n .. " in bags|r" end
+    elseif row.leadsTo then
+        -- A dungeon quest in your log that's a step of another one's chain.
+        sub = self:LeadsText(row.leadsTo, row.id)
     end
     return right, sub
 end
 
 -- Section order, journal and tracker alike: gathering, leads to, outside
--- quests, pick up inside, inside quests, turn in inside, turn in elsewhere,
--- loot want list. A quest whose chain you're partway through shows under
--- "Leads to <dungeon>" as the step in your log. `outside` / `inside` pick
+-- quests, pick up inside, inside quests, [collect inside: journal only],
+-- turn in inside, turn in elsewhere, loot want list. A quest whose chain you're partway through shows under
+-- "Leads to <dungeon>" as the step in your log, unless that step is handed
+-- in inside the dungeon: then under "Turn in inside" (ready) or "Inside"
+-- (its work inside too). `outside` / `inside` pick
 -- rows by where the work is (DungeonPlan's row.outside) or where it's
 -- handed in (row.turnInInside).
+-- Quests this character can't get at all (race, class, faction,
+-- profession, ...: DungeonPlan's "blocked") aren't listed anywhere; ones
+-- that only need a higher level, or reputation, close the gathering list,
+-- greyed, for reference (the user, 2026-12-04).
 local SECTIONS = {
-    { id = "gather", label = "Quests to gather", states = { pickup = 1, level = 1, blocked = 1, info = 1 } },
-    { id = "leads", label = "Leads to %s", states = { chain = 1, turnin = 1 } },
+    { id = "gather", label = "Quests to gather", states = { pickup = 1, level = 1, rep = 1, info = 1 }, levelLast = true,
+        match = function(r) return r.pickInside ~= true end },
+    -- A step in your log done inside the dungeon goes with the inside
+    -- quests or turn-ins instead (Operative Bijou: Turn in inside).
+    { id = "leads", label = "Leads to %s", states = { chain = 1, turnin = 1 },
+        match = function(r) return not (r.turnInInside or r.workInside) end },
     { id = "outside", label = "Outside %s", states = { packed = 1 }, match = function(r) return r.outside == true end },
-    -- Quests picked up in the dungeon get their own section.
-    { id = "inside", label = "Pick up inside %s", states = { inside = 1 } },
-    { id = "held", label = "Inside %s", states = { packed = 1 }, match = function(r) return r.outside ~= true end },
+    -- Quests picked up in the dungeon get their own section; the ones still
+    -- too high (or the reputation) there too, greyed, last (Seal of
+    -- Ascension in Lower Blackrock Spire).
+    { id = "inside", label = "Pick up inside %s", states = { inside = 1, level = 1, rep = 1 }, levelLast = true,
+        match = function(r) return r.state == "inside" or r.pickInside == true end },
+    { id = "held", label = "Inside %s", states = { packed = 1, chain = 1 },
+        match = function(r) if r.state == "chain" then return r.workInside == true end return r.outside ~= true end },
+    -- Never picked up: collect the items in there and hand them in (hand
+    -- fix turn_in_only: the Scourgestones; the user, 2026-12-07: "this is
+    -- not a quest you pick up, you just collect the items and turn them in").
+    { id = "collect", label = "Collect inside %s", states = { collect = 1 } },
     -- Turn-ins inside the dungeon get their own section, so they aren't missed.
-    { id = "turninside", label = "Turn in inside %s", states = { ready = 1 }, match = function(r) return r.turnInInside == true end },
+    { id = "turninside", label = "Turn in inside %s", states = { ready = 1, turnin = 1 }, match = function(r) return r.turnInInside == true end },
     { id = "turnin", label = "Turn in elsewhere", states = { ready = 1 }, match = function(r) return r.turnInInside ~= true end },
     { id = "wanted", label = "Wanted loot", wanted = true },
     { id = "done", label = "Done", states = { done = 1 } },
@@ -741,6 +865,53 @@ local function factionName(id)
         if ok and type(name) == "string" then return name end
     end
     return "faction " .. id
+end
+DJ.FactionName = factionName
+
+-- Reputation standings by the value each starts at, as the game counts them.
+local STANDINGS = { { -42000, "Hated" }, { -6000, "Hostile" }, { -3000, "Unfriendly" }, { 0, "Neutral" },
+    { 3000, "Friendly" }, { 9000, "Honored" }, { 21000, "Revered" }, { 42000, "Exalted" } }
+
+-- A standing value in words: "Friendly"; with into, how far into it,
+-- "Neutral 1200/3000". The game's own (translated) names when it has them.
+function DJ:StandingText(value, into)
+    value = tonumber(value) or 0
+    local i = 1
+    for k, st in ipairs(STANDINGS) do if value >= st[1] then i = k end end
+    local name = _G["FACTION_STANDING_LABEL" .. i] or STANDINGS[i][2]
+    local from = STANDINGS[i][1]
+    local to = STANDINGS[i + 1] and STANDINGS[i + 1][1] or 43000
+    if into or value ~= from then return ("%s %d/%d"):format(name, value - from, to - from) end
+    return name
+end
+
+-- What a greyed quest is waiting for, for the end of its title: "needs
+-- level 58", "needs Friendly with Thorium Brotherhood" (" and level 60"
+-- when that's missing too). nil for any other row.
+function DJ:NeedText(row)
+    if row.state == "level" then return "needs level " .. tostring(row.detail or "?") end
+    if row.state ~= "rep" then return nil end
+    local d = type(row.detail) == "table" and row.detail or EMPTY
+    local text = ("needs %s with %s"):format(d.need and self:StandingText(d.need) or "more reputation", factionName(d.faction))
+    if d.level then text = text .. (" and level %d"):format(d.level) end
+    return text
+end
+
+-- A chain-start card's own need, in its title: the step's (The Matron
+-- Protectorate: level 57), or nothing when it's open already.
+function DJ:StepNeedText(row)
+    if not (row.startCard and row.step and row.step ~= row.id) then return self:NeedText(row) end
+    if row.stepState ~= "level" and row.stepState ~= "rep" then return nil end
+    return self:NeedText({ state = row.stepState, detail = row.stepDetail })
+end
+
+-- Where you stand with a "rep" quest's faction (detail = { faction, need,
+-- level }): "You're Neutral 1200/3000 with Thorium Brotherhood".
+function DJ:RepText(d)
+    d = type(d) == "table" and d or EMPTY
+    local have = d.faction and Q.Rules and Q.Rules.Standing and Q.Rules:Standing(d.faction)
+    if not have then return ("You haven't met %s yet"):format(factionName(d.faction)) end
+    return ("You're %s with %s"):format(self:StandingText(have, true), factionName(d.faction))
 end
 
 function DJ:WhyText(why)
@@ -896,14 +1067,15 @@ function DJ:Render()
         self.FindGroupBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
     end
     local c = plan.counts
-    local gatherLeft = (c.pickup or 0) + (c.chain or 0) + (c.turnin or 0)
+    local gatherLeft = plan.gatherLeft or 0
     if e.chain then
         self.Summary:SetText(("|cffffd100Quest chain|r  |cffa0a0a0%d steps - %d done%s|r"):format(
             #((e.data and e.data.quests) or EMPTY), c.done or 0, e.parent and (" - for " .. e.parent) or ""))
     else
+        -- Out of the quests listed: the ones you can't get aren't.
         self.Summary:SetText(("%s  |cffa0a0a0%d of %d in your log - %d to gather%s|r"):format(
-            PHASE_TEXT[plan.phase] or plan.phase, plan.held, plan.total, gatherLeft,
-            (c.level or 0) > 0 and (" - %d later"):format(c.level) or ""))
+            PHASE_TEXT[plan.phase] or plan.phase, plan.held, plan.total - (c.blocked or 0), gatherLeft,
+            (plan.later or 0) > 0 and (" - %d later"):format(plan.later) or ""))
     end
 
     -- The page.
@@ -955,6 +1127,13 @@ function DJ:NewCtx(host, e, plan, width)
     return ctx
 end
 
+-- Text in grey: its own colours taken off (icons stay).
+local function greyText(text)
+    local plain = tostring(text):gsub("|c%x%x%x%x%x%x%x%x", "")
+    plain = plain:gsub("|r", "")
+    return "|cff7f7f7f" .. plain .. "|r"
+end
+
 -- The plan's row for a quest, or one made up for a quest only FDJ's chain
 -- pages know (no row in our quest data: the Mallet of Zul'Farrak).
 local function rowFor(plan, id)
@@ -968,8 +1147,13 @@ end
 function DJ:QuestCard(ctx, r, full, indent)
     local Catalog, Index = Q.Catalog, Q.DungeonIndex
     -- Partway through its chain: the card is the step in your log.
+    -- Not started, its card the quest its chain starts with (hand fix
+    -- journal_start, the Chromatic armour only): that quest.
     local shown = r.id
-    if (r.state == "chain" or r.state == "turnin") and r.step and r.step ~= r.id then shown = r.step end
+    if r.step and r.step ~= r.id and (r.state == "chain" or r.state == "turnin" or (r.startCard
+        and (r.state == "pickup" or r.state == "inside" or r.state == "level" or r.state == "rep"))) then
+        shown = r.step
+    end
     local h = Catalog:GetHeader(shown)
     local info = Index:QuestInfo(shown)
     local name = questName(shown)
@@ -978,28 +1162,41 @@ function DJ:QuestCard(ctx, r, full, indent)
     if level and not h then title = title .. (" |cffa0a0a0(%d)|r"):format(level) end
     local right, sub = self:StateText(r)
     if r.state == "info" then right = info and info.noPickUp and "|cffa0a0a0No quest to pick up|r" or "" end
-    -- Handed in inside the dungeon: say so, and where.
+    -- Handed in inside the dungeon: say so, and where. A step of the chain
+    -- (Operative Bijou) keeps what it leads to, as under Leads to.
     if r.turnInInside then
-        right = "|cff66b3ffTurn in inside|r"
-        local note = Catalog:TurnInNote(r.id)
-        local ends = Catalog:GetEndpoints(r.id, true)
+        -- (Still to finish, it's "In your log": Urok Doomhowl, the user,
+        -- 2026-12-04: "the quest isnt done at my state i still need to
+        -- collect the mojo".)
+        if r.state == "ready" or r.state == "turnin" then right = "|cff66b3ffTurn in inside|r" end
+        local note = Catalog:TurnInNote(shown)
+        local ends = Catalog:GetEndpoints(shown, true)
         local who = ends and (Catalog:UnpackSE(ends[1])) or nil
         if who == "?" or who == "" then who = nil end
-        sub = note or (who and ("at " .. who)) or ("inside " .. ((self:Entry() or {}).name or "the dungeon"))
+        local at = note or (who and ("at " .. who)) or ("inside " .. ((self:Entry() or {}).name or "the dungeon"))
+        sub = (sub and (shown ~= r.id or r.leadsTo)) and (at .. " - " .. sub) or at
     end
     -- (zone - subzone) of its giver (or its chain's first giver), and the
     -- step's dungeon chain icons and (part #/#), as the Quest Journal shows.
     local extras = Q.List and Q.List.TitleExtras
-    if r.state == "pickup" or r.state == "level" or r.state == "blocked" then
+    if r.state == "pickup" or r.state == "level" or r.state == "rep" or r.state == "blocked" then
         local step = r.step or r.id
         if extras then title = title .. extras(step, Q.State:GetQuest(step)) end
         local where = Index:WhereText(step)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
-    elseif r.state == "ready" and not r.turnInInside then
+        -- Greyed: what it's waiting for, in the title (the user, 2026-12-04);
+        -- a chain's first quest, its own, or, open already, what the
+        -- dungeon quest needs ("- needs level 57 for Menethil's Gift").
+        local need = self:StepNeedText(r)
+        if not need and r.startCard and shown ~= r.id and self:NeedText(r) then
+            need = self:NeedText(r) .. " for " .. self:GoalsText(goalsOf(r))
+        end
+        if need then title = title .. " - " .. need end
+    elseif (r.state == "ready" and not r.turnInInside and not r.leadsTo) or r.state == "collect" then
         -- (zone - subzone) where it's handed in.
         local where = Index.QuestPlaceText and Index:QuestPlaceText(shown)
         if where then title = title .. " |cff909090(" .. where .. ")|r" end
-    elseif (r.state == "chain" or r.state == "turnin") then
+    elseif r.state == "chain" or r.state == "turnin" or r.leadsTo then
         -- "Leads to <dungeon>": where the step in your log takes you.
         if extras then title = title .. extras(shown, Q.State:GetQuest(shown)) end
         local where = Index.QuestPlaceText and Index:QuestPlaceText(shown)
@@ -1021,13 +1218,26 @@ function DJ:QuestCard(ctx, r, full, indent)
         end
         if isFolded then
             full = false
-            sub = nil
+            -- (A reputation one keeps its line, your standing; a card for
+            -- the quest its chain starts with, who gives it and what it
+            -- leads to.)
+            local starts = r.startCard and shown ~= r.id and r.state ~= "chain" and r.state ~= "turnin"
+            if r.state ~= "rep" and not starts then sub = nil end
             title = "|cffa0a0a0+|r " .. title
         else
             title = "|cffa0a0a0-|r " .. title
         end
     end
     local lines = { title }
+    -- A step of this dungeon's chain done in another dungeon (Egg Freezing and
+    -- Egg Collection, in Upper Blackrock Spire, on Scholomance's line): said
+    -- under its title, as on the tracker (the user, 2026-12-07: "have a flag
+    -- in the journal and tracker saying that this step happens in uppers").
+    -- Not on that dungeon's own journal.
+    local Panel = Q.DungeonPanel
+    local stepId = (r.state == "pickup" and r.step) or shown
+    local elsewhere = r.state ~= "done" and Panel and Panel.ElsewhereNote and Panel.ElsewhereNote(stepId, ctx.plan)
+    if elsewhere then lines[#lines + 1] = "|cffff8040" .. elsewhere .. "|r" end
     if sub then lines[#lines + 1] = "|cffb0b0b0" .. sub .. "|r" end
     if full and info then
         if info.warning then lines[#lines + 1] = "|cffff5050" .. info.warning .. "|r" end
@@ -1050,10 +1260,17 @@ function DJ:QuestCard(ctx, r, full, indent)
             end
         end
     end
+    -- Too high, or the reputation isn't there yet: greyed, for reference.
+    local greyed = r.state == "level" or r.state == "rep"
+    if greyed then
+        for i, line in ipairs(lines) do lines[i] = greyText(line) end
+        right = greyText(right or "")
+    end
     local card = ctx.add({ kind = "quest", questID = shown, goal = r.id, step = r.step, state = r.state, info = info,
         cardFold = foldKey }, {
         indent = indent or 0, font = GameFontNormalSmall, text = table.concat(lines, "\n"), right = right,
-        bg = full and CARD_BG or nil, edge = full and { 0.45, 0.35, 0.15 } or nil, pad = full and 4 or 2,
+        bg = full and CARD_BG or nil, edge = full and (greyed and { 0.3, 0.3, 0.3 } or { 0.45, 0.35, 0.15 }) or nil,
+        pad = full and 4 or 2,
         gap = full and 2 or 1 })
     if foldKey and card.cardFoldBtn then
         card.cardFoldBtn:ClearAllPoints()
@@ -1069,8 +1286,13 @@ function DJ:QuestCard(ctx, r, full, indent)
             right = info.rewardChoice and "|cff909090choice|r" or nil })
         row.icon:SetTexture(itemIcon(it[1]))
     end
-    -- The chain's steps; the ones already done fold into one line.
-    local chain = Index:Chain(r.id)
+    -- The chain's steps; the ones already done fold into one line. (A
+    -- dungeon quest that's a step of another one's chain: that chain; a
+    -- card for several: each one's, a step shared once.)
+    local targets = r.leadsTo and { r.leadsTo } or goalsOf(r)
+    local isTarget = {}
+    for _, id in ipairs(targets) do isTarget[id] = true end
+    local chain = Index:Chain(targets[1])
     if #chain > 0 and r.state ~= "done" then
         local opts = { implied = {} }
         local doneCount, last = 0, 0
@@ -1078,11 +1300,21 @@ function DJ:QuestCard(ctx, r, full, indent)
             if Q.Api:IsFlaggedCompleted(id) or Q.State:IsInLog(id) then last = i end
         end
         for i = 1, last - 1 do opts.implied[chain[i]] = true end
-        local steps = {}
+        local steps, listed = {}, {}
         for i, id in ipairs(chain) do
-            if Q.Api:IsFlaggedCompleted(id) or opts.implied[id] then doneCount = doneCount + 1 else steps[#steps + 1] = id end
+            if Q.Api:IsFlaggedCompleted(id) or opts.implied[id] then doneCount = doneCount + 1
+            else steps[#steps + 1] = id; listed[id] = true end
         end
-        if shown ~= r.id then steps[#steps + 1] = r.id end
+        for n, goal in ipairs(targets) do
+            if n > 1 then
+                for _, id in ipairs(Index:Chain(goal)) do
+                    if not listed[id] and not opts.implied[id] and not Q.Api:IsFlaggedCompleted(id) then
+                        steps[#steps + 1] = id; listed[id] = true
+                    end
+                end
+            end
+            if shown ~= goal and not listed[goal] then steps[#steps + 1] = goal; listed[goal] = true end
+        end
         if doneCount > 0 then
             local drow = ctx.add({ kind = "note" }, { indent = (indent or 0) + 14, font = GameFontHighlightSmall,
                 text = ("%s |cff909090%d earlier quest%s of the chain done|r"):format(TICK_TAG, doneCount, doneCount == 1 and "" or "s") })
@@ -1093,7 +1325,7 @@ function DJ:QuestCard(ctx, r, full, indent)
             local inLog = Q.State:IsInLog(id)
             local mark = done and TICK_TAG or (inLog and "|cffffd100>|r" or (id == r.step and "|cff40ff40!|r" or "|cff606060-|r"))
             local text = mark .. " " .. (done and ("|cff909090" .. questName(id) .. "|r") or questName(id))
-            local right = inLog and "|cffffd100in your log|r" or (id == r.step and "|cff40ff40next|r" or (id == r.id and "|cff80c8ffthe dungeon quest|r" or ""))
+            local right = inLog and "|cffffd100in your log|r" or (id == r.step and "|cff40ff40next|r" or (isTarget[id] and "|cff80c8ffthe dungeon quest|r" or ""))
             local row = ctx.add({ kind = "step", questID = id }, {
                 indent = (indent or 0) + 14, font = GameFontHighlightSmall, text = text, right = right })
             if done then row.text:SetTextColor(0.6, 0.6, 0.6) else row.text:SetTextColor(0.9, 0.9, 0.9) end
@@ -1105,13 +1337,36 @@ end
 -- The quest sections (to gather / in your log / done).
 function DJ:QuestSections(ctx, full, prefix)
     local plan = ctx.plan
+    local listed = 0
     for _, sec in ipairs(SECTIONS) do
-        local rows = {}
+        local rows, later = {}, {}
         for _, r in ipairs(sec.states and plan.quests or EMPTY) do
-            if sec.states[r.state] and (not sec.match or sec.match(r)) then
-                rows[#rows + 1] = r
+            -- (r.dupOf: shown by the dungeon quest in your log it's at.)
+            if sec.states[r.state] and (not sec.match or sec.match(r)) and not r.dupOf then
+                if sec.levelLast and (r.state == "level" or r.state == "rep") then
+                    later[#later + 1] = r
+                else
+                    rows[#rows + 1] = r
+                end
             end
         end
+        -- Not yet: last. Too high, the soonest first; then the ones that
+        -- need reputation (by the level they also need).
+        local at = {}
+        for i, r in ipairs(later) do at[r] = i end
+        local function laterKey(r)
+            if r.state == "level" then return 0, tonumber(r.detail) or 0 end
+            return 1, type(r.detail) == "table" and r.detail.level or 0
+        end
+        table.sort(later, function(a, b)
+            local ga, la = laterKey(a)
+            local gb, lb = laterKey(b)
+            if ga ~= gb then return ga < gb end
+            if la ~= lb then return la < lb end
+            return at[a] < at[b]
+        end)
+        for _, r in ipairs(later) do rows[#rows + 1] = r end
+        listed = listed + #rows
         if sec.wanted then
             self:WantedSection(ctx, (prefix or "") .. sec.id)
         elseif #rows > 0 then
@@ -1127,6 +1382,9 @@ function DJ:QuestSections(ctx, full, prefix)
     end
     if #plan.quests == 0 then
         ctx.note("No quests for this dungeon are known for your faction.")
+        ctx.gap(4)
+    elseif listed == 0 then
+        ctx.note("None of this dungeon's quests are open to you (race, class, profession or the like).")
         ctx.gap(4)
     end
 end
@@ -1151,7 +1409,8 @@ function DJ:QuestBosses(e, plan)
     local out = {}
     local hints = AzerothAtlas.QuestData and AzerothAtlas.QuestData.DungeonQuestBosses or EMPTY
     for _, r in ipairs(plan.quests) do
-        if r.state ~= "done" then
+        -- (Not one you can't get: race, class, profession, ...)
+        if r.state ~= "done" and r.state ~= "blocked" then
             local text = {}
             for _, o in ipairs((Q.State:GetQuest(r.id) or EMPTY).objectives or EMPTY) do text[#text + 1] = o.text or "" end
             local h = hints[r.id]
@@ -1918,9 +2177,12 @@ function DJ:QuestTooltip(row)
         GameTooltip:AddLine("Not available: " .. self:WhyText(row.detail), 1, 0.5, 0.5, true)
     elseif row.state == "level" then
         GameTooltip:AddLine(("Not available yet: needs level %s."):format(tostring(row.detail or "?")), 1, 0.6, 0.3, true)
+    elseif row.state == "rep" then
+        GameTooltip:AddLine("Not available yet: " .. self:NeedText(row) .. ".", 1, 0.6, 0.3, true)
+        GameTooltip:AddLine(self:RepText(row.detail) .. ".", 1, 0.6, 0.3, true)
     end
     if info and info.objective then GameTooltip:AddLine(info.objective, 1, 1, 1, true) end
-    local giver = giverText(id) or Index:PickupText(self:Entry(), id)
+    local giver = pickupText(self:Entry(), id)
     if giver then GameTooltip:AddLine("Picked up from: " .. giver, 0.8, 1, 0.8, true) end
     if info and info.turnin then GameTooltip:AddLine("Turned in to: " .. info.turnin, 0.8, 1, 0.8, true) end
     if info and info.note then

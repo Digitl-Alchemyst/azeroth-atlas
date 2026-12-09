@@ -586,19 +586,27 @@ function Routing:Recalc()
         end
 
         local auto = false
-        -- Dungeon mode's Fastest order (DungeonRoute.lua): the arrow takes its
-        -- next stop, unless you pinned something yourself.
+        -- Dungeon mode's Fastest order (DungeonRoute.lua): the arrow takes the
+        -- first stop it can point at, unless you pinned something yourself.
+        -- A quest to pick up with no known place is passed over, and so are
+        -- its later steps (not in the log yet); the tracker still lists them.
         local Route = Q.DungeonRoute
-        local stop = not questID and focusOn and Route and Route:IsOn() and Route:Next()
-        if stop then
-            if stop.kind == "pickup" and not State:IsInLog(stop.questID) then
-                local res = PickupRes(stop.questID, px, py, cont)
-                if res then
-                    target = self:PickupTarget(stop.questID, { res = res })
-                    if target then target.route = true end
+        local route = not questID and focusOn and Route and Route:IsOn() and Route:Get()
+        for _, stop in ipairs(route and route.stops or {}) do
+            local id = stop.questID
+            if State:IsInLog(id) then
+                local entry, q = info[id], State:GetQuest(id)
+                if (entry and entry.res) or (not entry and q and ResolveQuest(q, px, py, cont, mapId)) then
+                    questID, auto = id, true
+                    break
                 end
-            elseif State:IsInLog(stop.questID) then
-                questID, auto = stop.questID, true
+            elseif stop.kind == "pickup" then
+                local res = self.PickupRes(id, px, py, cont)
+                target = res and self:PickupTarget(id, { res = res })
+                if target then
+                    target.route = true
+                    break
+                end
             end
         end
         if not questID and not target and closest and Q.Core:Opt("AutoTrack") then

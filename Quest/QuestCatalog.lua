@@ -1423,7 +1423,8 @@ end
 -- pins (QuestPins.lua) and the dungeon planner (DungeonPlan.lua) so they
 -- never disagree. Returns ok, trivial, why. opts: IsEligible's (faction,
 -- class, level, showLowLevel, showEvents, showPvP, showTurnins);
--- opts.ignoreHidden skips the hidden-quests list.
+-- opts.ignoreHidden skips the hidden-quests list, opts.ignoreRep the
+-- reputation floor.
 function Catalog:IsAvailableNow(questID, opts)
     local Core, State, Api, Rules = Q.Core, Q.State, Q.Api, Q.Rules
     if not opts.ignoreHidden and Core and Core:ProfileTable("HiddenQuests")[questID] then
@@ -1435,7 +1436,7 @@ function Catalog:IsAvailableNow(questID, opts)
     if State and State:IsInLog(questID) then return false, trivial, "in log" end
     if Api and Api:IsFlaggedCompleted(questID) then return false, trivial, "done" end
     if Rules then
-        local okRule, why = Rules:Check(questID, opts.level)
+        local okRule, why = Rules:Check(questID, opts.level, opts.ignoreRep)
         if not okRule then return false, trivial, why end
     else
         local prereq = self:GetPrerequisite(questID)
@@ -1582,6 +1583,29 @@ end
 
 function Catalog:TurnInNote(questID)
     return (QuestData.TurnInNotes or EMPTY)[questID]
+end
+
+-- The quest a dungeon quest's journal card shows until it's started: the
+-- first of its chain (hand fix journal_start: JournalStarts; only the
+-- Chromatic armour, The Matron Protectorate).
+function Catalog:JournalStart(questID)
+    return (QuestData.JournalStarts or EMPTY)[questID]
+end
+
+-- Never picked up and never in the log: you bring the items and the giver
+-- hands it in at once (hand fix turn_in_only: TurnInOnly; the Argent
+-- Dawn's Scourgestone turn-ins, the user, 2026-12-07: "this is not a quest
+-- you pick up, you just collect the items and turn them in").
+function Catalog:TurnInOnly(questID)
+    return (QuestData.TurnInOnly or EMPTY)[questID] == true
+end
+
+-- Where a step of another dungeon's chain is done ("Upper Blackrock
+-- Spire"), when that chain waits for it while it's in the log (hand fix
+-- chain_waits: ChainWaits; Egg Freezing and Egg Collection, for Dawn's
+-- Gambit in Scholomance, the user, 2026-12-07), or nil.
+function Catalog:ChainWaits(questID)
+    return (QuestData.ChainWaits or EMPTY)[questID]
 end
 
 -- True when every unfinished objective has a `zone` note (hand fix

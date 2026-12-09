@@ -15,7 +15,7 @@ Part of the [architecture guide](../ARCHITECTURE.md). 2026-12-02. Layers and ove
 | `Map/Data/NxMapData.lua` | Carbonite's zone and continent catalogue: `MapInfo`, `MapWorldInfo` (each zone's place and size in world space), `MapZones[continent]`, `ContCnt` |
 | `Map/Data/ExplorationOverlays.lua` | Each zone's "revealed" art pieces (the Art Map layer) |
 | `Map/Data/MinimapTiles.lua`, `MinimapRuntime.lua`, `MinimapBindings.lua` | Which ground tile files exist, and how they map to world space (the Terrain layer) |
-| `Map/Data/CaveMaps.lua`, `CaveMapsBuilt.lua`, `CaveExits.lua`, `CaveDoors.lua`, `DungeonRoomData.lua`, `LeatrixDungeonPins.lua`, `DungeonJournalData.lua`, `BakedPortraits.lua` | Caves, dungeon rooms and pins (see [Dungeon Journal](08-Dungeon-Journal.md#the-map-side)) |
+| `Map/Data/CaveMaps.lua`, `CaveMapsBuilt.lua`, `CaveExits.lua`, `CaveDoors.lua`, `DungeonRoomData.lua`, `LeatrixDungeonPins.lua`, `DungeonJournalData.lua`, `BakedPortraits.lua`, `DungeonExtraPins.lua` | Caves, dungeon rooms and pins (see [Dungeon Journal](08-Dungeon-Journal.md#the-map-side)) |
 
 ## World space: the one coordinate system
 
@@ -87,7 +87,7 @@ Each risky step from T14 on runs inside `pcall`; a failure is logged once and th
 | --- | --- |
 | Outdoor zone | Continent art, revealed zone art and ground tiles |
 | Main city (6 map ids, `CITY_MAPS`) | The city's own art over the ground tiles (City layer); optional zoom-in on entering (`CityMapZoom`) |
-| Dungeon or raid | `RegisterInstanceMap` puts it on `DUNGEON_CONT`. Floors come from the client's art, Leatrix's dungeon art, or Forever Dungeon Journal's maps (custom floors get ids from 900000). A level bar switches floors. Some dungeons don't report your position: the map shows, the marker hides (`PlyrPosUnknown`). |
+| Dungeon or raid | `RegisterInstanceMap` puts it on `DUNGEON_CONT`. Floors come from the client's art, Leatrix's dungeon art, or Forever Dungeon Journal's maps. Scholomance, whose game maps are the Pandaria redesign, takes Leatrix's classic levels in the game maps' frame (`CUSTOM_ART` with `clientMap`), or without Leatrix the Atlas picture we ship (`BUNDLED_ART`). Blackrock Spire is one instance (229) with nine levels; the big map's Dungeons menu lists it as two, "Blackrock Spire (Lower)" (the game's six levels) and "(Upper)" (the three tile levels), and the level bar and its arrows keep to the wing on show (`WING_SPLIT`, `FloorWing`, `BrowseTo`'s `wing`) (custom floors get ids from 900000). A level bar switches floors. Some dungeons don't report your position: the map shows, the marker hides (`PlyrPosUnknown`). |
 | Battleground | Same canvas as a one-floor dungeon. You and your group come from the game's own unit-position frame (`UpdateUnitPositions`), because the usual position call returns nothing there. |
 | Cave or mine | `UpdateCaveState` watches `IsIndoors()` near a known cave rectangle (`CaveMaps.lua`; `CaveMapsBuilt.lua` for caves Blizzard drew no map for, whose `mask` footprint must hold you too). It waits 2 seconds before closing at the mouth, so a flicker doesn't close it. Cave mouths you walk through are learned (`CaveExits`); every cave's doorways also come from its model (`CaveDoors.lua`). A cave can also be opened from its pin on the zone map, and closed with an X. Quests done inside sit at the doorway until the cave is open (`CaveDrawn`) or you're in it ([page 12](12-Cave-Maps.md#the-fold-in-play)). |
 

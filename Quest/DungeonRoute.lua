@@ -11,7 +11,8 @@
 -- each chain's in its own order, that walks the least: yards on a
 -- continent, a flat CROSS_YARDS for a trip to the other one, and the walk
 -- from the last stop to the dungeon's entrance. The tracker lists it
--- (DungeonPanel.lua) and the arrow takes the first stop (QuestRouting.lua).
+-- (DungeonPanel.lua) and the arrow takes the first stop it can point at
+-- (QuestRouting.lua).
 --
 -- Positions are the map engine's world space (as QuestRouting); a stop
 -- with no known place keeps its turn and costs nothing.
@@ -33,6 +34,12 @@ local SAME_YARDS = 60          -- stops this close are one visit
 local BEAM = 16                -- orders kept at each step of the search
 local MAX_STOPS = 80
 local STALE = 30               -- seconds: rebuilt this often anyway (you moved)
+-- Stops this close to where you are come before any farther one: what's by
+-- the flight path you land at is picked up first, not left for a pass back
+-- later that walks no farther (Blackmaw Hold: Jediga at Valormok, Ogtinc a
+-- hundred yards from Ekkal; the user, 2026-12-05: "right by the flight path
+-- where you land ... picking that one up step 1").
+local NEAR_YARDS = 150
 
 function Route:IsOn()
     return Q.Core:Opt("DungeonFastest") == true
@@ -62,7 +69,7 @@ local function sortedIndexes(t)
 end
 
 -- One chain's stops: { {key, kind, questID, objIndex, res}, ... }.
-local function chainStops(r, px, py, cont)
+local function chainStops(r, px, py, cont, key, name)
     local Index, State, Catalog, Routing = Q.DungeonIndex, Q.State, Q.Catalog, Q.Routing
     local chain = Index:Chain(r.id)
     -- Everything before the last step done or held counts as done.
@@ -92,6 +99,22 @@ local function chainStops(r, px, py, cont)
             add({ key = "p:" .. id, kind = "pickup", questID = id, res = res })
         end
         if isGoal then break end
+        -- Done inside another dungeon, and the chain waits for it there
+        -- (hand fix chain_waits: Egg Freezing, in Upper Blackrock Spire, for
+        -- Dawn's Gambit): picked up, and nothing more of the chain till it's
+        -- done (the user, 2026-12-07: "do not making a requirement for the
+        -- fast gathering tracker part").
+        local elsewhere = Catalog:ChainWaits(id)
+        if not (q and q.ready) and elsewhere and elsewhere ~= name then break end
+        -- Its work is inside this dungeon (Blackmaw Pouches, For The
+        -- Horde!): picked up now, handed in after the run, and the rest of
+        -- the chain waits till then (the user, 2026-12-05: "turn in black
+        -- maw pouches ... i would need to go to dungeon and do quest to turn
+        -- it in").
+        -- So is a chain step done in this dungeon (hand fix chain_waits: Egg
+        -- Freezing, on Upper Blackrock Spire).
+        local waits = key and not (q and q.ready)
+            and (Catalog:GetQuestDungeon(id) == key or (elsewhere ~= nil and elsewhere == name))
         if not (q and q.ready) then
             local idxs = {}
             if q then
@@ -109,8 +132,12 @@ local function chainStops(r, px, py, cont)
                 end
             end
         end
+        if waits then break end
         local res = Routing.EndpointRes(id, true, ax or 0, ay or 0, acont)
-        if res and res.inside then res = nil end
+        -- Handed in inside the dungeon (Operative Bijou, to Bijou somewhere
+        -- in Blackrock Spire: no spot to point at): done in the run, with
+        -- the rest of the chain after it.
+        if (res and res.inside) or (key and Catalog:TurnInInside(id, key)) then break end
         add({ key = "t:" .. id, kind = "turnin", questID = id, res = res })
     end
     return stops
@@ -127,9 +154,14 @@ end
 local function graph(plan, px, py, cont)
     local nodes, byKey = {}, {}
     for _, r in ipairs(plan.quests or EMPTY) do
-        if r.state == "pickup" or r.state == "chain" or r.state == "turnin" then
+        -- (Not a quest whose chain waits on a dungeon quest you hold: For
+        -- The Horde!, Blood of the Black Dragon Champion's step 4, until
+        -- it's handed in. DungeonPlan's row.dupHeld. Nor one waiting on a
+        -- step done in another dungeon: Egg Freezing, for Dawn's Gambit;
+        -- row.waitsIn.)
+        if (r.state == "pickup" or r.state == "chain" or r.state == "turnin") and not r.dupHeld and not r.waitsIn then
             local prev
-            for _, s in ipairs(chainStops(r, px, py, cont)) do
+            for _, s in ipairs(chainStops(r, px, py, cont, plan.entry and plan.entry.key, plan.entry and plan.entry.name)) do
                 local i = byKey[s.key]
                 if not i then
                     if #nodes >= MAX_STOPS then break end
@@ -155,6 +187,9 @@ local function order(nodes, px, py, cont, finish)
     for _ = 1, n do
         local nextBeam, best = {}, {}
         for _, st in ipairs(beam) do
+            -- The stops it can go to next; only the near ones while there
+            -- are any (NEAR_YARDS), and those with no place.
+            local open, near = {}, false
             for i = 1, n do
                 if not st.vis[i] then
                     local ok = true
@@ -162,22 +197,31 @@ local function order(nodes, px, py, cont, finish)
                         if not st.vis[p] then ok = false break end
                     end
                     if ok then
-                        local s = nodes[i]
-                        local cost = st.cost + legCost(st.x, st.y, st.c, s)
-                        local vis, seq = {}, {}
-                        for k, v in pairs(st.vis) do vis[k] = v end
-                        vis[i] = true
-                        for k = 1, #st.seq do seq[k] = st.seq[k] end
-                        seq[#seq + 1] = i
-                        local x, y, c = st.x, st.y, st.c
-                        if s.res then x, y, c = s.res.x, s.res.y, s.res.cont end
-                        -- Same stops done, ending at the same one: keep the cheaper.
-                        local parts = {}
-                        for k = 1, n do parts[k] = vis[k] and "1" or "0" end
-                        local sig = table.concat(parts) .. ":" .. i
-                        local cand = { vis = vis, seq = seq, cost = cost, x = x, y = y, c = c }
-                        if not best[sig] or best[sig].cost > cost then best[sig] = cand end
+                        local res = nodes[i].res
+                        local d = res and st.x and res.cont == st.c and legCost(st.x, st.y, st.c, nodes[i]) or nil
+                        open[i] = res and (d or math.huge) or false
+                        if d and d <= NEAR_YARDS then near = true end
                     end
+                end
+            end
+            for i = 1, n do
+                local d = open[i]
+                if d ~= nil and not (near and d and d > NEAR_YARDS) then
+                    local s = nodes[i]
+                    local cost = st.cost + legCost(st.x, st.y, st.c, s)
+                    local vis, seq = {}, {}
+                    for k, v in pairs(st.vis) do vis[k] = v end
+                    vis[i] = true
+                    for k = 1, #st.seq do seq[k] = st.seq[k] end
+                    seq[#seq + 1] = i
+                    local x, y, c = st.x, st.y, st.c
+                    if s.res then x, y, c = s.res.x, s.res.y, s.res.cont end
+                    -- Same stops done, ending at the same one: keep the cheaper.
+                    local parts = {}
+                    for k = 1, n do parts[k] = vis[k] and "1" or "0" end
+                    local sig = table.concat(parts) .. ":" .. i
+                    local cand = { vis = vis, seq = seq, cost = cost, x = x, y = y, c = c }
+                    if not best[sig] or best[sig].cost > cost then best[sig] = cand end
                 end
             end
         end
@@ -284,7 +328,7 @@ function Route:Get()
     return route
 end
 
--- The first stop of the order (the arrow's), or nil.
+-- The first stop of the order, or nil.
 function Route:Next()
     local r = self:Get()
     return r and r.stops[1] or nil

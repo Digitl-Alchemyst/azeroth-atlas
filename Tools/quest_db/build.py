@@ -54,8 +54,9 @@ TABLE_FILES = {
     "QuestDBExtras.lua": ("NPC names, prerequisites, class quests, more givers and turn-ins, dungeons, Questie's blacklist",
                           ["Names", "Prev", "RequiredClasses", "StartAlts", "EndAlts", "Instances",
                            "ObjectiveDungeons", "EndpointDungeons", "Blacklist"]),
-    "QuestDBRules.lua": ("who can take each quest and when (QuestieDB's rules), items, patrols, repeatables",
-                         ["Rules", "StartItems", "Patrols", "QuestItems", "ProvidedItems", "Repeatable"]),
+    "QuestDBRules.lua": ("who can take each quest and when (QuestieDB's rules), items, patrols, repeatables, "
+                         "quests handed in without being picked up",
+                         ["Rules", "StartItems", "Patrols", "QuestItems", "ProvidedItems", "Repeatable", "TurnInOnly"]),
     "QuestDBRoutes.lua": ("escort routes", ["Routes"]),
     "QuestDBChains.lua": ("quest chains", ["Chains", "ChainNext", "ManualChains"]),
     "QuestDBDropRates.lua": ("objective item drop rates", ["DropRates"]),
@@ -68,7 +69,8 @@ TABLE_FILES = {
                             "unlock chains; quests done in dungeons: the dungeon, boss, rooms, hints and marks",
                             ["DungeonGoals", "DungeonPickups", "DungeonQuests", "UnlockChains",
                              "QuestDungeons", "DungeonQuestBosses", "DungeonObjectiveHints", "DungeonObjectiveRooms",
-                             "DungeonObjectiveAreas", "DungeonQuestMarks", "ExtraEntrances"]),
+                             "DungeonObjectiveAreas", "DungeonQuestMarks", "ExtraEntrances", "JournalStarts",
+                             "JournalPickups", "ChainWaits"]),
 }
 # The game's load order (Quest/Quest.xml; Tools/tests check it).
 GAME_FILES = ["Quest/Data/" + f for f in ROW_FILES + list(TABLE_FILES)]
@@ -76,7 +78,7 @@ GAME_FILES = ["Quest/Data/" + f for f in ROW_FILES + list(TABLE_FILES)]
 CONSUMED = {"Chunks", "Collected", "ManualRows", "ManualSide", "WowheadSide", "ManualStart", "ManualEnd",
             "ManualNpcPositions", "ManualStartOverride", "ManualEndOverride", "ManualObjectives", "ManualRoutes",
             "ManualStartAlts", "ManualRequiredClasses", "ManualProvidedItems", "ManualRules", "ManualPatrols",
-            "BlacklistKeep", "DGF", "JournalAdd", "JournalDrop"}
+            "BlacklistKeep", "NotInGame", "DGF", "JournalAdd", "JournalDrop", "JournalChains"}
 OTHER_TABLES = {"DungeonList", "Encounters", "QuestieObjectiveIds"}
 KEEP_PRIVATE = {"_recorded"}       # a "_" key that is data, not a cache
 
@@ -152,8 +154,10 @@ class Build:
         quests = {int(k) for k in lua.eval("AzerothAtlas.Modules.Quest.Catalog.Quests").keys()}
         quests |= {int(k) for k in lua.eval("AzerothAtlas.QuestData.Rules").keys()}
         maps = {int(k) for k in lua.eval("AzerothAtlas.Map.MapWorldInfo").keys()}
-        inst = {int(k) for k in lua.eval("AzerothAtlas.QuestData.Instances").keys()}
-        inst |= {int(r["inst"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
+        # `dungeons` takes QuestData.Instances keys only (GetQuestDungeon drops
+        # anything else); the dungeon-map fixes are keyed by map instance too.
+        keys = {int(k) for k in lua.eval("AzerothAtlas.QuestData.Instances").keys()}
+        inst = keys | {int(r["inst"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
         journal = {int(r["id"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
         journal |= {"chain:" + n for n in (lua.eval("AzerothAtlas.DungeonLoot.Chains") or {}).keys()}
         caves = set()
@@ -161,7 +165,7 @@ class Build:
             for v in re.findall(r'[{ ]id = (\d+|"[^"]+")', (ROOT / f).read_text(encoding="utf-8")):
                 caves.add(v.strip('"') if v.startswith('"') else int(v))
         return F.check(self.fixes, {"quests": quests, "maps": maps | inst, "instances": inst, "journal": journal,
-                                    "caves": caves})
+                                    "caves": caves, "dungeon_keys": keys})
 
     # -- the result ---------------------------------------------------------
 

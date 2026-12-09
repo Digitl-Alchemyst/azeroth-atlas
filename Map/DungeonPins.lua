@@ -142,6 +142,17 @@ local DUNGEON_RARES = {
               note = "One of the six Altar Bosses: the south-east altar" },
         },
     },
+    -- Blackmaw Hold: our snapshot has no bosses here, so the levels take
+    -- Leatrix's pins (collect, artRows). Gortek the Apprentice, a rare, is
+    -- only in Forever Dungeon Journal 3.0.2 (its level 6 = our 5, the Burrow:
+    -- 3.0.2 counts the Grove twice); npcID: its Data/Dungeons.lua.
+    ["Blackmaw Hold"] = {
+        rares = { ["Gortek the Apprentice"] = true },
+        extra = {
+            { name = "Gortek the Apprentice", floor = 5, x = 0.545, y = 0.547, npcID = 269111,
+              note = "Rare: not always up" },
+        },
+    },
     ["Zul'Farrak"] = {
         rares = { ["Zerillis"] = true, ["Sandarr Dunereaver"] = true, ["Dustwraith"] = true },
         extra = {
@@ -159,6 +170,10 @@ local DUNGEON_RARES = {
 local BOSS_STARTS = {
     ["Shade of Eranikus"] = { item = "Essence of Eranikus", starts = { 3373 },
         note = "Loot the Essence of Eranikus from him; it starts a quest you hand in at the Essence Font next door" },
+    -- Lower Blackrock Spire: General Drakkisath's Command (Alliance) drops from
+    -- Overlord Wyrmthalak (vmangos loot; Forever Dungeon Journal's chain).
+    ["Overlord Wyrmthalak"] = { item = "General Drakkisath's Command", starts = { 5089 },
+        note = "Drops General Drakkisath's Command, which starts a quest (Alliance)" },
 }
 
 -- Entrances moved off the data's spot, in the order the data lists them
@@ -563,6 +578,69 @@ local EXTRA_QUEST_PINS = {
             } },
         } },
     },
+    -- Blackmaw Hold: Forever Dungeon Journal 3.0.2's spots (its MAP_QUEST_PINS),
+    -- newer than our snapshot. 3.0.2 counts the Grove twice, so its levels 5
+    -- and 6 are our 4 (Depths of the Elders) and 5 (Depths of the Burrow).
+    ["Blackmaw Hold"] = {
+        { floor = 4, x = 0.431, y = 0.446, spots = {
+            { name = "Totem of Ursol", quests = {
+                { id = 92066, name = "The Twin Bears", acts = { "loot" }, item = 249693, itemName = "Totem of Ursol" },
+            } },
+        } },
+        { floor = 5, x = 0.475, y = 0.514, spots = {
+            { name = "Totem of Ursoc", quests = {
+                { id = 92066, name = "The Twin Bears", acts = { "loot" }, item = 249694, itemName = "Totem of Ursoc" },
+            } },
+        } },
+        { floor = 5, x = 0.568, y = 0.728, note = "Near the end of the dungeon: bring it Fel-Tainted Flesh",
+          spots = {
+            { name = "Flesh-Eating Lasher", quests = {
+                { id = 92067, name = "Feeding Time!", acts = { "start", "end" } },
+            } },
+        } },
+    },
+    -- Shaper's Terrace: the five landmarks Mapping the Way Forward is filled in
+    -- at (Forever Dungeon Journal 3.0.2's spots), the Drained Crystal Fragment
+    -- by the Achromatic Crystal (3.0.2's quest note), and the journal that starts
+    -- Digestible Research: "on the ground inside the dungeon" (3.0.2), "at the
+    -- start of the dungeon" (Method's guide) - placed in the Verdant Plains by
+    -- the entrance, approximate.
+    ["Shaper's Terrace"] = {
+        { floor = 1, x = 0.031, y = 0.413, spots = {
+            { name = "Western Gates", quests = {
+                { id = 95925, name = "Mapping the Way Forward", acts = { "use" }, itemName = "Cartographer's Kit" },
+            } },
+        } },
+        { floor = 1, x = 0.211, y = 0.463, spots = {
+            { name = "Unearthed Stone Watcher", quests = {
+                { id = 95925, name = "Mapping the Way Forward", acts = { "use" }, itemName = "Cartographer's Kit" },
+            } },
+        } },
+        { floor = 1, x = 0.5125, y = 0.2946, spots = {
+            { name = "Regrowth Vestibule", quests = {
+                { id = 95925, name = "Mapping the Way Forward", acts = { "use" }, itemName = "Cartographer's Kit" },
+            } },
+        } },
+        { floor = 1, x = 0.477, y = 0.506, spots = {
+            { name = "Achromatic Crystal", quests = {
+                { id = 95925, name = "Mapping the Way Forward", acts = { "use" }, itemName = "Cartographer's Kit" },
+            } },
+            { name = "Drained Crystal Fragment", quests = {
+                { id = 95926, name = "The Dark Crystal", acts = { "loot" }, item = 271771, itemName = "Drained Crystal Fragment" },
+            } },
+        } },
+        { floor = 1, x = 0.7303, y = 0.5905, spots = {
+            { name = "Pillar of Assimilation", quests = {
+                { id = 95925, name = "Mapping the Way Forward", acts = { "use" }, itemName = "Cartographer's Kit" },
+            } },
+        } },
+        { floor = 1, x = 0.297, y = 0.700, note = "Approximate: on the ground near the start of the dungeon",
+          spots = {
+            { name = "Partially Digested Journal", quests = {
+                { id = 95790, name = "Digestible Research", faction = "Alliance", acts = { "start" } },
+            } },
+        } },
+    },
 }
 
 -- A quest spot's quest for the other faction only (EXTRA_QUEST_PINS'
@@ -573,15 +651,23 @@ local function otherFaction(q)
     return type(mine) == "string" and mine ~= q.faction
 end
 
-local function questSpots(pts, fdjName, floor, place, engine, level, zw)
+-- levelSpots: the level's own spots from Map/Data/DungeonExtraPins.lua (no
+-- `floor`: they're all on this level).
+local function questSpots(pts, fdjName, floor, place, engine, level, zw, levelSpots)
     local t = fdj()
     local base = fdjName and t and type(t.MAP_QUEST_PINS) == "table" and t.MAP_QUEST_PINS[fdjName]
     local extra = fdjName and EXTRA_QUEST_PINS[fdjName]
     local list = base
-    if extra then
+    if extra or levelSpots then
         list = {}
         for _, g in ipairs(type(base) == "table" and base or {}) do list[#list + 1] = g end
-        for _, g in ipairs(extra) do list[#list + 1] = g end
+        for _, g in ipairs(extra or {}) do list[#list + 1] = g end
+        for _, g in ipairs(type(levelSpots) == "table" and levelSpots or {}) do
+            local copy = {}
+            for k, v in pairs(g) do copy[k] = v end
+            copy.floor = floor
+            list[#list + 1] = copy
+        end
     end
     if type(list) ~= "table" then return end
     local State = AzerothAtlas.Modules.Map.QuestLink:Get("State")
@@ -815,7 +901,7 @@ local function objectiveAreas(pts, engine, place, zw, zh, maps, fdjFloor)
     local State, Pins = AzerothAtlas.Modules.Map.QuestLink:Get("State"), AzerothAtlas.Modules.Map.QuestLink:Get("Pins")
     if type(defs) ~= "table" or not State or not State.Quests then return end
     local onLevel = {}
-    for i = 1, 4 do
+    for i = 1, 5 do
         if maps[i] then onLevel[maps[i]] = true end
     end
     local fq, fo = focusQuest()
@@ -892,7 +978,7 @@ local function questMarks(pts, engine, place, maps)
     local Core = AzerothAtlas.Modules.Map.QuestLink:Get("Core")
     if Core and Core.Opt and Core:Opt("DungeonQuestMarks") == false then return end
     local onLevel = {}
-    for i = 1, 4 do
+    for i = 1, 5 do
         if maps[i] then onLevel[maps[i]] = true end
     end
     for _, set in ipairs(defs) do
@@ -947,31 +1033,61 @@ local function collect(engine)
     -- Leatrix's pins: on any drawing of the level's game map (C_Map art, the
     -- game's tiles, Leatrix's art), not on FDJ's own picture of a level
     -- (spec.path), whose spots differ. Leatrix also has bosses FDJ lacks
-    -- (Plaguemaw in Razorfen Downs).
+    -- (Plaguemaw in Razorfen Downs). Leatrix's own picture of a level in the
+    -- game map's frame (Scholomance: gameFrame) takes them too.
     local all = AzerothAtlas.LeatrixDungeonPins
     local lkey = all and ((all[mapId] and mapId) or (spec and spec.clientMap and all[spec.clientMap] and spec.clientMap)
         or (winfo.PosMap and all[winfo.PosMap] and winfo.PosMap))
-    local lrows = not (spec and spec.path) and lkey and all[lkey]
+    local lrows = (not (spec and spec.path) or spec.gameFrame) and lkey and all[lkey]
+    -- FDJ's picture of a level whose snapshot has no bosses at all (Blackmaw
+    -- Hold, Shaper's Terrace: FDJ added them after our snapshot): Leatrix's
+    -- pins for the same picture, keyed "<instance>" for the first level and
+    -- "<instance>_<n>" for the others (their spots match FDJ 3.0.2's).
+    local artRows
+    if not lrows and all and spec and spec.path and engine.DungeonInstance
+            and not (type(data.bosses) == "table" and data.bosses[1]) then
+        artRows = all[tostring(engine.DungeonInstance) .. ((floor > 1) and ("_" .. floor) or "")]
+    end
+    local rows = lrows or artRows
+
+    -- Hand-kept bosses and quest spots for a level drawn from the game's own
+    -- map (Map/Data/DungeonExtraPins.lua), by its map id (or a tile level's),
+    -- or for a picture we ship, by its pinKey (Scholomance: Atlas's map).
+    -- Leatrix's Scholomance levels are drawn in the game map's frame
+    -- (gameFrame), so that level's spots apply there too.
+    local levelKey = (spec and spec.pinKey) or lkey or (spec and (spec.clientMap or spec.fdrFloor)) or mapId
+    local LX = AzerothAtlas.DungeonExtraPins
+    local lx = (not (spec and spec.path) or (spec and (spec.pinKey or spec.gameFrame)))
+        and type(LX) == "table" and LX[levelKey] or nil
+    -- Leatrix bosses the level's hand-kept pins take off it (they're on
+    -- another level) or put somewhere else.
+    local dropped = lx and type(lx.drop) == "table" and lx.drop or {}
+    local movedTo = lx and type(lx.moved) == "table" and lx.moved or {}
 
     -- Bosses: { x, y, name, names, level, displayID, rare, fdjBoss }.
     local blist = {}
-    if lrows then
-        for _, r in ipairs(lrows) do
-            if r[1] == "boss" then
+    local extras = not lrows and fdjName and DUNGEON_RARES[fdjName] or nil
+    local rares = extras and extras.rares or {}
+    local have = {}
+    if rows then
+        for _, r in ipairs(rows) do
+            if r[1] == "boss" and not dropped[r[5]] then
                 local name, names = bossNames(r[5])
+                have[name] = true
+                local at = movedTo[r[5]]
                 blist[#blist + 1] = {
-                    x = r[2], y = r[3], name = name, names = names, level = r[6], displayID = r[7], npcID = r[4],
-                    rare = (r[8] == 2 or r[8] == 4) or nil, skullLevel = (r[8] == 3) or nil,
+                    x = at and at[1] or r[2], y = at and at[2] or r[3], name = name, names = names,
+                    level = r[6], displayID = r[7], npcID = r[4],
+                    rare = (r[8] == 2 or r[8] == 4) or rares[name] or nil, skullLevel = (r[8] == 3) or nil,
+                    note = extras and extras.notes and extras.notes[name] or nil,
                 }
             end
         end
-    else
-        local extras = fdjName and DUNGEON_RARES[fdjName]
-        local rares = extras and extras.rares or {}
-        local have = {}
+    end
+    local byName = {}
+    if not rows then
         local moved = extras and extras.moved or {}
         local split = extras and extras.split or {}
-        local byName = {}
         for _, b in ipairs(type(data.bosses) == "table" and data.bosses or {}) do
             byName[b.name] = b
             if (b.floor or 1) == floor and type(b.x) == "number" and type(b.y) == "number" and not split[b.name] then
@@ -982,12 +1098,32 @@ local function collect(engine)
                     rare = rares[name] or nil, note = extras and extras.notes and extras.notes[name] or nil }
             end
         end
-        for _, e in ipairs(extras and extras.extra or {}) do
+    end
+    if extras then
+        for _, e in ipairs(extras.extra or {}) do
             if e.floor == floor and not have[e.name] then
                 blist[#blist + 1] = { x = e.x, y = e.y, name = e.name, names = { e.name }, npcID = e.npcID or journalNpcID(e.name),
                     rare = rares[e.name] or nil, note = e.note, starts = e.starts, item = e.item,
                     displayID = e.displayID, fdjBoss = e.of and byName[e.of] or nil }
+                have[e.name] = true
             end
+        end
+    end
+    -- The level's hand-kept bosses (summoned ones, rares, quest mobs no pin
+    -- source has), and notes on the ones it has.
+    if lx then
+        for _, e in ipairs(type(lx.bosses) == "table" and lx.bosses or {}) do
+            if not have[e.name] then
+                local name, names = bossNames(e.name)
+                blist[#blist + 1] = { x = e.x, y = e.y, name = name, names = names, npcID = e.npcID or journalNpcID(name),
+                    displayID = e.displayID, level = e.level, rare = e.rare or nil, note = e.note,
+                    starts = e.starts, item = e.item }
+                have[name] = true
+            end
+        end
+        local notes = type(lx.notes) == "table" and lx.notes or {}
+        for _, b in ipairs(blist) do
+            if not b.note and notes[b.name] then b.note = notes[b.name] end
         end
     end
 
@@ -1054,10 +1190,23 @@ local function collect(engine)
         end
     end
 
-    -- Level arrows (the arrow points up for the level above).
-    if lrows then
-        for _, r in ipairs(lrows) do
-            if r[1] == "level" and type(r[4]) == "number" then
+    -- Level arrows (the arrow points up for the level above). Leatrix's for a
+    -- Forever dungeon (artRows) name their level "<instance>_<n>", not a map.
+    local hasTransitions = type(data.transitions) == "table" and data.transitions[1] ~= nil
+    local levelRows = lrows or (artRows and not hasTransitions and artRows)
+    if levelRows then
+        for _, r in ipairs(levelRows) do
+            if r[1] == "level" and type(r[4]) == "string" then
+                local to = tonumber(r[4]:match("_(%d+)$")) or 1
+                local f = engine.DungeonFloors and engine.DungeonFloors[to]
+                local wx, wy = place(r[2], r[3])
+                pts[#pts + 1] = {
+                    x = wx, y = wy, kind = "level", iconSpec = SPEC.level, size = LEVEL_SIZE,
+                    rot = r[5] and 0 or math.pi, r = 1, g = 1, b = 1,
+                    title = (f and f.name) or (r[5] and "Way up" or "Way down"),
+                    lines = { "Click to look at that level" }, to = to,
+                }
+            elseif r[1] == "level" and type(r[4]) == "number" then
                 local wx, wy = place(r[2], r[3])
                 local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(r[4])
                 pts[#pts + 1] = {
@@ -1087,10 +1236,14 @@ local function collect(engine)
         end
     end
 
-    -- Entrance(s): the game's Dungeon / Raid pin, as Leatrix draws it.
-    if lrows then
-        local moved, n = ENTRANCE_MOVED[lkey] or {}, 0
-        for _, r in ipairs(lrows) do
+    -- Entrance(s): the game's Dungeon / Raid pin, as Leatrix draws it. A level
+    -- Leatrix gives bosses but no entrance takes ours (DungeonExtraPins'
+    -- entrance): Lower Blackrock Spire's.
+    local n = 0
+    local leatrixWay = lrows or (artRows and type(data.entrance) ~= "table")
+    if leatrixWay then
+        local moved = ENTRANCE_MOVED[lkey] or {}
+        for _, r in ipairs(rows) do
             if r[1] == "entrance" then
                 n = n + 1
                 local at = moved[n]
@@ -1102,7 +1255,16 @@ local function collect(engine)
                 }
             end
         end
-    else
+    end
+    if n > 0 then
+        -- Leatrix's entrance pins, above
+    elseif lx and type(lx.entrance) == "table" then
+        local wx, wy = place(lx.entrance.x, lx.entrance.y)
+        pts[#pts + 1] = {
+            x = wx, y = wy, kind = "entrance", iconSpec = SPEC.entrance, size = ENTRANCE_SIZE,
+            r = 1, g = 1, b = 1, title = "Entrance",
+        }
+    elseif not leatrixWay then
         local e = data.entrance
         if type(e) == "table" and (e.floor or 1) == floor and type(e.x) == "number" then
             local at = fdjName and ENTRANCE_MOVED[fdjName] and ENTRANCE_MOVED[fdjName][1]
@@ -1115,7 +1277,7 @@ local function collect(engine)
     end
 
     -- Quest givers and turn-ins inside.
-    questSpots(pts, fdjName, floor, place, engine, level, zw)
+    questSpots(pts, fdjName, floor, place, engine, level, zw, lx and lx.quests)
 
     -- Rooms a quest's objective is found in, shaded.
     if engine.GetQuestRoomPins then
@@ -1123,9 +1285,9 @@ local function collect(engine)
     end
 
     -- Areas of a dungeon with no rooms in our data.
-    objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap },
+    objectiveAreas(pts, engine, place, zw, zh, { mapId, lkey, spec and spec.clientMap, winfo.PosMap, spec and spec.fdrFloor },
         fdjName and floor or nil)
-    questMarks(pts, engine, place, { mapId, lkey, spec and spec.clientMap, winfo.PosMap })
+    questMarks(pts, engine, place, { mapId, lkey, spec and spec.clientMap, winfo.PosMap, spec and spec.fdrFloor })
 
     -- The quest (or one objective of it) hovered in the Quest Journal: its
     -- pins stand out over a glow, the rest fade - only when it has
@@ -1231,8 +1393,12 @@ local function PinOnMouseUp(frm, button)
         local floors = engine.DungeonFloors
         if not floors then return end
         if pt.toMap then
+            -- A level drawn from the game's map art keeps its map id in
+            -- spec.clientMap (its own id is a custom one).
             for i, f in ipairs(floors) do
-                if f.mapId == pt.toMap then engine:SetViewFloor(i) return end
+                if f.mapId == pt.toMap or (f.spec and (f.spec.clientMap == pt.toMap or f.spec.fdrFloor == pt.toMap)) then
+                    engine:SetViewFloor(i) return
+                end
             end
             return
         end
@@ -1515,8 +1681,10 @@ function MinimapEngine:UpdateDungeonPins()
         if moved then px, py = px + moved[1], py + moved[2] end
         if self:ClipFrameW(frm, px, py, w, h, pt.rot) then
             -- The room glow sits under the pins and lets clicks through
-            -- (it can cover much of the map); people sit over them.
+            -- (it can cover much of the map); people sit over them, and the
+            -- entrance over people (you stand on it when you zone in).
             local up = pt.levelUp or (pt.under and -1)
+                or (pt.kind == "entrance" and 3)
                 or ((pt.kind == "you" or pt.kind == "member" or pt.kind == "ring") and 2)
                 or (pt.quest and 1) or 0
             frm:SetFrameLevel(level + up)

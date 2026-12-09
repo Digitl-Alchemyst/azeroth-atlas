@@ -207,7 +207,9 @@ local function dungeonMenu(owner)
     local E = engine()
     local items = {}
     for _, d in ipairs(E:GetBrowseDungeons()) do
-        items[#items + 1] = { d.name, function() E:BrowseTo("dungeon", d.id, d.name) end, E.BrowseInstance == d.id }
+        -- (Lower and Upper Blackrock Spire are one instance: the wing picks.)
+        local current = E.BrowseInstance == d.id and (d.wing == nil or (E.BrowseWing or 1) == d.wing)
+        items[#items + 1] = { d.name, function() E:BrowseTo("dungeon", d.id, d.name, d.wing) end, current }
     end
     if #items == 0 then items[1] = { "No dungeon maps found", nil, nil, true } end
     openMenu(owner, items)

@@ -1,4 +1,4 @@
-# In-game checks: quest database build, map hand-off, your recordings, State Secrets, TomTom controls, Corrupted Sabers, Black Guard Swordsmith, Shadow Hold's cave map, Dousing the Flames pins only, cave quests at the doorway, Shrine of the Deceiver's cave map, closing a built cave from its pin, Rescue From Jaedenar's escort, Irontree Cavern's cave map, The Videre Elixir's notes and goto button
+# In-game checks: quest database build, map hand-off, your recordings, State Secrets, TomTom controls, Corrupted Sabers, Black Guard Swordsmith, Shadow Hold's cave map, Dousing the Flames pins only, cave quests at the doorway, Shrine of the Deceiver's cave map, closing a built cave from its pin, Rescue From Jaedenar's escort, Irontree Cavern's cave map, The Videre Elixir's notes and goto button, Dungeon mode's Fast order and the arrow, Duke Hydraxis hidden, Quests to gather only what you can get, A Broken Trap under Dire Maul, Ahn'Qiraj hidden, Operative Bijou under Turn in inside, Seal of Ascension under Pick up inside, the Chromatic armour is The Matron Protectorate's card, Urok Doomhowl in your log, the Tier 0.5 chain off the dungeons, Blackhand's Command hidden, Mother's Milk inside, For The Horde! before the rest of its chain, Blackmaw Hold's Fast order, Timbermaw Hold reputation and Feeding Time!, the Scourgestone turn-ins
 
 2026-12-03. Full copies of these are in `Docs/Testing/TestPlan.md` (same IDs).
 Tell me each ID with pass or fail, and what you saw on a fail. A passed check
@@ -259,3 +259,198 @@ With the Caves filter on, look at Elwynn Forest (Fargodeep, Jasperlode, Echo Rid
 - **Abilities (1): Dazed**, with its text. (Wowhead lists it four times: four versions of the same daze, shown once.)
 - With Corruption in your log: "Needed for: Corruption" on his card. Corruption is listed under Stratholme (Service Gate) and not under Stratholme (Main Gate).
 - In a run, killing him ticks him off in the run window.
+
+## D-76: Dungeon mode's Fast order and the arrow
+
+This is the fix for the Lua errors you saw (`QuestRouting.lua:595`), which fired on every arrow update.
+
+1. Type `/aatlas errors clear`.
+2. Turn on Dungeon mode for a dungeon with quests still to gather (Lower Blackrock Spire, say) and click **Fast**, with a quest to pick up first in its order.
+3. Walk about for a few minutes, picking quests up and turning them in as the order says.
+4. Type `/aatlas errors`.
+
+**Pass:**
+- The arrow points at the order's first stop it has a place for ("Pick up: <giver>"), and moves on down the order as you go.
+- A pickup with no known place is passed over; the tracker still lists it.
+- `/aatlas errors` shows no QuestRouting.lua error.
+
+## D-77: Duke Hydraxis's quests hidden
+
+Horde.
+
+1. Open the Dungeon Journal on **Lower Blackrock Spire**, then **Upper Blackrock Spire**. Turn on Dungeon mode on each, with **Fast** on.
+2. Open Azshara's big map at Duke Hydraxis (79.3, 73.7).
+
+**Pass:**
+- No Poisoned Water, Stormers and Rumblers, Eye of the Emberseer or any other of Duke Hydraxis's quests: not in either journal list, not in the Fast order.
+- No "!" on Duke Hydraxis.
+- The rest of both lists is as before.
+
+## D-78: Quests to gather, only what you can get
+
+1. Open the Dungeon Journal on a dungeon whose quests are partly above your level (Sunken Temple below level 45, say). Look at the **Overview** and **Quests** tabs.
+2. Open Blackrock Depths before you're Friendly with the Thorium Brotherhood.
+3. Open a dungeon with a profession quest you can't take (Dire Maul).
+
+**Pass:**
+- **Quests to gather** lists only quests you can get. None for another race, class, faction or profession, and no red "Why:" lines.
+- The ones that only need a higher level are at the bottom, greyed, lowest level first. Each title ends "- needs level nn".
+- Below them, greyed, the ones that need reputation (Favor Amongst the Brotherhood in Blackrock Depths). The title ends "- needs <standing> with Thorium Brotherhood", plus "and level nn" if you're too low as well. "Reputation" on the right. Under the name: "You're <your standing> n/m with Thorium Brotherhood". This line stays when the card is folded.
+- Not a Blacksmith: no Fiery Plate Gauntlets (Lower Blackrock Spire) or The Demon Forge (Upper Blackrock Spire), not even greyed.
+- On a Tauren or Troll: no The Wrath of Rath'mael (Ruins of Lordaeron).
+- No other class's Just Compensation, Saving the Best for Last or Anthion's Parting Words.
+- The "n of m in your log" line at the top counts only what's listed.
+- With Dungeon mode on Blackrock Depths, the tracker header's tooltip says how many "need more reputation".
+- On the Enemies tab, no boss says "Needed for" a quest you can't get.
+
+## D-79: A Broken Trap under Dire Maul only
+
+1. Open the Dungeon Journal on Lower Blackrock Spire, then Upper Blackrock Spire.
+2. Open it on Dire Maul (East, West and North).
+3. If you have A Broken Trap in your log, look at it on the tracker.
+
+**Pass:**
+- A Broken Trap isn't listed under either Blackrock Spire.
+- It is listed under the Dire Maul wings.
+- On the tracker its Thorium Widget line says "made by Engineers, or the Auction House", with no map spot.
+- The Darkmoon Faire's Thorium Widget turn-ins aren't on Blackrock Spire's lists either.
+
+## D-80: Ahn'Qiraj hidden
+
+1. On a level 60, open the Dungeon Journal on Sunken Temple, then Uldaman.
+2. Open Silithus' big map: Cenarion Hold and the Ahn'Qiraj gates.
+3. Open Tanaris' big map at the Caverns of Time (Anachronos).
+
+**Pass:**
+- No Eranikus, Tyrant of the Dream in Sunken Temple's lists, and no Dirge's Kickin' Chimaerok Chops in Uldaman's, not even greyed.
+- No "!" for What Tomorrow Brings or the rest of the Scepter chain, for the class cloaks, rings and weapons at Cenarion Hold, or for Brood of Nozdormu's ring quests.
+- The War Effort turn-ins in the capitals ("The Horde Needs Copper Bars!" and the like) and Silithus' other quests show as before.
+
+## D-81: Operative Bijou under Turn in inside
+
+1. On a Horde character, level 55 or more, pick up Operative Bijou (Lexlort, Kargath).
+2. Open the Dungeon Journal on Lower Blackrock Spire, Quests tab.
+3. Turn Dungeon mode on for Lower Blackrock Spire, with Fast on.
+4. Go into Lower Blackrock Spire to Bijou.
+
+**Pass:**
+- Operative Bijou is under **Turn in inside Lower Blackrock Spire**, once (not twice), not under Leads to, with "Turn in inside" on the right.
+- Opened, its card says "at Bijou - leads to Bijou's Reconnaissance Report in Lower Blackrock Spire - step 1 of 3", and lists the chain's steps.
+- The "n to gather" at the top doesn't count it.
+- On the tracker it's under "Turn in inside Lower Blackrock Spire", outside and still once you're inside.
+- The Fast order has no "Turn in Operative Bijou" stop.
+- Once you hand it in, Bijou's Belongings shows under **Inside Lower Blackrock Spire**.
+
+## D-82: Seal of Ascension under Pick up inside
+
+1. On a character below level 57, open the Dungeon Journal on Lower Blackrock Spire.
+2. Open Blackrock Depths before you're Friendly with the Thorium Brotherhood.
+3. Open a Dire Maul wing.
+
+**Pass:**
+- Seal of Ascension is under **Pick up inside Lower Blackrock Spire**, greyed, at the bottom of that section, its title ending "- needs level 57". It's not in Quests to gather.
+- Favor Amongst the Brotherhood (Lokhtos, inside Blackrock Depths) is under Pick up inside too, greyed, "- needs ... with Thorium Brotherhood".
+- Dire Maul's Gordok quests are the same.
+
+## D-83: The Chromatic armour is The Matron Protectorate's card
+
+1. On a character below level 57, open the Dungeon Journal on Lower Blackrock Spire, Quests tab.
+2. Open it on Upper Blackrock Spire.
+3. Open it on Stratholme.
+
+**Pass:**
+- Lower Blackrock Spire doesn't list Breastplate of the Chromatic Flight or Legplates of the Chromatic Defier.
+- Upper Blackrock Spire has one card for both, under **Pick up inside Upper Blackrock Spire**: **The Matron Protectorate**, greyed, "- needs level 57". Folded, it still says "Awbee - leads to Breastplate of the Chromatic Flight and Legplates of the Chromatic Defier". Opened, it lists the chain to both.
+- The summary's "n later" counts that card once.
+- No other quest changed: Egg Collection and The Darkstone Tablet (Upper), and in Stratholme Menethil's Gift, Cap of the Scarlet Savant, Leggings of Arcana and Breastplate of Bloodthirst each have their own card, greyed, under their own names.
+
+## D-84: Urok Doomhowl says In your log until it's done
+
+1. Horde, 55+: pick up Urok Doomhowl, but don't get Omokk's Head yet.
+2. Open the Dungeon Journal on Lower Blackrock Spire, Quests tab.
+3. Get the head, so the quest is ready.
+
+**Pass:**
+- Before step 3: Urok Doomhowl is under **Inside Lower Blackrock Spire**, "In your log" on the right, not "Turn in inside".
+- After step 3: it's under **Turn in inside Lower Blackrock Spire**, "Turn in inside" on the right.
+
+## D-85: The Tier 0.5 chain only on its own page
+
+1. Open the Dungeon Journal on Lower and Upper Blackrock Spire, Blackrock Depths, each Dire Maul wing, Scholomance and both Stratholme gates, Quests tab.
+2. Open the Tier 0.5 chain page.
+
+**Pass:**
+- None of the dungeons lists a Tier 0.5 quest, on any class or level. That means no:
+  - Final Preparations, Return to Bodley, Mea Culpa, Lord Valthalak
+  - Just Compensation, An Earnest Proposition, Anthion's Parting Words
+  - The Left or Right Piece of Lord Valthalak's Amulet
+  - Three Kings of Flame, The Challenge
+  - Saving the Best for Last
+- The Tier 0.5 page still lists its Saving the Best for Last quests, and opening one shows the whole chain.
+
+## D-86: Blackhand's Command hidden
+
+1. On a 55+ character, open the Dungeon Journal on Upper Blackrock Spire, then Lower.
+2. Look at the map by the Blackrock Spire entrance.
+
+**Pass:** no Blackhand's Command in either journal, and no giver pin for it by the entrance.
+
+## D-87: Mother's Milk is an inside quest
+
+1. Horde, 55+: pick up Mother's Milk from Ragged John in Flame Crest.
+2. Open the Dungeon Journal on Lower Blackrock Spire, Quests tab, and look at the tracker.
+
+**Pass:**
+- It's under **Inside Lower Blackrock Spire** in the journal and the tracker, not "Outside".
+- Its tracker line says "let Mother Smolderweb poison you, then hurry to Ragged John". Hovering it adds: hearth to Kargath and fly to Flame Crest.
+- A goto button on that line points the arrow at Ragged John.
+- While it's not done, the arrow leads to the Blackrock Spire entrance.
+
+## D-88: For The Horde! before the rest of its chain
+
+1. Horde, 55-59: have Blood and Thunder, Warlord's Command and Eitrigg's Wisdom done, and For The Horde! in your log.
+2. Open the Dungeon Journal on Upper Blackrock Spire. Turn on Dungeon mode for it, with Fast on.
+3. Kill Rend and loot his head.
+4. Hand For The Horde! in to Thrall.
+
+**Pass:**
+- Step 2: For The Horde! is under **Inside Upper Blackrock Spire**. The tracker has no Fast order stops for What the Wind Carries and the rest of the chain. With nothing else to pick up, the tracker is **Ready**.
+- Step 3: For The Horde! is a turn-in to Thrall (Turn in elsewhere). There are still no chain stops.
+- Step 4: the Fast order lists the steps from What the Wind Carries on to Blood of the Black Dragon Champion.
+
+## D-89: Blackmaw Hold's Fast order
+
+1. Horde, 55-59, no Blackmaw Hold quests started. Fly to Valormok. Open the Dungeon Journal on Blackmaw Hold, turn on Dungeon mode for it, with Fast on.
+2. Follow the order to Ekkal and Ogtinc. Hand in The Legashi Threat and pick up Blackmaw Pouches.
+3. Run Blackmaw Hold for the pouches, then hand Blackmaw Pouches in to Ekkal.
+
+**Pass:**
+- Step 1: the first stop is Beneath Nordrassil from Jediga, by the flight master. Claws That Rend (Ogtinc) comes while you're at Ekkal, not after Thunder Bluff.
+- Step 2: the order says "Pick up Blackmaw Pouches". It never says to hand it in before the run, and never says to pick up a second Blackmaw Pouches. With Pouches in your log, Blackmaw Pouches is under **Inside Blackmaw Hold**.
+- Step 3: handed in, it's gone from the order. (Report to Rageroar waits for Timbermaw Hold reputation, not for the Pouches: D-90.)
+
+## D-90: Timbermaw Hold reputation, Feeding Time!, Pick up inside folds
+
+1. Horde, 55-59, below Neutral with Timbermaw Hold, The Legashi Threat handed in. Open the Dungeon Journal on Blackmaw Hold, Dungeon mode on it, Fast on.
+2. Hover the tracker's "Rep:" line.
+3. Gain reputation with Timbermaw Hold (Blackmaw Pouches, or furbolg kills) and watch the line.
+4. Click the "- Pick up inside Blackmaw Hold" heading, then click it again. Right-click it.
+
+**Pass:**
+- Step 1: the journal has Blackmaw Reclamation and The Twin Bears greyed at the bottom, "needs Neutral with Timbermaw Hold", with "You're Unfriendly .../3000 with Timbermaw Hold". The Fast order has no Report to Rageroar or The Twin Bears. The tracker has "Rep: Timbermaw Hold, Unfriendly .../3000", "needs Neutral" on the right. Feeding Time! is under **Pick up inside Blackmaw Hold**, not Quests to gather, and isn't in the Fast order; its line (click it) says near the end of Blackmaw Hold, and what drops Fel-Tainted Flesh.
+- Step 2: the tooltip lists Report to Rageroar (for Blackmaw Reclamation) and The Twin Bears.
+- Step 3: the numbers climb. At Neutral the "Rep:" line goes, and the Fast order has Report to Rageroar (Ekkal) and The Twin Bears (Lorekeeper Nok, Ursolan), and the quest givers have their "!".
+- Step 4: the first click folds the section to its heading, "+"; the second opens it. Right-click opens the Dungeon Journal and doesn't fold it.
+
+## D-91: Scourgestone turn-ins: one giver, nothing to pick up
+
+1. Horde, 50+. Open the Dungeon Journal on Scholomance, Quests tab. Turn on Dungeon mode for it, with Fast on.
+2. Open the Dungeon Journal on each Dire Maul wing.
+3. Loot a few Invader's Scourgestones, then look at Scholomance's journal again.
+4. Take the stones to Argent Officer Garush at The Bulwark and hand them in.
+
+**Pass:**
+- Step 1: Invader's and Corruptor's Scourgestones show once each, under **Collect inside Scholomance**, not Quests to gather. Each says "Nothing to pick up: hand the items in to Argent Officer Garush, as often as you like", with (Tirisfal Glades - The Bulwark) in the title and "Collect" on the right. The tracker and map have no Scourgestone pickup, and the Fast order has no stop for them. Without an Argent Dawn Commission, Garush's commission is the quest to pick up, at The Bulwark (not Light's Hope).
+- Step 2: no Scourgestones in any Dire Maul wing.
+- Step 3: the right side says how many stones are in your bags ("3 in bags").
+- Step 4: Garush takes them and the quest completes right away. It stays under Collect. Nothing at Light's Hope Chapel offers them.

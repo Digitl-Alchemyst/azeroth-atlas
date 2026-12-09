@@ -1,0 +1,106 @@
+# Shaper's Terrace: hand fixes to the quest database (Tools/quest_db/fixes.py
+# has every field, fixes/README.md what each means). Edit here, then run
+# python Tools/quest_db/build.py.
+#
+# 2026-12-07: none of its quests has an objective in the data, so nothing
+# tied them to the dungeon. Instance 3001 is both its map instance and its
+# QuestData.Instances key. Spots for Mapping the Way Forward's landmarks,
+# the Drained Crystal Fragment and the Partially Digested Journal:
+# Map/DungeonPins.lua EXTRA_QUEST_PINS (Forever Dungeon Journal 3.0.2's).
+
+[dungeon.3001]
+title = "Shaper's Terrace"
+
+[dungeon.3001.objective_areas]
+why = '''
+Essence of Seeping Slimes: "There are reports of slimes that live in the
+pools by the colorless Achromatic Crystal" (warcraft.wiki.gg, the quest's
+page). The crystal: Forever Dungeon Journal 3.0.2's landmark spot, 0.477,
+0.506 on its picture of the dungeon; the size of the pools is a guess.
+'''
+
+[[dungeon.3001.objective_areas.value]]
+floor = 1
+x = 0.477
+y = 0.506
+w = 0.12
+h = 0.12
+text = "The slimes live in the pools by the colorless Achromatic Crystal"
+match = "seeping slime essence"
+
+[quest.95790]
+title = "Digestible Research"
+
+[quest.95790.dungeons]
+why = "\"Collect 15 Partially Digested Journal Pages in Shaper's Terrace\" (Forever Dungeon Journal)."
+value = "3001"
+
+[quest.95790.start_if_missing]
+why = '''
+It starts from the Partially Digested Journal "lying on the ground inside
+Shaper's Terrace (the Verdant Plains)" (Forever Dungeon Journal 3.0.2);
+"Inside Shaper's Terrace - At The Start of The Dungeon" (Method's guide).
+The data has no giver. 0, 0: the spot is on the dungeon map.
+'''
+value = "Partially Digested Journal|3001|32|0|0"
+
+[quest.95790.journal_pickup]
+why = "The journal and tracker said \"Pickup not verified\": Forever Dungeon Journal 3.0.2 and Method both say where."
+value = "The Partially Digested Journal, lying on the ground in the Verdant Plains near the start of Shaper's Terrace: click it."
+
+[quest.95924]
+title = "Panic at the Digsite"
+
+[quest.95924.dungeons]
+why = "\"Slay Venomridge, 6 Ravasaur Matriarchs and 8 Ironhide Ravasaurs in Shaper's Terrace\" (Forever Dungeon Journal)."
+value = "3001"
+
+[quest.95924.objective_notes]
+why = '''
+"Ravasaur Hunters and Ravasaur Matriarchs ... are found throughout the
+dungeon" (Method's Shaper's Terrace guide). Venomridge has a boss pin. A
+tracker note for the ravasaurs.
+'''
+
+[[quest.95924.objective_notes.value]]
+match = "ravasaur matriarch"
+note = "throughout the dungeon"
+tip = "The Ravasaur Matriarchs are found throughout Shaper's Terrace - no one spot"
+
+[[quest.95924.objective_notes.value]]
+match = "ironhide ravasaur"
+note = "throughout the dungeon"
+tip = "The ravasaurs are found throughout Shaper's Terrace - no one spot"
+
+[quest.95925]
+title = "Mapping the Way Forward"
+
+[quest.95925.dungeons]
+why = "Its five landmarks are inside Shaper's Terrace (Forever Dungeon Journal: the Pillar of Assimilation, the Achromatic Crystal, the Western Gates, the Regrowth Vestibule, the Unearthed Stone Watcher)."
+value = "3001"
+
+[quest.95926]
+title = "The Dark Crystal"
+
+[quest.95926.dungeons]
+why = "\"Gather a colorless Drained Crystal Fragment near the Achromatic Crystal in the Shaper's Terrace\" (Forever Dungeon Journal)."
+value = "3001"
+
+[quest.95928]
+title = "Crystalline Elements"
+
+[quest.95928.dungeons]
+why = '''
+"Bring Mayena Earthseeker a Moist Crystal, a Charged Crystal, a Noxious
+Crystal and a Fiery Crystal from Shaper's Terrace" (Forever Dungeon
+Journal). No source says where in the dungeon they are (Forever Dungeon
+Journal, Method, warcraft.wiki.gg), so no spot or note.
+'''
+value = "3001"
+
+[quest.97049]
+title = "Essence of Seeping Slimes"
+
+[quest.97049.dungeons]
+why = "\"Gather 8 Seeping Slime Essence in the Shaper's Terrace\" (Forever Dungeon Journal); the area: [dungeon.3001] objective_areas."
+value = "3001"

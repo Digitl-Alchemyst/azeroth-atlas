@@ -1,0 +1,285 @@
+# The Argent Dawn's Scourgestone turn-ins: hand fixes to the quest database
+# (Tools/quest_db/fixes.py has every field, fixes/README.md what each
+# means). Edit here, then run python Tools/quest_db/build.py.
+#
+# 2026-12-07, the user, Scholomance: "dungeon tracker has us pick up the
+# invaders sourge stone quest ( 3 times from all three quest givers as if
+# they are sepearte, in forever its just Argent Officer Garush that gives
+# the quest as far as i know ) Further more this is not a quest you pick up,
+# you just collect the items and turn them in the quest are repeatable too
+# so there is no pick up these quest not for any of the 3 stone types thes
+# quest are also showing up for dire maul quest line gathering".
+#
+# One set per officer, as QuestieDB has them:
+#   Argent Officer Pureheart (10840), Chillwind Camp, Western Plaguelands,
+#     Alliance: Minion's 5402, Invader's 5403, Corruptor's 5404
+#   Argent Officer Garush (10839), The Bulwark, Tirisfal Glades, Horde:
+#     Corruptor's 5406, Invader's 5407, Minion's 5408 (Wowhead Forever:
+#     Horde, Garush; recorded: Corruptor's handed in to Garush twice, and
+#     never picked up)
+#   Duke Nicholas Zverenhoff (11039), Light's Hope Chapel, both factions:
+#     Corruptor's 5508, Invader's 5509, Minion's 5510, and his Argent Dawn
+#     Commission 5503. Hidden from 2026-12-07 (the user: only Garush gives
+#     them) to 2026-12-09, when the user named the Argent Dawn as a place to
+#     hand them in: "this is at the old lights hope chapel tiny now not the
+#     new subzone". His spot in the data (71.62, 50.05) is that old chapel:
+#     vmangos' spawn (2255.9, -5337.7) and ShortestPathForever's idle spawn
+#     (2256, -5338) both come out there on Forever's Eastern Plaguelands map.
+# Carbonite's rows had Garush giving 5402 and 5403 and Pureheart 5407 and
+# 5408, with 5402 to 5404 for both factions: a Horde player saw each stone
+# from three givers.
+#
+# None is ever picked up (turn_in_only): bring the stones, and the officer
+# hands it in at once, as often as you like. The Dungeon Journal lists them
+# as stones to collect, not quests to gather. The user, 2026-12-04, kept
+# them in the dungeons' lists: "Keep the stones in each dungeon as the goal
+# is to be able to hone in on a single dungeon if wnated."
+
+# ---------------------------------------------------------------------------
+# The Argent Dawn Commission: one of them must be handed in first. Garush's
+# 5405 had Zverenhoff's Light's Hope spot as its pickup, and Zverenhoff's
+# 5503 had Garush's.
+# ---------------------------------------------------------------------------
+
+[quest.5405]
+title = "Argent Dawn Commission"
+
+[quest.5405.start]
+why = '''
+Garush's, at The Bulwark (Wowhead Forever: Start Argent Officer Garush;
+QuestieDB 10839; recorded handed in to him). Carbonite's row had Duke
+Zverenhoff at Light's Hope Chapel.
+'''
+value = "10839|1420|32|83.19|68.45"
+
+[quest.5503]
+title = "Argent Dawn Commission"
+
+[quest.5503.start]
+why = '''
+Duke Nicholas Zverenhoff's, at Light's Hope Chapel (QuestieDB 11039).
+Carbonite's row had Garush. Hidden in not-in-game.toml with his
+Scourgestone turn-ins.
+'''
+value = "11039|1423|32|71.62|50.05"
+
+[quest.5503.turnin]
+why = "Zverenhoff's (QuestieDB 11039), as the pickup above."
+value = "11039|1423|32|71.62|50.05"
+
+# ---------------------------------------------------------------------------
+# Argent Officer Pureheart, Alliance
+# ---------------------------------------------------------------------------
+
+[quest.5402]
+title = "Minion's Scourgestones"
+
+[quest.5402.start]
+why = '''
+Pureheart's, at Chillwind Camp (QuestieDB 10840). Carbonite's row had
+Garush at The Bulwark, so Horde saw this one and Garush's own 5408.
+'''
+value = "10840|1422|32|42.97|83.55"
+
+[quest.5402.turnin]
+why = "Pureheart's (QuestieDB 10840), as the pickup above."
+value = "10840|1422|32|42.97|83.55"
+
+[quest.5402.side]
+why = '''
+Alliance: Pureheart's, at Chillwind Camp. Garush's 5408 is the Horde one
+(Wowhead Forever: Horde), as Pureheart's Argent Dawn Commission 5401 is
+Alliance and Garush's 5405 Horde.
+'''
+value = 1
+
+[quest.5402.turn_in_only]
+why = "Never picked up: bring the stones, and the officer hands it in at once (the user, 2026-12-07)."
+value = true
+
+[quest.5403]
+title = "Invader's Scourgestones"
+
+[quest.5403.start]
+why = '''
+Pureheart's, at Chillwind Camp (QuestieDB 10840). Carbonite's row had
+Garush, so the Scholomance list had Invader's Scourgestones from him twice.
+'''
+value = "10840|1422|32|42.97|83.55"
+
+[quest.5403.turnin]
+why = "Pureheart's (QuestieDB 10840), as the pickup above."
+value = "10840|1422|32|42.97|83.55"
+
+[quest.5403.side]
+why = "Alliance: Pureheart's. Garush's 5407 is the Horde one (Wowhead Forever: Horde)."
+value = 1
+
+[quest.5403.turn_in_only]
+why = "Never picked up: bring the stones, and the officer hands it in at once (the user, 2026-12-07)."
+value = true
+
+[quest.5404]
+title = "Corruptor's Scourgestones"
+
+[quest.5404.side]
+why = "Alliance: Pureheart's, at Chillwind Camp. Garush's 5406 is the Horde one (Wowhead Forever: Horde)."
+value = 1
+
+[quest.5404.dungeons]
+why = '''
+Scholomance first, then Stratholme: the bosses there drop the stones. The
+data's list started with Dire Maul, which put it in Dire Maul's lists;
+its only Dire Maul source is Revanchion, a Scourge Invasion boss (the user,
+2026-12-07: "also showing up for dire maul quest line gathering").
+'''
+value = "306,317"
+
+[quest.5404.turn_in_only]
+why = "Never picked up: bring the stones, and the officer hands it in at once (the user, 2026-12-07)."
+value = true
+
+# ---------------------------------------------------------------------------
+# Argent Officer Garush, Horde
+# ---------------------------------------------------------------------------
+
+[quest.5406]
+title = "Corruptor's Scourgestones"
+
+[quest.5406.dungeons]
+why = '''
+Scholomance first, then Stratholme: the bosses there drop the stones. The
+data's list started with Dire Maul, which put it in Dire Maul's lists;
+its only Dire Maul source is Revanchion, a Scourge Invasion boss (the user,
+2026-12-07: "also showing up for dire maul quest line gathering").
+'''
+value = "306,317"
+
+[quest.5406.turn_in_only]
+why = '''
+Never picked up: bring the stones, and Garush hands it in at once (the user,
+2026-12-07; recorded handed in to him twice, never picked up).
+'''
+value = true
+
+[quest.5407]
+title = "Invader's Scourgestones"
+
+[quest.5407.start]
+why = '''
+Garush's, at The Bulwark (Wowhead Forever: Start Argent Officer Garush;
+QuestieDB 10839). Carbonite's row had Pureheart at Chillwind Camp: the
+user, 2026-12-07, saw it "3 times from all three quest givers".
+'''
+value = "10839|1420|32|83.19|68.45"
+
+[quest.5407.turnin]
+why = "Garush's (Wowhead Forever: End Argent Officer Garush), as the pickup above."
+value = "10839|1420|32|83.19|68.45"
+
+[quest.5407.turn_in_only]
+why = "Never picked up: bring the stones, and Garush hands it in at once (the user, 2026-12-07)."
+value = true
+
+[quest.5408]
+title = "Minion's Scourgestones"
+
+[quest.5408.start]
+why = '''
+Garush's, at The Bulwark (Wowhead Forever: Start Argent Officer Garush;
+QuestieDB 10839). Carbonite's row had Pureheart at Chillwind Camp.
+'''
+value = "10839|1420|32|83.19|68.45"
+
+[quest.5408.turnin]
+why = "Garush's (Wowhead Forever: End Argent Officer Garush), as the pickup above."
+value = "10839|1420|32|83.19|68.45"
+
+[quest.5408.turn_in_only]
+why = "Never picked up: bring the stones, and Garush hands it in at once (the user, 2026-12-07)."
+value = true
+
+# ---------------------------------------------------------------------------
+# Off Scholomance's list
+# ---------------------------------------------------------------------------
+# 2026-12-09, the user: "for scholomance there are quest listed for
+# corrupters and invaders scourgestones, to be picked up inside black list
+# these, if there are quest givers inside this is turn in after collecting
+# only you never actually pick up a quest for this and there are multiple
+# locations outside of the dungeon to do this too like argent dawn or
+# bulwark". This replaces, for Scholomance only, the 2026-12-04 "keep the
+# stones in each dungeon" above. Scholomance is activity 797
+# (Quest/Data/DungeonList.lua). Stratholme keeps them.
+
+[quest.5403.journal_drop]
+why = "Pureheart's Invader's Scourgestones: off Scholomance's list (the user, 2026-12-09)."
+value = [797]
+
+[quest.5404.journal_drop]
+why = "Pureheart's Corruptor's Scourgestones: off Scholomance's list (the user, 2026-12-09)."
+value = [797]
+
+[quest.5406.journal_drop]
+why = "Garush's Corruptor's Scourgestones: off Scholomance's list (the user, 2026-12-09)."
+value = [797]
+
+[quest.5407.journal_drop]
+why = "Garush's Invader's Scourgestones: off Scholomance's list (the user, 2026-12-09)."
+value = [797]
+
+# ---------------------------------------------------------------------------
+# Duke Nicholas Zverenhoff, Light's Hope Chapel (the old chapel), both
+# factions. Like the officers': never picked up, and off Scholomance's list.
+# ---------------------------------------------------------------------------
+
+[quest.5508]
+title = "Corruptor's Scourgestones"
+
+[quest.5508.dungeons]
+why = '''
+As Pureheart's and Garush's (5404, 5406): Scholomance, then Stratholme.
+The data's list started with Dire Maul (Revanchion, a Scourge Invasion boss).
+'''
+value = "306,317"
+
+[quest.5508.turn_in_only]
+why = "Never picked up: bring the stones, and Zverenhoff hands it in at once (as the officers', the user, 2026-12-07)."
+value = true
+
+[quest.5508.turnin_note]
+why = '''The user, 2026-12-09: "this is at the old lights hope chapel tiny now not the new subzone".'''
+value = "At the old Light's Hope Chapel, the small one, not the new Light's Hope."
+
+[quest.5508.journal_drop]
+why = "Off Scholomance's list, as the officers' (the user, 2026-12-09)."
+value = [797]
+
+[quest.5509]
+title = "Invader's Scourgestones"
+
+[quest.5509.turn_in_only]
+why = "Never picked up: bring the stones, and Zverenhoff hands it in at once (as the officers', the user, 2026-12-07)."
+value = true
+
+[quest.5509.turnin_note]
+why = "As Corruptor's (5508)."
+value = "At the old Light's Hope Chapel, the small one, not the new Light's Hope."
+
+[quest.5509.journal_drop]
+why = "Off Scholomance's list, as the officers' (the user, 2026-12-09)."
+value = [797]
+
+[quest.5510]
+title = "Minion's Scourgestones"
+
+[quest.5510.turn_in_only]
+why = "Never picked up: bring the stones, and Zverenhoff hands it in at once (as the officers', the user, 2026-12-07)."
+value = true
+
+[quest.5510.turnin_note]
+why = "As Corruptor's (5508)."
+value = "At the old Light's Hope Chapel, the small one, not the new Light's Hope."
+
+[quest.5503.turnin_note]
+why = "As his Scourgestone turn-ins (5508)."
+value = "At the old Light's Hope Chapel, the small one, not the new Light's Hope."

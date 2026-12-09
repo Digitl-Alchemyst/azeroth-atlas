@@ -20,3 +20,93 @@ He's on the Service Gate side only (FDJ lists him under Stratholme: Undead,
 our 1603), so Corruption isn't listed under the Main Gate (816).
 '''
 value = [816]
+
+# The dungeon-map side. Instance 329 is Stratholme's map instance (the
+# dungeon map's DungeonObjectiveHints key); its QuestData.Instances key (the
+# `dungeons` field) is 317.
+[dungeon.329]
+title = "Stratholme"
+
+[dungeon.329.objective_hints]
+why = '''
+Stratholme: Siabi's Premium Tobacco drops from Fras Siabi (vmangos loot),
+who has no spawn of his own: he comes to his tobacco shop on King's Square
+when the Premium Siabi Tobacco box there is opened (vmangos has the box;
+Map/Data/DungeonExtraPins.lua pins him at it).
+'''
+
+[[dungeon.329.objective_hints.value]]
+boss = "Fras Siabi"
+text = "Open the Premium Siabi Tobacco box in his shop: Fras Siabi comes, and drops the tobacco"
+match = "siabi's premium tobacco"
+
+[quest.84330]
+title = "A Wee Bit O' Necromancy"
+
+[quest.84330.dungeons]
+why = '''
+The Necrotic Runestone it needs is "Dropped by Maleki the Pallid,
+Stratholme" (Forever Dungeon Journal). The data has no objective for it,
+so nothing tied it to the dungeon.
+'''
+value = "317"
+
+[quest.84330.dungeon_boss]
+why = "The Necrotic Runestone drops from Maleki the Pallid (Forever Dungeon Journal)."
+value = "Maleki the Pallid"
+
+[quest.5243]
+title = "Houses of the Holy"
+
+[quest.5243.objective_notes]
+why = '''
+"Search the supply crates that litter the city and recover 5 Stratholme
+Holy Water" (the quest's text): the Stratholme Supply Crates are all over
+both sides of the city (vmangos). A tracker note, no one spot.
+'''
+
+[[quest.5243.objective_notes.value]]
+match = "stratholme holy water"
+note = "supply crates all over the city"
+tip = "Open the Stratholme Supply Crates all over both sides of Stratholme - no one spot"
+
+[quest.7642]
+title = "Collection of Goods"
+
+[quest.7642.objective_notes]
+why = "As Houses of the Holy (5243): Stratholme Holy Water from the supply crates all over the city."
+
+[[quest.7642.objective_notes.value]]
+match = "stratholme holy water"
+note = "supply crates all over Stratholme"
+tip = "Open the Stratholme Supply Crates all over both sides of Stratholme - no one spot"
+
+[quest.5212]
+title = "The Flesh Does Not Lie"
+
+[quest.5212.objective_notes]
+why = '''
+"You suspect that any creature in Stratholme would have said flesh sample"
+(the quest's text); vmangos: the ghouls, cadavers, crypt fiends,
+abominations and banshees, 80% each. A tracker note.
+'''
+
+[[quest.5212.objective_notes.value]]
+match = "plagued flesh sample"
+note = "undead all over Stratholme"
+tip = "Drops from the undead all over Stratholme (ghouls, cadavers, crypt fiends, abominations, banshees) - no one spot"
+
+[quest.5282]
+title = "The Restless Souls"
+
+[quest.5282.objective_notes]
+why = '''
+"Use Egan's Blaster on the ghostly and spectral citizens of Stratholme"
+(the quest's text): they wander the Main Gate side's streets. A tracker
+note.
+'''
+
+[[quest.5282.objective_notes.value]]
+match = "souls freed"
+note = "Egan's Blaster on the ghostly citizens"
+tip = "Use Egan's Blaster on the ghostly and spectral citizens in Stratholme's streets, then again on the soul that breaks free"

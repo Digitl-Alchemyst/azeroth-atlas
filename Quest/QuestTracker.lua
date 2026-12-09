@@ -556,6 +556,20 @@ function Tracker:Render()
                     orow.swatch:Hide()
                     orow.active:Hide()
                 end
+                -- A step that leads here but is done in another dungeon
+                -- (hand fix chain_waits: Egg Freezing, for Dawn's Gambit in
+                -- Scholomance): where, under it (DungeonPanel.ElsewhereNote).
+                local elsewhere = dungeonMode and group.name and group.name:find("^Leads to")
+                    and Q.DungeonPanel.ElsewhereNote(questID, Focus:Plan())
+                if elsewhere then
+                    used = used + 1
+                    local orow = self:AcquireRow(used)
+                    orow.kind, orow.questID, orow.restores, orow.zone = "objective", questID, nil, nil
+                    y = y + placeRow(orow, content, y, width, OBJECTIVE_INDENT, GameFontHighlightSmall, elsewhere, nil) + ROW_GAP
+                    orow.text:SetTextColor(1, 0.5, 0.25)
+                    orow.swatch:Hide()
+                    orow.active:Hide()
+                end
                 -- A finished quest's objectives are all ticked; the title's
                 -- "(Complete)" already says so.
                 if not q.ready and not collapsed[questID] then

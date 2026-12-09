@@ -1,0 +1,624 @@
+# Quests the data has that WoW Forever doesn't have yet: hand fixes to the
+# quest database (Tools/quest_db/fixes.py has every field, fixes/README.md
+# what each means). Each `not_in_game` puts the quest on the blacklist, so no
+# giver pin, Dungeon Journal line or Dungeon mode stop shows it. Everything
+# else about the quest stays in the data.
+#
+# When one comes out: delete its entries here (a whole group at once), then
+# run python Tools/quest_db/build.py.
+
+# ---------------------------------------------------------------------------
+# Duke Hydraxis (Azshara, 79.3 73.7), the Hydraxian Waterlords' chain: the
+# Molten Core attunement. All seven are his and only need each other.
+# 2026-12-04, the user: "for lbrs and ubrs in dungeon mode part of the quest
+# gathering sends us to duke hydraxis to get poisoned water, stormers and
+# rumblers and eye of the emberseer. These quest are not in game currently,
+# I believe this will be for MC attunement, hide everything related to these
+# quest currently but keep them so we can activiate them later when they
+# come out easily"
+# ---------------------------------------------------------------------------
+
+[quest.6804]
+title = "Poisoned Water"
+
+[quest.6804.not_in_game]
+why = "Duke Hydraxis's chain, part 1 of 7: not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+[quest.6805]
+title = "Stormers and Rumblers"
+
+[quest.6805.not_in_game]
+why = "Duke Hydraxis's chain, part 2 of 7: not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+[quest.6821]
+title = "Eye of the Emberseer"
+
+[quest.6821.not_in_game]
+why = "Duke Hydraxis's chain, part 3 of 7 (Upper Blackrock Spire): not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+[quest.6822]
+title = "The Molten Core"
+
+[quest.6822.not_in_game]
+why = "Duke Hydraxis's chain, part 4 of 7: not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+[quest.6823]
+title = "Agent of Hydraxis"
+
+[quest.6823.not_in_game]
+why = "Duke Hydraxis's chain, part 5 of 7: not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+[quest.6824]
+title = "Hands of the Enemy"
+
+[quest.6824.not_in_game]
+why = "Duke Hydraxis's chain, part 6 of 7: not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+[quest.7486]
+title = "A Hero's Reward"
+
+[quest.7486.not_in_game]
+why = "Duke Hydraxis's chain, part 7 of 7: not on WoW Forever yet (the user, 2026-12-04)"
+value = true
+
+# ---------------------------------------------------------------------------
+# Blackhand's Command (7761): the Blackwing Lair attunement, from the
+# Scarshield Quartermaster's letter by the Blackrock Spire entrance.
+# 2026-12-05, the user: "for upper the quest blackhands command is showing
+# to pick up from just outisde the brs entrance, this quest is not in game
+# yet hide it like the other MC chains"
+# ---------------------------------------------------------------------------
+
+[quest.7761]
+title = "Blackhand's Command"
+
+[quest.7761.not_in_game]
+why = "Blackwing Lair attunement: not on WoW Forever yet (the user, 2026-12-05)"
+value = true
+
+# ---------------------------------------------------------------------------
+# Ahn'Qiraj. 2026-12-04, the user: "hide these for now yes AQ not out yet"
+# (Eranikus, Tyrant of the Dream and Dirge's Kickin' Chimaerok Chops, needing
+# Brood of Nozdormu reputation, greyed in the Dungeon Journal). Everything
+# AQ goes: the Scepter chain, Brood of Nozdormu's quests, both raids' quests.
+# The War Effort turn-ins ("The Horde Needs Copper Bars!", ...) and the rest
+# of Silithus stay. Four groups below, each can come back on its own. The
+# shorter form (not_in_game = { ... } on one line) is the same fix.
+# ---------------------------------------------------------------------------
+
+# The Scepter of the Shifting Sands (Silithus, Anachronos and Narain
+# Soothfancy, the dragonflights, Eranikus, ... to Bang a Gong!): every quest
+# of the chain. Eranikus, Tyrant of the Dream sat greyed in Sunken Temple's
+# Quests to gather, Dirge's Kickin' Chimaerok Chops in Uldaman's.
+
+[quest.8286]
+title = "What Tomorrow Brings"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8288]
+title = "Only One May Rise"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8301]
+title = "The Path of the Righteous"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8302]
+title = "The Hand of the Righteous"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8303]
+title = "Anachronos"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8305]
+title = "Long Forgotten Memories"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8519]
+title = "A Pawn on the Eternal Board"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8555]
+title = "The Charge of the Dragonflights"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8575]
+title = "Azuregos's Magical Ledger"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8576]
+title = "Translating the Ledger"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8577]
+title = "Stewvul, Ex-B.F.F."
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8578]
+title = "Scrying Goggles? No Problem!"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8584]
+title = "Never Ask Me About My Business"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8585]
+title = "The Isle of Dread!"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8586]
+title = "Dirge's Kickin' Chimaerok Chops"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8587]
+title = "Return to Narain"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8597]
+title = "Draconic for Dummies"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8598]
+title = "rAnS0m"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8599]
+title = "Love Song for Narain"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8606]
+title = "Decoy!"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8620]
+title = "The Only Prescription"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8728]
+title = "The Good News and The Bad News"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8729]
+title = "The Wrath of Neptulon"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8730]
+title = "Nefarius's Corruption"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8733]
+title = "Eranikus, Tyrant of the Dream"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8734]
+title = "Tyrande and Remulos"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8735]
+title = "The Nightmare's Corruption"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8736]
+title = "The Nightmare Manifests"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8741]
+title = "The Champion Returns"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8742]
+title = "The Might of Kalimdor"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8743]
+title = "Bang a Gong!"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8745]
+title = "Treasure of the Timeless One"
+not_in_game = { why = "Ahn'Qiraj: the Scepter of the Shifting Sands chain: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+
+# Brood of Nozdormu's reputation quests: the Path of the Protector,
+# Conqueror and Invoker rings, and changing paths.
+
+[quest.8747]
+title = "The Path of the Protector"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8748]
+title = "The Path of the Protector"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8749]
+title = "The Path of the Protector"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8750]
+title = "The Path of the Protector"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8751]
+title = "The Protector of Kalimdor"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8752]
+title = "The Path of the Conqueror"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8753]
+title = "The Path of the Conqueror"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8754]
+title = "The Path of the Conqueror"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8755]
+title = "The Path of the Conqueror"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8756]
+title = "The Qiraji Conqueror"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8757]
+title = "The Path of the Invoker"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8758]
+title = "The Path of the Invoker"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8759]
+title = "The Path of the Invoker"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8760]
+title = "The Path of the Invoker"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8761]
+title = "The Grand Invoker"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8764]
+title = "The Changing of Paths - Protector No More"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8765]
+title = "The Changing of Paths - Invoker No More"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8766]
+title = "The Changing of Paths - Conqueror No More"
+not_in_game = { why = "Ahn'Qiraj: Brood of Nozdormu's ring quests (Temple of Ahn'Qiraj): not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+
+# Temple of Ahn'Qiraj: the class armour quests, Mortal Champions, Secrets of
+# the Qiraji, the Imperial Qiraji weapons, C'Thun's Legacy, The Savior of
+# Kalimdor (given, handed in or done inside the raid).
+
+[quest.8544]
+title = "Conqueror's Spaulders"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8559]
+title = "Conqueror's Greaves"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8560]
+title = "Conqueror's Legguards"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8561]
+title = "Conqueror's Crown"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8562]
+title = "Conqueror's Breastplate"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8579]
+title = "Mortal Champions"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8592]
+title = "Tiara of the Oracle"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8593]
+title = "Trousers of the Oracle"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8594]
+title = "Mantle of the Oracle"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8595]
+title = "Mortal Champions"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8596]
+title = "Footwraps of the Oracle"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8602]
+title = "Stormcaller's Pauldrons"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8603]
+title = "Vestments of the Oracle"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8621]
+title = "Stormcaller's Footguards"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8622]
+title = "Stormcaller's Hauberk"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8623]
+title = "Stormcaller's Diadem"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8624]
+title = "Stormcaller's Leggings"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8625]
+title = "Enigma Shoulderpads"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8626]
+title = "Striker's Footguards"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8627]
+title = "Avenger's Breastplate"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8628]
+title = "Avenger's Crown"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8629]
+title = "Avenger's Legguards"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8630]
+title = "Avenger's Pauldrons"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8631]
+title = "Enigma Leggings"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8632]
+title = "Enigma Circlet"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8633]
+title = "Enigma Robes"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8634]
+title = "Enigma Boots"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8637]
+title = "Deathdealer's Boots"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8638]
+title = "Deathdealer's Vest"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8639]
+title = "Deathdealer's Helm"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8640]
+title = "Deathdealer's Leggings"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8641]
+title = "Deathdealer's Spaulders"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8655]
+title = "Avenger's Greaves"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8656]
+title = "Striker's Hauberk"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8657]
+title = "Striker's Diadem"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8658]
+title = "Striker's Leggings"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8659]
+title = "Striker's Pauldrons"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8660]
+title = "Doomcaller's Footwraps"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8661]
+title = "Doomcaller's Robes"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8662]
+title = "Doomcaller's Circlet"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8663]
+title = "Doomcaller's Trousers"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8664]
+title = "Doomcaller's Mantle"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8665]
+title = "Genesis Boots"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8666]
+title = "Genesis Vest"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8667]
+title = "Genesis Helm"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8668]
+title = "Genesis Trousers"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8669]
+title = "Genesis Shoulderpads"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8784]
+title = "Secrets of the Qiraji"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8789]
+title = "Imperial Qiraji Armaments"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8790]
+title = "Imperial Qiraji Regalia"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8801]
+title = "C'Thun's Legacy"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8802]
+title = "The Savior of Kalimdor"
+not_in_game = { why = "Ahn'Qiraj: Temple of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+
+# Ruins of Ahn'Qiraj: the Cenarion Hold class rewards (cloaks, rings,
+# weapons: no QuestieDB rule, so every level 60 would see their "!"), The
+# Fall of Ossirian, The Perfect Poison.
+
+[quest.8689]
+title = "Shroud of Infinite Wisdom"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8690]
+title = "Cloak of the Gathering Storm"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8691]
+title = "Drape of Vaulted Secrets"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8692]
+title = "Cloak of Unending Life"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8693]
+title = "Cloak of Veiled Shadows"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8694]
+title = "Shroud of Unspoken Names"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8695]
+title = "Cape of Eternal Justice"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8696]
+title = "Cloak of the Unseen Path"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8697]
+title = "Ring of Infinite Wisdom"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8698]
+title = "Ring of the Gathering Storm"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8699]
+title = "Band of Vaulted Secrets"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8700]
+title = "Band of Unending Life"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8701]
+title = "Band of Veiled Shadows"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8702]
+title = "Ring of Unspoken Names"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8703]
+title = "Ring of Eternal Justice"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8704]
+title = "Signet of the Unseen Path"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8705]
+title = "Gavel of Infinite Wisdom"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8706]
+title = "Hammer of the Gathering Storm"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8707]
+title = "Blade of Vaulted Secrets"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8708]
+title = "Mace of Unending Life"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8709]
+title = "Dagger of Veiled Shadows"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8710]
+title = "Kris of Unspoken Names"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8711]
+title = "Blade of Eternal Justice"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8712]
+title = "Scythe of the Unseen Path"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.8791]
+title = "The Fall of Ossirian"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }
+
+[quest.9023]
+title = "The Perfect Poison"
+not_in_game = { why = "Ahn'Qiraj: Ruins of Ahn'Qiraj raid quest: not on WoW Forever yet (the user, 2026-12-04)", value = true }

@@ -53,7 +53,7 @@ def check():
     ltype = l2.eval("type")
     qd = l2.eval("AzerothAtlas.QuestData")
     want = F.tables(fx)
-    bad = [t for t, v in want.items() if v and F.from_lua(qd[t], ltype) != _keyed(v)]
+    bad = [t for t, v in want.items() if v and _empty_as_list(F.from_lua(qd[t], ltype)) != _empty_as_list(_keyed(v))]
     ok("fixes -> Lua -> the same values", not bad, bad)
 
     # Hand data beats the recordings (Stemming the Demon Tide, 95793: the
@@ -142,6 +142,16 @@ def check():
 
 def _count(ser):
     return len(re.findall(r'\[\d+\]="', ser or ""))
+
+
+def _empty_as_list(v):
+    """An empty Lua table reads back as {}: the same as [] here (an objective
+    emptied on purpose, fixes field `objectives`)."""
+    if isinstance(v, dict):
+        return {k: _empty_as_list(x) for k, x in v.items()} if v else []
+    if isinstance(v, list):
+        return [_empty_as_list(x) for x in v]
+    return v
 
 
 def _keyed(v):

@@ -131,7 +131,12 @@ function Rules:RecordedForFaction(questID, faction)
         for id, packed in pairs(RuleData) do
             if type(packed) == "string" then
                 for key2, value in packed:gmatch("(%a)=([^;]+)") do
-                    if key2 == "s" or key2 == "g" then
+                    -- Only a quest it can't be done without: all of `g`, or
+                    -- an `s` ("any one of") with no other choice. Doing a
+                    -- quest says nothing about which of its choices it took:
+                    -- a Horde player's Three Kings of Flame doesn't make the
+                    -- Alliance's Bodley's Unfortunate Fate theirs.
+                    if key2 == "g" or (key2 == "s" and not value:find(",")) then
                         for pre in value:gmatch("%d+") do
                             pre = tonumber(pre)
                             local list = dependents[pre]
@@ -266,7 +271,9 @@ end
 -- ok, reason. Covers what depends on the character and their history;
 -- faction, class and the quest's own level range are Catalog:IsEligible.
 -- "Already done" and "already in the log" are the caller's to check.
-function Rules:Check(questID, level)
+-- ignoreRep: leave out the reputation floor (`m`), to tell whether the
+-- reputation is all that's missing (DungeonPlan's "rep" state).
+function Rules:Check(questID, level, ignoreRep)
     local r = rule(questID)
     -- No rule means QuestieDB knows the quest and asks nothing of it:
     -- Tools/one_off_imports/gen_quest_rules.py writes a rule for every quest we have a row
@@ -318,7 +325,7 @@ function Rules:Check(questID, level)
         local rank = have and have[r.k[1]]
         if not rank or rank < r.k[2] then return false, "needs profession " .. r.k[1] end
     end
-    if r.m then
+    if r.m and not ignoreRep then
         local value = standing(r.m[1])
         if not value or value < r.m[2] then return false, "needs reputation with " .. r.m[1] end
     end
@@ -347,6 +354,65 @@ function Rules:Prereqs(questID)
         return prev and { prev } or nil, nil
     end
     return r.g, r.s
+end
+
+-- Why this character can never take the quest, whatever it does next, or
+-- nil: the wrong race, a profession (or skill) it lacks, too much
+-- reputation, a spell it needs or mustn't know, past it (its exclusive
+-- twin, its follow-up or the quest it leads to already taken; over its
+-- level cap). Check's other reasons are left out: an earlier quest, the
+-- level and the reputation floor can all still come. The Dungeon Journal
+-- leaves these quests out (DungeonPlan.lua).
+function Rules:Barred(questID, level)
+    local r = rule(questID)
+    if not r or r.unknown then return nil end
+    if r.x then
+        for i = 1, #r.x do
+            local other = r.x[i]
+            if done(other) or active(other) then return "exclusive with quest " .. other end
+        end
+    end
+    if r.n and (done(r.n) or active(r.n)) then return "follow-up " .. r.n .. " already taken" end
+    if r.b and (done(r.b) or active(r.b)) then return "leads to quest " .. r.b .. ", already taken" end
+    level = level or UnitLevel("player") or 1
+    if r.L and level > r.L then return "only up to level " .. r.L end
+    if r.r then
+        local bit = raceBit()
+        if bit and floor(r.r / bit) % 2 == 0 and not recordedForFaction(questID) then return "wrong race" end
+    end
+    if r.k then
+        local have = skills()
+        local rank = have and have[r.k[1]]
+        if not rank or rank < r.k[2] then return "needs profession " .. r.k[1] end
+    end
+    if r.M then
+        local value = standing(r.M[1])
+        if value and value >= r.M[2] then return "too much reputation with " .. r.M[1] end
+    end
+    if r.c then
+        local known = knowsSpell(math.abs(r.c))
+        if known ~= nil then
+            if r.c > 0 and not known then return "needs a spell" end
+            if r.c < 0 and known then return "ruled out by a spell" end
+        end
+    end
+    return nil
+end
+
+-- The reputation a quest asks for that the character doesn't have yet:
+-- factionID, the standing value needed (3000 Friendly, 9000 Honored, ...);
+-- nil when it asks none or the character has it.
+function Rules:RepMissing(questID)
+    local r = rule(questID)
+    if not (r and r.m) then return nil end
+    local value = standing(r.m[1])
+    if value and value >= r.m[2] then return nil end
+    return r.m[1], r.m[2]
+end
+
+-- The character's standing value with a faction, or nil if not met yet.
+function Rules:Standing(factionID)
+    return standing(factionID)
 end
 
 -- A prerequisite counts as met (turned in, or its exclusive twin was).

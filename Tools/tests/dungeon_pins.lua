@@ -417,4 +417,182 @@ check("ST: no statues without Secret of the Circle", #spots(browse(109, 1), "que
 setLog({})
 check("ST: nothing gold with an empty log", not boss(browse(109, 1), "Morphaz & Hazzas").quest)
 
+-- 2026-12-07 (user: Blackrock Depths, the three Dire Mauls, Blackmaw Hold,
+-- Lower and Upper Blackrock Spire, Scholomance, both Stratholmes and
+-- Shaper's Terrace "are missing bosses and quest mapping").
+function UnitLevel() return PLAYER.level end
+function UnitFactionGroup() return PLAYER.faction end
+function UnitClass() return "Warrior", PLAYER.class end
+PLAYER.level, PLAYER.faction = 60, "Horde"
+setLog({})
+-- Blackmaw Hold and Shaper's Terrace: our snapshot has no bosses for FDJ's
+-- pictures of them, so the levels take Leatrix's.
+for lv, n in ipairs({ "Impaan the Imprisoner", "Withermaw", "Unbound Spirit", "Elder Shaman Bloodmane",
+        "Blackmaw Behemoth", "Varrox Bleakhoof" }) do
+    check("Blackmaw: " .. n .. " on level " .. lv, boss(browse(2974, lv), n) ~= nil)
+end
+local gortek = boss(browse(2974, 5), "Gortek the Apprentice")
+check("Blackmaw: Gortek the Apprentice, a rare, in the Burrow", gortek and gortek.rare)
+local bm1 = browse(2974, 1)
+local arrows = spots(bm1, "level")
+check("Blackmaw: level 1's arrows lead to levels 2 and 3", #arrows == 2
+    and ((arrows[1].to == 2 and arrows[2].to == 3) or (arrows[1].to == 3 and arrows[2].to == 2)), #arrows)
+check("Blackmaw: one entrance", #spots(bm1, "entrance") == 1)
+local st = browse(3001, 1)
+check("Shaper's Terrace: ten bosses", #spots(st, "boss") == 10, #spots(st, "boss"))
+check("Shaper's Terrace: Nanaya", boss(st, "Nanaya") ~= nil)
+check("Shaper's Terrace: an entrance", #spots(st, "entrance") == 1)
+-- Upper Blackrock Spire's tile levels (7-9) had no pins at all.
+check("UBRS: Goraluk Anvilcrack in Dragonspire Hall", boss(browse(229, 7), "Goraluk Anvilcrack") ~= nil)
+check("UBRS: Pyroguard Emberseer in the Hall of Binding", boss(browse(229, 8), "Pyroguard Emberseer") ~= nil)
+local ub9 = browse(229, 9)
+for _, n in ipairs({ "Warchief Rend Blackhand", "Gyth", "The Beast", "General Drakkisath" }) do
+    check("UBRS: " .. n, boss(ub9, n) ~= nil)
+end
+check("LBRS: Bannok Grimaxe, a rare, by Vosh'gajin", boss(browse(229, 2), "Bannok Grimaxe")
+    and boss(browse(229, 2), "Bannok Grimaxe").rare)
+-- Quests tied to the boss that drops what they need.
+setLog({
+    { 4134, "Lost Thunderbrew Recipe", "Lost Thunderbrew Recipe: 0/1" },
+    { 3907, "Disharmony of Fire", "Lord Incendius slain: 0/1", "Tablet of Kurniya: 0/1" },
+})
+local brd2 = browse(230, 2)
+check("BRD: Hurley Blackbreath gold for the recipe", boss(brd2, "Hurley Blackbreath") and boss(brd2, "Hurley Blackbreath").quest)
+check("BRD: Hurley says how he's called", anyLine({ boss(brd2, "Hurley Blackbreath") }, "Thunderbrew Lager"))
+check("BRD: Ever After picked up from the Rugged Traveler", questPin(brd2, "Rugged Traveler")
+    and anyLine({ questPin(brd2, "Rugged Traveler") }, "Pick up:|r Ever After"))
+local brd1 = browse(230, 1)
+check("BRD: Incendius says he drops the Tablet of Kurniya", anyLine({ boss(brd1, "Lord Incendius") }, "Tablet of Kurniya"))
+setLog({ { 4282, "A Shred of Hope", "Marshal Windsor's Lost Information: 0/1", "Marshal Windsor's Lost Information: 0/1" } })
+brd2 = browse(230, 2)
+check("BRD: Angerforge and Argelmach gold for Windsor's information",
+    boss(brd2, "General Angerforge").quest and boss(brd2, "Golem Lord Argelmach").quest)
+setLog({ { 4742, "Seal of Ascension", "Gemstone of Spirestone: 0/1", "Gemstone of Smolderthorn: 0/1", "Gemstone of Bloodaxe: 0/1" } })
+check("LBRS: Voone gold for the Gemstone of Smolderthorn", boss(browse(229, 1), "War Master Voone").quest)
+check("LBRS: Omokk gold for the Gemstone of Spirestone", boss(browse(229, 3), "Highlord Omokk").quest)
+check("LBRS: Wyrmthalak gold for the Gemstone of Bloodaxe", boss(browse(229, 6), "Overlord Wyrmthalak").quest)
+setLog({ { 4903, "Warlord's Command", "Important Blackrock Documents: 0/1" } })
+check("LBRS: a spot the documents can be at, by Omokk", anyLine(spots(browse(229, 3), "questroomdot"), "Important Blackrock Documents"))
+-- Leatrix has no entrance for Lower Blackrock Spire: ours, on level 4 (map
+-- 253, where you zone in), and only there.
+do
+    local p4 = browse(229, 4)
+    local e4 = spots(p4, "entrance")
+    -- Its 0-1 spot, from two bosses of known spots on the same level.
+    local urok, felg = boss(p4, "Urok Doomhowl"), boss(p4, "Burning Felguard")
+    local u = e4[1] and urok and felg and 0.454 + (e4[1].x - urok.x) / (felg.x - urok.x) * (0.520 - 0.454)
+    local v = e4[1] and urok and felg and 0.550 + (e4[1].y - urok.y) / (felg.y - urok.y) * (0.345 - 0.550)
+    check("LBRS: the entrance on level 4, on the portal (36.9, 42.0)", #e4 == 1 and u and v
+        and math.abs(u - 0.369) < 0.002 and math.abs(v - 0.420) < 0.002, u and (u .. ", " .. v))
+    -- The entrance room the game names on zone-in, and so the green "you",
+    -- on the same spot.
+    local room
+    for _, r in ipairs(AzerothAtlas.DungeonRoomData.Rooms[229]) do if r[1] == "Blackrock Spire" then room = r end end
+    local box = room and room[2]
+    check("LBRS: the entrance room moved onto the portal", box and box[1] == 253
+        and math.abs(box[2] - 0.369) < 1e-6 and math.abs(box[3] - 0.420) < 1e-6, box and (box[2] .. ", " .. box[3]))
+    local others = 0
+    for _, lv in ipairs({ 1, 2, 3, 5, 6, 7, 8, 9 }) do others = others + #spots(browse(229, lv), "entrance") end
+    check("LBRS: no entrance on the other levels", others == 0, others)
+end
+setLog({ { 8258, "The Darkreaver Menace", "Darkreaver's Head: 0/1" } })
+local sc3 = browse(289, 3)
+check("Scholomance: Death Knight Darkreaver gold", boss(sc3, "Death Knight Darkreaver") and boss(sc3, "Death Knight Darkreaver").quest)
+-- 2026-12-07 (user: Scholomance's boss icons "in empty places around the
+-- map", and the deeds and hatchlings show nowhere): the game's maps for it
+-- are the Pandaria redesign's, so the map draws Leatrix's classic levels, or
+-- without Leatrix Atlas's classic picture we ship.
+local leatrixInstalled
+for i = 1, 80 do
+    local n, v = debug.getupvalue(E.BuildDungeonFloors, i)
+    if not n then break end
+    if n == "leatrixInstalled" then leatrixInstalled = v end
+end
+local function setLeatrix(on)
+    for i = 1, 10 do
+        local n = debug.getupvalue(leatrixInstalled, i)
+        if n == "leatrixState" then debug.setupvalue(leatrixInstalled, i, on) end
+    end
+end
+local function deedLog()
+    setLog({ { 5341, "Barov Family Fortune", "The Deed to Brill: 0/1", "The Deed to Caer Darrow: 0/1",
+        "The Deed to Southshore: 0/1", "The Deed to Tarren Mill: 0/1" } })
+end
+local function roomOf(pts, pat)
+    local _, dot = anyLine(spots(pts, "questroomdot"), pat)
+    if not dot then return nil end
+    for _, p in ipairs(pts) do
+        if p.kind == "questroom" and p.x == dot.x and p.y == dot.y then return p.title end
+    end
+    for _, l in ipairs(dot.lines or {}) do
+        local r = l:match("In (.-)|r") if r then return r end
+    end
+end
+check("found leatrixInstalled", leatrixInstalled ~= nil)
+setLeatrix(false)
+setLog({})
+local sa = browse(289, 1)
+local fl = E.DungeonFloors or {}
+check("Scholomance, no Leatrix: one level, Atlas's picture", #fl == 1 and fl[1].spec and fl[1].spec.pinKey == "Scholomance (Atlas)"
+    and fl[1].spec.path:find("Gfx\\Dungeons\\Atlas\\Scholomance", 1, true) ~= nil, #fl)
+check("Scholomance, no Leatrix: all 15 bosses", #spots(sa, "boss") == 15, #spots(sa, "boss"))
+check("Scholomance, no Leatrix: an entrance", #spots(sa, "entrance") == 1)
+for _, n in ipairs({ "Kirtonos the Herald", "Jandice Barov", "Rattlegore", "Marduk Blackpool", "Vectus", "Ras Frostwhisper",
+        "Darkmaster Gandling", "Lord Alexei Barov" }) do
+    check("Scholomance, no Leatrix: " .. n, boss(sa, n) ~= nil)
+end
+deedLog()
+local sd = spots(browse(289, 1), "questroomdot")
+for _, d in ipairs({ "Brill", "Caer Darrow", "Southshore", "Tarren Mill" }) do
+    check("Scholomance, no Leatrix: the Deed to " .. d .. " spot", anyLine(sd, "Loot: The Deed to " .. d))
+end
+setLog({ { 5529, "Plagued Hatchlings", "Plagued Hatchling slain: 0/20" } })
+check("Scholomance, no Leatrix: the whelp room spot", anyLine(spots(browse(289, 1), "questroomdot"), "Kill: Plagued Hatchling"))
+
+setLeatrix(true)
+setLog({})
+local s1, s2, s3, s4 = browse(289, 1), browse(289, 2), browse(289, 3), browse(289, 4)
+fl = E.DungeonFloors or {}
+check("Scholomance, Leatrix: four levels from its art, in 306-309's frame", #fl == 4
+    and fl[1].spec.path:find("Leatrix_Maps_Dungeon_Art", 1, true) and fl[1].spec.clientMap == 306
+    and fl[4].spec.clientMap == 309 and fl[2].posMap == 307
+    and math.abs(fl[2].spec.u1 - 1024.5 / 4096) < 1e-6 and math.abs(fl[3].spec.v1 - 683.5 / 4096) < 1e-6, #fl)
+check("Scholomance, Leatrix: Kirtonos on level 2", boss(s2, "Kirtonos the Herald") ~= nil)
+check("Scholomance, Leatrix: Marduk and Vectus in the Viewing Room (level 2), not level 3",
+    boss(s2, "Marduk Blackpool") and boss(s2, "Vectus") and not boss(s3, "Marduk Blackpool") and not boss(s3, "Vectus"))
+check("Scholomance, Leatrix: Jandice on level 3, not level 2", boss(s3, "Jandice Barov") and not boss(s2, "Jandice Barov"))
+check("Scholomance, Leatrix: Gandling on level 4, not level 3", boss(s4, "Darkmaster Gandling") and not boss(s3, "Darkmaster Gandling"))
+check("Scholomance, Leatrix: Rattlegore and Darkreaver on level 3", boss(s3, "Rattlegore") and boss(s3, "Death Knight Darkreaver"))
+check("Scholomance, Leatrix: Ras and Kormok on level 4", boss(s4, "Ras Frostwhisper") and boss(s4, "Kormok"))
+check("Scholomance, Leatrix: the entrance on level 1", #spots(s1, "entrance") == 1)
+deedLog()
+s1, s2, s4 = browse(289, 1), browse(289, 2), browse(289, 4)
+check("Scholomance, Leatrix: the Deed to Southshore in the Reliquary", roomOf(s1, "Deed to Southshore") == "The Reliquary",
+    roomOf(s1, "Deed to Southshore"))
+check("Scholomance, Leatrix: the Deed to Tarren Mill on level 2", anyLine(spots(s2, "questroomdot"), "Loot: The Deed to Tarren Mill"))
+check("Scholomance, Leatrix: the Deed to Brill in the Laboratory", roomOf(s4, "Deed to Brill") == "The Laboratory", roomOf(s4, "Deed to Brill"))
+check("Scholomance, Leatrix: the Deed to Caer Darrow in the Barov Family Vault",
+    roomOf(s4, "Deed to Caer Darrow") == "Barov Family Vault", roomOf(s4, "Deed to Caer Darrow"))
+check("Scholomance, Leatrix: no deed on level 3", not anyLine(spots(browse(289, 3), "questroomdot"), "Deed to"))
+setLog({ { 5529, "Plagued Hatchlings", "Plagued Hatchling slain: 0/20" } })
+check("Scholomance, Leatrix: the whelp room shaded on level 2",
+    anyLine(spots(browse(289, 2), "questroomdot"), "on the way to Rattlegore"))
+setLeatrix(false)
+E.DungeonKey = nil
+setLog({ { 5305, "Sweet Serenity", "Crimson Hammersmith's Apron: 0/1" } })
+local sh = boss(browse(329, 1), "Crimson Hammersmith")
+check("Stratholme: the Crimson Hammersmith pinned, gold for his apron", sh and sh.quest)
+setLog({ { 5526, "Shards of the Felvine", "Sealed Reliquary of Purity: 0/1" } })
+check("Dire Maul: Alzzin gold for the Felvine shard", boss(browse(429, 2), "Alzzin the Wildshaper").quest)
+setLog({ { 7481, "Elven Legends", "Master Kariel Winthalus Found: 0/1" } })
+check("Dire Maul: Kariel Winthalus' remains by Lydros", anyLine(spots(browse(429, 5), "questroomdot"), "Skeletal Remains of Kariel Winthalus"))
+setLog({ { 92069, "Claws That Rend, Tusks that Gore", "Claws of the Great Bear: 0/1", "Tusks of the Unbroken: 0/1" } })
+check("Blackmaw: Withermaw gold for the claws", boss(browse(2974, 2), "Withermaw").quest)
+check("Blackmaw: Bonesnout gold for the tusks", boss(browse(2974, 1), "Bonesnout the Unbroken").quest)
+setLog({ { 92066, "The Twin Bears", "Totem of Ursol: 0/1", "Totem of Ursoc: 0/1" } })
+check("Blackmaw: the Totem of Ursol in the Depths of the Elders", anyLine(spots(browse(2974, 4), "questroomdot"), "Totem of Ursol"))
+setLog({})
+check("Blackmaw: nothing gold with an empty log", not boss(browse(2974, 2), "Withermaw").quest)
+PLAYER.level = realLevel
+
 print(("%d passed, %d failed"):format(pass, fail))
