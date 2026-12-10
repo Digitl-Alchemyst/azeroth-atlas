@@ -87,6 +87,8 @@ KINDS = {
     "name_if_missing": ("npc", "Names", "the NPC's name, when the data has none"),
     "position": ("npc", "ManualNpcPositions", "where it really stands, for every quest it gives or takes: \"mapId|x|y\""),
     "patrol": ("npc", "ManualPatrols", "the path it walks: \"mapId:x,y;x,y;...\""),
+    "wanders": ("npc", "WanderingNpcs", "true: no fixed spot, it walks its patrol path (the blue line): no pin "
+                "at the data's spot, routing heads for the nearest point of the line"),
     # Dungeons (instance id).
     "objective_areas": ("dungeon", "DungeonObjectiveAreas", "areas shaded on the dungeon map for an objective"),
     "objective_hints": ("dungeon", "DungeonObjectiveHints", "objectives tied to the boss they're near"),
@@ -411,7 +413,7 @@ def check(fixes, known):
         elif f.kind == "map_steps":
             if v not in (True, "letters"):
                 err(f, "true or \"letters\"")
-        elif f.kind in ("no_shading", "turn_in_only"):
+        elif f.kind in ("no_shading", "turn_in_only", "wanders"):
             if v is not True:
                 err(f, "true")
         elif f.kind == "cave":

@@ -1195,4 +1195,47 @@ do
     reset()
 end
 
+-- 2026-12-10: Rexxar walks the road through Desolace (hand fix wanders):
+-- The Champion of the Horde (6567) has no turn-in pin at the data's spot,
+-- Shadowprey Village, and routing heads for the nearest point of his line.
+do
+    local M = AzerothAtlas.Map
+    reset()
+    check("Rexxar wanders", C:WanderPaths(10182) ~= nil)
+    check("Tooga isn't a wanderer", C:WanderPaths(6022) == nil)
+    local champ = { questID = 6567, title = "The Champion of the Horde", objectives = {}, ready = true }
+    LOG[1] = champ
+    local sx, sy = M:GetWorldPos(1443, 25.6, 70.0)          -- Shadowprey Village
+    local px, py = M:GetWorldPos(1443, 50, 60)               -- by his road
+    local res = resolve(champ, px, py, 1, 1443)
+    check("Champion: routes to his line, not Shadowprey", res and res.patrol and res.turnin
+        and ((res.x - sx) ^ 2 + (res.y - sy) ^ 2) > 100, res and (res.mId .. " " .. res.x .. "," .. res.y))
+    local near = res and ((res.x - px) ^ 2 + (res.y - py) ^ 2) or math.huge
+    local lineX, lineY = M:GetWorldPos(1443, 51.3, 68.0)
+    check("Champion: the nearest point of the line", near <= (lineX - px) ^ 2 + (lineY - py) ^ 2 + 1e-6)
+    local pts = {}
+    P:Collect({ MapId = 1443, Cont = 1 }, pts)
+    local pin = false
+    for _, pt in ipairs(pts) do if pt.questID == 6567 and pt.role == "turnin" then pin = true end end
+    check("Champion: no turn-in pin at Shadowprey", not pin, #pts)
+    local realPlayerPos = Routing.GetPlayerPos
+    Routing.GetPlayerPos = function() return px, py, 1, 1443 end
+    Routing.ManualQuestID, Routing.ManualPoint, Routing.Target = nil, nil, nil
+    HOPTS.AutoTrack = true
+    Routing:Recalc()
+    local t = Routing.Target
+    check("Champion: the arrow says follow the blue line", t and t.questID == 6567
+        and tostring(t.detail):find("Turn in: Rexxar %- follow the blue line") ~= nil, t and t.detail)
+    check("Champion: the journal's place text says the blue line",
+        Q.DungeonIndex == nil or Q.DungeonIndex:QuestPlaceText(6567) == "walks the blue line on the map",
+        Q.DungeonIndex and Q.DungeonIndex:QuestPlaceText(6567))
+    Routing.GetPlayerPos = realPlayerPos
+    Routing.Target = nil
+    HOPTS.AutoTrack = nil
+    -- His giver pin (Mistress of Deception, 6568) sits on his road too.
+    local gx, gy = C:WanderPinPoint(10182, 1443)
+    check("Rexxar's pin point is in Desolace on his road", gx and gy and math.abs(gx - 25.6) > 5, gx)
+    reset()
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

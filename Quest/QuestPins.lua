@@ -305,6 +305,12 @@ function Pins:GetGivers(mapId)
             -- (the row's point is just one of hundreds of creatures).
             if ok and not (item and (item.world or #item.areas > 0)) then
                 local name, zone, x, y, giverId = Catalog:UnpackSE(se)
+                -- One with no fixed spot (Catalog:WanderPaths): on its
+                -- road, where the blue line shows the rest.
+                if Catalog:WanderPaths(giverId) then
+                    local wx, wy = Catalog:WanderPinPoint(giverId, zone)
+                    x, y = wx or 0, wy or 0
+                end
                 if x > 0 or y > 0 then
                     -- Inside a cave whose map isn't open: at its doorway.
                     local wx, wy = Map:GetWorldPos(zone, x, y)
@@ -535,12 +541,15 @@ function Pins:Collect(engine, pts)
                 end
                 if endpoints then
                     for i = 1, #endpoints do
-                        local name, zone, x, y = Catalog:UnpackSE(endpoints[i])
+                        local name, zone, x, y, npcId = Catalog:UnpackSE(endpoints[i])
                         -- The row's own turn-in point anywhere on this
                         -- continent; an alternate only in the zone shown.
                         -- Skipped in this zone when Blizzard already
-                        -- placed the quest here.
+                        -- placed the quest here. None for one with no
+                        -- fixed spot (Catalog:WanderPaths): the blue line
+                        -- it walks is the marker.
                         local wanted = (i == 1 or zone == mapId) and not (placed and zone == mapId)
+                            and not Catalog:WanderPaths(npcId)
                         if wanted and (x > 0 or y > 0) and Catalog:GetContinent(zone) == cont then
                             local wx, wy = Map:GetWorldPos(zone, x, y)
                             local cave

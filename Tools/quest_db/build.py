@@ -55,8 +55,9 @@ TABLE_FILES = {
                           ["Names", "Prev", "RequiredClasses", "StartAlts", "EndAlts", "Instances",
                            "ObjectiveDungeons", "EndpointDungeons", "Blacklist"]),
     "QuestDBRules.lua": ("who can take each quest and when (QuestieDB's rules), items, patrols, repeatables, "
-                         "quests handed in without being picked up",
-                         ["Rules", "StartItems", "Patrols", "QuestItems", "ProvidedItems", "Repeatable", "TurnInOnly"]),
+                         "quests handed in without being picked up, NPCs with no fixed spot",
+                         ["Rules", "StartItems", "Patrols", "QuestItems", "ProvidedItems", "Repeatable", "TurnInOnly",
+                          "WanderingNpcs"]),
     "QuestDBRoutes.lua": ("escort routes", ["Routes"]),
     "QuestDBChains.lua": ("quest chains", ["Chains", "ChainNext", "ManualChains"]),
     "QuestDBDropRates.lua": ("objective item drop rates", ["DropRates"]),

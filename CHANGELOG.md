@@ -5,6 +5,22 @@ in progress goes under **Unreleased** until a version ships; it then gets
 that version's number and date. Within a version, entries are dated and
 grouped by area.
 
+## Unreleased
+
+- **2026-12-10: Rexxar's turn-in follows his road, not Shadowprey Village.**
+  The Champion of the Horde (the Horde's Onyxia attunement) had its turn-in
+  pin and the arrow on Shadowprey Village, where the data put Rexxar; he
+  walks the road from northern Feralas through Desolace into Stonetalon, the
+  blue line on the map. Now there's no pin at Shadowprey, the arrow heads for
+  the nearest point of his line and says "follow the blue line", and the
+  Dungeon Journal says he walks the blue line (user: "get rid of the ping in
+  shadowprey and just direct players to follow the blue line"). His "!" for
+  Mistress of Deception sits on his road too. New hand fix `wanders` (npc),
+  for any other NPC with no fixed spot.
+- **2026-12-10: Deploy installs the same files as the release zip** (the
+  Docs and Screenshots folders too), so the CurseForge app sees the game
+  folder's copy as the version it has.
+
 ## 2.0.0 (2026-12-10)
 
 - **2026-12-10: Keys and attunements have their own pages; Forever Dungeon

@@ -1585,6 +1585,30 @@ function Catalog:TurnInNote(questID)
     return (QuestData.TurnInNotes or EMPTY)[questID]
 end
 
+-- An NPC with no fixed spot (hand fix wanders: WanderingNpcs): it walks
+-- its patrol path (Rules:GetPatrol), the blue line on the map, and the
+-- data's spot for it is no use (Rexxar: Shadowprey Village, nowhere near
+-- his road through Desolace; the user, 2026-12-10: "get rid of the ping
+-- in shadowprey and just direct players to follow the blue line"). No pin
+-- at the spot: routing heads for the nearest point of the line. Its
+-- paths ({ { mapId=, n=, x, y, ... }, ... }), or nil.
+function Catalog:WanderPaths(npcId)
+    if not (npcId and (QuestData.WanderingNpcs or EMPTY)[npcId]) then return nil end
+    return Q.Rules and Q.Rules:GetPatrol(npcId) or nil
+end
+
+-- Where to pin a wanderer on map mapId: the middle point of its longest
+-- stretch there. x, y (zone percent), or nil when it doesn't walk there.
+function Catalog:WanderPinPoint(npcId, mapId)
+    local best
+    for _, path in ipairs(self:WanderPaths(npcId) or EMPTY) do
+        if path.mapId == mapId and (not best or path.n > best.n) then best = path end
+    end
+    if not best then return nil end
+    local k = math.floor((best.n + 1) / 2)
+    return best[k * 2 - 1], best[k * 2]
+end
+
 -- The quest a dungeon quest's journal card shows until it's started: the
 -- first of its chain (hand fix journal_start: JournalStarts; only the
 -- Chromatic armour, The Matron Protectorate).

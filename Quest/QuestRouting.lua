@@ -284,33 +284,41 @@ local function EndpointTarget(questID, useEnd, px, py, cont)
     local list = Catalog:GetEndpoints(questID, useEnd)
     if not list then return nil, inside end
 
-    local bestD, bx, by, bZone, bCont, bName
-    local fx, fy, fZone, fCont, fName
+    local best, bestD, first
+    local function consider(wx, wy, zone, zoneCont, name, patrol)
+        local c = { mId = zone, cont = zoneCont, x = wx, y = wy, name = name, source = "db-se", patrol = patrol }
+        first = first or c
+        if zoneCont == cont then
+            local d = (wx - px) ^ 2 + (wy - py) ^ 2
+            if not bestD or d < bestD then best, bestD = c, d end
+        end
+    end
     for i = 1, #list do
-        local name, zone, x, y = Catalog:UnpackSE(list[i])
-        local zoneCont = Catalog:GetContinent(zone)
-        if zoneCont and (x > 0 or y > 0) then
-            local wx, wy = Map:GetWorldPos(zone, x, y)
-            local cave, doorZone
-            wx, wy, cave, doorZone = Catalog:FoldPoint(questID, useEnd and "e" or "s", wx, wy, Catalog.InCave, px, py)
-            if cave then zone, name = doorZone, name .. " (in " .. cave .. ")" end
-            if wx then
-                if not fx then fx, fy, fZone, fCont, fName = wx, wy, zone, zoneCont, name end
-                if zoneCont == cont then
-                    local d = (wx - px) ^ 2 + (wy - py) ^ 2
-                    if not bestD or d < bestD then
-                        bestD, bx, by, bZone, bCont, bName = d, wx, wy, zone, zoneCont, name
-                    end
+        local name, zone, x, y, npcId = Catalog:UnpackSE(list[i])
+        -- One with no fixed spot (Catalog:WanderPaths): the nearest point
+        -- of the line it walks, not the data's spot.
+        local wander = Catalog:WanderPaths(npcId)
+        if wander then
+            for _, path in ipairs(wander) do
+                local pathCont = Catalog:GetContinent(path.mapId)
+                for k = 1, pathCont and path.n or 0 do
+                    local wx, wy = Map:GetWorldPos(path.mapId, path[k * 2 - 1], path[k * 2])
+                    if wx then consider(wx, wy, path.mapId, pathCont, name, true) end
                 end
+            end
+        else
+            local zoneCont = Catalog:GetContinent(zone)
+            if zoneCont and (x > 0 or y > 0) then
+                local wx, wy = Map:GetWorldPos(zone, x, y)
+                local cave, doorZone
+                wx, wy, cave, doorZone = Catalog:FoldPoint(questID, useEnd and "e" or "s", wx, wy, Catalog.InCave, px, py)
+                if cave then zone, name = doorZone, name .. " (in " .. cave .. ")" end
+                if wx then consider(wx, wy, zone, zoneCont, name) end
             end
         end
     end
 
-    if bx then
-        return { mId = bZone, cont = bCont, x = bx, y = by, name = bName, source = "db-se" }, inside
-    elseif fx then
-        return { mId = fZone, cont = fCont, x = fx, y = fy, name = fName, source = "db-se" }, inside
-    end
+    if best or first then return best or first, inside end
     return nil, inside
 end
 
@@ -442,6 +450,7 @@ local function Describe(q, res, objIndex)
         detail = (o and o.text ~= "" and o.text) or res.name
     elseif q.ready then
         detail = (res.name and res.name ~= "?") and ("Turn in: " .. res.name) or "Turn in"
+        if res.patrol then detail = detail .. " - follow the blue line, it's the road walked" end
     else
         for _, o in ipairs(q.objectives) do
             if not o.finished and o.text ~= "" then
@@ -678,20 +687,22 @@ Routing.EndpointRes = EndpointTarget
 Routing.ObjectiveRes = ObjectiveTarget
 Routing.EntranceRes = EntranceTarget
 
+-- What to do at a pickup destination, for its caption.
+local function pickupDetail(res)
+    if res.entrance then return "Pick up inside " .. tostring(res.name) end
+    local detail = (res.name and res.name ~= "?") and ("Pick up: " .. res.name) or "Pick up"
+    if res.patrol then detail = detail .. " - follow the blue line, it's the road walked" end
+    return detail
+end
+
 -- A quest to pick up (Dungeon mode) as a destination.
 function Routing:PickupTarget(questID, entry)
     local res = entry and entry.res
     if not res then return nil end
-    local detail
-    if res.entrance then
-        detail = "Pick up inside " .. tostring(res.name)
-    else
-        detail = (res.name and res.name ~= "?") and ("Pick up: " .. res.name) or "Pick up"
-    end
     return {
         kind = "pickup", questID = questID, objIndex = 0,
         x = res.x, y = res.y, mId = res.mId, cont = res.cont,
-        name = Catalog:GetName(questID) or "Quest", detail = detail,
+        name = Catalog:GetName(questID) or "Quest", detail = pickupDetail(res),
         inside = res.inside, entrance = res.entrance, source = res.source, auto = true,
         npc = (res.source == "db-se") and res.name ~= "?" and res.name or nil,
     }
@@ -704,8 +715,7 @@ function Routing:PickupPoint(questID)
     local res = PickupRes(questID, px or 0, py or 0, cont)
     if not res or res.inside then return nil end
     return { x = res.x, y = res.y, mId = res.mId, name = Catalog:GetName(questID) or "Quest",
-        detail = res.entrance and ("Pick up inside " .. tostring(res.name))
-            or ((res.name and res.name ~= "?") and ("Pick up: " .. res.name) or "Pick up") }
+        detail = pickupDetail(res) }
 end
 
 function Routing:EntrancePoint(key, label)

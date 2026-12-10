@@ -301,6 +301,10 @@ function Index.PlaceName(map, x, y)
     return zone or sub
 end
 
+-- For an NPC with no fixed spot (Catalog:WanderPaths: Rexxar), in place
+-- of a place name.
+local BLUE_LINE = "walks the blue line on the map"
+
 -- Where to pick a quest up, as "Zone - Subzone" (its nearest giver), or nil
 -- for one picked up inside a dungeon or not placed.
 local whereCache = {}
@@ -314,7 +318,9 @@ function Index:WhereText(questID)
         local px, py, cont
         if Routing.GetPlayerPos then px, py, cont = Routing:GetPlayerPos() end
         local ok, res, inside = pcall(Routing.PickupRes, questID, px or 0, py or 0, cont)
-        if ok and res and res.mId and not res.inside and not res.entrance and not inside then
+        if ok and res and res.patrol then
+            text = BLUE_LINE
+        elseif ok and res and res.mId and not res.inside and not res.entrance and not inside then
             local zx, zy = Map:WorldToZone(res.mId, res.x, res.y)
             text = Index.PlaceName(res.mId, zx, zy)
         end
@@ -335,6 +341,7 @@ function Index:QuestPlaceText(questID)
     local entry = Routing and Routing.QuestInfo and Routing.QuestInfo[questID]
     local res = entry and entry.res
     if res and res.entrance then return res.name end
+    if res and res.patrol then return BLUE_LINE end
     if res and res.mId and not res.inside and Map and Map.WorldToZone then
         local ok, zx, zy = pcall(Map.WorldToZone, Map, res.mId, res.x, res.y)
         local t = ok and zx and Index.PlaceName(res.mId, zx, zy)

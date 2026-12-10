@@ -163,6 +163,7 @@ flowchart TB
 | `objective_notes` | tracker notes (`hold`, `zone`, `bagItem`), and a goto button that adds nothing to the map (`gotoPlace`, shown by what's in the bags) | "crystals all over Un'Goro"; The Videre Elixir's Evoroot, once the Bait is bought |
 | `quest_items` | item buttons | the four Seeping Corruption vials |
 | `route`, `patrol` (npc) | paths | escorts |
+| `wanders` (npc) | an NPC with no fixed spot: no pin at the data's spot, its "!" on its line, routing to the nearest point of the line (`Catalog:WanderPaths`) | Rexxar |
 | `dungeons`, `objective_rooms`, ... (dungeon) | dungeon links | which room an objective is in |
 | `journal_add` / `journal_drop` | the Dungeon Journal's quest lists | (none yet) |
 | `keep` | un-hide a quest | |

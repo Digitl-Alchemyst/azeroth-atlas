@@ -67,3 +67,16 @@ QuestieDB has 48.58, 73.54; the standalone collector met him at
 south.
 '''
 value = "2482|49.33|77.15"
+
+[npc.10182]
+
+[npc.10182.wanders]
+why = '''
+Rexxar (10182) walks the road from northern Feralas through Desolace into
+Stonetalon (his patrol in QuestDBRules' Patrols, the blue line on the map).
+The data's spot for him, Shadowprey Village (Desolace 25.6, 70.0), is
+nowhere near it, and routing sent The Champion of the Horde (6567, the
+Horde's Onyxia attunement) there. The user, 2026-12-10: "get rid of the
+ping in shadowprey and just direct players to follow the blue line".
+'''
+value = true

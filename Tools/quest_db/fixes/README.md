@@ -43,6 +43,7 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `name_if_missing` | npc | `Names` | the NPC's name, when the data has none |
 | `position` | npc | `ManualNpcPositions` | where it really stands, for every quest it gives or takes: "mapId\|x\|y" |
 | `patrol` | npc | `ManualPatrols` | the path it walks: "mapId:x,y;x,y;..." |
+| `wanders` | npc | `WanderingNpcs` | true: it has no fixed spot, it walks its patrol path (the blue line on the map): no turn-in pin at the data's spot, its giver pin sits on the line, and routing heads for the nearest point of the line (Rexxar) |
 | `objective_areas` | dungeon | `DungeonObjectiveAreas` | areas shaded on the dungeon map for an objective |
 | `objective_hints` | dungeon | `DungeonObjectiveHints` | objectives tied to the boss they're near |
 | `objective_rooms` | dungeon | `DungeonObjectiveRooms` | objectives tied to a room of the dungeon map |
