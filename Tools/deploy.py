@@ -3,10 +3,13 @@
     npm run deploy            (or: python Tools/deploy.py)
     npm run deploy:dry        show what would change, change nothing
 
-Copies only what the game loads (see addon_files.py): no docs,
-screenshots, tools or git files. Only changed files are copied. Files
-in the game copy that are no longer in the repo are removed, so the
-game folder matches the repo exactly. The Collector companion is
+Copies what the release zip holds (see addon_files.py): what the game
+loads, plus Docs and Screenshots; no tools or git files. Only changed
+files are copied. Files in the game copy that are no longer in the repo
+are removed, so the game folder matches the release exactly. (Until
+2026-12-10 it left Docs and Screenshots out; then the CurseForge app,
+which recognises an installed addon by every file in its folder, saw
+the deployed copy as different from the 2.0.0 it had.) The Collector companion is
 installed and kept up to date; the Export companion is updated only if
 already installed.
 
@@ -93,7 +96,7 @@ def main():
     if not addons.is_dir():
         sys.exit(f"AddOns folder not found: {addons}\nPass --addons or set AZEROTHATLAS_ADDONS.")
 
-    jobs = [(af.ADDON, af.ROOT, af.game_files(), "AzerothAtlas.toc")]
+    jobs = [(af.ADDON, af.ROOT, af.release_files(), "AzerothAtlas.toc")]
     for name in af.COMPANIONS:
         if (addons / name).is_dir() or name in af.ALWAYS_INSTALL:
             jobs.append((name, af.companion_dir(name), af.companion_files(name), name + ".toc"))
