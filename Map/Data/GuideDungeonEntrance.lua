@@ -68,6 +68,17 @@ local RAW_INSTANCES = {
     { "Alcaz Prison",                 1445, 75.3,  14.1 },   -- FDJ's portal (Zones.lua has 77.5, 17.2)
     { "The Shaper's Terrace",         1449, 49.1,  1.0 },
     { "Krol'dok Stronghold",          2548, 37.5,  37.4 },
+    -- Forever's raids, opened 2026-12-10 (Quest/Data/RaidData.lua). Hyjal
+    -- Summit: Forever Dungeon Journal 3.0.4's entrance (QuestieDB's quest
+    -- spot at the entrance, Gathering Storm, is 84.0, 33.5). The Barrow
+    -- Deeps' two outdoor ways in, from the user: up the ramp at the north
+    -- end of the Tainted Foothills, and in the ruins south of Lake
+    -- Kel'Theril in Winterspring (the third is inside Blackmaw Hold: Map/
+    -- Data/DungeonExtraPins.lua). Not routed to: no quest is done inside
+    -- them yet, so they aren't in QuestData.Instances.
+    { "Hyjal Summit",                 2482, 85.0,  33.0 },
+    { "The Barrow Deeps",             2482, 68.87, 62.47 },
+    { "The Barrow Deeps",             1452, 49.79, 47.16 },
 }
 
 -- Names may not contain "," or "|", which the Guide format can't carry.

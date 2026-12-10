@@ -1,0 +1,14 @@
+# Onyxia's Lair: hand fixes to the quest database (Tools/quest_db/fixes.py
+# has every field, fixes/README.md what each means). Edit here, then run
+# python Tools/quest_db/build.py. The raid's Dungeon Journal page is entry
+# 838 (Quest/Data/RaidData.lua).
+
+[quest.7509.journal_add]
+why = '''
+The Forging of Quel'Serrar: picked up from Lorekeeper Lydros in Dire Maul
+and handed in there, but the work is in Onyxia's Lair (the Unfired Ancient
+Blade is heated by Onyxia's breath and plunged into her corpse; Forever
+Dungeon Journal 3.0.4's note: "finished in Onyxia's Lair"). Listed on the
+raid's page as well as Dire Maul's (2026-12-10, the raid opened on Forever).
+'''
+value = [838]

@@ -1276,6 +1276,21 @@ local function collect(engine)
         end
     end
 
+    -- A raid's way in from inside this dungeon (DungeonExtraPins'
+    -- raidEntrances, on the level's own key or, for FDJ's picture of a
+    -- Forever dungeon, Leatrix's "<instance>_<n>"): the Barrow Deeps behind
+    -- Blackmaw Hold's last boss.
+    local artKey = engine.DungeonInstance
+        and (tostring(engine.DungeonInstance) .. ((floor > 1) and ("_" .. floor) or "")) or nil
+    local raidAt = lx or (type(LX) == "table" and artKey and LX[artKey]) or nil
+    for _, p in ipairs(type(raidAt) == "table" and type(raidAt.raidEntrances) == "table" and raidAt.raidEntrances or {}) do
+        local wx, wy = place(p.x, p.y)
+        pts[#pts + 1] = {
+            x = wx, y = wy, kind = "entrance", iconSpec = SPEC.raid, size = ENTRANCE_SIZE,
+            r = 1, g = 1, b = 1, title = "Raid entrance: " .. tostring(p.name), lines = p.note and { p.note } or nil,
+        }
+    end
+
     -- Quest givers and turn-ins inside.
     questSpots(pts, fdjName, floor, place, engine, level, zw, lx and lx.quests)
 

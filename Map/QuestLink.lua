@@ -55,9 +55,10 @@ QuestLink.PARTS = {
     List = { "Toggle", "Dock", "IsDocked", "Win" },
     HUD = { "ApplyStyle" },
     Menu = { "MobMenu" },
-    -- Dungeon Journal text for boss and rare tooltips and menus.
-    DungeonJournal = { "AddBossTooltip", "MobInfoText" },
-    DungeonIndex = { "PlaceName" },
+    -- Dungeon Journal text for boss and rare tooltips and menus; a raid's
+    -- page, opened from its entrance icon (MinimapEngine).
+    DungeonJournal = { "AddBossTooltip", "MobInfoText", "Open" },
+    DungeonIndex = { "PlaceName", "Raids" },
     -- Bosses already killed this run (ticked on the dungeon map).
     DungeonRun = { "BossDownByNames" },
     -- Rare spawns: records, learned spots, alive / dead (RarePins).

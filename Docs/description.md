@@ -4,15 +4,15 @@
 
 Azeroth Atlas replaces the stock map and minimap with a single resizable, zoomable map window you can pan anywhere. It adds the questing and dungeon tools you'd otherwise need several addons for. It started as a port of Carbonite's map engine and grew from there, with support for artwork from Leatrix Maps and many other map, questing and dungeon features brought together in one place.
 
-#### New in 1.1.1
+#### New in 2.0.0
 
-*   **Dungeon Run window.** A small live window while you're inside a dungeon: time, XP, trash killed, gold, and the vendor value of your loot. Bosses and rares are shown as portraits, and your wanted gear as icons. Hover anything for the details.
-*   **Redesigned settings.** A bigger window with a sidebar of short, clearly named pages, and a new **Dungeons** section with every Dungeon Journal option in one place.
-*   **Find a group from the Dungeon Journal.** Open the game's Looking For Group window, or search **LFG Forever** for that dungeon if you have it installed.
-*   **Wanted loot.** Shift-right-click any item in the journal to want it. The tracker and run window grey it out once its boss is dead without it, show it in red if it dropped for someone else, and in gold if you won it.
-*   **Link a boss's whole loot table to chat** from its right-click menu, in the journal, the tracker or the run window.
-*   **Runs log clean-up.** Delete one run, or every run of a dungeon.
-*   **Sunken Temple overhaul.** Bosses are listed in the order you meet them, with the six Altar Bosses grouped together. Every troll and all four dragons are on the map with portraits, and the statues are numbered in the order you light them.
+*   **Raids.** A new Raids tab in the Dungeon Journal for Onyxia's Lair, The Barrow Deeps and Hyjal Summit, with bosses, quests, your runs and clickable ways in. Their entrances are on the map, and The Barrow Deeps has a map of its own.
+*   **Keys and attunements** each have their own page: Key to Scholomance, Seal of Ascension, Shadowforge Key, Molten Core Attunement, Krol'dok Compound Key and Onyxia Attunement.
+*   **Endgame dungeon maps.** Bosses and quest spots for Blackrock Depths, Dire Maul, Blackmaw Hold, Blackrock Spire (now split into Lower and Upper), Scholomance (the classic map), Stratholme and Shaper's Terrace.
+*   **Caves.** Cave icons on the zone map that open the cave's map, new cave maps for Felwood's Shadow Hold, Shrine of the Deceiver and Irontree Cavern, and cave quests that wait at the cave's entrance until you go in.
+*   **Smarter quest lists.** The Dungeon Journal only lists quests you can actually get, and says which level or reputation you still need. It also has a better Fastest route, and folds away what you don't need.
+*   **Works with your group's addons.** See Questie users' quest progress without installing Questie, plus rare respawns from RareScanner and waypoints shared by TomTom users. There are also new TomTom controls.
+*   **Questing extras.** Timed-quest countdowns, a blue **?** on repeatable quests, go-to buttons for tricky spots, and gathering in three groups with a built-in node database.
 
 #### The map
 

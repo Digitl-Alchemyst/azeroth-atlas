@@ -2,7 +2,7 @@
 ## Title: Azeroth Atlas Collector
 ## Notes: Records quest data while you play (givers, objective spots, dungeon rooms, drop rates) to improve Azeroth Atlas's quest locations. Installed with Azeroth Atlas; also runs on its own.
 ## Author: Digital Alchemyst
-## Version: 1.1.1
+## Version: 2.0.0
 ## SavedVariables: AzerothAtlasCollectorDB
 
 Collector.lua

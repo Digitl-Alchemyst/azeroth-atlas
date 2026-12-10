@@ -16,8 +16,11 @@
 --   drop   = { [boss name] = true }       Leatrix bosses taken off this level (wrong level)
 --   moved  = { [boss name] = { x, y } }   Leatrix bosses put somewhere else on it
 --   entrance = { x, y }                   where Leatrix has no entrance pin for the level
+--   raidEntrances = { { x, y, name, note }, ... }   a raid's way in from inside the dungeon
 -- Or keyed by a shipped picture's pinKey ("Scholomance (Atlas)"; Map/
--- MinimapEngine.lua BUNDLED_ART), in that picture's 0-1.
+-- MinimapEngine.lua BUNDLED_ART), in that picture's 0-1. raidEntrances also
+-- take Leatrix's key for Forever Dungeon Journal's picture of a Forever
+-- dungeon's level ("2974_6": Blackmaw Hold's sixth).
 --   quests = { { x, y, note, spots = { { name, quests = { { id, name, faction,
 --       acts = { "start" / "end" / "loot" / "use" }, item, itemName } } } } } }
 --       Map/DungeonPins.lua EXTRA_QUEST_PINS' shape, without `floor`
@@ -469,6 +472,19 @@ AzerothAtlas.DungeonExtraPins = {
                     { id = 5529, name = "Plagued Hatchlings", acts = { "kill" }, itemName = "Plagued Hatchling" },
                 } },
             } },
+        },
+    },
+
+    --------------------------------------------------------------------- Blackmaw Hold
+    -- The last level (Leatrix's "2974_6", Forever Dungeon Journal's picture).
+    -- A way into the Barrow Deeps raid, "deep inside the Blackmaw Hold dungeon
+    -- in Azshara, right behind the final boss, Varrox Bleakhoof" (the user,
+    -- 2026-12-10). Varrox's pin is at 0.638, 0.586, reached from the level
+    -- arrow at 0.740, 0.770: this is a little past him, the far side from
+    -- the way in - to move once someone stands on it.
+    ["2974_6"] = {
+        raidEntrances = {
+            { x = 0.612, y = 0.537, name = "The Barrow Deeps", note = "Behind Varrox Bleakhoof" },
         },
     },
 

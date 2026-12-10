@@ -70,7 +70,8 @@ KINDS = {
     "dungeons": ("quest", "QuestDungeons", "instance ids the objectives are done inside, \"280\" or \"230,231\""),
     "dungeon_boss": ("quest", "DungeonQuestBosses", "the boss that drops its item, when the text doesn't name it"),
     "journal_add": ("quest", "JournalAdd", "Dungeon Journal entries that list it although no source does: "
-                    "activity ids (Quest/Data/DungeonList.lua) or \"chain:<page name>\""),
+                    "activity ids (Quest/Data/DungeonList.lua), a raid's id (Quest/Data/RaidData.lua) "
+                    "or \"chain:<page name>\""),
     "journal_drop": ("quest", "JournalDrop", "Dungeon Journal entries that must not list it (same ids)"),
     "journal_start": ("quest", "JournalStarts", "the quest its Dungeon Journal card shows until it's started: "
                       "the first of its chain (the quests sharing one are one card)"),

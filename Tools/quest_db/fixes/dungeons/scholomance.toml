@@ -141,3 +141,24 @@ him and reclaim the lost soul of the fallen charger" (the quest's text):
 the Charger's Redeemed Soul is his.
 '''
 value = "Death Knight Darkreaver"
+
+[quest.5505]
+title = "The Key to Scholomance (Alliance)"
+
+[quest.5505.journal_drop]
+why = '''
+2026-12-10, the user: "give the key to scholo and any other atunment their
+own section like ony attunment". Forever Dungeon Journal 3.0.5 lists both
+Key to Scholomance quests under Scholomance; they're done outside it, in
+the Plaguelands, so they're on their own page now ("Key to Scholomance",
+Tools/one_off_imports/import_fdj_loot.py ATTUNEMENTS), linked from
+Scholomance's overview, and off its list.
+'''
+value = [797]
+
+[quest.5511]
+title = "The Key to Scholomance (Horde)"
+
+[quest.5511.journal_drop]
+why = "As the Alliance one (5505): on the Key to Scholomance page, off Scholomance's list."
+value = [797]

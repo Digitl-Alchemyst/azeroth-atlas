@@ -34,7 +34,7 @@ builds `Quest/Data`; `--why <questID>` shows where each part of a quest comes fr
 | `turn_in_only` | quest | `TurnInOnly` | true: never picked up and never in the log: you bring the items and the giver hands it in at once (the Scourgestone turn-ins); the Dungeon Journal lists it as one to collect for, not to pick up |
 | `dungeons` | quest | `QuestDungeons` | the dungeons the objectives are done inside, by their `QuestData.Instances` key, "280" or "230,231" (not the map instance the `[dungeon.<id>]` fixes use: Blackrock Spire is 250 here, 229 there; the build refuses any other value) |
 | `dungeon_boss` | quest | `DungeonQuestBosses` | the boss that drops its item, when the text doesn't name it |
-| `journal_add` | quest | `JournalAdd` | Dungeon Journal entries that list it although no source does: activity ids (Quest/Data/DungeonList.lua) or "chain:<page name>" |
+| `journal_add` | quest | `JournalAdd` | Dungeon Journal entries that list it although no source does: activity ids (Quest/Data/DungeonList.lua), a raid's id (Quest/Data/RaidData.lua) or "chain:<page name>" |
 | `journal_drop` | quest | `JournalDrop` | Dungeon Journal entries that must not list it (same ids) |
 | `journal_start` | quest | `JournalStarts` | the quest its Dungeon Journal card shows until it's started: the first of its chain (the quests sharing one are one card) |
 | `journal_chain` | quest | `JournalChains` | the quests before it in its Dungeon Journal chain, in order, replacing Forever Dungeon Journal's (UnlockChains): a list of quest ids |

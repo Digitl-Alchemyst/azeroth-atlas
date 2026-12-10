@@ -100,7 +100,8 @@ flowchart LR
 | `QuestDBSteps.lua` | 58 KB | `build.py` | How objectives are worked: notes, steps placed by their text, item buttons, map steps, the mobs each objective drops from, who was recorded doing each quest, the parts done inside caves |
 | `QuestDBDungeons.lua` | 67 KB | `build.py` | Each Dungeon Journal entry's quests, where they're picked up, unlock chains; quests done in dungeons: the dungeon, boss, rooms, hints and marks |
 | `DungeonList.lua` | 17 KB | `gen_dungeon_list.py` | Every dungeon and wing, levels (wago.tools `GroupFinderActivity`) |
-| `DungeonLootData.lua` | 433 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal 3.0.1, with its new Stratholme boss, Black Guard Swordsmith); a boss's `note` and `abilities` filled out by hand from Wowhead (the tool's `FILL`) |
+| `DungeonLootData.lua` | 443 KB | `import_fdj_loot.py` | Bosses, loot, chains (Forever Dungeon Journal 3.0.5); a boss's `note` and `abilities` filled out by hand from Wowhead (the tool's `FILL`); our key and attunement chain pages, each with the dungeon pages that link to it (the tool's `ATTUNEMENTS`) |
+| `RaidData.lua` | 6 KB | by hand | Forever's raids for the Dungeon Journal's Raids tab: size, bosses, ways in, attunement (the game's tables, Forever Dungeon Journal 3.0.4, the user's entrances) |
 | `DungeonMobData.lua` | 288 KB | `import_vmangos_mobs.py` | Trash and boss abilities, danger tags (vMaNGOS) |
 | `QuestieObjectiveIds.lua` | 76 KB | `gen_questie_objective_ids.py` | Each objective's mob, item or object id in Questie's order, sent to Questie users ([page 11](11-Addon-Messages.md#questie)) |
 
@@ -175,7 +176,7 @@ Where a source is a website, what we took from it is kept in `Tools/one_off_impo
 
 wago.tools publishes each game build's own data tables as spreadsheets. It's a reference book, not something the addon talks to. Rebuilding `CaveMaps.lua` and `DungeonList.lua` from the snapshot gives byte-identical files (checked 2026-12-02), so everything we got from it is in. `--download` on those tools fetches the newest build into a new snapshot folder (a resync); `wago.PINNED` names the builds in use.
 
-**The addons the other tools read are saved copies** (`snapshots/addons/<Addon>-<version>.zip`, made by `addon_sources.py`, 2026-12-02): QuestieDB 1.1.9, Questie 12.17.1, Carbonite and Carbonite.Quests v12.1.0-00026, Forever Dungeon Journal 3.0.1, Dungeon Questie 0.2.9, GatherMate2_Data v42.0, Leatrix Maps 1.60.39 and 1.60.31. Each zip holds just the files the tools open; rebuilt from them, every quest table comes out byte-identical. `--installed` reads the game folder instead, on purpose; `addon_sources.py --save <Addon>` saves an update as a new copy. Not saved: the vMaNGOS database (`gen_rare_spawns.py`, `import_vmangos_mobs.py`), which isn't on this PC.
+**The addons the other tools read are saved copies** (`snapshots/addons/<Addon>-<version>.zip`, made by `addon_sources.py`, 2026-12-02): QuestieDB 1.1.9, Questie 12.17.1, Carbonite and Carbonite.Quests v12.1.0-00026, Forever Dungeon Journal 3.0.5 (with its boss portraits; 3.0.1 kept), Dungeon Questie 0.2.9, GatherMate2_Data v42.0, Leatrix Maps 1.60.39 and 1.60.31. Each zip holds just the files the tools open; rebuilt from them, every quest table comes out byte-identical. `--installed` reads the game folder instead, on purpose; `addon_sources.py --save <Addon>` saves an update as a new copy. Not saved: the vMaNGOS database (`gen_rare_spawns.py`, `import_vmangos_mobs.py`), which isn't on this PC.
 
 Hand corrections are safe from every tool: they live in `Tools/quest_db/fixes` and `GatherNodeInfo.lua`, which no tool writes; the quest tools write only into `Tools/quest_db/seed`, and `merge_gathermate_data.py` only ever adds nodes.
 

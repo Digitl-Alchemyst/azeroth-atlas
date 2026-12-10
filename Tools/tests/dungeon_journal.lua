@@ -3126,4 +3126,172 @@ do
     AzerothAtlas.Core.EventBus:Fire("QUEST_CATALOG_READY")
 end
 
+-- 2026-12-10: the raids (Quest/Data/RaidData.lua), the journal's Raids tab.
+do
+    local raids = Index:Raids()
+    check("raids: three", #raids == 3, #raids)
+    local ony, barrow, hyjal = Index:Get(838), Index:Get(3052), Index:Get(2981)
+    check("raids: found by id", ony and ony.raid and barrow and barrow.raid and hyjal and hyjal.raid and true)
+    local inList = false
+    for _, e in ipairs(Index:List()) do if e.raid then inList = true end end
+    check("raids: not in the dungeon list", not inList)
+    check("Onyxia's Lair: the quest data's instance key", ony.key == 248, ony.key)
+    check("raid sizes 40 / 10 / 20", ony.size == 40 and barrow.size == 10 and hyjal.size == 20)
+    local rlo, rhi = Index:Levels(hyjal)
+    check("a raid the group finder lacks: our levels", rlo == 60 and rhi == 60, rlo .. "-" .. rhi)
+    check("Hyjal Summit: 13 bosses", #Index:Bosses(hyjal) == 13, #Index:Bosses(hyjal))
+    check("the Barrow Deeps: 8 bosses", #Index:Bosses(barrow) == 8, #Index:Bosses(barrow))
+    check("a raid boss by one of its names", Index:BossFor(barrow, nil, "Darlissa") ~= nil)
+    local _, oset = Index:Goals(ony)
+    check("Onyxia's Lair: Quel'Serrar (hand fix) and the Head of Onyxia turn-ins",
+        oset[7509] and oset[7490] and oset[7495] and true)
+    check("Onyxia's portrait: its own display id", DJ:DisplayID(ony, Index:Bosses(ony)[1]) == 8570)
+
+    -- The sub-tabs: each list comes back to the entry it showed.
+    local fd = Q.Core:Char("DungeonFocus")
+    local savedJ, savedR, savedD, savedLevel = fd.journal, fd.djRaid, fd.djDungeon, PLAYER.level
+    fd.djRaid, fd.djDungeon = nil, nil
+    PLAYER.level = 60
+    DJ:SetEntry(wc.id)
+    check("sub-tabs: a dungeon is on Dungeons", DJ:Kind() == "dungeons")
+    DJ:SetKind("raids")
+    check("Raids: the first raid", DJ:Entry() == raids[1] and DJ:Kind() == "raids", DJ:Entry().name)
+    DJ:SetEntry(hyjal.id)
+    DJ:SetKind("dungeons")
+    check("back on Dungeons: the dungeon it showed", DJ:Entry() == wc, DJ:Entry().name)
+    DJ:SetKind("raids")
+    check("back on Raids: the raid it showed", DJ:Entry() == hyjal, DJ:Entry().name)
+    fd.djRaid = nil
+    DJ:SetEntry(wc.id)
+    INST = 249
+    DJ:SetKind("raids")
+    check("in Onyxia's Lair, Raids opens on it", DJ:Entry() == ony, DJ:Entry().name)
+    check("...and it's the raid you're in", Index:ForInstance() == ony)
+    INST = nil
+    MENUS = {}
+    DJ:OpenDungeonMenu(NEW_FRAME())
+    local menu = MENUS[#MENUS] or {}
+    check("the Raids menu: a heading and the three raids", #menu == 4 and tostring(menu[1][1]):find("^Raids") ~= nil,
+        #menu)
+    check("a raid's label: its size", tostring(menu[3][1]):find("10 players", 1, true) ~= nil, menu[3] and menu[3][1])
+
+    -- The Barrow Deeps' page: its three ways in, a waypoint on click.
+    DJ:SetEntry(barrow.id)
+    local wayRows, pageRow = {}, nil
+    local function scan()
+        wayRows, pageRow = {}, nil
+        for i = 1, #DJ.Rows do
+            local r = DJ.Rows[i]
+            if r.shownNow and r.kind == "waypoint" then wayRows[#wayRows + 1] = r end
+            if r.shownNow and r.kind == "page" then pageRow = r end
+        end
+    end
+    local realAcq = DJ.AcquireRow
+    DJ.AcquireRow = function(self, i)
+        local r = realAcq(self, i)
+        r.shownNow = true
+        return r
+    end
+    for _, r in ipairs(DJ.Rows) do r.shownNow = nil end
+    ok("a raid's overview renders", function() DJ:SetTab("overview") end)
+    scan()
+    check("the Barrow Deeps: two ways in on the map", #wayRows == 2, #wayRows)
+    local added
+    local savedW = AzerothAtlas.Modules.Map.Waypoints
+    AzerothAtlas.Modules.Map.Waypoints = { Add = function(_, m, x, y, opts) added = { m, x, y, opts } end }
+    if wayRows[1] then DJ:RowClick(wayRows[1], "LeftButton") end
+    check("clicking a way in sets a waypoint (Mount Hyjal 68.87, 62.47)", added and added[1] == 2482
+        and math.abs(added[2] - 0.6887) < 1e-9 and math.abs(added[3] - 0.6247) < 1e-9, added and added[2])
+    AzerothAtlas.Modules.Map.Waypoints = savedW
+    for _, tab in ipairs({ "quests", "enemies", "loot", "runs" }) do
+        ok("a raid's " .. tab .. " tab renders", function() DJ:SetTab(tab) end)
+    end
+    -- Onyxia's Lair: the attunement chain, one click away.
+    DJ:SetEntry(ony.id)
+    for _, r in ipairs(DJ.Rows) do r.shownNow = nil end
+    DJ:SetTab("overview")
+    scan()
+    check("Onyxia's Lair links its attunement", pageRow and pageRow.page == "chain:Onyxia Attunement",
+        pageRow and pageRow.page)
+    if pageRow then DJ:RowClick(pageRow, "LeftButton") end
+    check("...which opens the chain page (on Dungeons)", DJ:Entry() and DJ:Entry().id == "chain:Onyxia Attunement"
+        and DJ:Kind() == "dungeons")
+    DJ.AcquireRow = realAcq
+    fd.journal, fd.djRaid, fd.djDungeon, PLAYER.level = savedJ, savedR, savedD, savedLevel
+end
+
+-- 2026-12-10: Forever Dungeon Journal 3.0.5, and the key and attunement pages.
+do
+    local function named(n)
+        for _, e in ipairs(Index:List()) do if e.fdj == n or e.name == n then return e end end
+    end
+    local function pageNames(e)
+        local t = {}
+        for _, c in ipairs(Index:PagesFor(e)) do t[#t + 1] = c.name end
+        return table.concat(t, ", ")
+    end
+    local scholo, brd, zf = Index:Get(797), named("Blackrock Depths"), named("Zul'Farrak")
+    local lbrs, ubrs, krol = named("Lower Blackrock Spire"), named("Upper Blackrock Spire"), named("Krol'dok Stronghold")
+    check("Scholomance links the Key to Scholomance page", pageNames(scholo) == "Key to Scholomance", pageNames(scholo))
+    check("Blackrock Depths: Shadowforge Key and Molten Core Attunement",
+        pageNames(brd) == "Shadowforge Key, Molten Core Attunement", pageNames(brd))
+    check("both Blackrock Spires: Seal of Ascension", pageNames(lbrs) == "Seal of Ascension"
+        and pageNames(ubrs) == "Seal of Ascension", pageNames(lbrs) .. " / " .. pageNames(ubrs))
+    check("Krol'dok Stronghold: its compound key", pageNames(krol) == "Krol'dok Compound Key", pageNames(krol))
+    check("Zul'Farrak: its mallet (FDJ's page, by its parent)", pageNames(zf) == "Mallet of Zul'Farrak", pageNames(zf))
+    check("Wailing Caverns: none", #Index:PagesFor(wc) == 0)
+    local key = Index:Get("chain:Key to Scholomance")
+    local _, kset = Index:Goals(key)
+    local _, sset = Index:Goals(scholo)
+    check("the key quests on their page, not on Scholomance's list", kset[5505] and kset[5511]
+        and not sset[5505] and not sset[5511] and true)
+    check("...with the chain before them", #Index:Chain(5505) >= 5, #Index:Chain(5505))
+    check("Seal of Ascension: Vaelan's first quest before it", Index:Chain(4743)[1] == 4742, Index:Chain(4743)[1])
+
+    -- Scholomance's overview: the link, and a click opens the page.
+    local realAcq = DJ.AcquireRow
+    DJ.AcquireRow = function(self, i)
+        local r = realAcq(self, i)
+        r.shownNow = true
+        return r
+    end
+    local savedJ = Q.Core:Char("DungeonFocus").journal
+    DJ:SetEntry(scholo.id)
+    for _, r in ipairs(DJ.Rows) do r.shownNow = nil end
+    ok("Scholomance's overview renders", function() DJ:SetTab("overview") end)
+    local link
+    for i = 1, #DJ.Rows do
+        local r = DJ.Rows[i]
+        if r.shownNow and r.kind == "page" then link = r end
+    end
+    check("Scholomance's overview: a link to the key page", link and link.page == "chain:Key to Scholomance",
+        link and link.page)
+    if link then DJ:RowClick(link, "LeftButton") end
+    check("...which opens it", DJ:Entry() == key, DJ:Entry() and DJ:Entry().name)
+    for _, name in ipairs({ "Key to Scholomance", "Seal of Ascension", "Shadowforge Key", "Molten Core Attunement",
+            "Krol'dok Compound Key" }) do
+        ok("the " .. name .. " page renders", function() DJ:SetEntry("chain:" .. name); DJ:Render() end)
+    end
+    DJ.AcquireRow = realAcq
+    Q.Core:Char("DungeonFocus").journal = savedJ
+
+    -- 3.0.5's loot, notes and fight name.
+    local function drops(e, boss, item)
+        local b = Index:BossFor(e, nil, boss)
+        for _, it in ipairs(b and Index:BossLoot(b) or {}) do if it[1] == item then return true end end
+        return false
+    end
+    check("Fineous Darkvire: Master Builder's Shirt", drops(brd, "Fineous Darkvire", 11840))
+    check("Warder Stilgiss: Verek's Loyal Wraps", drops(brd, "Warder Stilgiss", 276884))
+    check("Phalanx: no Rockfist", not drops(brd, "Phalanx", 11743))
+    check("Cookie: Cat Carrier (Siamese)", drops(named("The Deadmines"), "Cookie", 8490))
+    local info = Index:QuestInfo(4866)
+    check("Mother's Milk: hearth to Kargath", info and tostring(info.warning):find("Kargath", 1, true) ~= nil,
+        info and info.warning)
+    local st, izha = Index:BossForEncounter(3499)
+    check("Shaper's Terrace: the game's Ravasaur Hunters fight is Izha'Rel and Tor'Rel",
+        izha and izha.name == "Izha'Rel and Tor'Rel", izha and izha.name)
+    check("...by that name too", Index:BossFor(st, nil, "Ravasaur Hunters") == izha)
+end
+
 print(("%d passed, %d failed"):format(pass, fail))

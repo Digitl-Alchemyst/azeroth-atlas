@@ -5,9 +5,75 @@ in progress goes under **Unreleased** until a version ships; it then gets
 that version's number and date. Within a version, entries are dated and
 grouped by area.
 
-## Unreleased
+## 2.0.0 (2026-12-10)
 
-Work toward 2.0.0, on the `dev/2.0.0` branch.
+- **2026-12-10: Keys and attunements have their own pages; Forever Dungeon
+  Journal 3.0.5's loot, notes and Shaper's Terrace fix.**
+  - New pages in the Dungeon Journal's menu, like Onyxia Attunement (user:
+    "give the key to scholo and any other atunment their own section like
+    ony attunment"): Key to Scholomance, Seal of Ascension (Upper Blackrock
+    Spire's door), Shadowforge Key (Blackrock Depths' shortcuts), Molten
+    Core Attunement and Krol'dok Compound Key (Krol'dok Stronghold's
+    shortcut). Each lists its last quest with the chain before it. A
+    dungeon's Overview links its pages under "Keys and attunements"
+    (Zul'Farrak: its Mallet). The two Key to Scholomance quests, new in
+    3.0.5, are on their page only, not Scholomance's list (hand fix
+    `journal_drop`); the others are done in a run, so they stay on their
+    dungeon's list too.
+  - Loot from 3.0.5: Fineous Darkvire drops Master Builder's Shirt, Warder
+    Stilgiss Verek's Loyal Wraps, Cookie Cat Carrier (Siamese); Phalanx no
+    longer lists Golem Skull Helm (Magmus still does) or Rockfist; Shaper's
+    Terrace's seven trash drops are confirmed, no longer "probable".
+  - Notes from 3.0.5: Mother's Milk (set your hearthstone to Kargath), Urok
+    Doomhowl (where the pike is), Warlord's Command (starts from his Command
+    in your bags), Rot and Regret (leads to a quest outside Razorfen Downs
+    you can solo), Finkle Einhorn (appears once someone skins The Beast),
+    and Scholomance's description (the Skeleton Key comes from The Key to
+    Scholomance).
+  - Shaper's Terrace: the game calls the Izha'Rel and Tor'Rel fight
+    "Ravasaur Hunters"; that name now finds them, so the run window ticks
+    them off.
+  - The Barrow Deeps' Well of Sorrow is the boss's real name (user), not
+    LoreForever's "Deepscar Matriarch".
+  - The import tools read Forever Dungeon Journal 3.0.5 now (a saved copy,
+    with its boss portraits).
+
+- **2026-12-10: Raids. Hyjal Summit, The Barrow Deeps and Onyxia's Lair
+  (open on Forever since 2026-12-09) have a Raids tab in the Dungeon
+  Journal and entrance icons on the map.**
+  - The Dungeon Journal has two sub-tabs along its top, Dungeons and Raids
+    (user: "give them their own sub tab so we can swap between raid and
+    dungeon"). Each comes back to the page it last showed; Raids opens on
+    the raid you're in. A raid's page has the same tabs as a dungeon's: its
+    size and level, its ways in (click one for a waypoint), the bosses,
+    quests and your runs. Onyxia's Lair links its attunement chain page.
+  - Hyjal Summit: 20 players, 13 bosses, entrance on Mount Hyjal at 85.0,
+    33.0. The Barrow Deeps: 10 players, 8 bosses, three ways in (user): up
+    the ramp at the north end of the Tainted Foothills (Mount Hyjal 68.87,
+    62.47), in the ruins south of Lake Kel'Theril (Winterspring 49.79,
+    47.16), and behind Varrox Bleakhoof at the end of Blackmaw Hold (a raid
+    entrance pin on that level of the dungeon map). Onyxia's Lair: Onyxia,
+    with her portrait, and four quests (the two Head of Onyxia turn-ins, A
+    Proper String, and The Forging of Quel'Serrar by hand fix, as it's
+    finished on her body).
+  - The Barrow Deeps has a map: the user's own picture of the whole raid
+    from above (user: "here is a barrow deeps raid map"), its grey
+    backdrop made dark, shipped as `Gfx/Dungeons/Forever/BarrowDeeps.tga`.
+    It's in the big map's Dungeons menu, and its two entrance icons open
+    it. The game has no map for this raid, so the map doesn't show where
+    you are, and nothing is placed on it yet (no source has where its
+    bosses are). Hyjal Summit has no map yet: its entrance icon opens its
+    journal page. Onyxia's still opens her map.
+  - Sources: the game's own tables (wago.tools, build 1.60.1.71346: the two
+    new instances, 2981 and 3052), Forever Dungeon Journal 3.0.4's raid
+    pages (sizes, bosses, the Hyjal Summit entrance), QuestieDB 1.1.12.
+    Searched as well, nothing more on these raids: Leatrix Maps 1.60.41,
+    Carbonite 00027 (no data change), ShortestPathForever, GrumpyDragonAtlas,
+    LoreForever, TravelingForever. No addon or game table has the new
+    raids' loot, maps or boss positions yet.
+  - Hand-kept in `Quest/Data/RaidData.lua`; `DungeonIndex:Raids()` lists
+    them apart from the dungeons, so nothing that walks the dungeon list
+    (default page, planner) meets a raid.
 
 - **2026-12-09: Egg Freezing is inside Upper Blackrock Spire; the
   Scourgestones are off Scholomance's list.**

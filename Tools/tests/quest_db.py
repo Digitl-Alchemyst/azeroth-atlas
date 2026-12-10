@@ -108,7 +108,8 @@ def check():
     goals = built["DungeonGoals"]
     wc = set(goals[796].values()) if goals and goals[796] is not None else set()
     Index = lua.eval("AzerothAtlas.Modules.Quest.DungeonIndex")
-    entries = len(list(Index.List(Index).values())) + len(list(Index.Chains(Index).values()))
+    entries = (len(list(Index.List(Index).values())) + len(list(Index.Chains(Index).values()))
+               + len(list(Index.Raids(Index).values())))
     ok("every journal entry's list reaches the database", 1489 in wc and len(list(goals.keys())) == entries,
        (len(list(goals.keys())), entries))
     hand = B.Build(fixes=fx + [F.Fix("journal_add", 166, [796], "test", "test"),

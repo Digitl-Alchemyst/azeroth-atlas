@@ -27,9 +27,11 @@
     <!-- The Dungeon Journal's data. Every dungeon and wing with its level
          range and boss encounters (Tools\gen_dungeon_list.py, from the
          client's own tables), and each dungeon's bosses, loot and quests
-         (Tools\import_fdj_loot.py, from Forever Dungeon Journal). -->
+         (Tools\import_fdj_loot.py, from Forever Dungeon Journal). The
+         raids, for its Raids tab, are hand-kept (Data\RaidData.lua). -->
     <Script file="Data\DungeonList.lua" />
     <Script file="Data\DungeonLootData.lua" />
+    <Script file="Data\RaidData.lua" />
     <Script file="Data\DungeonMobData.lua" />
     <!-- Each quest objective's target id in Questie's numbering, sent with
          our progress to Questie users (Tools\gen_questie_objective_ids.py). -->

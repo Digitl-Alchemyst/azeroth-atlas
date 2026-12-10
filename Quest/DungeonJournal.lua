@@ -3,6 +3,9 @@
 -- over while it's selected): everything about one dungeon in one place,
 -- bosses, rares, loot and quests inside and out.
 --
+--   [Dungeons][Raids]                         which list the menu below
+--                                             holds (the raids: Quest/Data/
+--                                             RaidData.lua)
 --   [Maraudon 46-55 v]                        the dungeon, or a quest chain
 --                                             page, from a list in level
 --                                             order; grey dungeons and ones
@@ -40,7 +43,9 @@ DJ.OpenBosses = {}      -- Overview: unused; kept for callers
 DJ.ClosedBosses = {}    -- Bosses tab: loot folded away
 DJ.ShownRun = nil       -- Runs tab: the run shown in the side panel
 
-local HEADER_H = 64     -- dropdown, buttons, summary
+local KIND_H = 20       -- the Dungeons / Raids sub-tabs
+local TOP = KIND_H + 2  -- the rest of the header starts under them
+local HEADER_H = 64 + TOP   -- sub-tabs, dropdown, buttons, summary
 local TABS_H = 22
 local FILTER_H = 22
 local SCROLLBAR_W = 26
@@ -95,8 +100,13 @@ function DJ:Entry()
     if e then return e end
     e = Index:ForInstance() or Focus:Entry()
     if e then return e end
-    -- The default dungeon: the one whose range your level sits best in, never
-    -- a grey one; else the next one up.
+    return self:DefaultDungeon()
+end
+
+-- The default dungeon: the one whose range your level sits best in, never
+-- a grey one; else the next one up.
+function DJ:DefaultDungeon()
+    local Index = Q.DungeonIndex
     local level = UnitLevel("player") or 1
     local best, bestD
     for _, x in ipairs(Index:List()) do
@@ -120,6 +130,36 @@ function DJ:SetEntry(id)
     Q.DungeonFocus:SetJournal(id)
     if self.Scroll and self.Scroll.SetVerticalScroll then pcall(self.Scroll.SetVerticalScroll, self.Scroll, 0) end
     self:Render()
+end
+
+-- The two lists, Dungeons (with the quest chain pages) and Raids: the one
+-- on show is the shown entry's.
+function DJ:Kind()
+    local e = self:Entry()
+    return (e and e.raid) and "raids" or "dungeons"
+end
+
+-- Swaps lists, back to the entry each one last showed: else, for Raids, the
+-- raid you're in or the first; for Dungeons, the focused dungeon or the
+-- default one.
+function DJ:SetKind(kind)
+    if kind == self:Kind() then return end
+    local s, Index, Focus = settings(), Q.DungeonIndex, Q.DungeonFocus
+    local cur = self:Entry()
+    if cur then
+        if cur.raid then s.djRaid = cur.id else s.djDungeon = cur.id end
+    end
+    local want
+    if kind == "raids" then
+        local here = Index:ForInstance()
+        want = Index:Get(s.djRaid) or (here and here.raid and here) or (Index:Raids() or EMPTY)[1]
+    else
+        local focus = Focus:Entry()
+        want = Index:Get(s.djDungeon)
+        if want and want.raid then want = nil end
+        want = want or (focus and not focus.raid and focus) or self:DefaultDungeon()
+    end
+    if want then self:SetEntry(want.id) end
 end
 
 -- Shown in the list without "Show all"? Hidden: grey to you, or none of
@@ -148,6 +188,9 @@ end
 
 function DJ:DungeonLabel(e)
     local lo, hi = Q.DungeonIndex:Levels(e)
+    if e.raid then
+        return ("%s%s|r |cffa0a0a0%d - %d players|r"):format(levelColor(lo, hi), e.name, lo, e.size or 0)
+    end
     if e.chain then
         local level = UnitLevel("player") or 1
         local color = (lo > level) and "|cffff8040" or "|cffffd100"
@@ -163,6 +206,16 @@ function DJ:OpenDungeonMenu(btn)
     local Index, Focus, Plan = Q.DungeonIndex, Q.DungeonFocus, Q.DungeonPlan
     local showAll = settings().showAll
     local cur = self:Entry()
+    if self:Kind() == "raids" then
+        local items = { { ("Raids - you are level %d"):format(UnitLevel("player") or 1), nil, false, true } }
+        for _, e in ipairs(Index:Raids() or EMPTY) do
+            local label = self:DungeonLabel(e)
+            if Focus:Dungeon() == e.id then label = label .. " |cffffd100*|r" end
+            items[#items + 1] = { label, function() self:SetEntry(e.id) end, cur == e }
+        end
+        BigMap.OpenMenu(btn, items)
+        return
+    end
     local items = { { ("Dungeons - you are level %d"):format(UnitLevel("player") or 1), nil, false, true } }
     local hidden = 0
     local function item(e, vis)
@@ -214,7 +267,7 @@ end
 -- Draws a boss's portrait on a texture (skull when there's none). True when a
 -- portrait was drawn.
 function DJ:SetPortrait(tex, e, b)
-    local rec = b and snapshotBoss(e, b)
+    local rec = b and (snapshotBoss(e, b) or (b.portrait and b))
     local p = rec and rec.portrait
     tex:SetTexCoord(0, 1, 0, 1)
     if type(p) == "table" then
@@ -237,7 +290,7 @@ end
 function DJ:DisplayID(e, b)
     if not b then return nil end
     if b.mob and (b.mob.d or 0) > 0 then return b.mob.d end
-    local rec = snapshotBoss(e, b)
+    local rec = snapshotBoss(e, b) or (b.portrait and b)
     local p = rec and rec.portrait
     if type(p) == "table" and p.d then return p.d end
     return nil
@@ -245,7 +298,7 @@ end
 
 -- A boss's portrait as a file for an inline |T texture (the baked ones), or nil.
 function DJ:PortraitFile(e, b)
-    local rec = b and snapshotBoss(e, b)
+    local rec = b and (snapshotBoss(e, b) or (b.portrait and b))
     local p = rec and rec.portrait
     if type(p) ~= "table" then return nil end
     local baked = AzerothAtlas.BakedPortraits
@@ -994,6 +1047,15 @@ function DJ:LayoutTabs()
     local tw = math.floor((w - 4 * 3) / #TABS)
     local cur = self:Tab()
     local e = self:Entry()
+    local kind = self:Kind()
+    for _, b in ipairs(self.KindButtons or EMPTY) do
+        local on = b.id == kind
+        if b.SetBackdropColor then
+            b:SetBackdropColor(on and 0.16 or 0.05, on and 0.14 or 0.05, on and 0.08 or 0.05, 0.95)
+            b:SetBackdropBorderColor(on and 0.8 or 0.35, on and 0.65 or 0.35, on and 0.2 or 0.35, 1)
+        end
+        if on then b.text:SetTextColor(1, 0.82, 0) else b.text:SetTextColor(0.75, 0.75, 0.75) end
+    end
     for i, b in ipairs(self.TabButtons) do
         b:SetWidth(tw)
         b:ClearAllPoints()
@@ -1064,13 +1126,16 @@ function DJ:Render()
     if hasLFGF then
         self.FindGroupBtn:SetPoint("RIGHT", self.LFGForeverBtn, "LEFT", -4, 0)
     else
-        self.FindGroupBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
+        self.FindGroupBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -(TOP + 22))
     end
     local c = plan.counts
     local gatherLeft = plan.gatherLeft or 0
     if e.chain then
         self.Summary:SetText(("|cffffd100Quest chain|r  |cffa0a0a0%d steps - %d done%s|r"):format(
             #((e.data and e.data.quests) or EMPTY), c.done or 0, e.parent and (" - for " .. e.parent) or ""))
+    elseif e.raid and (plan.total or 0) == 0 then
+        self.Summary:SetText(("|cffffd100Raid|r  |cffa0a0a0%d players - %d bosses - no quests known|r"):format(
+            e.size or 0, #Q.DungeonIndex:Bosses(e)))
     else
         -- Out of the quests listed: the ones you can't get aren't.
         self.Summary:SetText(("%s  |cffa0a0a0%d of %d in your log - %d to gather%s|r"):format(
@@ -1630,6 +1695,7 @@ function DJ:Page_overview(ctx)
         ctx.add({ kind = "note" }, { font = GameFontHighlightSmall, text = text, bg = CARD_BG, pad = 4, gap = 6 })
     end
     if e.chain then return self:Page_quests(ctx) end
+    if e.raid then self:RaidCard(ctx, e) else self:KeysCard(ctx, e) end
 
     -- Quests (to gather and in the log; done ones counted).
     self:QuestSections(ctx, false, "o_")
@@ -1705,6 +1771,55 @@ function DJ:Page_overview(ctx)
                 best and (" - best " .. Q.DungeonRun.FormatTime(best)) or ""), bg = CARD_BG, pad = 4 })
         row.text:SetTextColor(0.9, 0.9, 0.9)
     end
+end
+
+-- A raid's size, its ways in (click: a waypoint) and the quest chain that
+-- lets you in (click: that page).
+function DJ:RaidCard(ctx, e)
+    local info = e.data or EMPTY
+    local lo, hi = Q.DungeonIndex:Levels(e)
+    local row = ctx.add({ kind = "note" }, { font = GameFontHighlightSmall, bg = CARD_BG, pad = 4, gap = 2,
+        text = ("|cffffd100Raid|r  %d players, level %s"):format(e.size or 0, lo == hi and tostring(lo) or (lo .. "-" .. hi)) })
+    row.text:SetTextColor(0.9, 0.9, 0.9)
+    local ways = info.entrances or EMPTY
+    if #ways > 0 then
+        ctx.add({ kind = "note" }, { font = GameFontNormalSmall, indent = 4, gap = 1,
+            text = (#ways > 1) and ("Ways in (%d)"):format(#ways) or "Way in" })
+        for _, w in ipairs(ways) do
+            if w[1] then
+                local place = Q.DungeonIndex.PlaceName(w[1], w[2], w[3]) or "?"
+                local r = ctx.add({ kind = "waypoint", map = w[1], x = w[2], y = w[3], title = e.name .. " entrance" }, {
+                    font = GameFontHighlightSmall, indent = 10, gap = 1,
+                    text = ("|cff80c8ff%s %.1f, %.1f|r  |cffa0a0a0%s|r"):format(place, w[2], w[3], w[4] or "") })
+                r.text:SetTextColor(0.9, 0.9, 0.9)
+            else
+                local r = ctx.add({ kind = "note" }, { font = GameFontHighlightSmall, indent = 10, gap = 1,
+                    text = "|cffa0a0a0" .. (w.where or w.dungeon or "") .. "|r" })
+                r.text:SetTextColor(0.9, 0.9, 0.9)
+            end
+        end
+    end
+    local chain = info.attunement and Q.DungeonIndex:Get(info.attunement)
+    if chain then
+        ctx.add({ kind = "page", page = chain.id }, { font = GameFontHighlightSmall, indent = 4, gap = 1,
+            text = ("|cffffd100Attunement:|r |cff80c8ff%s >|r"):format(chain.name) })
+    end
+    ctx.gap(6)
+end
+
+-- The dungeon's key and attunement pages (Key to Scholomance, Seal of
+-- Ascension, Shadowforge Key, ...; 2026-12-10). Click: that page.
+function DJ:KeysCard(ctx, e)
+    local pages = Q.DungeonIndex:PagesFor(e)
+    if #pages == 0 then return end
+    ctx.add({ kind = "note" }, { font = GameFontNormalSmall, gap = 1, text = "|cffffd100Keys and attunements|r" })
+    for _, c in ipairs(pages) do
+        local for_ = (c.parent and c.parent ~= e.fdj and c.parent ~= e.base and c.parent ~= e.name)
+            and (" |cffa0a0a0(for " .. c.parent .. ")|r") or ""
+        ctx.add({ kind = "page", page = c.id }, { font = GameFontHighlightSmall, indent = 4, gap = 1,
+            text = ("|cff80c8ff%s >|r%s"):format(c.name, for_) })
+    end
+    ctx.gap(6)
 end
 
 -- Quests: full cards. A chain page: its quests in its own order. One
@@ -1808,7 +1923,8 @@ function DJ:Page_enemies(ctx)
         end
         ctx.gap(4)
     elseif e.inst and e.inst > 2000 then
-        ctx.note("One of Forever's own dungeons: its trash shows here once your runs have met it.")
+        ctx.note(("One of Forever's own %s: its trash shows here once your runs have met it."):format(
+            e.raid and "raids" or "dungeons"))
     end
     if #bosses + #rares + #trash == 0 then ctx.note("No enemies known for this dungeon.") end
 end
@@ -1874,7 +1990,12 @@ function DJ:Page_loot(ctx)
             shown = shown + 1
         end
     end
-    if shown == 0 then ctx.note("Nothing here matches this filter.") end
+    if shown == 0 then
+        local any = trash ~= nil or #mobItems > 0
+        for _, g in ipairs(groups) do if #Index:BossLoot(g.boss) > 0 then any = true end end
+        ctx.note(any and "Nothing here matches this filter." or
+            ("No loot list for this %s yet."):format(e.raid and "raid" or "dungeon"))
+    end
 end
 
 function DJ:RunsOf(e)
@@ -2230,6 +2351,13 @@ function DJ:RowEnter(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     if row.kind == "quest" or row.kind == "step" then
         self:QuestTooltip(row)
+    elseif row.kind == "waypoint" then
+        GameTooltip:SetText(row.title or "Entrance", 1, 0.82, 0)
+        GameTooltip:AddLine("Click: set a waypoint here", 0.6, 0.6, 0.6)
+    elseif row.kind == "page" then
+        local p = Q.DungeonIndex:Get(row.page)
+        GameTooltip:SetText(p and p.name or "", 1, 0.82, 0)
+        GameTooltip:AddLine("Click: open its page", 0.6, 0.6, 0.6)
     elseif row.kind == "boss" then
         GameTooltip:SetText(row.boss.name, 1, 0.82, 0)
         if row.boss.rare then GameTooltip:AddLine("Rare", 0.7, 0.8, 1) end
@@ -2396,6 +2524,14 @@ function DJ:RowClick(row, button)
         return self:ToggleFold(row.section, row.sectionDefault)
     elseif row.kind == "goto" then
         return self:SetTab(row["goto"])
+    elseif row.kind == "page" then
+        return self:SetEntry(row.page)
+    elseif row.kind == "waypoint" then
+        local W = AzerothAtlas.Modules.Map and AzerothAtlas.Modules.Map.Waypoints
+        if W and W.Add and row.map then
+            W:Add(row.map, row.x / 100, row.y / 100, { title = row.title, from = "dungeon journal" })
+        end
+        return
     elseif row.kind == "quest" or row.kind == "step" then
         if not row.questID or row.questID <= 0 then return end
         -- QuestMenu.lua's QuestClick: click text, Shift route, Ctrl track,
@@ -2577,16 +2713,28 @@ function DJ:Build(content)
     panel:Hide()
     self.Panel = panel
 
+    -- The Dungeons / Raids sub-tabs.
+    self.KindButtons = {}
+    local prevKind
+    for _, k in ipairs({ { id = "dungeons", label = "Dungeons" }, { id = "raids", label = "Raids" } }) do
+        local b = flatButton(panel, 80, KIND_H, k.label)
+        b.id = k.id
+        if prevKind then b:SetPoint("LEFT", prevKind, "RIGHT", 3, 0) else b:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0) end
+        b:SetScript("OnClick", function() self:SetKind(k.id) end)
+        self.KindButtons[#self.KindButtons + 1] = b
+        prevKind = b
+    end
+
     local dbtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     dbtn:SetSize(230, 20)
-    dbtn:SetPoint("TOPLEFT", 0, 0)
+    dbtn:SetPoint("TOPLEFT", 0, -TOP)
     dbtn:SetScript("OnClick", function(b) self:OpenDungeonMenu(b) end)
     if dbtn.GetFontString and dbtn:GetFontString() then dbtn:GetFontString():SetWordWrap(false) end
     self.DungeonBtn = dbtn
 
     local track = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     track:SetSize(120, 20)
-    track:SetPoint("TOPLEFT", 0, -22)
+    track:SetPoint("TOPLEFT", 0, -(TOP + 22))
     track:SetText("Track on tracker")
     track:SetScript("OnClick", function()
         local Focus = Q.DungeonFocus
@@ -2635,7 +2783,7 @@ function DJ:Build(content)
     -- Find a group: the game's window, and LFG Forever's (only when loaded).
     local lfgf = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     lfgf:SetSize(92, 20)
-    lfgf:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
+    lfgf:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -(TOP + 22))
     lfgf:SetText("LFG Forever")
     lfgf:SetScript("OnClick", function()
         local e = self:Entry()
@@ -2655,7 +2803,7 @@ function DJ:Build(content)
 
     local find = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     find:SetSize(84, 20)
-    find:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -22)
+    find:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SCROLLBAR_W, -(TOP + 22))
     find:SetText("Find group")
     find:SetScript("OnClick", function()
         if not DJ.OpenGroupFinder() then Q.Core.Say("The game's group finder didn't open.") end
@@ -2670,8 +2818,8 @@ function DJ:Build(content)
     self.FindGroupBtn = find
 
     local summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    summary:SetPoint("TOPLEFT", 2, -47)
-    summary:SetPoint("TOPRIGHT", -2, -47)
+    summary:SetPoint("TOPLEFT", 2, -(TOP + 47))
+    summary:SetPoint("TOPRIGHT", -2, -(TOP + 47))
     summary:SetJustifyH("LEFT")
     if summary.SetWordWrap then summary:SetWordWrap(false) end
     self.Summary = summary

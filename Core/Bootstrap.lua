@@ -31,7 +31,7 @@ function AzerothAtlas:L()
     return LibStub("AceLocale-3.0"):GetLocale(ADDON_NAME)
 end
 
-AzerothAtlas.VERSION_STRING = "1.1.1"
+AzerothAtlas.VERSION_STRING = "2.0.0"
 
 -- Lifecycle hookup via a private event frame, mirroring Carbonite's
 -- pattern so Core/SavedVariables.lua has a well-defined moment to

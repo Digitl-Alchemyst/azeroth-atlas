@@ -2,7 +2,7 @@
 ## Title: Azeroth Atlas
 ## Notes: Map window and questing companion (tracker, quest pins, routing arrow), built by porting Carbonite's real code.
 ## Author: Digital Alchemyst
-## Version: 1.1.1
+## Version: 2.0.0
 ## SavedVariables: AzerothAtlasDB
 ## OptionalDeps: Podium, AzerothAtlas_Collector
 # AzerothAtlas_Collector (Companion/, in the same zip) records the quest

@@ -1443,9 +1443,19 @@ local NO_FLOORS = {}
 -- at the top of a 1024x1024 texture. One level, every floor on it; its
 -- pins are hand-placed (Map/Data/DungeonExtraPins.lua, keyed by `pinKey`),
 -- and the player isn't drawn on it (the game's position is for the levels).
+-- The Barrow Deeps (3052), Forever's raid opened 2026-12-09: the game has no
+-- map for it at all. The picture is the user's own render of the whole raid
+-- from above (2026-12-10, "here is a barrow deeps raid map"), its grey
+-- backdrop made dark, 1024x848 at the top of a 1024x1024 texture
+-- (Gfx/Dungeons/Forever). Nothing is placed on it yet: no source has where
+-- its bosses or ways in are. u2 / v2: the part of the texture the picture
+-- fills (Scholomance's 683 / 1024 when left out). name: shown in the
+-- Dungeons menu when no other table names the instance.
 local BUNDLED_ART = {
     [289] = { { file = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Dungeons\\Atlas\\Scholomance",
                 name = "Scholomance", pinKey = "Scholomance (Atlas)" } },
+    [3052] = { { file = "Interface\\AddOns\\AzerothAtlas\\Gfx\\Dungeons\\Forever\\BarrowDeeps",
+                 name = "The Barrow Deeps", pinKey = "The Barrow Deeps (picture)", v2 = 848 / 1024 } },
 }
 
 -- Instances the big map treats as two dungeons (the user, 2026-12-07:
@@ -1636,7 +1646,7 @@ function MinimapEngine:BuildDungeonFloors(instanceID, playerMap)
         for i, b in ipairs(bundled) do
             custom[i] = {
                 mapId = CUSTOM_FLOOR_BASE + instanceID * 10 + i, name = b.name,
-                spec = { path = b.file, u1 = 0, u2 = 1, v1 = 0, v2 = 683 / 1024, pinKey = b.pinKey },
+                spec = { path = b.file, u1 = 0, u2 = b.u2 or 1, v1 = 0, v2 = b.v2 or 683 / 1024, pinKey = b.pinKey },
             }
         end
         return custom
@@ -3879,7 +3889,9 @@ local SERVICE_ICON_LABEL = {
 --   dungeon / raid entrance                   opens the dungeon's map; when
 --                                             several share one entrance
 --                                             (Blackrock Mountain, Ahn'Qiraj)
---                                             a small list picks one
+--                                             a small list picks one. A raid
+--                                             with no map (Hyjal Summit): its
+--                                             Dungeon Journal page
 -- Uses BrowseTo, the same call as the big map's Zones and Dungeons menus.
 ---------------------------------------------------------------------------------------
 
@@ -3917,6 +3929,20 @@ local function DungeonsNamed(names)
     return found
 end
 
+-- A raid with no map of our own whose name matches an entrance's: its
+-- Dungeon Journal entry (Quest/Data/RaidData.lua), or nil.
+local function RaidPageNamed(names)
+    local Index = AzerothAtlas.Modules.Map.QuestLink:Get("DungeonIndex")
+    if not (Index and Index.Raids) then return nil end
+    for _, want in ipairs(names or {}) do
+        local w = NormDungeonName(want)
+        for _, e in ipairs(Index:Raids() or NO_FLOORS) do
+            if NormDungeonName(e.name) == w then return e end
+        end
+    end
+    return nil
+end
+
 -- Is pt a built cave's pin whose map is open from that pin? It stays on
 -- the map then, and a click closes the cave like the X (the user,
 -- 2026-12-03: "make clicking the cave icon when its open close the cave on
@@ -3944,6 +3970,7 @@ local function ServiceClickHint(pt)
         local n = #DungeonsNamed(pt.dungeons)
         if n == 1 then return "Click to open its map" end
         if n > 1 then return "Click to pick a map" end
+        if RaidPageNamed(pt.dungeons) then return "Click to open it in the Dungeon Journal" end
     end
     return nil
 end
@@ -3986,6 +4013,13 @@ local function ServiceFrameOnClick(frm)
                 items[#items + 1] = { d.name, function() E:BrowseTo("dungeon", d.id, d.name, d.wing) end }
             end
             if BigMap and BigMap.OpenMenu then BigMap.OpenMenu(frm, items) end
+        else
+            local raid = RaidPageNamed(pt.dungeons)
+            local DJ = AzerothAtlas.Modules.Map.QuestLink:Get("DungeonJournal")
+            if raid and DJ and DJ.Open then
+                GameTooltip:Hide()
+                DJ:Open(raid.id)
+            end
         end
     end
 end
@@ -5459,7 +5493,8 @@ function MinimapEngine:GetBrowseDungeons()
         if type(fdjNames[id]) == "string" then return fdjNames[id] end
         local first = rooms.ClientFloors and rooms.ClientFloors[id] and rooms.ClientFloors[id][1]
         local info = first and C_Map.GetMapInfo and C_Map.GetMapInfo(first)
-        return info and info.name or nil
+        if info and info.name then return info.name end
+        return BUNDLED_ART[id] and BUNDLED_ART[id][1].name or nil
     end
     local function add(id)
         id = tonumber(id)
@@ -5479,6 +5514,7 @@ function MinimapEngine:GetBrowseDungeons()
     for id in pairs(rooms.TileFloors or {}) do add(id) end
     for id in pairs(fdjNames) do add(id) end
     for id in pairs(Instances) do if id > 2000 then add(id) end end
+    for id in pairs(BUNDLED_ART) do add(id) end
     table.sort(list, function(a, b) return a.name < b.name end)
     return list
 end

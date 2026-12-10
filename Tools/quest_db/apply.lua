@@ -320,6 +320,7 @@ function BUILD.dungeons()
     local entries = {}
     for _, e in ipairs(Index:List()) do entries[#entries + 1] = e end
     for _, e in ipairs(Index:Chains()) do entries[#entries + 1] = e end
+    for _, e in ipairs(Index:Raids() or EMPTY) do entries[#entries + 1] = e end
     local byKey = Index:ByKey()
     local handAdd, handDrop = {}, {}
     for name, into in pairs({ JournalAdd = handAdd, JournalDrop = handDrop }) do

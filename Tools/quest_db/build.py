@@ -43,7 +43,7 @@ SEED_FILES = ["QuestDB1.lua", "QuestDB2.lua", "QuestDB3.lua", "QuestDB4.lua", "Q
 ROW_SEED = {i: "QuestDB%d.lua" % i for i in range(1, 7)}
 ROW_SEED[7] = "QuestDBImported.lua"
 # The dungeon side's own data, loaded as the game loads it (not built here).
-OTHER_DATA = ["Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua",
+OTHER_DATA = ["Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/RaidData.lua",
               "Quest/Data/DungeonMobData.lua", "Quest/Data/QuestieObjectiveIds.lua"]
 
 ROW_FILES = ["QuestDB%d.lua" % i for i in range(1, 7)]
@@ -159,6 +159,7 @@ class Build:
         keys = {int(k) for k in lua.eval("AzerothAtlas.QuestData.Instances").keys()}
         inst = keys | {int(r["inst"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
         journal = {int(r["id"]) for r in lua.eval("AzerothAtlas.QuestData.DungeonList").values()}
+        journal |= {int(r["id"]) for r in (lua.eval("AzerothAtlas.RaidData") or {}).values()}
         journal |= {"chain:" + n for n in (lua.eval("AzerothAtlas.DungeonLoot.Chains") or {}).keys()}
         caves = set()
         for f in ("Map/Data/CaveMaps.lua", "Map/Data/CaveMapsBuilt.lua"):

@@ -4,7 +4,10 @@
     python Tools/one_off_imports/import_fdj_loot.py --installed      the game folder's
     python Tools/one_off_imports/import_fdj_loot.py "<AddOns>/ForeverDungeonJournal"
 
-Made from FDJ 3.0.1 (2026-12-03), which added one boss to 3.0.0: Black
+Made from FDJ 3.0.5 (2026-12-10: loot on Fineous Darkvire, Warder
+Stilgiss, Cookie and Phalanx, Shaper's Terrace's trash drops confirmed,
+quest warnings, The Key to Scholomance, the "Ravasaur Hunters" fight name).
+FDJ 3.0.1 (2026-12-03) added one boss to 3.0.0: Black
 Guard Swordsmith, Stratholme (optional, summoned from the Blacksmithing
 Plans by Baroness Anastari's ziggurat). Checked against Wowhead Forever: the
 same four drops lead its loot (Black Guard Skullcap 34%, Swordsmith Mitts
@@ -64,6 +67,63 @@ FILL = {
     },
   },
 }
+"""
+
+# 2026-12-10 (user: "give the key to scholo and any other atunment their own
+# section like ony attunment"): our own chain pages for the keys and
+# attunements FDJ lists among a dungeon's quests, beside its Onyxia
+# Attunement page. Each takes FDJ's own record of its last quest (by id, from
+# any dungeon page; the steps before it are FDJ's prerequisite chain, as on
+# the Onyxia page). `parent` is what it opens (the menu says "- for
+# <parent>"); `dungeons`, the journal pages that link to it. Runs in the
+# sandbox, after FDJ's files.
+ATTUNEMENTS = r"""
+ATTUNEMENTS = {
+  { name = "Key to Scholomance", parent = "Scholomance", dungeons = { "Scholomance" }, level = "55+",
+    location = "Western Plaguelands",
+    description = "The Skeleton Key opens Scholomance's gate. You don't need it to get in: the gate is "
+      .. "usually open, and you can die nearby and come back to life inside.",
+    quests = { 5505, 5511 } },
+  { name = "Seal of Ascension", parent = "Upper Blackrock Spire",
+    dungeons = { "Upper Blackrock Spire", "Lower Blackrock Spire" }, level = "57+",
+    location = "Lower Blackrock Spire; the Wyrmbog, Dustwallow Marsh",
+    description = "The Seal of Ascension opens the door to Upper Blackrock Spire. Vaelan, inside Lower "
+      .. "Blackrock Spire, sends you for the three generals' gemstones, then to Emberstrife in the Wyrmbog "
+      .. "to forge it.",
+    quests = { 4743 } },
+  { name = "Shadowforge Key", parent = "Blackrock Depths", dungeons = { "Blackrock Depths" }, level = "48+",
+    location = "Blackrock Mountain",
+    description = "The Shadowforge Key opens shortcuts inside Blackrock Depths. Speak to Franclorn "
+      .. "Forgewright's ghost while dead, then take Ironfel from Fineous Darkvire to his monument.",
+    quests = { 3802 } },
+  { name = "Molten Core Attunement", parent = "Molten Core", dungeons = { "Blackrock Depths" }, level = "55+",
+    location = "Blackrock Mountain",
+    description = "Lets Lothos Riftwaker teleport you to Molten Core. The Core Fragment lies beside the "
+      .. "Molten Core portal deep inside Blackrock Depths.",
+    quests = { 7848 } },
+  { name = "Krol'dok Compound Key", parent = "Krol'dok Stronghold", dungeons = { "Krol'dok Stronghold" },
+    level = "38+", location = "Riverglades",
+    description = "The Krol'dok Compound Key opens a shortcut to the last boss. Keep any Krol'dok Moulding "
+      .. "you loot: it starts the quest before Key Ingredients.",
+    quests = { 94981, 94974 } },
+}
+local records = {}
+for _, d in pairs(NS.DB or {}) do
+  if type(d) == "table" and not d.questChainPage then
+    for _, qu in ipairs(d.quests or {}) do
+      if type(qu) == "table" and tonumber(qu.id) and not records[tonumber(qu.id)] then records[tonumber(qu.id)] = qu end
+    end
+  end
+end
+MISSING = {}
+for _, a in ipairs(ATTUNEMENTS) do
+  local qs = {}
+  for _, id in ipairs(a.quests) do
+    if records[id] then qs[#qs + 1] = records[id] else MISSING[#MISSING + 1] = a.name .. ": " .. id end
+  end
+  NS.DB[a.name] = { questChainPage = true, parentDungeon = a.parent, linkedFrom = a.dungeons, level = a.level,
+    location = a.location, description = a.description, quests = qs }
+end
 """
 
 # Writes the tables we keep as Lua source. Runs inside the sandbox.
@@ -182,6 +242,10 @@ for _, name in ipairs(sortedKeys(NS.DB or {})) do
     w("  [" .. q(name) .. "] = {")
     w("    level = " .. q(d.level or "") .. ",")
     if str(d.parentDungeon) then w("    parent = " .. q(d.parentDungeon) .. ",") end
+    if type(d.linkedFrom) == "table" then
+      local l = {} for _, s in ipairs(d.linkedFrom) do l[#l + 1] = q(s) end
+      w("    dungeons = {" .. table.concat(l, ",") .. "},")
+    end
     if str(d.location) then w("    location = " .. q(d.location) .. ",") end
     if str(d.description) then w("    description = " .. q(d.description) .. ",") end
     w("    quests = {")
@@ -259,6 +323,10 @@ def main():
         if err:
             print("warning:", f, str(err)[:160])
     lua.execute(FILL)
+    lua.execute(ATTUNEMENTS)
+    missing = list(lua.eval("MISSING").values())
+    if missing:
+        sys.exit("attunement pages: no FDJ record for %s" % ", ".join(missing))
     body = lua.execute(SERIALIZE)
 
     header = [
@@ -268,7 +336,8 @@ def main():
         "-- GENERATED by Tools/one_off_imports/import_fdj_loot.py from Forever Dungeon Journal %s (by Exehn)." % version,
         "-- Do not edit by hand. Boss loot, each dungeon's / wing's quests, the quest chains",
         "-- that unlock them, encounter ids and boss levels, for the Dungeon Journal; a boss's",
-        "-- `note` and `abilities` are filled out by hand from Wowhead (the tool's FILL).",
+        "-- `note` and `abilities` are filled out by hand from Wowhead (the tool's FILL);",
+        "-- the key and attunement chain pages are ours (the tool's ATTUNEMENTS).",
         "-- The game's own public data: free to ship (2026-11-28).",
         "--   loot rows: { itemID, quality, slot, name }",
         "---------------------------------------------------------------------------------------",

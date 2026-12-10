@@ -15,6 +15,12 @@
 --
 -- Entry: { id, name, inst, min, max, fdj, wing, base, key (QuestData.Instances
 -- key: what the map and the quest data call the dungeon), data (FDJ's record) }.
+--
+--   Index:Raids()       the raids (Quest/Data/RaidData.lua), the journal's Raids
+--                       tab: entries with raid = true, size, and data = the
+--                       raid's record. Get and ForInstance find them too; they
+--                       aren't in List(), so nothing that walks the dungeons
+--                       (level order, defaults, the planner's lists) meets one.
 
 local AzerothAtlas = _G.AzerothAtlas
 local EventBus = AzerothAtlas.Core.EventBus
@@ -74,8 +80,10 @@ function Index:List()
         local lo, hi = tostring(d.level or ""):match("^(%d+)%-(%d+)")
         lo = tonumber(lo) or tonumber(tostring(d.level or ""):match("^(%d+)")) or 1
         hi = tonumber(hi) or 60
+        -- links: the dungeon pages that link to it (our key and attunement
+        -- pages name them; else the dungeon it's for).
         local e = { id = "chain:" .. name, name = name, chain = true, min = lo, max = hi, fdj = name, data = d,
-            base = name, parent = d.parent }
+            base = name, parent = d.parent, links = d.dungeons or (d.parent and { d.parent }) or nil }
         chains[#chains + 1] = e
         byId[e.id] = e
     end
@@ -83,14 +91,48 @@ function Index:List()
         if a.min ~= b.min then return a.min < b.min end
         return a.name < b.name
     end)
-    self.list, self.byId, self.byInst, self.chains = list, byId, byInst, chains
+    -- The raids, in the file's order (Quest/Data/RaidData.lua).
+    local raids = {}
+    for _, r in ipairs(AzerothAtlas.RaidData or EMPTY) do
+        local e = {
+            id = r.id, name = r.name, inst = r.inst, min = r.min, max = r.max, raid = true, size = r.size,
+            activity = r.activity, fdj = r.name, base = r.name, data = r,
+            key = Catalog and Catalog:InstanceKey(r.inst),
+        }
+        raids[#raids + 1] = e
+        byId[e.id] = e
+        byInst[e.inst] = byInst[e.inst] or { e }
+    end
+    self.list, self.byId, self.byInst, self.chains, self.raids = list, byId, byInst, chains, raids
     return list
+end
+
+-- The raids (the journal's Raids tab).
+function Index:Raids()
+    self:List()
+    return self.raids
 end
 
 -- The quest chain pages, by level.
 function Index:Chains()
     self:List()
     return self.chains
+end
+
+-- The key and attunement pages a dungeon's page links to (Key to
+-- Scholomance, Seal of Ascension, ...; 2026-12-10), in level order.
+function Index:PagesFor(e)
+    local out = {}
+    if not e or e.chain then return out end
+    for _, c in ipairs(self:Chains()) do
+        for _, name in ipairs(c.links or EMPTY) do
+            if name == e.fdj or name == e.base or name == e.name then
+                out[#out + 1] = c
+                break
+            end
+        end
+    end
+    return out
 end
 
 -- Everything Forever Dungeon Journal knows about a quest (objective, pickup,
@@ -119,11 +161,13 @@ end
 -- The game's own suggested levels (C_LFGList), where it has them, else ours.
 function Index:Levels(e)
     if not e then return nil end
+    -- A raid the group finder doesn't list: its id is no activity of the game's.
+    if e.raid and not e.activity then return e.min, e.max end
     if e.liveMin == nil then
         e.liveMin = false
         local api = C_LFGList and C_LFGList.GetActivityInfoTable
         if type(api) == "function" then
-            local ok, info = pcall(api, e.id)
+            local ok, info = pcall(api, e.activity or e.id)
             if ok and type(info) == "table" then
                 local lo, hi = plain(info.minLevelSuggestion), plain(info.maxLevelSuggestion)
                 if type(lo) == "number" and type(hi) == "number" and lo > 0 and hi >= lo then
@@ -322,6 +366,7 @@ EventBus:Subscribe("QUEST_CATALOG_READY", function()
     for k in pairs(chainCache) do chainCache[k] = nil end
     Index.byKey = nil
     for _, e in ipairs(Index.list or EMPTY) do e.goals = nil end
+    for _, e in ipairs(Index.raids or EMPTY) do e.goals = nil end
 end)
 
 -- The other faction's quest (never for this character)?

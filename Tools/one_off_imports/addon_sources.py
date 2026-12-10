@@ -35,7 +35,7 @@ PINNED = {
     "Questie": "12.17.1",
     "Carbonite": "v12.1.0-00026",
     "Carbonite.Quests": "v12.1.0-00026",
-    "ForeverDungeonJournal": "3.0.1",
+    "ForeverDungeonJournal": "3.0.5",
     "DungeonGuideForever": "0.2.9",
     "GatherMate2_Data": "v42.0",
     "Leatrix_Maps": "1.60.39",

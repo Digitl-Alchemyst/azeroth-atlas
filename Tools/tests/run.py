@@ -45,7 +45,7 @@ QUEST_FILES = [
     "Quest/QuestOverlay.lua", "Quest/QuestRouting.lua", "Quest/QuestItems.lua",
 ]
 DUNGEON_FILES = ["Util/Group.lua"] + QUEST_FILES + [
-    "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",
+    "Map/Data/DungeonJournalData.lua", "Quest/Data/DungeonList.lua", "Quest/Data/DungeonLootData.lua", "Quest/Data/RaidData.lua", "Quest/Data/DungeonMobData.lua", "Map/Data/RareSpawns.lua",
     "Quest/DungeonIndex.lua", "Quest/DungeonPlan.lua", "Quest/DungeonFocus.lua", "Quest/DungeonRun.lua", "Quest/DungeonPodium.lua", "Quest/DungeonWishlist.lua", "Quest/DungeonRares.lua", "Quest/DungeonRoute.lua",
 ]
 QUEST_ROWS = QUEST_FILES[:6]   # QuestDB1-6: the rows themselves
@@ -256,7 +256,8 @@ if __name__ == "__main__":
         ("caves.lua", lambda: suite("caves.lua", MAP_FILES + ["Quest/QuestOverlay.lua"], permissive=True)),
         ("rare_pins.lua", lambda: suite("rare_pins.lua", MAP_FILES + ["Map/FilterMenu.lua", "Map/Data/RareSpawns.lua",
                                                                       "Map/RarePins.lua", "Map/AddonPins.lua"], permissive=True)),
-        ("dungeon_pins.lua", lambda: suite("dungeon_pins.lua", QUEST_ROWS + MAP_FILES, permissive=True, build=True)),
+        ("dungeon_pins.lua", lambda: suite("dungeon_pins.lua", QUEST_ROWS + MAP_FILES + ["Map/Data/GuideDungeonEntrance.lua"],
+                                           permissive=True, build=True)),
         ("standalone.lua", lambda: suite("standalone.lua", ["Companion/AzerothAtlas_Collector/Collector.lua"],
                                          setup=STANDALONE_SETUP)),
         ("gather.lua", lambda: suite("gather.lua", ["Map/Data/GatherNodeInfo.lua", "Map/Data/GatherTreasure.lua",

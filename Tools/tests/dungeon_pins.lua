@@ -438,6 +438,30 @@ local arrows = spots(bm1, "level")
 check("Blackmaw: level 1's arrows lead to levels 2 and 3", #arrows == 2
     and ((arrows[1].to == 2 and arrows[2].to == 3) or (arrows[1].to == 3 and arrows[2].to == 2)), #arrows)
 check("Blackmaw: one entrance", #spots(bm1, "entrance") == 1)
+-- 2026-12-10 (user): a way into the Barrow Deeps raid behind Varrox
+-- Bleakhoof, on the last level only.
+local bm6 = spots(browse(2974, 6), "entrance")
+check("Blackmaw: the Barrow Deeps' raid entrance behind Varrox", #bm6 == 1
+    and bm6[1].title == "Raid entrance: The Barrow Deeps", bm6[1] and bm6[1].title)
+check("Blackmaw: no raid entrance on the other levels", #spots(browse(2974, 5), "entrance") == 0
+    and #spots(bm1, "entrance") == 1)
+-- The world map's entrance icons for Forever's new raids.
+local guide = AzerothAtlas.Map.GuideData and AzerothAtlas.Map.GuideData.DungeonEntrance or {}
+check("world map: Hyjal Summit's entrance on Mount Hyjal", tostring(guide[2482]):find("0,85,33,Hyjal Summit", 1, true) ~= nil,
+    guide[2482])
+check("world map: the Barrow Deeps on Mount Hyjal and in Winterspring",
+    tostring(guide[2482]):find("0,68.87,62.47,The Barrow Deeps", 1, true) ~= nil
+    and tostring(guide[1452]):find("0,49.79,47.16,The Barrow Deeps", 1, true) ~= nil, guide[1452])
+-- The Barrow Deeps' map: the user's picture of the whole raid (no game map).
+local barrowListed
+for _, d in ipairs(E:GetBrowseDungeons()) do
+    if d.id == 3052 then barrowListed = d.name end
+end
+check("Dungeons menu: The Barrow Deeps", barrowListed == "The Barrow Deeps", barrowListed)
+local bf = E:BuildDungeonFloors(3052, nil)
+check("the Barrow Deeps: one level, our picture", bf and #bf == 1 and bf[1].spec
+    and tostring(bf[1].spec.path):find("BarrowDeeps$") ~= nil
+    and math.abs(bf[1].spec.v2 - 848 / 1024) < 1e-9, bf and bf[1] and bf[1].spec and bf[1].spec.path)
 local st = browse(3001, 1)
 check("Shaper's Terrace: ten bosses", #spots(st, "boss") == 10, #spots(st, "boss"))
 check("Shaper's Terrace: Nanaya", boss(st, "Nanaya") ~= nil)
